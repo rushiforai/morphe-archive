@@ -5,7 +5,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
@@ -79,7 +81,7 @@ private fun Instruction.isVpnNameString(): Boolean {
 }
 
 @Suppress("unused")
-val stripVpnChecksPatch = bytecodePatch(
+val stripVpnChecksPatch = patch(
     name = "Strip VPN checks",
     description = "Hides active VPN from the app.",
     default = false,

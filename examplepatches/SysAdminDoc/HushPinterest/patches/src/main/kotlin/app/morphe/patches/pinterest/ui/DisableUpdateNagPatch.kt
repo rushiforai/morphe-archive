@@ -8,6 +8,7 @@ package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -22,8 +23,17 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-/** Play Core's in-app update package, which the guarded branch calls to show the prompt. */
-internal const val PLAY_CORE_UPDATES = "Lcom/google/android/play/core/appupdate/"
+/**
+ * Play Core's log line for an update check. The classes naming it are its in-app update manager
+ * and that manager's service, which the guarded branch calls to show the prompt. Through 14.45.0
+ * they sat in `com/google/android/play/core/appupdate/` (`d` and `f`); 14.46.0's R8 moved them to
+ * the root package (`klu0` and `ivu0`), so the line marks them now.
+ */
+internal const val PLAY_CORE_UPDATE_CHECK = "requestUpdateInfo(%s)"
+
+/** The types of Play Core's in-app update classes, the ones naming [PLAY_CORE_UPDATE_CHECK]. */
+internal fun BytecodePatchContext.playCoreUpdateClasses(): Set<String> =
+    methodsWithString(PLAY_CORE_UPDATE_CHECK).mapTo(mutableSetOf()) { it.definingClass }
 
 /**
  * Guards the update branch of the one coroutine that hands Play Core's in-app update manager its
@@ -52,9 +62,9 @@ val disableUpdateNagPatch = bytecodePatch(
         }
         // A build that reaches Play Core before it reads the update manager would prompt before the
         // hook runs, so the anchor has to come first.
+        val playCore = playCoreUpdateClasses()
         val prompt = target.instructions().indexOfFirst {
-            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass
-                ?.startsWith(PLAY_CORE_UPDATES) == true
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass in playCore
         }
         if (prompt < 0 || at > prompt) {
             throw PatchException("Disable update nag: the update manager's anchor no longer comes before Play Core's update call")

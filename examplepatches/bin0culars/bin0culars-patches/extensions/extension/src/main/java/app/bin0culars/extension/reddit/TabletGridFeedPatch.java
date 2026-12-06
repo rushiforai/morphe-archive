@@ -6,10 +6,16 @@ import android.hardware.display.DisplayManager;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import app.bin0culars.extension.reddit.settings.BinocularsMods;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 public final class TabletGridFeedPatch {
 
     private static final float TOP_GAP_DP = 8f;
+
+    private static final Set<Object> SUBREDDIT_SINKS =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private static Context appContext;
 
@@ -44,6 +50,20 @@ public final class TabletGridFeedPatch {
     private static Object footer(Object scratch) {
         // Modified during patching.
         return null;
+    }
+
+    private static Object interopConnection(
+            Object composer,
+            Object scratchView,
+            int scratchFlags) {
+        // Modified during patching.
+        return null;
+    }
+
+    public static Object gridParentConnection(Object sink, Object composer) {
+        return sink != null && SUBREDDIT_SINKS.contains(sink)
+                ? interopConnection(composer, null, 0)
+                : null;
     }
 
     private static int screenWidthDp() {
@@ -134,6 +154,11 @@ public final class TabletGridFeedPatch {
                 break;
             default:
                 return false;
+        }
+        if ("SUBREDDIT".equals(name)) {
+            SUBREDDIT_SINKS.add(sink);
+        } else {
+            SUBREDDIT_SINKS.remove(sink);
         }
         callMasonry(
                 state,

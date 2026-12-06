@@ -1,8 +1,8 @@
 package app.morphe.patches.all.security
 
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -66,7 +66,7 @@ private fun processClass(classDef: ClassDef) {
 }
 
 @Suppress("unused")
-val bypassRootEmulatorPatch = bytecodePatch(
+val bypassRootEmulatorPatch = patch(
     name = "Bypass root / emulator detection",
     description = "Bypasses root/emulator detection methods.",
     default = false,

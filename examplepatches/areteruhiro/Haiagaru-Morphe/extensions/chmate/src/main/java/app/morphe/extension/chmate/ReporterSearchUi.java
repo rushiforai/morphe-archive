@@ -13,9 +13,13 @@ import java.util.concurrent.*;
 
 /** Native search form. Reads only the already-public log; never expires its records. */
 final class ReporterSearchUi {
+    static final String ENABLED = "reporterSearchEnabled";
+    static final String ACTION = "記者ID・スレ名で過去スレ検索";
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+    static boolean enabled() { return FeatureSwitches.enabled(ENABLED, true); }
+
     static void show(Activity activity, String initialId) {
-        if (!FeatureSwitches.enabled("reporterSearchEnabled", true)) {
+        if (!enabled()) {
             Toast.makeText(activity, "Haiagaru設定で記者ID・スレ名検索をオンにしてください", Toast.LENGTH_LONG).show();
             return;
         }

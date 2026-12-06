@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -77,7 +78,9 @@ internal class BoardPickerRequest(val method: Method, val call: Int, val sort: I
  * [DEFAULT_BOARD_SORT] and name the picker's fields (14.45.0): the board section picker sets the
  * sort as a query value instead, so the request is the one whose first call after naming the
  * fields takes four strings (filter, sort, fields and page size), its sort in the register the
- * default went into.
+ * default went into. 14.45.0 (`hv2/b.d`) loaded the default into the sort's register and moved a
+ * caller's sort over it; 14.46.0 (`xz4.b`) keeps the caller's sort there and moves the default,
+ * loaded into another register, over it when there's none, so either way counts.
  */
 internal fun BytecodePatchContext.boardPickerRequest(): BoardPickerRequest =
     methodsWithString(DEFAULT_BOARD_SORT).filter { candidate -> candidate.fields().any { it.name == BOARD_PICKER_FIELDS } }
@@ -93,12 +96,18 @@ private fun boardRequestIn(method: Method): BoardPickerRequest? {
     } ?: return null
     val static = body[call].opcode == Opcode.INVOKE_STATIC || body[call].opcode == Opcode.INVOKE_STATIC_RANGE
     val sort = body[call].passed().getOrNull(if (static) 1 else 2) ?: return null
-    val starts = body.take(call).any { instruction ->
-        instruction.opcode == Opcode.CONST_STRING && (instruction as OneRegisterInstruction).registerA == sort &&
+    val before = body.take(call)
+    fun loadsDefault(instruction: Instruction, register: Int) =
+        instruction.opcode == Opcode.CONST_STRING && (instruction as OneRegisterInstruction).registerA == register &&
             ((instruction as ReferenceInstruction).reference as StringReference).string == DEFAULT_BOARD_SORT
+    val starts = before.any { loadsDefault(it, sort) } || before.withIndex().any { (at, instruction) ->
+        instruction.opcode in OBJECT_MOVES && (instruction as TwoRegisterInstruction).registerA == sort &&
+            before.take(at).any { loadsDefault(it, instruction.registerB) }
     }
     return if (starts) BoardPickerRequest(method, call, sort) else null
 }
+
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /** The getter for the signed-in user, and the user's getter for the board order key they chose on their profile. */
 internal class ProfileBoardSort(val user: MethodReference, val sortKey: MethodReference, val sortKeyCall: String)

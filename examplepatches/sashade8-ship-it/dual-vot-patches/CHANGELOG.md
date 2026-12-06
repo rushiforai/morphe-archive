@@ -1,3 +1,12 @@
+## 2.5.0-dualvot.8.6.0 (2026-12-05)
+
+Based on Morphe Patches 2.5.0.
+
+- One MPP with the official Morphe translator and Yandex voice-over.
+- Isolated Yandex settings, resources and test dependencies to reduce upstream merge conflicts.
+- Preserved existing settings and separate translator controls.
+- Hardened update validation and publication for Stable and Dev.
+
 ## 2.5.0-dualvot.8.5.4 (2026-12-04)
 
 ### Automated Morphe update

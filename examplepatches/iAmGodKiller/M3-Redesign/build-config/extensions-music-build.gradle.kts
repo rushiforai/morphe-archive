@@ -6,6 +6,7 @@ extension {
 }
 
 dependencies {
+    compileOnly("io.github.fastfilter.fastfilter_java:fastfilter:1.0.5")
     compileOnly(libs.morphe.extensions.library)
     compileOnly(project(":extensions:shared-youtube:library"))
     compileOnly(project(":extensions:shared-youtube:stub"))

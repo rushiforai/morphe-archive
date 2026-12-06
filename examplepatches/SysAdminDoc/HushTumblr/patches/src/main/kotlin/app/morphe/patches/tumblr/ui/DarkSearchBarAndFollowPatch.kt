@@ -55,7 +55,7 @@ internal class KeptViewSite(val method: MutableMethod, val at: Int, val register
  * (`search_white_rounded_corners` is plain white, and `bg_rounded_btn_image` is `st_image_ui`, white
  * in all six palettes). Neither follows the page color, so on a black background they glare.
  *
- * The bar is found once, by Explore's header helper (`com.tumblr.util.c` in 47.3.0.110), which both
+ * The bar is found once, by Explore's header helper (`com.tumblr.util.c` in 47.4.1.100), which both
  * Explore screens build. Right after the helper keeps the bar, `DarkControls.exploreSearchBar` gets
  * it. The Follow button is the action view of the `action_follow` item, which
  * [BLOG_HEADER]'s menu builder keeps in a field. Right after, `DarkControls.blogFollowButton` gets

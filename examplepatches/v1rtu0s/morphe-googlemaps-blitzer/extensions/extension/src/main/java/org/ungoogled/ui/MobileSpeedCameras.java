@@ -2197,11 +2197,15 @@ public final class MobileSpeedCameras {
      * and rests for >= 1.5s (12s cooldown), so speed traps stay populated wherever the map scrolls.
      */
     static void maybeAutoPrefetchViewport(ViewGroup decor) {
-        if (!ON || BATTERY_SAVER || busy || debugNavActive || (!MAP && !WATCHER && !(NAV && navigating))) return;
+        boolean routePreview = !navigating && Steer.sessionOpen();
+        if (!ON || busy || debugNavActive) return;
+        if (BATTERY_SAVER && !routePreview) return;
+        if (!MAP && !WATCHER && !(NAV && (navigating || routePreview))) return;
         long now = SystemClock.elapsedRealtime();
         if (retryAtElapsed > now || (now - lastAutoPrefetchElapsed) < 12_000L) return;
         MapViewport vp = readMapViewportOnly(decor);
-        if (vp == null || !vp.isLiveCamera || vp.zoom < 7.5f) return;
+        float minZoom = routePreview ? 6.0f : 7.5f;
+        if (vp == null || !vp.isLiveCamera || vp.zoom < minZoom) return;
 
         double worldPx = 256.0 * vp.density * Math.pow(2.0, vp.zoom);
         double degLngPerPx = 360.0 / worldPx;
@@ -5399,8 +5403,9 @@ public final class MobileSpeedCameras {
     static List<Object> mapItems() {
         if (!ON) return Collections.emptyList();
         boolean nav = navigating || debugNavActive;
+        boolean routePreview = !nav && Steer.sessionOpen();
         if (nav && !NAV) return Collections.emptyList();
-        if (!nav && !MAP && !WATCHER && !hasScannedInSession) return Collections.emptyList();
+        if (!nav && !MAP && !WATCHER && !hasScannedInSession && !(routePreview && NAV)) return Collections.emptyList();
 
         double anchorLat = !Double.isNaN(spotlightFocusLat) ? spotlightFocusLat
                 : (!Double.isNaN(fetchedLat) ? fetchedLat : (lastLocation != null ? lastLocation.getLatitude() : 0.0));
@@ -5412,19 +5417,22 @@ public final class MobileSpeedCameras {
         } else if ((nav || WATCHER) && lastLocation != null) {
             anchorLat = lastLocation.getLatitude();
             anchorLng = lastLocation.getLongitude();
+        } else if (routePreview && !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
+            anchorLat = lastLiveCamLat;
+            anchorLng = lastLiveCamLng;
         }
         // On nav map, quantize to ~320m + route along bucket so passed/off-route traps prune crisply
         // while SavedOnMap.cachedItem keeps pin identity stable on the GL canvas.
         long qAnchorLat = nav ? Math.round(anchorLat * 320.0) : (WATCHER ? Math.round(anchorLat * 48.0) : Math.round(anchorLat * 12.0));
         long qAnchorLng = nav ? Math.round(anchorLng * 320.0) : (WATCHER ? Math.round(anchorLng * 48.0) : Math.round(anchorLng * 12.0));
         long qNavAlong = nav ? Math.round(lockedRouteAlongM / 250.0) : 0L;
-        int navRouteState = nav ? (candidateRoutes.size() * 31 + lockedRouteIdx) : 0;
+        int navRouteState = (nav || routePreview) ? (candidateRoutes.size() * 31 + lockedRouteIdx) : 0;
         MobileCamera wWake = !nav ? activeWatcherWakeCam() : null;
         String alertId = nav ? activeNavAlertCamId : (wWake != null ? wWake.id : "");
         String dbgPrimId = (debugNavActive && debugPrimaryCam != null) ? debugPrimaryCam.id : "";
         List<WazeAlerts.Alert> waze = WazeAlerts.activeAlertsSnapshot();
         String key = System.identityHashCode(cached) + ":" + System.identityHashCode(cachedRoadTile)
-                + ":" + (nav ? 1 : 0) + ":" + (debugNavActive ? 1 : 0) + ":" + (WATCHER ? 1 : 0) + ":"
+                + ":" + (nav ? 1 : 0) + ":" + (routePreview ? 1 : 0) + ":" + (debugNavActive ? 1 : 0) + ":" + (WATCHER ? 1 : 0) + ":"
                 + (MAP ? 1 : 0) + ":" + (hasScannedInSession ? 1 : 0) + ":" + MIN_CONFIRMS_IDX + ":" + mapAnchorEpoch + ":"
                 + (FILTER_REDLIGHT ? 1 : 0) + ":" + (POLICE ? 1 : 0) + ":" + SOURCE_MODE + ":"
                 + navRouteState + ":" + qNavAlong + ":" + alertId + ":" + dbgPrimId + ":"
@@ -5495,8 +5503,11 @@ public final class MobileSpeedCameras {
                 refLng = fetchedLng;
             }
         } else {
-            // In Watcher mode, follow the driver's live GPS location so nearby traps stay visible while driving.
-            if (WATCHER && lastLocation != null) {
+            boolean routePreview = Steer.sessionOpen();
+            if (routePreview && !Double.isNaN(lastLiveCamLat) && !Double.isNaN(lastLiveCamLng)) {
+                refLat = lastLiveCamLat;
+                refLng = lastLiveCamLng;
+            } else if (WATCHER && lastLocation != null) {
                 refLat = lastLocation.getLatitude();
                 refLng = lastLocation.getLongitude();
             } else if (!Double.isNaN(spotlightFocusLat) && !Double.isNaN(spotlightFocusLng)) {
@@ -5542,6 +5553,27 @@ public final class MobileSpeedCameras {
                                               boolean filterRedLight, boolean allowPolice,
                                               RouteMatch activeRoute, int cap) {
         if (!nav) {
+            List<RouteGeometry> previewRoutes = Steer.sessionOpen() ? freshCandidateRoutesForPreview() : Collections.emptyList();
+            if (!previewRoutes.isEmpty()) {
+                List<MobileCamera> onRouteCams = new ArrayList<>();
+                List<MobileCamera> offRouteCams = new ArrayList<>();
+                for (int i = 0; i < source.size(); i++) {
+                    MobileCamera cam = source.get(i);
+                    if (!passesTypeAndConfirmFilter(cam, minConfs, filterRedLight, allowPolice)) continue;
+                    if (isPointOnAnyCandidateRoute(cam.lat, cam.lng, previewRoutes, 65.0)) {
+                        onRouteCams.add(cam);
+                    } else {
+                        offRouteCams.add(cam);
+                    }
+                }
+                DistanceSqComparator cmp = new DistanceSqComparator(lat, lng);
+                Collections.sort(onRouteCams, cmp);
+                Collections.sort(offRouteCams, cmp);
+                List<MobileCamera> out = new ArrayList<>(Math.min(cap, onRouteCams.size() + offRouteCams.size()));
+                for (int i = 0; i < onRouteCams.size() && out.size() < cap; i++) out.add(onRouteCams.get(i));
+                for (int i = 0; i < offRouteCams.size() && out.size() < cap; i++) out.add(offRouteCams.get(i));
+                return out;
+            }
             List<MobileCamera> candidates = new ArrayList<>();
             for (int i = 0; i < source.size(); i++) {
                 MobileCamera cam = source.get(i);
@@ -5835,13 +5867,19 @@ public final class MobileSpeedCameras {
         final float[] segBrg;
         final int n;
         final double totalLengthM;
+        final double minLat, maxLat, minLng, maxLng;
 
-        private RouteGeometry(double[] pts, double[] cumDistM, float[] segBrg, int n) {
+        private RouteGeometry(double[] pts, double[] cumDistM, float[] segBrg, int n,
+                              double minLat, double maxLat, double minLng, double maxLng) {
             this.pts = pts;
             this.cumDistM = cumDistM;
             this.segBrg = segBrg;
             this.n = n;
             this.totalLengthM = cumDistM[n - 1];
+            this.minLat = minLat;
+            this.maxLat = maxLat;
+            this.minLng = minLng;
+            this.maxLng = maxLng;
         }
 
         static RouteGeometry fromPolyline(double[] raw) {
@@ -5850,15 +5888,52 @@ public final class MobileSpeedCameras {
             double[] cum = new double[count];
             float[] brgs = new float[count - 1];
             double sum = 0.0;
+            double mnLat = raw[0], mxLat = raw[0], mnLng = raw[1], mxLng = raw[1];
             for (int i = 0; i < count - 1; i++) {
                 double lat1 = raw[i * 2], lng1 = raw[i * 2 + 1];
                 double lat2 = raw[(i + 1) * 2], lng2 = raw[(i + 1) * 2 + 1];
+                if (lat2 < mnLat) mnLat = lat2;
+                if (lat2 > mxLat) mxLat = lat2;
+                if (lng2 < mnLng) mnLng = lng2;
+                if (lng2 > mxLng) mxLng = lng2;
                 double segLen = distMeters(lat1, lng1, lat2, lng2);
                 sum += segLen;
                 cum[i + 1] = sum;
                 brgs[i] = segLen > 0.3 ? (float) bearingDeg(lat1, lng1, lat2, lng2) : (i > 0 ? brgs[i - 1] : 0f);
             }
-            return new RouteGeometry(raw, cum, brgs, count);
+            return new RouteGeometry(raw, cum, brgs, count, mnLat, mxLat, mnLng, mxLng);
+        }
+
+        /** Fast zero-allocation check whether (qLat, qLng) lies within maxCrossM of any segment of this route. */
+        boolean isNearAnySegment(double qLat, double qLng, double maxCrossM) {
+            double padLat = maxCrossM / 111_000.0 + 0.0004;
+            if (qLat < minLat - padLat || qLat > maxLat + padLat) return false;
+            double cosLat = Math.max(0.20, Math.cos(Math.toRadians(qLat)));
+            double padLng = padLat / cosLat;
+            if (qLng < minLng - padLng || qLng > maxLng + padLng) return false;
+            double maxSq = maxCrossM * maxCrossM;
+            double lngScale = 6_371_000.0 * Math.PI / 180.0 * cosLat;
+            double latScale = 6_371_000.0 * Math.PI / 180.0;
+            for (int i = 0; i < n - 1; i++) {
+                double latA = pts[i * 2], lngA = pts[i * 2 + 1];
+                double latB = pts[(i + 1) * 2], lngB = pts[(i + 1) * 2 + 1];
+                double segMinLat = latA < latB ? latA : latB;
+                double segMaxLat = latA > latB ? latA : latB;
+                if (qLat < segMinLat - padLat || qLat > segMaxLat + padLat) continue;
+                double segMinLng = lngA < lngB ? lngA : lngB;
+                double segMaxLng = lngA > lngB ? lngA : lngB;
+                if (qLng < segMinLng - padLng || qLng > segMaxLng + padLng) continue;
+                double bx = (lngB - lngA) * lngScale;
+                double by = (latB - latA) * latScale;
+                double px = (qLng - lngA) * lngScale;
+                double py = (qLat - latA) * latScale;
+                double lenSq = bx * bx + by * by;
+                double t = lenSq > 0.05 ? Math.max(0.0, Math.min(1.0, (px * bx + py * by) / lenSq)) : 0.0;
+                double dx = px - t * bx;
+                double dy = py - t * by;
+                if (dx * dx + dy * dy <= maxSq) return true;
+            }
+            return false;
         }
 
         double maxNeighborBendDeg(int segIdx) {
@@ -6703,14 +6778,32 @@ public final class MobileSpeedCameras {
         return combined.size() <= maxCount ? combined : combined.subList(0, maxCount);
     }
 
+    private static List<RouteGeometry> freshCandidateRoutesForPreview() {
+        List<RouteGeometry> routes = candidateRoutes;
+        if (routes == null || routes.isEmpty()) return Collections.emptyList();
+        long age = SystemClock.elapsedRealtime() - candidateRoutesUpdatedElapsed;
+        if (age > 15 * 60 * 1000L) return Collections.emptyList();
+        return routes;
+    }
+
+    private static boolean isPointOnAnyCandidateRoute(double lat, double lng,
+                                                      List<RouteGeometry> routes, double maxCrossM) {
+        if (routes == null || routes.isEmpty()) return false;
+        for (int i = 0; i < routes.size(); i++) {
+            if (routes.get(i).isNearAnySegment(lat, lng, maxCrossM)) return true;
+        }
+        return false;
+    }
+
     /**
-     * Returns exact-position markers for Main Map & Watcher Mode so every active/nearby speed trap
-     * (and especially the active Watcher-alerted trap) is always visible on the map at all times.
+     * Returns exact-position markers for Main Map, Watcher Mode & Directions Route Preview so every
+     * active/nearby speed trap (and traps along candidate navigation routes) stays visible at all times.
      */
     static List<NavRoadMarker> mainMapVisibleRoadMarkers(MapViewport vp, int maxCount) {
         if (!ON || navigating || debugNavActive || maxCount <= 0) return Collections.emptyList();
+        boolean routePreview = Steer.sessionOpen();
         MobileCamera wakeCam = activeWatcherWakeCam();
-        if (!WATCHER && !MAP && !hasScannedInSession && wakeCam == null) {
+        if (!WATCHER && !MAP && !hasScannedInSession && wakeCam == null && !(routePreview && NAV)) {
             return Collections.emptyList();
         }
         double refLat, refLng;
@@ -6730,34 +6823,45 @@ public final class MobileSpeedCameras {
         double userLat = lastLocation != null ? lastLocation.getLatitude() : refLat;
         double userLng = lastLocation != null ? lastLocation.getLongitude() : refLng;
 
-        // Span scales automatically with current map zoom so zoomed-in and zoomed-out views both populate cleanly
-        double maxRadiusM = 6_000.0;
+        // Span scales automatically with current map zoom so zoomed-in and zoomed-out views both populate cleanly.
+        // During Directions route preview, allow a wider cap (up to 120 km radius) so full multi-city routes populate.
+        double maxRadiusM = routePreview ? 12_000.0 : 6_000.0;
         if (vp != null && vp.zoom > 1.0f && vp.widthPx > 0 && vp.heightPx > 0) {
             double dens = vp.density > 0f ? vp.density : 2.5;
             double mPerPx = 156543.03392 * Math.cos(Math.toRadians(refLat)) / (Math.pow(2.0, vp.zoom) * dens);
             double diagM = Math.hypot(vp.widthPx, vp.heightPx) * mPerPx;
-            maxRadiusM = Math.max(2_200.0, Math.min(45_000.0, diagM * 0.85));
+            if (routePreview) {
+                maxRadiusM = Math.max(4_000.0, Math.min(120_000.0, diagM * 0.95));
+            } else {
+                maxRadiusM = Math.max(2_200.0, Math.min(45_000.0, diagM * 0.85));
+            }
         }
 
+        List<RouteGeometry> previewRoutes = routePreview ? freshCandidateRoutesForPreview() : Collections.emptyList();
         List<MobileCamera> snap = withLiveExternalSources(cached, refLat, refLng);
         int minConfs = CONFIRM_THRESHOLDS[MIN_CONFIRMS_IDX];
         List<NavRoadMarker> ranked = new ArrayList<>(Math.min(maxCount + 8, snap.size() + 1));
         String wakeId = wakeCam != null ? wakeCam.id : "";
         boolean addedWake = false;
 
-        if (wakeCam != null) {
+        if (wakeCam != null && !routePreview) {
             double wd = distMeters(userLat, userLng, wakeCam.lat, wakeCam.lng);
-            ranked.add(new NavRoadMarker(wakeCam, wd, true));
+            ranked.add(new NavRoadMarker(wakeCam, wd, true, true));
             addedWake = true;
         }
 
+        double degLatMax = maxRadiusM / 111_000.0;
+        double degLngMax = degLatMax / Math.max(0.20, Math.cos(Math.toRadians(refLat)));
         for (int i = 0; i < snap.size(); i++) {
             MobileCamera cam = snap.get(i);
             if (addedWake && wakeId.equals(cam.id)) continue;
             if (!passesTypeAndConfirmFilter(cam, minConfs, FILTER_REDLIGHT, POLICE)) continue;
+            if (Math.abs(cam.lat - refLat) > degLatMax || Math.abs(cam.lng - refLng) > degLngMax) continue;
             double dVp = distMeters(refLat, refLng, cam.lat, cam.lng);
             if (dVp > maxRadiusM) continue;
-            ranked.add(new NavRoadMarker(cam, dVp, false));
+            boolean onCandRoute = !previewRoutes.isEmpty()
+                    && isPointOnAnyCandidateRoute(cam.lat, cam.lng, previewRoutes, 65.0);
+            ranked.add(new NavRoadMarker(cam, dVp, false, onCandRoute));
         }
 
         if (ranked.isEmpty()) return Collections.emptyList();
@@ -7460,6 +7564,39 @@ public final class MobileSpeedCameras {
             evaluateNavigationWarning(cur, currentSpeedMs, currentHeading);
         }
         rescheduleNavHeartbeat();
+    }
+
+    private static void prefetchCandidateRoutesForPreview() {
+        if (busy || !ON || (!MAP && !NAV && !WATCHER) || navigating || debugNavActive) return;
+        long nowElapsed = SystemClock.elapsedRealtime();
+        if (retryAtElapsed > nowElapsed || (nowElapsed - lastAutoPrefetchElapsed) < 8_000L) return;
+        List<RouteGeometry> routes = freshCandidateRoutesForPreview();
+        if (routes.isEmpty()) return;
+        RouteGeometry rg = routes.get(0);
+        if (rg == null || rg.totalLengthM < 200.0) return;
+        long ttl = regionalCacheTtlMs();
+        double[] fracs = rg.totalLengthM > 35_000.0
+                ? new double[]{0.25, 0.55, 0.85}
+                : new double[]{0.50, 0.90};
+        for (int i = 0; i < fracs.length; i++) {
+            double[] pt = rg.pointAtAlong(rg.totalLengthM * fracs[i]);
+            if (pt != null && !isPointCoveredByFreshRegion(pt[0], pt[1], ttl)) {
+                lastAutoPrefetchElapsed = nowElapsed;
+                spotlightFocusLat = pt[0];
+                spotlightFocusLng = pt[1];
+                double spanLat = Math.max(REGIONAL_HALF_LAT, Math.min(0.28, (rg.maxLat - rg.minLat) * 0.55));
+                double spanLng = Math.max(REGIONAL_MAX_HALF_LNG, Math.min(0.32, (rg.maxLng - rg.minLng) * 0.55));
+                lastScannedCenterLat = pt[0];
+                lastScannedCenterLng = pt[1];
+                lastScannedHalfLat = spanLat;
+                lastScannedHalfLng = spanLng;
+                mapAnchorEpoch++;
+                busy = true;
+                pendingForcePoll = false;
+                NET.execute(new ViewportScanTask(pt[0], pt[1], spanLat, spanLng));
+                return;
+            }
+        }
     }
 
     private static void prefetchAlongNavRouteOrHeading(Location cur) {
@@ -8896,6 +9033,9 @@ public final class MobileSpeedCameras {
                     prefetchAlongNavRouteOrHeading(cur);
                     evaluateNavigationWarning(cur, currentSpeedMs, currentHeading);
                 }
+            } else if (Steer.sessionOpen() && ON && (MAP || NAV || WATCHER)) {
+                prefetchCandidateRoutesForPreview();
+                MobileCameraOverlay.onSettingsOrStateChanged();
             }
         }
     }

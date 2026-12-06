@@ -41,6 +41,18 @@ public final class Icons {
         HOURGLASS,
         /** YouTube Music's Ask Music sparkle with a red line through it, for hiding it. */
         NO_ASK_MUSIC,
+        /** A play button over a progress line, for player tweaks. */
+        PLAYER,
+        /** A bell, for the playback notification. */
+        BELL,
+        /** A house, for the Home page. */
+        HOME,
+        /** Shelves stacked, one of them left empty, for hiding Home's shelves. */
+        SHELVES,
+        /** A bookmark, like the Library tab's. */
+        LIBRARY,
+        /** Two list rows, each a cover and its title, for the covers in lists. */
+        LIST_COVERS,
     }
 
     /** A white glyph on a rounded square filled with a soft gradient of {@code color}. */
@@ -238,6 +250,73 @@ public final class Icons {
                     path.lineTo(s * 0.38f, s * 0.72f);
                     path.close();
                     canvas.drawPath(path, solid);
+                    break;
+                }
+                case PLAYER: {
+                    path.reset();
+                    path.moveTo(s * 0.4f, s * 0.24f);
+                    path.lineTo(s * 0.66f, s * 0.4f);
+                    path.lineTo(s * 0.4f, s * 0.56f);
+                    path.close();
+                    canvas.drawPath(path, solid);
+                    canvas.drawLine(s * 0.24f, s * 0.72f, s * 0.76f, s * 0.72f, stroke);
+                    canvas.drawCircle(s * 0.44f, s * 0.72f, s * 0.06f, solid);
+                    break;
+                }
+                case BELL: {
+                    path.reset();
+                    path.moveTo(s * 0.26f, s * 0.66f);
+                    path.lineTo(s * 0.74f, s * 0.66f);
+                    path.cubicTo(s * 0.66f, s * 0.58f, s * 0.68f, s * 0.5f, s * 0.68f, s * 0.44f);
+                    path.cubicTo(s * 0.68f, s * 0.32f, s * 0.6f, s * 0.24f, s * 0.5f, s * 0.24f);
+                    path.cubicTo(s * 0.4f, s * 0.24f, s * 0.32f, s * 0.32f, s * 0.32f, s * 0.44f);
+                    path.cubicTo(s * 0.32f, s * 0.5f, s * 0.34f, s * 0.58f, s * 0.26f, s * 0.66f);
+                    path.close();
+                    canvas.drawPath(path, stroke);
+                    canvas.drawCircle(s * 0.5f, s * 0.75f, s * 0.05f, solid);
+                    break;
+                }
+                case HOME: {
+                    path.reset();
+                    path.moveTo(s * 0.24f, s * 0.48f);
+                    path.lineTo(s * 0.5f, s * 0.25f);
+                    path.lineTo(s * 0.76f, s * 0.48f);
+                    path.moveTo(s * 0.32f, s * 0.42f);
+                    path.lineTo(s * 0.32f, s * 0.75f);
+                    path.lineTo(s * 0.68f, s * 0.75f);
+                    path.lineTo(s * 0.68f, s * 0.42f);
+                    canvas.drawPath(path, stroke);
+                    break;
+                }
+                case SHELVES: {
+                    float left = s * 0.25f, right = s * 0.75f, bar = s * 0.12f, r = s * 0.04f;
+                    rect.set(left, s * 0.25f, right, s * 0.25f + bar);
+                    canvas.drawRoundRect(rect, r, r, solid);
+                    rect.set(left, s * 0.44f, right, s * 0.44f + bar);
+                    canvas.drawRoundRect(rect, r, r, stroke);
+                    rect.set(left, s * 0.63f, right, s * 0.63f + bar);
+                    canvas.drawRoundRect(rect, r, r, solid);
+                    break;
+                }
+                case LIBRARY: {
+                    path.reset();
+                    path.moveTo(s * 0.33f, s * 0.26f);
+                    path.lineTo(s * 0.67f, s * 0.26f);
+                    path.lineTo(s * 0.67f, s * 0.75f);
+                    path.lineTo(s * 0.5f, s * 0.62f);
+                    path.lineTo(s * 0.33f, s * 0.75f);
+                    path.close();
+                    canvas.drawPath(path, stroke);
+                    break;
+                }
+                case LIST_COVERS: {
+                    float cover = s * 0.2f, r = s * 0.05f;
+                    rect.set(s * 0.24f, s * 0.26f, s * 0.24f + cover, s * 0.26f + cover);
+                    canvas.drawRoundRect(rect, r, r, solid);
+                    rect.set(s * 0.24f, s * 0.54f, s * 0.24f + cover, s * 0.54f + cover);
+                    canvas.drawRoundRect(rect, r, r, solid);
+                    canvas.drawLine(s * 0.54f, s * 0.36f, s * 0.76f, s * 0.36f, stroke);
+                    canvas.drawLine(s * 0.54f, s * 0.64f, s * 0.76f, s * 0.64f, stroke);
                     break;
                 }
                 case PATCH:

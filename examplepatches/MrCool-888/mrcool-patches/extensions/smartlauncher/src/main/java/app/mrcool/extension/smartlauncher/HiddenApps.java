@@ -83,10 +83,6 @@ public final class HiddenApps {
         }
     }
 
-    public static int categoryHoldMillis(View categoryBar, int stockMillis) {
-        return isEnabled(categoryBar.getContext()) ? HOLD_MILLIS : stockMillis;
-    }
-
     public static boolean canOpenFromHold(View view) {
         return view.isShown() && view.hasWindowFocus() && isEnabled(view.getContext());
     }

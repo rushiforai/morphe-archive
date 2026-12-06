@@ -45,7 +45,7 @@ internal data class SearchRewardsGetter(val placeholder: String, val loadedResul
 /**
  * PineDrama downloads its search rewards code (the points banner, the coin and their tasks) only
  * where the program runs, and the base APK carries a real-named placeholder for each service.
- * Each service comes from a getter of one shape (a lazy's invoke, or on 48.0.3 the static helper
+ * Each service comes from a getter of one shape (a lazy's invoke, or on 48.0.4 the static helper
  * that answers the service's interface): it asks whether the "coin" or "incentive"
  * feature is loaded and returns the placeholder if not, then asks pluggableSpi for the real
  * service and falls back to the placeholder again. The coin's service never passes through the

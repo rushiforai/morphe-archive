@@ -6,7 +6,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val EXTENSION_CLASS = "Lapp/rimixyz/extension/NewStarSoccerSaveBackupHelper;"
@@ -37,12 +38,12 @@ val saveBackupPatch = patch(
     description = "Adds a Backup button to the Career screen (modern and classic UI) to export and restore your full save via the system file picker, with automatic rollback protection.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     extendWith("extensions/extension.mpe")
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         // 1. Intercepta retorno do Storage Access Framework em AndroidGame.onActivityResult.
         val onActivityResult = AndroidGameOnActivityResultFingerprint.method

@@ -83,6 +83,8 @@ final class EddiArchiveSearchUi {
     private final EditText startDate;
     private final EditText endDate;
     private final Spinner sort;
+    private final Switch nukoExact, nukoExternal, nukoPast;
+    private final TextView sortCaption;
     private final Spinner provider;
     private int activeProvider;
     private final Switch orSearch;
@@ -212,9 +214,16 @@ final class EddiArchiveSearchUi {
         fuzzy = toggle("半角・全角を曖昧に検索");
         advanced.addView(orSearch);
         advanced.addView(fuzzy);
+        nukoExact = toggle("完全一致");
+        nukoExternal = toggle("外部板も検索");
+        nukoPast = toggle("過去ログのみ検索");
+        advanced.addView(nukoExact);
+        advanced.addView(nukoExternal);
+        advanced.addView(nukoPast);
         minimumReplies = input("最小レス数", true);
         advanced.addView(minimumReplies);
-        advanced.addView(text("並び順", 13, muted));
+        sortCaption = text("並び順", 13, muted);
+        advanced.addView(sortCaption);
         sort = new Spinner(activity);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
                 android.R.layout.simple_spinner_dropdown_item, SORT_LABELS) {
@@ -406,7 +415,7 @@ final class EddiArchiveSearchUi {
             if (!fromActivityState && source != null && source.getEncodedQuery() != null
                     && !source.getEncodedQuery().isEmpty()) return false;
             Uri query = Uri.parse(saved.getString("query"));
-            if (!HOST.equalsIgnoreCase(query.getHost()) && !KyodemoArchive.accepts(query.toString())) return false;
+            if (!HOST.equalsIgnoreCase(query.getHost()) && !KyodemoArchive.accepts(query.toString()) && !NukoArchive.accepts(query.toString())) return false;
             restoreQuery(query);
             boolean expanded = saved.optBoolean("expanded");
             advancedScroll.setVisibility(expanded ? View.VISIBLE : View.GONE);
@@ -418,7 +427,7 @@ final class EddiArchiveSearchUi {
                 for (int index = 0; index < rows.length(); index++) {
                     JSONObject row = rows.getJSONObject(index);
                     String url = row.getString("url");
-                    if (!HissiLinkRouting.isThreadUrl(url)) return false;
+                    if (!HissiLinkRouting.isThreadUrl(url) && !NukoArchive.accepts(url)) return false;
                     threads.add(new ThreadResult(row.getString("title"), row.optString("date"), url,
                             row.optString("kyodemoUrl", kyodemoUrl(url))));
                 }
@@ -454,6 +463,9 @@ final class EddiArchiveSearchUi {
         if (uri == null) return;
         if("n2ch.net".equals(uri.getHost())&&"/q/-/".equals(uri.getPath())){
             activeProvider=2;provider.setSelection(2);set(keyword,NukoArchive.keyword(uri.toString()));
+            nukoExact.setChecked("完全一致".equals(NukoArchive.parameter(uri.toString(),"qs")));
+            nukoPast.setChecked("1".equals(NukoArchive.parameter(uri.toString(),"kako")));
+            nukoExternal.setChecked("1".equals(NukoArchive.parameter(uri.toString(),"ex")));
             try{page=Math.max(1,Integer.parseInt(uri.getQueryParameter("p"))+1);}
             catch(RuntimeException ignored){page=1;}
             return;
@@ -464,6 +476,9 @@ final class EddiArchiveSearchUi {
             set(keyword, KyodemoArchive.parameter(uri.toString(), "k"));
             set(startDate, KyodemoArchive.parameter(uri.toString(), "fr"));
             set(endDate, KyodemoArchive.parameter(uri.toString(), "to"));
+            String[] options = kyodemoOptions(uri);
+            set(minimumReplies, options[1]);
+            for (int i=0;i<SORT_VALUES.length;i++) if (SORT_VALUES[i].equals(options[0])) sort.setSelection(i);
             page = Math.max(1, KyodemoArchive.page(uri.toString()));
             return;
         }
@@ -541,9 +556,11 @@ final class EddiArchiveSearchUi {
 
     private Uri queryUri(int requestedPage) {
         if(provider.getSelectedItemPosition()==2)
-            return Uri.parse(NukoArchive.query(value(keyword),requestedPage));
+            return Uri.parse(NukoArchive.query(value(keyword), requestedPage, nukoExact.isChecked(),
+                    nukoPast.isChecked(), nukoExternal.isChecked()));
         if (provider.getSelectedItemPosition() == 1)
-            return Uri.parse(KyodemoArchive.query(value(keyword), value(startDate), value(endDate), requestedPage));
+            return Uri.parse(KyodemoArchive.query(value(keyword), value(startDate), value(endDate), requestedPage))
+                    .buildUpon().fragment(SORT_VALUES[sort.getSelectedItemPosition()]+":"+value(minimumReplies)).build();
         Uri.Builder builder = new Uri.Builder().scheme("https").authority(HOST).path("/")
                 .appendQueryParameter("page", String.valueOf(requestedPage))
                 .appendQueryParameter("keyword", value(keyword))
@@ -557,13 +574,42 @@ final class EddiArchiveSearchUi {
         return builder.build();
     }
 
+    private static String[] kyodemoOptions(Uri uri) {
+        String fragment = uri.getFragment();
+        if (fragment != null && fragment.matches("(new|old|resDes|resAs):[0-9]*"))
+            return fragment.split(":", -1);
+        return new String[]{"new", ""};
+    }
+
+    private static SearchPage parseNuko(String html, Uri uri) throws java.io.IOException {
+        if (!html.toLowerCase(java.util.Locale.ROOT).contains("action=\"/q/-/\""))
+            throw new java.io.IOException("ぬこの検索結果形式を確認できませんでした");
+        List<ThreadResult> threads=new ArrayList<>();
+        Matcher links=Pattern.compile("(?is)<a\\b[^>]*href=[\"'](/r/-/([a-zA-Z0-9_]+)/([0-9]{9,12})/[^\"']*)[\"'][^>]*>(.*?)</a>").matcher(html);
+        java.util.Set<String> seen=new java.util.HashSet<>();
+        while(links.find()&&threads.size()<100){
+            String url="https://n2ch.net"+links.group(1).replace("&amp;","&");
+            if (seen.add(links.group(2)+"/"+links.group(3))) {
+                int replies = KyodemoArchive.parseCount(Uri.parse(url).getQueryParameter("rc"));
+                String title = clean(links.group(4));
+                if (replies >= 0) title = title.replaceFirst(" \\(" + replies + "\\)$", "");
+                threads.add(new ThreadResult(title, links.group(2)
+                        + (replies >= 0 ? " / " + replies + "レス" : ""), url, url));
+            }
+        }
+        int current=Math.max(0,KyodemoArchive.parseCount(uri.getQueryParameter("p")));
+        boolean hasNext=Pattern.compile("(?i)[?&](?:amp;)?p="+(current+1)+"(?:&|[\"'])").matcher(html).find();
+        return new SearchPage(threads,-1,hasNext);
+    }
+
     private SearchPage fetch(Uri uri) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(uri.toString()).openConnection();
+        HttpURLConnection connection = (HttpURLConnection) new URL(uri.buildUpon().fragment(null).build().toString()).openConnection();
         connection.setConnectTimeout(10000);
         connection.setReadTimeout(15000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept", "text/html");
-        connection.setRequestProperty("User-Agent", "Haiagaru-ChMate/1.0");
+        connection.setRequestProperty("User-Agent", "n2ch.net".equals(uri.getHost())
+                ? "Mozilla/5.0 Haiagaru" : "Haiagaru-ChMate/1.0");
         try {
             if (connection.getResponseCode() != 200) {
                 throw new java.io.IOException("HTTP " + connection.getResponseCode());
@@ -581,26 +627,17 @@ final class EddiArchiveSearchUi {
             }
             if ("n2ch.net".equals(uri.getHost())) {
                 String html=new String(bytes.toByteArray(),java.nio.charset.Charset.forName("Windows-31J"));
-                if(!html.toLowerCase(java.util.Locale.ROOT).contains("name=\"kako\""))
-                    throw new java.io.IOException("ぬこの検索結果形式を確認できませんでした");
-                List<ThreadResult> threads=new ArrayList<>();
-                Matcher links=Pattern.compile("(?is)<a\\b[^>]*href=[\"'](/r/-/([a-zA-Z0-9_]+)/([0-9]{9,12})/[^\"']*)[\"'][^>]*>(.*?)</a>").matcher(html);
-                java.util.Set<String> seen=new java.util.HashSet<>();
-                while(links.find()&&threads.size()<100){
-                    String url="https://n2ch.net"+links.group(1).replace("&amp;","&");
-                    if(seen.add(links.group(2)+"/"+links.group(3)))
-                        threads.add(new ThreadResult(clean(links.group(4)),links.group(2),url,url));
-                }
-                int current=Integer.parseInt(uri.getQueryParameter("p"));
-                boolean hasNext=Pattern.compile("(?i)[?&](?:amp;)?p="+(current+1)+"(?:&|[\"'])").matcher(html).find();
-                return new SearchPage(threads,-1,hasNext);
+                return parseNuko(html, uri);
             }
             if (KyodemoArchive.accepts(uri.toString())) {
                 KyodemoArchive.Page parsed = KyodemoArchive.parse(new String(bytes.toByteArray(),
                         java.nio.charset.Charset.forName("Windows-31J")), KyodemoArchive.page(uri.toString()));
                 List<ThreadResult> threads = new ArrayList<>();
+                String[] options = kyodemoOptions(uri);
+                KyodemoArchive.applyPageOptions(parsed.rows, options[0], KyodemoArchive.parseCount(options[1]));
                 for (KyodemoArchive.Row row : parsed.rows)
-                    threads.add(new ThreadResult(clean(row.titleHtml), clean(row.dateHtml), row.url,
+                    threads.add(new ThreadResult(clean(row.titleHtml), clean(row.dateHtml)
+                            + (row.replies >= 0 ? " / " + row.replies + "レス" : ""), row.url,
                             row.kyodemoUrl));
                 return new SearchPage(threads, -1, parsed.hasNext);
             }
@@ -666,7 +703,10 @@ final class EddiArchiveSearchUi {
                 try {
                     saveState(null);
                     if("n2ch.net".equals(Uri.parse(thread.url).getHost())){
-                        NukoArchive.resolve(activity,thread.url,url->opener.open(url));return;
+                        NukoArchive.resolve(activity, thread.url, url -> {
+                            if (!opener.open(url)) status.setText("スレを開けませんでした");
+                        });
+                        return;
                     }
                     EdgeArchiveLocalSearch.markArchiveResult(thread.url, thread.title);
                     if (opener.open(thread.url)) return;
@@ -711,17 +751,16 @@ final class EddiArchiveSearchUi {
     static int lastPageNumber(int total) { return (int) Math.max(1L, ((long) total + 49L) / 50L); }
 
     private void updateProviderControls() {
-        boolean original = provider.getSelectedItemPosition() == 0;
-        // Kyodemo has no equivalent for these options; do not silently ignore an enabled control.
-        for (View control : new View[]{exclude, orSearch, fuzzy, minimumReplies, sort})
-            control.setVisibility(original ? View.VISIBLE : View.GONE);
-        // The sort caption is paired with the Spinner by the Compose model renderer.
-        ViewGroup advanced = (ViewGroup) advancedScroll.getChildAt(0);
-        for (int i = 0; i < advanced.getChildCount(); i++) {
-            View child = advanced.getChildAt(i);
-            if (child instanceof TextView && "並び順".contentEquals(((TextView) child).getText()))
-                child.setVisibility(original ? View.VISIBLE : View.GONE);
-        }
+        int selected = provider.getSelectedItemPosition();
+        boolean nuko = selected == 2;
+        for (View control : new View[]{exclude, orSearch, fuzzy})
+            control.setVisibility(selected == 0 ? View.VISIBLE : View.GONE);
+        for (View control : new View[]{nukoExact, nukoExternal, nukoPast})
+            control.setVisibility(nuko ? View.VISIBLE : View.GONE);
+        for (View control : new View[]{minimumReplies, sort})
+            control.setVisibility(nuko ? View.GONE : View.VISIBLE);
+        sortCaption.setText(selected == 1 ? "並び順（このページ）" : "並び順");
+        sortCaption.setVisibility(nuko ? View.GONE : View.VISIBLE);
     }
 
     /** Shared row boundaries: top only for the first result, bottom for every result. */

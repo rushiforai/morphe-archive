@@ -64,6 +64,8 @@ val showLocalIdsPatch = bytecodePatch(
         val (joinDates, joinDatesMissing) = resolveMemberJoinDates()
         // And forward dates, in the two places a bubble writes Forwarded from.
         val (forwardDates, forwardDatesMissing) = resolveForwardDates()
+        // And the long press on a profile's name (#145); its menu row rides on the ID rows' hook.
+        val (namePress, namePressMissing) = resolveProfileNamePress(plan)
         plan.insert(MutableMethod(ImmutableMethod.of(plan.method)))
         val runtime = tgMutableClassDefBy(LOCAL_IDS)
         // Compile both bridges before changing any host method, runtime body or build flag.
@@ -111,6 +113,12 @@ val showLocalIdsPatch = bytecodePatch(
             enableCapability("forwardDates")
         } else {
             patchLog.warning("Show user and chat IDs: $forwardDatesMissing. The patch goes on without forward dates.")
+        }
+        if (namePress != null) {
+            namePress.applyTo()
+            enableCapability("profileNamePress")
+        } else {
+            patchLog.warning("Show user and chat IDs: $namePressMissing. The patch goes on without copying a profile's name with a long press.")
         }
         enableStatus("showLocalIds")
     }

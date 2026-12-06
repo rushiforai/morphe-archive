@@ -219,16 +219,18 @@ $out.Result -split "`r?`n" | Where-Object { $_ }
 exit $process.ExitCode
 '@
 
-# The CLI's own merge of a folder of APKs, with the arguments its patch command passes, for the
+# The CLI's own merge of a folder of APKs, with the arguments its patch command passes (desktop
+# 2.6.3 calls ApkMerger.mergeBundle with no target device, which calls merge like this), for the
 # swap cases to hold MergeSplits.java's bytes to.
 $pinnedMergeText = @'
 import app.morphe.patcher.apk.ApkMerger;
+import kotlin.Unit;
 
 import java.io.File;
 
 public final class PinnedMerge {
     public static void main(String[] args) throws Exception {
-        new ApkMerger().merge(new File(args[0]), new File(args[1]), true, null, true, null, false);
+        new ApkMerger().merge(new File(args[0]), new File(args[1]), true, null, false, null, null, step -> Unit.INSTANCE);
     }
 }
 '@
@@ -663,12 +665,48 @@ try {
             @{ Name = 'archive-dotless-i'; Says = "archive entry META-INF/MAN$([char]0x131)FEST.MF: added, and patching writes no such file"
                 Change = { param($archive) Add-TestEntry $archive "META-INF/MAN$([char]0x131)FEST.MF" 'payload' } },
             @{ Name = 'archive-nested'; Says = 'archive entry META-INF/sub/OTHER.SF: added, and patching writes no such file'
-                Change = { param($archive) Add-TestEntry $archive 'META-INF/sub/OTHER.SF' 'payload' } })) {
+                Change = { param($archive) Add-TestEntry $archive 'META-INF/sub/OTHER.SF' 'payload' } },
+            @{ Name = 'archive-art-profile-alone'; Says = 'archive entry assets/art-profile/baseline.prof: added, and patching writes no such file'
+                Change = { param($archive) Add-TestEntry $archive 'assets/art-profile/baseline.prof' "pro`0010`0art" } })) {
         $said = Invoke-Check -Stock $archiveStock -Patched (Copy-ApkWith -From $archiveStock -Name $case.Name -Change $case.Change) -Name $case.Name
         # The report, which is UTF-8 whatever the console's code page is, for the names that aren't ASCII.
         $reported = if (Test-Path -LiteralPath $said.Report) { [System.IO.File]::ReadAllText($said.Report, [System.Text.Encoding]::UTF8) } else { '' }
         Assert-True ($said.ExitCode -eq 1 -and $reported -match [regex]::Escape("FAIL $($case.Says)")) `
             "$($case.Name) passed, or failed for another reason than '$($case.Says)'.`n$($said.Output)"
+    }
+
+    # The patcher writes the stock baseline profile and its metadata again for the dex it changed and
+    # adds an ART profile beside them. Each is held to a profile's magic and version: written
+    # again and added they pass, and anything else in their place fails.
+    $profileStock = Copy-ApkWith -From $archiveStock -Name 'profile-stock' -Change {
+        param($archive)
+        Add-TestEntry $archive 'assets/dexopt/baseline.prof' "pro`0010`0stock"
+        Add-TestEntry $archive 'assets/dexopt/baseline.profm' "prm`0002`0stock"
+    }
+    $profileWritten = Copy-ApkWith -From $profileStock -Name 'profile-written' -Change {
+        param($archive)
+        foreach ($name in 'assets/dexopt/baseline.prof', 'assets/dexopt/baseline.profm') { $archive.GetEntry($name).Delete() }
+        Add-TestEntry $archive 'assets/dexopt/baseline.prof' "pro`0010`0patched"
+        Add-TestEntry $archive 'assets/dexopt/baseline.profm' "prm`0002`0patched"
+        Add-TestEntry $archive 'assets/art-profile/baseline.prof' "pro`0015`0art"
+    }
+    $profiled = Invoke-Check -Stock $profileStock -Patched $profileWritten -Name 'profile-written'
+    Assert-True ($profiled.ExitCode -eq 0 -and $profiled.Output -match [regex]::Escape('baseline profiles patching writes, each read as a profile: 3')) `
+        "Baseline profiles the patcher wrote again and added did not pass as three profiles.`n$($profiled.Output)"
+    foreach ($case in @(
+            @{ Name = 'profile-not-one'; Entry = 'assets/dexopt/baseline.prof'; Replace = $true },
+            @{ Name = 'profile-metadata-not-one'; Entry = 'assets/dexopt/baseline.profm'; Replace = $true },
+            @{ Name = 'profile-added-not-one'; Entry = 'assets/art-profile/baseline.prof'; Replace = $false })) {
+        $entryName = $case.Entry
+        $doReplace = $case.Replace
+        $notProfile = Copy-ApkWith -From $profileStock -Name $case.Name -Change {
+            param($archive)
+            if ($doReplace) { $archive.GetEntry($entryName).Delete() }
+            Add-TestEntry $archive $entryName 'not a profile'
+        }
+        $said = Invoke-Check -Stock $profileStock -Patched $notProfile -Name $case.Name
+        Assert-True ($said.ExitCode -eq 1 -and $said.Output -match [regex]::Escape("FAIL archive entry $($entryName): patching writes a baseline profile here, and this isn't one")) `
+            "$($case.Name) passed, or failed for another reason than a profile that isn't one.`n$($said.Output)"
     }
 
     # With an allowlist, every change has to be one it allows: under [rebuild], or under a patch the

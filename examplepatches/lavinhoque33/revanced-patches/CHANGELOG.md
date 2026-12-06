@@ -1,4 +1,86 @@
-## Unreleased
+## [1.61.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.60.0...v1.61.0) (2026-12-06)
+
+### Features
+
+* **YouTube – Video effects:** The new **Video effects** patch, on by default, changes the colors of videos or adds
+  visual effects. Pick an effect in the new **Video effect** row of the player's gear menu or in **RVX → Video →
+  Video effects**: **Enhance** in three strengths, more contrast, sharpen, black and white, color blind assist,
+  and fun effects such as VHS tape, thermal camera and tiny planet. The effect is drawn on the video by the app's
+  own OpenGL video renderer, and choosing **Off** restores the original picture. **Edit video effects** changes
+  or deletes the effects and adds your own effects written in GLSL, and a broken effect shows the compiler errors
+  instead of changing the video. HDR videos keep their brightness, and videos with DRM are not changed. The gear
+  menu row can be hidden with **Show Video effect menu** in the player's flyout menu settings. This patch works
+  with YouTube 20.51 and newer and is skipped on older versions.
+  ([#132](https://github.com/lavinhoque33/revanced-patches/issues/132))
+* **YouTube Music – Video effects:** The **Video effects** patch now also works in YouTube Music, on by default.
+  While a video plays, the player's menu has a new **Video effect** row after **Quality**, and **RVX → Video** has
+  **Video effect** and **Edit video effects** with the same effects, custom GLSL effects and error messages as in
+  YouTube. **Off** restores the original picture, and playing only the audio is not changed. When a video was
+  started without an effect, the effect shows from the next video. The menu row can be hidden with **Show Video
+  effect menu** in **RVX → Video**. This patch works with YouTube Music 9.15 and newer and is skipped on older
+  versions.
+  ([#132](https://github.com/lavinhoque33/revanced-patches/issues/132))
+* **YouTube – Shorts:** On YouTube 21.39 and newer, turn on **Clear screen button** in **RVX → Shorts →
+  Shorts player → Action buttons** to enter YouTube's Clear screen mode from the Shorts action rail.
+  Use YouTube's **Restore screen** button to bring the controls back.
+  ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
+* **YouTube – Swipe controls:** Assign **Volume**, **Brightness**, **Speed**, or **Seek** to the top and bottom
+  horizontal swipe areas independently under **Shorts swipe gestures**. Adjust the area size and use your
+  existing swipe overlay style. Both areas are off by default; vertical swipes still move between Shorts.
+  ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
+
+### Bug Fixes
+
+* **YouTube – Add to queue:** With **Premium-style queue** on and the app in the background, **Next** in the media
+  notification or the media controls, and the end of a video, now play the next queued video. Before, the queued
+  video was taken from the queue but never played, and a video that ended in the background left nothing playing.
+  A queued video the player does not load within 10 seconds goes back to the queue, and then YouTube's own Next and
+  autoplay play the next video in the background until the app restarts. Without the part of YouTube that plays a
+  video in the background, the patch warns, YouTube's own Next and autoplay play there, and the queue keeps its
+  videos for the next time the app is on screen.
+* **YouTube – Built-in downloader:** **Audio language** and **Subtitle format** now open as compact sheets in the
+  colors of the downloader's own sheet, in dark and light mode, instead of a gray list.
+  **Audio language** has a handle and a title with the hint **Choose one audio track**, and keeps a fixed **OK**
+  button: pick a language and tap **OK** to apply it, and Back or dragging the sheet down keeps the language you had.
+  A long list of languages scrolls inside the free height of the screen, so the last language, such as Vietnamese,
+  can be scrolled fully into view and selected, in landscape and with large fonts too. **Subtitle format** keeps
+  choosing SRT or VTT with one tap. With **Glass menus** on, the sheets are glass like the downloader's other
+  sheets, and they stay solid in the theme color otherwise. The other lists of the built-in player and the playlist
+  picker are not changed.
+  ([#135](https://github.com/lavinhoque33/revanced-patches/issues/135))
+* **YouTube – Glass menus:** The highlight of the selected row of a menu that opens as a small
+  popup, such as **Sort comments** over a Short, no longer shows as a square, lighter rectangle past the rounded
+  corners of the glass. The corners outside the rounded panel are clear now, with the live blur of the system, with
+  the blurred copy of the screen when window blurs are off, and with the plain tint of Battery saver.
+  ([#105](https://github.com/lavinhoque33/revanced-patches/issues/105))
+* **YouTube – Settings sections:** In YouTube 21.45, the RVX row in YouTube's own settings now sits under its own
+  heading with the RVX name, as in the other versions. The heading was missing there, because that version builds
+  the headings of its settings from a class of its own.
+  ([#127](https://github.com/lavinhoque33/revanced-patches/issues/127))
+* **YouTube / YouTube Music – Settings sections:** The rows on the RVX main screen, such as **Comments** and
+  **Captions**, no longer show a summary below their title, like the other rows. The screens inside them keep
+  their summaries.
+  ([#127](https://github.com/lavinhoque33/revanced-patches/issues/127))
+* **YouTube / YouTube Music – Settings sections:** The search field that opens when you tap the search bar at the
+  top of the RVX settings now has the height and rounded corners of the bar, so the bar no longer gets shorter when
+  you tap it.
+  ([#127](https://github.com/lavinhoque33/revanced-patches/issues/127))
+* **YouTube Music – Discord Rich Presence:** Tapping **Discord account** to log in no longer closes the app when
+  YouTube Music runs from a root module. The login needed a screen that only an installed patched APK has, and
+  the module keeps the screens of the original app. The Discord login page opens in a full screen window over the
+  RVX settings now, in every kind of install, instead of in the browser, and the login completes there. If the
+  page can not open, for example without Android System WebView, a message is shown. The Discord session of the
+  page is removed when the window opens and when it closes.
+  ([#137](https://github.com/lavinhoque33/revanced-patches/issues/137))
+* **YouTube / YouTube Music – Settings sections:** **Experimental flags** is no longer a title with no setting under
+  it, such as at the bottom of **Advanced**, where **Change share sheet** moved to another screen and left the
+  title alone. **Change share sheet** now stays in **Advanced**, under its title, and any title with no setting
+  under it is hidden. A setting that moves to another screen, such as **Force system font**, keeps an
+  **Experimental flags** title there. The settings that join a screen that has experimental flags, such as
+  **Change start page** in **Navigation**, no longer show under the **Experimental flags** title.
+  ([#134](https://github.com/lavinhoque33/revanced-patches/issues/134))
+
+## [1.60.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.59.0...v1.60.0) (2026-12-05)
 
 ### Features
 
@@ -27,6 +109,22 @@
   need a restart and YouTube Music 7.25 or newer. The 'Ask for music' shelf is found in every language; the other
   shelves are found by their English title.
   ([#126](https://github.com/lavinhoque33/revanced-patches/issues/126))
+* **YouTube – Glass menus:** The dropdown of the Shorts header, the **Sort comments** menu of the comments of Shorts
+  and videos, and the other menus that open anchored to a button are glass now instead of a solid panel. The dark
+  translucent rows that YouTube draws inside a menu over a video no longer show as a dark panel on the glass. In a
+  YouTube version that opens these menus differently, patching lists a warning and they stay as they were.
+  ([#105](https://github.com/lavinhoque33/revanced-patches/issues/105))
+* **YouTube / YouTube Music – Glass menus:** Menus in their own window, such as the sheets and dialogs over the
+  Shorts player, now use the live blur of the system, which blurs the playing video behind them frame by frame
+  without copying the screen, like the glass of the system. The blur follows **Allow window-level blurs** in the
+  developer options. When the system blur is off, the app blurs a copy of the screen instead of showing the solid
+  stock panel, and **Battery saver** gives a plain, readable tint with no blur and no copy of the screen. With the
+  system blur, the **Video color tint** is set once, as the menu opens, and the **Video glass update rate** applies
+  only when the app blurs a copy.
+  ([#105](https://github.com/lavinhoque33/revanced-patches/issues/105))
+* **YouTube – Translations:** Updated the Japanese translation of the RVX settings: texts that were still in English
+  are now translated and error messages are reworded. Translation by riolove1.
+  ([#128](https://github.com/lavinhoque33/revanced-patches/pull/128))
 
 ### Bug Fixes
 
@@ -37,6 +135,10 @@
   message box, not only the gift button. It is in **RVX → Comments** (**RVX → Player → Comments** without
   **Settings sections**), off by default, and takes effect after a restart.
   ([#122](https://github.com/lavinhoque33/revanced-patches/issues/122))
+* **YouTube – Shorts:** **Hide Lens button** now hides the Lens button of a paused Short on newer YouTube versions,
+  both in the row of buttons at the top and the Lens button above the pause button, and leaves the other buttons
+  of the row. **Hide Trends button** works again there as well. Both are in **RVX → Shorts → Shorts player**.
+  ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
 * **YouTube Music – Visual preferences icons:** The **Hide Explore shelf** row in **RVX → Feed** showed an empty
   circle as its icon. It now shows the Explore compass, like **Hide Explore button**.
 

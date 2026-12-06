@@ -104,7 +104,7 @@ public final class HissiMenuController extends ToolScreenController {
                 && !ArchiveSearchLayout.originalSite(host)
                 && !getIntent().getBooleanExtra("haiagaru.eddi.web", false)) {
             try {
-                archiveSearchUi = EddiArchiveSearchUi.embed(host, incoming, this::openThreadInChMate, state, this::finish);
+                archiveSearchUi = EddiArchiveSearchUi.embed(host, incoming, this::openNukoResult, state, this::finish);
                 showArchive((LinearLayout)archiveSearchUi.rootView());
             } catch (RuntimeException | LinkageError error) {
                 Haiagaru.reportEddiArchiveError(this, "VIEWER_START_FAILED",
@@ -1272,7 +1272,7 @@ public final class HissiMenuController extends ToolScreenController {
         @JavascriptInterface public void openArchiveThread(String url){
             if(NukoArchive.accepts(url)){
                 host.runOnUiThread(()->{if(viewerWebView!=null&&NukoArchive.accepts(viewerWebView.getUrl()))
-                    NukoArchive.resolve(host,url,nativeUrl->openThreadInChMate(nativeUrl));});return;
+                    NukoArchive.resolve(host, url, HissiMenuController.this::openNukoResult);});return;
             }
             if(!eddiArchiveMode||ArchiveResultActions.nativeUrl(url)==null)return;
             host.runOnUiThread(()->{if(viewerWebView!=null&&isEddiArchiveUri(Uri.parse(viewerWebView.getUrl()==null?"":viewerWebView.getUrl())))openThreadInChMate(url);});
@@ -1855,6 +1855,16 @@ public final class HissiMenuController extends ToolScreenController {
         if(viewerWebView!=null){viewerWebView.stopLoading();viewerWebView.removeJavascriptInterface("HaiagaruBridge");
             if(viewerWebView.getParent() instanceof ViewGroup)((ViewGroup)viewerWebView.getParent()).removeView(viewerWebView);
             viewerWebView.destroy();viewerWebView=null;}
+    }
+
+    private boolean openNukoResult(String url) {
+        if (openThreadInChMate(url)) return true;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            return true;
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            return false;
+        }
     }
 
     private boolean openThreadInChMate(String url) {

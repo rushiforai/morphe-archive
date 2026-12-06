@@ -278,6 +278,15 @@ final class GridDownloads {
             }
         }
         if (shown == null) return painter == null ? null : drawn(painter, box);
+        return copyOf(shown, cell.getResources(), box);
+    }
+
+    /**
+     * A copy of the picture [shown] draws, at most [box] on its longer side, or null when it can't be
+     * read. The copy is the caller's own, so a picture the app releases later doesn't take it along.
+     */
+    static Bitmap copyOf(Drawable shown, android.content.res.Resources resources, int box) {
+        if (shown == null || box <= 0) return null;
         try {
             if (shown instanceof BitmapDrawable) {
                 Bitmap source = ((BitmapDrawable) shown).getBitmap();
@@ -290,11 +299,11 @@ final class GridDownloads {
                 return small == source ? source.copy(source.getConfig(), false) : small;
             }
             Drawable.ConstantState state = shown.getConstantState();
-            if (state == null) return null;
+            if (state == null || shown.getIntrinsicWidth() <= 0 || shown.getIntrinsicHeight() <= 0) return null;
             float scale = Math.min(1f, (float) box / Math.max(shown.getIntrinsicWidth(), shown.getIntrinsicHeight()));
             int width = Math.max(1, Math.round(shown.getIntrinsicWidth() * scale));
             int height = Math.max(1, Math.round(shown.getIntrinsicHeight() * scale));
-            Drawable copy = state.newDrawable(cell.getResources()).mutate();
+            Drawable copy = state.newDrawable(resources).mutate();
             Bitmap small = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             copy.setBounds(0, 0, width, height);
             copy.draw(new Canvas(small));

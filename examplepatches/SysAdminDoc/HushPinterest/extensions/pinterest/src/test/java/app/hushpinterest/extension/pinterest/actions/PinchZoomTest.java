@@ -11,7 +11,11 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.os.Looper;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -102,6 +106,46 @@ public class PinchZoomTest {
         assertEquals("only that picture is fetched", List.of(ORIGINAL), urls);
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains("pinch opened the picture full screen"));
+    }
+
+    /**
+     * Pinterest's zoomed copy of the picture is what the pinch left on the screen (#48): the viewer
+     * starts on that picture, at its size and place, with no spinner, and the full-size one
+     * replaces it when it lands.
+     */
+    @Test public void thePinchedPictureCarriesOverWhereTheFingersLeftIt() throws Exception {
+        FrameLayout content = new FrameLayout(activity);
+        ImageView copy = new ImageView(activity);
+        copy.setScaleType(ImageView.ScaleType.FIT_XY);
+        copy.setImageDrawable(new BitmapDrawable(activity.getResources(), Bitmap.createBitmap(20, 15, Bitmap.Config.ARGB_8888)));
+        content.addView(copy, new FrameLayout.LayoutParams(100, 75));
+        activity.setContentView(content);
+        content.layout(0, 0, 320, 400);
+        copy.layout(60, 80, 160, 155);
+        copy.setScaleX(3f);
+        copy.setScaleY(3f);
+
+        PinViewer.Start start = PinchZoom.zoomed(activity);
+        assertNotNull(start);
+        assertEquals("the copy's own picture", 20, start.preview.getWidth());
+        assertEquals("scaled up with the fingers", 300f, start.at.width(), 0.5f);
+        assertEquals(225f, start.at.height(), 0.5f);
+        int[] origin = new int[2];
+        content.getLocationOnScreen(origin);
+        assertEquals("centered where the pinch held it", origin[0] + 110f, start.at.centerX(), 0.5f);
+        assertEquals(origin[1] + 117.5f, start.at.centerY(), 0.5f);
+
+        Settings.PINCH_TO_ZOOM_ONLY.save(true);
+        assertEquals(1, PinchZoom.pinch(IMAGE_PIN));
+        PinViewer.Screen screen = (PinViewer.Screen) ShadowDialog.getLatestDialog();
+        assertNotNull(screen);
+        assertEquals("the pinched picture shows at once", 20, screen.picture.bitmap().getWidth());
+        assertEquals("no spinner, so nothing reloads", View.GONE, screen.spinner.getVisibility());
+        settle();
+        assertEquals("the full-size picture took its place", 40, screen.picture.bitmap().getWidth());
+        assertEquals(List.of(ORIGINAL), urls);
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("pinch opened the picture full screen where it was"));
     }
 
     @Test public void aPinWithNoPictureToShowStillLoadsNothing() {

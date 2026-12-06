@@ -51,6 +51,7 @@ public class PostPartsTest {
         PatchFamilyForTests.capabilities(null);
         Settings.HIDE_HASHTAGS.resetToDefault();
         Settings.HIDE_FOLLOW_BUTTON.resetToDefault();
+        Settings.HIDE_JOIN_BUTTONS.resetToDefault();
         PauseForTests.resume();
         HookStatus.clear();
     }
@@ -153,10 +154,39 @@ public class PostPartsTest {
         assertSame(entry, PostParts.trailFollow(entry));
     }
 
+    /**
+     * Hide Join buttons starts off. Turned on, the header's Join action test hears the account
+     * already joined the community, so Tumblr hides the button. A community it did join stays
+     * joined, and Hide the Follow button can stay off.
+     */
+    @Test
+    public void hideJoinButtonsSaysYouJoinedEveryCommunity() {
+        assertFalse(Settings.HIDE_JOIN_BUTTONS.get());
+        assertEquals("switched off, Tumblr's answer stands", 0, PostParts.communityJoined(0));
+        assertEquals("a community you joined", 1, PostParts.communityJoined(1));
+        Settings.HIDE_JOIN_BUTTONS.save(true);
+        assertFalse(Settings.HIDE_FOLLOW_BUTTON.get());
+        assertEquals(1, PostParts.communityJoined(0));
+        assertEquals(1, PostParts.communityJoined(1));
+        assertFalse("the Follow button is the other switch's", PostParts.hideFollowButton());
+
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("join button hidden 1"));
+
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.POST_TAGS));
+        assertEquals("its hook isn't in this build", 0, PostParts.communityJoined(0));
+        PatchFamilyForTests.capabilities(EnumSet.allOf(PatchFamily.Capability.class));
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        assertEquals("paused", 0, PostParts.communityJoined(0));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("before the settings are ready", 0, PostParts.communityJoined(0)));
+    }
+
     @Test
     public void bothSwitchesStartOffSoTheCardIsTumblrs() {
         assertFalse(PostParts.hideTags());
         assertFalse(PostParts.hideFollowButton());
+        assertEquals(0, PostParts.communityJoined(0));
     }
 
     @Test

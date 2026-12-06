@@ -1,11 +1,16 @@
 include:
+  - .gitlab/ci/mise.yml
   - .gitlab/ci/release.yml
+  - .gitlab/ci/merge-request.yml
   - .gitlab/ci/open-merge-request.yml
-  - .gitlab/ci/renovate.yml
+  - local: .gitlab/ci/renovate.yml
+    rules:
+      - if: '$CI_PIPELINE_SOURCE != "merge_request_event"'
 
 workflow:
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && ($CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev")'
     - if: '$CI_PIPELINE_SOURCE == "web"'
     - if: '$CI_PIPELINE_SOURCE == "api"'
     - if: '$CI_PIPELINE_SOURCE == "trigger"'

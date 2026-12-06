@@ -15,7 +15,7 @@ private const val SERVICE_DISABLED = 3
 val gboardDisablePlayServicesPatch = bytecodePatch(
     name = "Disable Play Services",
     description = "Runs without Google Play services. Also turns off inline Translate.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 
@@ -39,3 +39,4 @@ val gboardDisablePlayServicesPatch = bytecodePatch(
         println("[Disable Play Services] Applied 1 hook -> $targetClass.${fp.method.name}() now reports SERVICE_DISABLED.")
     }
 }
+

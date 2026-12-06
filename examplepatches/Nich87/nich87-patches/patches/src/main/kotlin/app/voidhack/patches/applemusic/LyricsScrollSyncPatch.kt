@@ -37,7 +37,7 @@ private const val POPUP_WINDOW = "Landroid/widget/PopupWindow;"
 private const val HOST_IFACE = "Lapp/voidhack/extension/applemusic/lyrics/LyricsScrollHost;"
 private const val SYNC = "Lapp/voidhack/extension/applemusic/lyrics/LyricsScrollSync;"
 
-private object LyricsScrollStateListener : Fingerprint(
+internal object LyricsScrollStateListener : Fingerprint(
     parameters = listOf(RECYCLER_VIEW, "I"),
     returnType = "V",
     filters = listOf(

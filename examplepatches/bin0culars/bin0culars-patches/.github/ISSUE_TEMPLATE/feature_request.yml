@@ -13,6 +13,7 @@ body:
         - **Do not submit a duplicate feature request**: Search for existing feature requests [here](https://github.com/bin0culars/bin0culars-patches/issues).
         - **Review the contribution guidelines**: Make sure your feature request adheres to it. You can find the guidelines [here](https://github.com/bin0culars/bin0culars-patches#readme).
   - type: textarea
+    id: description
     attributes:
       label: Feature description
       description: |

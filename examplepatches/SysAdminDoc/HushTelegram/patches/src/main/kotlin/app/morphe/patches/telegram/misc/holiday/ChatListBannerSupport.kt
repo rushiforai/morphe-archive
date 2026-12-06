@@ -15,6 +15,7 @@ import app.morphe.patches.telegram.misc.localcontrols.controlShape
 import app.morphe.patches.telegram.misc.localcontrols.controlSingle
 import app.morphe.patches.telegram.misc.localcontrols.requireReachable
 import app.morphe.util.ControlFlow
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.call
 import app.morphe.util.namedRegisters
 import app.morphe.util.names.addInstructions
@@ -34,15 +35,17 @@ private const val BANNER_CANVAS = "Landroid/graphics/Canvas;"
 private const val BANNER_FRAME = "Landroid/widget/FrameLayout;"
 
 /**
- * The chat list banner (#86): the top bar's own draw, where the banner goes in first, and the one
- * read of the bar's blur flag, where a bar that drew a banner says no to the blurred list Telegram
- * would paint over it. [holiday] is the flag Telegram sets on the chat list's bar for its holiday
- * image, which is how the extension tells that bar from every other, and [title]/[titleColor] read
- * the color the theme gives its title.
+ * The chat list banner (#86): the top bar's own draw, where the banner goes in first, the one read
+ * of the bar's blur flag, where a bar that drew a banner says no to the blurred list Telegram would
+ * paint over it, and [overAt], the one call that draws the bar's children, where a see-through
+ * banner goes in over whatever Telegram painted (#116). [holiday] is the flag Telegram sets on the
+ * chat list's bar for its holiday image, which is how the extension tells that bar from every
+ * other, and [title]/[titleColor] read the color the theme gives its title.
  */
 internal class ChatListBannerSite(
     val draw: MutableMethod,
     val blurAt: Int,
+    val overAt: Int,
     val bar: String,
     val holiday: FieldReference,
     val title: Method,
@@ -52,10 +55,18 @@ internal class ChatListBannerSite(
     fun rehearse() = insert(MutableMethod(ImmutableMethod.of(draw)))
 
     fun insert(target: MutableMethod = draw) {
-        val read = target.controlBody()[blurAt]
+        val body = target.controlBody()
+        val read = body[blurAt]
         val flag = (read as TwoRegisterInstruction).registerA
         val owner = read.registerB
-        // The blur answer first, so the draw call going in at 0 doesn't move it.
+        // The see-through banner first, the furthest down, with the bar and the canvas the children's call
+        // passes. It takes that call's label, so the skip past the blur reaches it too.
+        val children = body[overAt]
+        val passed = children.namedRegisters()
+        val over = if (children.opcode == Opcode.INVOKE_SUPER_RANGE) "invoke-static/range {v${passed.first()} .. v${passed.last()}}"
+            else "invoke-static {v${passed[0]}, v${passed[1]}}"
+        target.addInstructionsAtControlFlowLabel(overAt, "$over, $CHAT_LIST_BANNER->over($BANNER_VIEW$BANNER_CANVAS)V")
+        // The blur answer next, so the draw call going in at 0 doesn't move it.
         target.addInstructions(blurAt + 1, """
             invoke-static {v$owner, v$flag}, $CHAT_LIST_BANNER->blur(${BANNER_VIEW}I)I
             move-result v$flag
@@ -106,6 +117,7 @@ private fun Method.bannerReference() = "$definingClass->$name(${parameterTypes.j
 internal fun BytecodePatchContext.resolveChatListBanner(sites: HolidayLookSites): ChatListBannerSite {
     controlHook(CHAT_LIST_BANNER, "draw", listOf(BANNER_VIEW, BANNER_CANVAS), "V")
     controlHook(CHAT_LIST_BANNER, "blur", listOf(BANNER_VIEW, "I"), "I")
+    controlHook(CHAT_LIST_BANNER, "over", listOf(BANNER_VIEW, BANNER_CANVAS), "V")
     controlHook(CHAT_LIST_BANNER, "holiday", listOf(BANNER_VIEW), "I")
     controlHook(CHAT_LIST_BANNER, "titleColor", listOf(BANNER_VIEW), "I")
 
@@ -122,9 +134,11 @@ internal fun BytecodePatchContext.resolveChatListBanner(sites: HolidayLookSites)
     val body = draw.controlBody()
     val flow = ControlFlow.of(draw)
     controlShape(flow.normal.none { 0 in it } && flow.exceptional.none { 0 in it }, "something jumps back to the start of the top bar's draw")
-    controlShape(body.any { (it.opcode == Opcode.INVOKE_SUPER || it.opcode == Opcode.INVOKE_SUPER_RANGE) &&
-        it.call()?.let { call -> call.definingClass == BANNER_FRAME && call.name == "dispatchDraw" } == true },
-        "the top bar's draw no longer draws its children")
+    val children = body.indices.filter { (body[it].opcode == Opcode.INVOKE_SUPER || body[it].opcode == Opcode.INVOKE_SUPER_RANGE) &&
+        body[it].call()?.let { call -> call.definingClass == BANNER_FRAME && call.name == "dispatchDraw" } == true }
+    controlShape(children.isNotEmpty(), "the top bar's draw no longer draws its children")
+    // A see-through banner goes in just before the one call that draws them.
+    val overAt = children.controlSingle("top bar's draw of its children")
 
     // The chat list's mark: setSupportsHolidayImage stores its argument first thing.
     val supports = barClass.methods.filter {
@@ -157,6 +171,7 @@ internal fun BytecodePatchContext.resolveChatListBanner(sites: HolidayLookSites)
         "the top bar's blur read uses registers a hook can't pass")
     controlShape(flow.normal.indices.none { it != blurAt && blurAt + 1 in flow.normal[it] } && flow.exceptional.none { blurAt + 1 in it },
         "something jumps to the top bar's blur check")
+    controlShape(overAt > blurAt + 1, "the top bar draws its children before its blur")
 
     // The title and the color the theme gives it.
     val title = barClass.methods.filter {
@@ -170,5 +185,5 @@ internal fun BytecodePatchContext.resolveChatListBanner(sites: HolidayLookSites)
     }.controlSingle("top bar title's color")
     requireReachable(titleColor.bannerReference(), static = false)
 
-    return ChatListBannerSite(draw, blurAt, bar, holiday!!, title, titleColor)
+    return ChatListBannerSite(draw, blurAt, overAt, bar, holiday!!, title, titleColor)
 }

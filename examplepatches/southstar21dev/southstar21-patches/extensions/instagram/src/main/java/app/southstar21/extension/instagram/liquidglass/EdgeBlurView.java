@@ -27,7 +27,7 @@ import android.view.ViewGroup;
 @SuppressLint({"NewApi", "ViewConstructor"})
 final class EdgeBlurView extends View {
     /** How far past the bar (or header) the effect fades out. */
-    final int extraTop;
+    int extraTop;
     /** At the top of the screen: the effect is strongest at the view's top edge. */
     private final boolean atTop;
     private final int blurRadiusPx;
@@ -55,6 +55,9 @@ final class EdgeBlurView extends View {
     private int maskHeight = -1;
     private boolean maskDark;
     private boolean dark;
+    /** The header's Frost, Milk and Reach (see GlassLook), and the GlassLook version they're from. */
+    private float frost = Float.NaN, milk = Float.NaN, reach = Float.NaN;
+    private int lookVersion;
 
     EdgeBlurView(Context context, float density) {
         this(context, density, false);
@@ -63,13 +66,50 @@ final class EdgeBlurView extends View {
     EdgeBlurView(Context context, float density, boolean atTop) {
         super(context);
         this.atTop = atTop;
-        // The top ends just below the camera, fading out over a short tail.
-        this.extraTop = Math.round((atTop ? 28 : 36) * density);
         this.density = density;
+        // The top ends just below the camera, fading out over a short tail.
+        if (atTop) {
+            readLook();
+        } else {
+            this.extraTop = Math.round(36 * density);
+        }
         this.blurRadiusPx = Math.round(16 * density);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setWillNotDraw(false);
         maskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+    }
+
+    /**
+     * For the top variant: reads the header's Frost, Milk and Reach again if GlassLook changed
+     * since. A cheap int compare otherwise, so it's done every frame.
+     */
+    void syncLook() {
+        if (atTop && lookVersion != GlassLook.version()) readLook();
+    }
+
+    /**
+     * Reads the header's Frost, Milk and Reach. Its blur radii, tint and tail follow on this
+     * frame; the blur effects are only made again when Frost changed.
+     */
+    private void readLook() {
+        lookVersion = GlassLook.version();
+        float f = GlassLook.frost(GlassLook.HEADER);
+        float m = GlassLook.milk(GlassLook.HEADER);
+        float r = GlassLook.headerReach();
+        if (f == frost && m == milk && r == reach) return;
+        if (f != frost && levels != null) {
+            for (int i = 0; i < levels.length; i++) levels[i].setRenderEffect(levelBlur(i, f));
+        }
+        frost = f;
+        milk = m;
+        reach = r;
+        extraTop = Math.round(28 * reach * density);
+        maskHeight = -1;
+    }
+
+    private RenderEffect levelBlur(int level, float frost) {
+        float r = TOP_RADII_DP[level] * frost * density;
+        return RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP);
     }
 
     /** Copies of the video surfaces under the bar, drawn into their holes; null for none. */
@@ -134,6 +174,7 @@ final class EdgeBlurView extends View {
             canvas.drawRect(0, 0, w, h, solidPaint);
             return;
         }
+        syncLook();
         updateGradients(h);
         // The top variant's band can be shorter than the view: squeeze the gradients towards the
         // top edge and leave the rest of the view untouched.
@@ -211,8 +252,7 @@ final class EdgeBlurView extends View {
             levels = new RenderNode[TOP_RADII_DP.length];
             for (int i = 0; i < levels.length; i++) {
                 levels[i] = new RenderNode("LiquidGlassEdgeBlurLevel" + i);
-                float r = TOP_RADII_DP[i] * density;
-                levels[i].setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
+                levels[i].setRenderEffect(levelBlur(i, frost));
             }
         }
         for (int i = 0; i < levels.length; i++) {
@@ -269,14 +309,14 @@ final class EdgeBlurView extends View {
         // The tint fades in over the whole tail, then keeps building up to the edge.
         int[] colors = new int[EASE_STOPS + 1];
         float[] stops = new float[EASE_STOPS + 1];
-        int mid = dark ? 0x70 : 0x60;
+        int mid = GlassLook.alpha((dark ? 0x70 : 0x60) * milk);
         for (int k = 0; k < EASE_STOPS; k++) {
             float t = k / (float) (EASE_STOPS - 1);
             stops[k] = t * tail;
             colors[k] = withAlpha(base, Math.round(mid * smoothstep(t)));
         }
         stops[EASE_STOPS] = 1f;
-        colors[EASE_STOPS] = withAlpha(base, dark ? 0xB0 : 0xA0);
+        colors[EASE_STOPS] = withAlpha(base, GlassLook.alpha((dark ? 0xB0 : 0xA0) * milk));
         fadePaint.setShader(new LinearGradient(0, from, 0, to, colors, stops, Shader.TileMode.CLAMP));
     }
 

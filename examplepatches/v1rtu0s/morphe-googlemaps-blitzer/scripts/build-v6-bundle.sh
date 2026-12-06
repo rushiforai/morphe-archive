@@ -4,9 +4,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-DST_MPP="$ROOT_DIR/bundles/patches-2.9.9-blitzer-v7.mpp"
+BUNDLE_VERSION="${BUNDLE_VERSION:-2.9.9-blitzer.7}"
+BUNDLE_FILENAME="${BUNDLE_FILENAME:-patches-2.9.9-blitzer-v7.mpp}"
+BUNDLE_DOWNLOAD_URL="${BUNDLE_DOWNLOAD_URL:-https://raw.githubusercontent.com/v1rtu0s/morphe-googlemaps-blitzer/main/bundles/${BUNDLE_FILENAME}}"
+FORCE_REBUILD="${FORCE_REBUILD:-0}"
+
+DST_MPP="$ROOT_DIR/bundles/${BUNDLE_FILENAME}"
 rm -f "$ROOT_DIR/bundles/patches-2.9.9-blitzer-v6.mpp"
-if [[ -f "$DST_MPP" ]] && [[ "$(stat -c%s "$DST_MPP" 2>/dev/null || echo 0)" -gt 200000 ]]; then
+if [[ "$FORCE_REBUILD" != "1" ]] && [[ -f "$DST_MPP" ]] && [[ "$(stat -c%s "$DST_MPP" 2>/dev/null || echo 0)" -gt 200000 ]]; then
   echo "Bundle already exists: $DST_MPP"
   exit 0
 fi
@@ -194,7 +199,7 @@ with zipfile.ZipFile(src_mpp, 'r') as zin, zipfile.ZipFile(tmp_dst, 'w', compres
             lines.append(' and live speed camera patches for Google Maps.')
             skip_desc_cont = True
         elif line.startswith('Version:'):
-            lines.append('Version: 2.9.9-blitzer.7')
+            lines.append('Version: $BUNDLE_VERSION')
         elif line.startswith('Timestamp:'):
             lines.append(f'Timestamp: {now_ms}')
         else:
@@ -228,16 +233,15 @@ import datetime, json
 created_at = datetime.datetime.fromtimestamp(int(now_ms) / 1000, tz=datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
 date_only = created_at[:10]
 bundle_json_path = os.path.join('$ROOT_DIR', 'patches-bundle.json')
-bundle_filename = os.path.basename(dst_mpp)
 bundle_meta = {
     'created_at': created_at,
     'description': (
-        f'## [2.9.9-blitzer.7] ({date_only})\n\n'
+        f'## [$BUNDLE_VERSION] ({date_only})\n\n'
         'Ungoogled Maps and microG Maps: de-Googling, privacy, UI, and live Blitzer.de speed camera patches for Google Maps.'
     ),
-    'download_url': f'https://raw.githubusercontent.com/v1rtu0s/morphe-googlemaps-blitzer/main/bundles/{bundle_filename}',
+    'download_url': '$BUNDLE_DOWNLOAD_URL',
     'signature_download_url': '',
-    'version': '2.9.9-blitzer.7',
+    'version': '$BUNDLE_VERSION',
 }
 with open(bundle_json_path, 'w', encoding='utf-8') as jf:
     json.dump(bundle_meta, jf, indent=2, ensure_ascii=False)

@@ -15,23 +15,29 @@ For Android Auto visibility, install with Morphe Manager's **Install as Play Sto
 KingInstaller as a fallback).
 
 > GPLv3 · Not affiliated with Waze. Targets the Waze versions in the patch list below.
-> Twenty-three rows are **off by default** - *Allow high refresh rate*, *Disable Play Store updates*,
+> Thirty rows are **off by default** - *Allow high refresh rate*, *Disable Play Store updates*,
 > *Skip sign-in*, *Theme*, *AMOLED Dark Mode For UI*, *Bigger speedometer & limit sign*, *Change Waze icon*,
 > *Rename app*, *Launch screen background colour*, *Hide recent destinations*, the four **Android Auto**
 > rows, the seven **Experimental** rows, and *Report speed limit* and *Speed-limit sign style*.
 
+## 🎯 Which Waze build
+
+Both builds are listed and neither hides behind a setting. **5.29.0.0 is the newest and comes first;
+5.28.4.900 stays for anyone still on it.** A row that only works on one build says so in its name and
+is skipped on the other, so nothing is ever applied twice.
+
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.30.67](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.67)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;38 patches total
+> **[v0.30.74](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.74)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;39 patches total
 <details open>
-<summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;38 patches</summary>
+<summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;39 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 5.28.4.900 |
-| :---: |
+| 5.29.0.0 | 5.28.4.900 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -57,6 +63,7 @@ KingInstaller as a fallback).
 | **Launch screen background colour** | Colour behind the Waze logo while the app starts. #00000000 makes it transparent. | • Background colour<br>• Custom colour |
 | **Live drive sharing** | Adds the hidden share-your-drive link. |  |
 | **New alert icons** | Uses Waze's newer alert icons. |  |
+| **No duplicate car alerts** | Keeps alerts on the map only, without the car alert card. |  |
 | **No usage stats** | Stops Waze building, storing and uploading usage statistics, and turns off its background thread-responsiveness monitors. Driving, reports and alerts are unaffected. |  |
 | **Picture-in-picture** | Floats Waze in a 9:16 window every time you leave it. Known issues: touch does not work on the floating window, and the UI does not scale down. |  |
 | **Remove ads** | Removes ads. | • Block beacon popups |

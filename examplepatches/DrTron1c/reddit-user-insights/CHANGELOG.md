@@ -1,3 +1,9 @@
+## [1.4.3](https://github.com/DrTron1c/reddit-user-insights/compare/v1.4.2...v1.4.3) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* Support Reddit 2026.48.2 ([889c683](https://github.com/DrTron1c/reddit-user-insights/commit/889c6832943d62eb8c1fabf3eba7f8246c3fd2aa))
+
 ## [1.4.2](https://github.com/DrTron1c/reddit-user-insights/compare/v1.4.1...v1.4.2) (2026-12-03)
 
 ### 🐛 Bug Fixes

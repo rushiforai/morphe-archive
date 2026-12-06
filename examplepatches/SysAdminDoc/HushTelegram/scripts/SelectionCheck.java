@@ -375,6 +375,7 @@ public final class SelectionCheck {
         hook(calls, flags, "searchAds", "ads/Ads", "skipSearchAds");
         hook(calls, flags, "storyRequests", "misc/Stories", "skipStoryRequests");
         hook(calls, flags, "storyBar", "misc/Stories", "hideStoryBar");
+        hook(calls, flags, "storyRowMembers", "misc/Stories", "rowChat");
         hook(calls, flags, "storyCamera", "misc/Stories", "showStoryCamera");
         hook(calls, flags, "storyAvatars", "misc/Stories", "hideAvatarStories");
         hook(calls, flags, "storyTouches", "misc/Stories", "hideAvatarStoryTouches");
@@ -436,6 +437,7 @@ public final class SelectionCheck {
         hook(calls, flags, "cachedProxyFilters", "ads/ProxyPromotions", "showSelectedDialog");
         hook(calls, flags, "externalBrowserRouting", "misc/LinkRouting", "tryOpenExternal");
         hook(calls, flags, "miniAppLocation", "misc/MiniAppLocation", "refuse", "location", "refusePrompt", "answer");
+        hook(calls, flags, "linkConfirmSkip", "misc/LinkConfirm", "ask");
         hook(calls, flags, "openedLinkTracking", "misc/LinkRouting", "cleanOpenedUri");
         hook(calls, flags, "sharedLinkTracking", "misc/LinkRouting", "cleanShareIntent");
         hook(calls, flags, "copiedLinkTracking", "misc/LinkRouting", "cleanCopiedLink");
@@ -458,7 +460,7 @@ public final class SelectionCheck {
         hook(calls, flags, "quietContactsNag", "misc/ContactsNag", "skipAsk", "hideBadge");
         hook(calls, flags, "holidayLook", "misc/HolidayLook", "mode");
         hook(calls, flags, "titleEmoji", "misc/TitleEmoji", "decorate");
-        hook(calls, flags, "chatListBanner", "misc/ChatListBanner", "draw", "blur");
+        hook(calls, flags, "chatListBanner", "misc/ChatListBanner", "draw", "blur", "over");
         hook(calls, flags, "useSystemFont", "misc/SystemFont", "typeface", "built");
         hook(calls, flags, "customFont", "misc/CustomFont", "paint", "view", "regular", "bold");
         hook(calls, flags, "amoledBlack", "misc/BlackTheme", "loaded");
@@ -513,6 +515,9 @@ public final class SelectionCheck {
         hook(calls, flags, "askBeforeSending", "misc/SendConfirm", "sticker", "gif", "voice", "call");
         hook(calls, flags, "askBeforeText", "misc/SendConfirm", "text|textReordered");
         hook(calls, flags, "askBeforeJoin", "misc/SendConfirm", "join");
+        hook(calls, flags, "hideRecordButton", "misc/RecordButton", "hidden");
+        hook(calls, flags, "recordVoiceOnly", "misc/RecordButton", "camera");
+        hook(calls, flags, "recordRoundOnly", "misc/RecordButton", "voice");
         hook(calls, flags, "outsideTranslate", "misc/OutsideTranslate", "show", "fill", "chosen", "headerMenu", "headerClick");
         hook(calls, flags, "hideChannelButtons", "misc/ChannelButtons", "set");
         hook(calls, flags, "hideChannelMute", "misc/ChannelMute", "begin", "muteLabelled", "finish", "visibility");
@@ -528,11 +533,13 @@ public final class SelectionCheck {
         hook(calls, flags, "forwardDates", "misc/ForwardDates", "header", "compact");
         hook(calls, flags, "localNames", "misc/LocalNames", "user", "chat", "updates", "storedUser", "storedChat", "outgoing",
                 "mentionName", "phoneBookUser");
+        hook(calls, flags, "profileNamePress", "misc/ProfileNames", "bindName");
         hook(calls, flags, "fasterDownloads", "misc/DownloadSpeed", "fast");
         hook(calls, flags, "dataSaverDownloads", "misc/DataSaverDownloads", "hold", "holdMask");
         hook(calls, flags, "fasterUploads", "misc/UploadSpeed", "requests");
         hook(calls, flags, "saveDownloads", "misc/SaveDownloads", "fileLoaded");
         hook(calls, flags, "storageFolder", "misc/StorageFolder", "telegramFolder", "olderFile");
+        hook(calls, flags, "plusStorageRows", "misc/StorageFolder", "plusRowsHidden");
         hook(calls, flags, "knownFiles", "misc/KnownFiles", "knownFile");
         hook(calls, flags, "fileIconsChat", "misc/FileIcons", "bubble");
         hook(calls, flags, "fileIconsShared", "misc/FileIcons", "sharedIcon");

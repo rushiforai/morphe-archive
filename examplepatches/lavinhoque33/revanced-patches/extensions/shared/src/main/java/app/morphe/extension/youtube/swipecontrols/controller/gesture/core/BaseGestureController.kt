@@ -5,12 +5,13 @@ import android.view.MotionEvent
 import app.morphe.extension.youtube.patches.video.PlaybackSpeedPatch.userSelectedPlaybackSpeed
 import app.morphe.extension.youtube.patches.video.PlaybackSpeedValues
 import app.morphe.extension.youtube.shared.VideoInformation
+import app.morphe.extension.youtube.swipecontrols.ShortsSeekGesture
+import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.SwipeSurface
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.SwipeZoneAction
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsHostActivity
 import app.morphe.extension.youtube.swipecontrols.misc.Point
 import app.morphe.extension.youtube.swipecontrols.misc.contains
 import app.morphe.extension.youtube.swipecontrols.misc.toPoint
-import kotlin.math.abs
 
 /**
  * the common base of all [GestureController] classes.
@@ -25,6 +26,7 @@ abstract class BaseGestureController(
     GestureDetector.SimpleOnGestureListener(),
     SwipeDetector by SwipeDetectorImpl(
         controller.config.swipeMagnitudeThreshold.toDouble(),
+        { controller.config.horizontalDominance },
     ),
     VolumeAndBrightnessScroller by VolumeAndBrightnessScrollerImpl(
         controller.audio,
@@ -42,8 +44,12 @@ abstract class BaseGestureController(
             controller.overlay.onSpeedChanged(newSpeed)
         },
         seekBy = { deltaMillis ->
-            VideoInformation.seekToRelative(deltaMillis.toLong())
-            controller.overlay.onSeekChanged(deltaMillis)
+            if (controller.config.surface == SwipeSurface.SHORTS) {
+                ShortsSeekGesture.seekBy(deltaMillis, controller.overlay)
+            } else {
+                VideoInformation.seekToRelative(deltaMillis.toLong())
+                controller.overlay.onSeekChanged(deltaMillis)
+            }
         },
     ) {
 
@@ -58,6 +64,12 @@ abstract class BaseGestureController(
      */
     private var didCancelDownstream = false
 
+    /**
+     * Did Shorts movement stop reaching the native view because it might become a claimed swipe?
+     * Such a touch must not end as a tap there.
+     */
+    private var withheldShortsMoves = false
+
     override fun submitTouchEvent(motionEvent: MotionEvent): Boolean {
         // create a copy of the event so we can modify it
         // without causing any issues downstream
@@ -71,14 +83,19 @@ abstract class BaseGestureController(
 
         val detectorConsumed = detector.onTouchEvent(me)
 
-        // A claimed portrait gesture stays ours after leaving its start zone. Before the claim,
+        // A claimed inline gesture stays ours after leaving its start zone. Before the claim,
         // taps, unrelated scrolls and other gestures continue through the native player.
-        val consumeEvent = if (controller.config.enablePortraitSwipeControls) {
+        val consumeEvent = if (controller.config.usesInlineGestures) {
             didCancelDownstream || (reservePortraitSwipes &&
                 me.actionMasked == MotionEvent.ACTION_MOVE && detectorConsumed)
         } else {
             (detectorConsumed || shouldForceInterceptEvents) && isInSwipeZone(me)
         }
+
+        // The native Short never saw the withheld movement. Ending the touch there would look like a tap.
+        val cancelWithheldShortsTouch = withheldShortsMoves && !didCancelDownstream &&
+            me.action == MotionEvent.ACTION_UP
+        if (cancelWithheldShortsTouch) cancelDownstream(me)
 
         // invoke the custom onUp handler
         if (me.action == MotionEvent.ACTION_UP || me.action == MotionEvent.ACTION_CANCEL) {
@@ -88,7 +105,7 @@ abstract class BaseGestureController(
         // recycle the copy
         me.recycle()
 
-        return !dropped && consumeEvent
+        return !dropped && (consumeEvent || cancelWithheldShortsTouch)
     }
 
     override fun cancelTouchEvent(event: MotionEvent) {
@@ -106,6 +123,7 @@ abstract class BaseGestureController(
      */
     open fun onUp(motionEvent: MotionEvent) {
         didCancelDownstream = false
+        withheldShortsMoves = false
         resetSwipe()
         resetScroller()
     }
@@ -135,31 +153,36 @@ abstract class BaseGestureController(
             // if the swipe was consumed, cancel downstream events once
             if (consumed && !didCancelDownstream) {
                 didCancelDownstream = true
-                MotionEvent.obtain(from).let {
-                    it.action = MotionEvent.ACTION_CANCEL
-                    controller.dispatchDownstreamTouchEvent(it)
-                    it.recycle()
-                }
+                cancelDownstream(from)
             }
 
             consumed
         } else {
-            shouldHoldPortraitMove(from, to)
+            val held = shouldHoldInlineMove(from, to)
+            if (held && controller.config.surface == SwipeSurface.SHORTS) withheldShortsMoves = true
+            held
         }
     }
 
-    private fun shouldHoldPortraitMove(from: MotionEvent, to: MotionEvent): Boolean {
-        if (!reservePortraitSwipes || !controller.config.enablePortraitSwipeControls ||
+    private fun cancelDownstream(event: MotionEvent) {
+        MotionEvent.obtain(event).let {
+            it.action = MotionEvent.ACTION_CANCEL
+            controller.dispatchDownstreamTouchEvent(it)
+            it.recycle()
+        }
+    }
+
+    private fun shouldHoldInlineMove(from: MotionEvent, to: MotionEvent): Boolean {
+        if (!reservePortraitSwipes || !controller.config.usesInlineGestures ||
             (!controller.config.enableSwipeControlsLockMode && controller.config.isScreenLocked)
         ) return false
 
         // GestureDetector reached touch slop but the configured swipe threshold is higher.
-        // Give a configured axis priority over native fullscreen drag only inside its start zone.
-        val direction = if (abs(to.y - from.y) > abs(to.x - from.x)) {
-            SwipeDetector.SwipeDirection.VERTICAL
-        } else {
-            SwipeDetector.SwipeDirection.HORIZONTAL
-        }
+        // Give a configured axis priority over native drags only inside its start zone.
+        // A movement that is not clearly on one axis stays with the native view.
+        val direction = classifySwipe(to.x - from.x, to.y - from.y, controller.config.horizontalDominance)
+        if (direction == SwipeDetector.SwipeDirection.NONE) return false
+
         return swipeActionAt(from.toPoint(), direction) != SwipeZoneAction.OFF
     }
 

@@ -8,7 +8,7 @@ Community-made [Morphe](https://github.com/MorpheApp) patches for Android apps.
 
 | App | Package | Supported version | Patches |
 |---|---|---|---|
-| [Duolingo](#duolingo) | `com.duolingo` | `6.98.4 (2463)` | 8 |
+| [Duolingo](#duolingo) | `com.duolingo` | `6.98.4 (2463)` | 9 |
 | [Organic Maps](#organic-maps) | `app.organicmaps` | All versions with the supported map toolbar layout | 1 |
 | [Acode](#acode) | `com.foxdebug.acode` | `1.13.5` (stable) | 1 |
 
@@ -34,6 +34,20 @@ For linear, constant-speed lesson progress, use all three together. Other progre
 |---|---|---|
 | Full bar duration (ms) | How long the bar takes to travel its whole length. Smaller steps take proportionally less time. | `5000` |
 | Longest single update (ms) | Optional cap on long updates. | `0` (no cap) |
+
+### Lesson end screens
+
+| Patch | What it does | Default |
+|---|---|---|
+| Instant lesson end buttons | Shows the Continue button of the lesson end screens (summary, streak, friend streak, daily quests and others) right away instead of waiting for each screen's animation. | On |
+
+**Options for Instant lesson end buttons**
+
+| Option | Meaning | Default |
+|---|---|---|
+| Show buttons immediately | Shows the Continue button as soon as the screen appears. Turn off to use the two options below. | On |
+| Fade-in delay (ms) | Only used when the option above is off. Wait before the buttons start to fade in. `-1` keeps Duolingo's value. | `0` |
+| Fade-in duration (ms) | Only used when the first option is off. Length of the fade. `-1` keeps Duolingo's value. | `0` |
 
 ### Leagues
 
@@ -85,9 +99,7 @@ With the permission granted, the Alpine terminal can see files outside Acode's o
 | Stable | `main` | Regular releases. This is what the link above adds. |
 | Pre-release | `dev` | Early access to new patches and fixes. |
 
-To follow pre-releases, turn on **Pre-release patches** for the Zevro Patches source in Morphe. If you add the source by URL instead, use the development metadata:
-
-`https://raw.githubusercontent.com/ZevroGD/ZevroPatches/dev/patches-bundle.json`
+To follow pre-releases, turn on **Pre-release patches** for the Zevro Patches source in Morphe. 
 
 If a patch disappears from the list, check that **Pre-release patches** is still enabled.
 

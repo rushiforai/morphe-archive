@@ -53,18 +53,23 @@ internal fun BytecodePatchContext.hookNativeSettingsEntry() {
     val parent = classDefBy(parentCall.definingClass)
     if (!AccessFlags.ABSTRACT.isSet(parent.accessFlags)) throw PatchException("HushPinterest settings: external-row base isn't abstract")
     val textType = parentCall.parameterTypes[1].toString()
+    // The text takes a default mask, a resource Integer and a String: (I, Integer, String) in 14.45.0's
+    // settings/menu/model/s1, (String, I, Integer) in 14.46.0's op70. The row passes 1, null and "".
+    val textArguments = mapOf("I" to "v0", "Ljava/lang/Integer;" to "v1", "Ljava/lang/String;" to "v2")
     val textConstructor = classDefBy(textType).methods.singleOrNull {
-        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) ==
-            listOf("I", "Ljava/lang/Integer;", "Ljava/lang/String;")
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString).sorted() == textArguments.keys.sorted()
     } ?: throw PatchException("HushPinterest settings: native text constructor changed")
+    val textRegisters = textConstructor.parameterTypes.joinToString(", ") { textArguments.getValue(it.toString()) }
     val viewType = classDefBy(external.definingClass).methods.singleOrNull { it.name == "getViewType" && it.returnType == "I" }
         ?: throw PatchException("HushPinterest settings: external-row view type missing")
     val viewField = (viewType.instructions().firstOrNull() as? ReferenceInstruction)?.reference as? FieldReference
         ?: throw PatchException("HushPinterest settings: external-row view type changed")
+    // An int field through 14.45.0; 14.46.0's external row (xi70) keeps it in a byte.
+    val viewWriteOpcode = mapOf("I" to Opcode.IPUT, "B" to Opcode.IPUT_BYTE)[viewField.type]
     val externalBody = external.instructions()
-    val viewWrite = externalBody.indexOfFirst { it.opcode == Opcode.IPUT && (it as ReferenceInstruction).reference == viewField }
+    val viewWrite = externalBody.indexOfFirst { it.opcode == viewWriteOpcode && (it as ReferenceInstruction).reference == viewField }
     val literal = externalBody.getOrNull(viewWrite - 1) as? NarrowLiteralInstruction
-    if (literal?.narrowLiteral != 13 || viewField.type != "I" ||
+    if (literal?.narrowLiteral != 13 || viewWriteOpcode == null ||
         (literal as? OneRegisterInstruction)?.registerA != (externalBody.getOrNull(viewWrite) as? TwoRegisterInstruction)?.registerA) {
         throw PatchException("HushPinterest settings: external-row view type isn't 13")
     }
@@ -150,7 +155,7 @@ internal fun BytecodePatchContext.hookNativeSettingsEntry() {
             const/4 v1, 0x0
             const-string v2, ""
             new-instance v3, $textType
-            invoke-direct { v3, v0, v1, v2 }, $textConstructor
+            invoke-direct { v3, $textRegisters }, $textConstructor
             invoke-static {}, $ENTRY->nativeTitleId()I
             move-result v0
             invoke-direct { p0, v0, v3 }, $parentCall

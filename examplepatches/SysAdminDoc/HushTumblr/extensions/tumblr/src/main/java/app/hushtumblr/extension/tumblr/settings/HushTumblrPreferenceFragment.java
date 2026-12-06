@@ -641,6 +641,15 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     Settings.HIDE_SUGGESTED_COMMUNITIES, L10n.t("Hide suggested communities"),
                     L10n.t("Takes the communities Tumblr suggests you join, and their headings, out of your "
                         + "dashboard and other feeds."), SettingsIcons.BLOCK);
+            // The community post switches act on dashboard pages as they arrive (DashboardPosts).
+            patchToggle(feed, context, build, PatchFamily.HIDE_SUGGESTED_COMMUNITIES, Settings.HIDE_COMMUNITY_POSTS,
+                    L10n.t("Hide community posts"),
+                    L10n.t("Takes every post shared to a community out of your dashboard. Communities still show "
+                        + "their own posts."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_SUGGESTED_COMMUNITIES,
+                    Settings.HIDE_UNJOINED_COMMUNITY_POSTS, L10n.t("Hide posts from communities you haven't joined"),
+                    L10n.t("Takes posts from communities you aren't in out of your dashboard and keeps the ones you "
+                        + "joined. Adds nothing while Hide community posts is on."), SettingsIcons.BLOCK);
             patchToggle(feed, context, build, PatchFamily.HIDE_SUGGESTED_TAGS, Settings.HIDE_SUGGESTED_TAGS,
                     L10n.t("Hide suggested tags"), L10n.t("Takes the tags Tumblr suggests you follow, and their "
                         + "headings, out of your dashboard and other feeds."), SettingsIcons.BLOCK);
@@ -698,6 +707,14 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(feed, context, build, PatchFamily.HIDE_TEXT_POSTS, Settings.HIDE_TEXT_POSTS,
                     L10n.t("Hide text posts"), L10n.t("Takes posts with no pictures or video, the reblogged part "
                         + "included, out of your dashboard and other feeds."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_TEXT_POSTS, Settings.TEXT_POSTS_ONLY_FOLLOWED,
+                    L10n.t("Text posts only from blogs you follow"),
+                    L10n.t("Keeps text posts on your dashboard only from blogs you follow, your own blogs and "
+                        + "communities you're in. Works without Hide text posts."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_TEXT_POSTS, Settings.HIDE_COMMUNITY_TEXT_POSTS,
+                    L10n.t("Hide text posts in communities"),
+                    L10n.t("Takes text posts shared to a community out of your dashboard and keeps the community's "
+                        + "photo and video posts."), SettingsIcons.BLOCK);
             patchToggle(feed, context, build, PatchFamily.HIDE_POSTS_WITH_WORDS, Settings.HIDE_POSTS_WITH_WORDS,
                     L10n.t("Hide posts with these words"), L10n.t("Takes posts out of your feeds when a hidden word "
                         + "matches one of the selected fields below."), SettingsIcons.BLOCK);
@@ -744,6 +761,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Cuts long posts with a Read more row, at the length below. Tap it to open the whole post."),
                     SettingsIcons.POSTS);
             if (build.contains(PatchFamily.COLLAPSE_LONG_POSTS)) posts.addPreference(mark(longPostSizeRow(context), SettingsIcons.POSTS));
+            patchToggle(posts, context, build, PatchFamily.UNFOLD_LONG_TEXT, Settings.UNFOLD_LONG_TEXT,
+                    L10n.t("Unfold long text"),
+                    L10n.t("Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews."),
+                    SettingsIcons.POSTS);
             patchToggle(posts, context, build, PatchFamily.REVEAL_ALLOWED_MATURE_CONTENT,
                     Settings.REVEAL_ALLOWED_MATURE_CONTENT, L10n.t("Reveal allowed mature content"),
                     L10n.t("Removes the tap-to-reveal blur only when Tumblr confirms this account may view the content."),
@@ -758,6 +779,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(posts, context, build, PatchFamily.HIDE_FOLLOW_BUTTON, Settings.HIDE_FOLLOW_BUTTON,
                     L10n.t("Hide the Follow button"), L10n.t("Takes the Follow button out of the header of "
                         + "posts from blogs you don't follow yet."), SettingsIcons.BLOCK);
+            patchToggle(posts, context, build, PatchFamily.HIDE_FOLLOW_BUTTON, Settings.HIDE_JOIN_BUTTONS,
+                    L10n.t("Hide Join buttons"), L10n.t("Takes the Join button out of the header of community "
+                        + "posts in your feeds."), SettingsIcons.BLOCK);
             patchToggle(posts, context, build, PatchFamily.HIDE_NOTE_COUNTS, Settings.HIDE_NOTE_COUNTS,
                     L10n.t("Hide note counts"), L10n.t("Takes the like, reblog and comment counts off the footer "
                         + "under posts and off a post's notes, and keeps the buttons."), SettingsIcons.BLOCK);
@@ -796,6 +820,11 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Hide the Explore tab"), L10n.t("Takes the Explore and search button off the bottom bar."), SettingsIcons.BLOCK);
             patchToggle(ui, context, build, PatchFamily.HIDE_NOTIFICATIONS_TAB, Settings.HIDE_NOTIFICATIONS_TAB,
                     L10n.t("Hide the Notifications tab"), L10n.t("Takes the Notifications button off the bottom bar."), SettingsIcons.BLOCK);
+            // Flag-backed, and the menu's rows are built with the header, so both show after a restart.
+            patchToggle(ui, context, build, PatchFamily.HIDE_SIDE_MENU, Settings.HIDE_SIDE_MENU,
+                    L10n.t("Hide the side menu"), L10n.t("Keeps the dashboard's classic header in place of the new one "
+                        + "with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden."),
+                    SettingsIcons.BLOCK);
             patchToggle(ui, context, build, PatchFamily.REORDER_TABS, Settings.REORDER_TABS,
                     L10n.t("Reorder the bottom bar"), L10n.t("Puts the bottom bar's tabs in the order set below."), SettingsIcons.INTERFACE);
             if (build.contains(PatchFamily.REORDER_TABS)) ui.addPreference(mark(tabOrderRow(context), SettingsIcons.INTERFACE));

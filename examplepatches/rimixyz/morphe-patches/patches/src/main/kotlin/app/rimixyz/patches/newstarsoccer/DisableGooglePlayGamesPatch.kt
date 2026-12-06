@@ -5,7 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val BB_GAME_SERVICE = "Lcom/newstargames/newstarsoccer/BBGameService;"
@@ -32,10 +33,10 @@ val disableGooglePlayGamesPatch = patch(
     description = "Disables broken Google Play Games auto-sign-in on re-signed APKs and hides the dead Play Games button on the Career screen (modern and classic UI).",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         // BBGameService.beginUserSignIn()V: regs=2, ins=1 -> v1 = this, v0 livre.
         val beginSignIn = GameServiceBeginSignInFingerprint.method

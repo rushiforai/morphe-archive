@@ -32,8 +32,12 @@ manifest=JSON.parse(cache.get(cacheKey));cache.set('reviewed-part:'+manifest.has
 const large=JSON.stringify({ok:true,rules:[{value:'あいう😀'.repeat(18000)}]});context.ngReviewedCachePut_(large);ok(context.ngReviewedCacheGet_()===large,'large Unicode response survives batched chunk write/read');manifest=JSON.parse(cache.get(cacheKey));ok(manifest.count>1&&reads>1,'multi-part response uses batched reads');
 for(let i=0;i<manifest.count;i++){const part=cache.get('reviewed-part:'+manifest.hash+':'+i);ok(Buffer.byteLength(part)<=80000,'each chunk remains below GAS 100KB limit');ok(!/[\uD800-\uDBFF]$/.test(part),'surrogate pair is not split at a chunk boundary');}
 revision=3;cache.clear();const admin=JSON.parse(context.exportReviewedSharedNg());ok(admin.revision===3&&context.ngReviewedCacheGet_()===snapshot(),'manual export warms feed before releasing its lock');
-properties.set('GITHUB_FEED_TOKEN','fixture-token');context.UrlFetchApp={fetch(){ok(held&&context.ngReviewedCacheGet_()===snapshot(),'publication makes feed readable before external GitHub I/O');return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sha:'old-sha',content:Buffer.from(snapshot()).toString('base64')})};}};
-ok(context.publishReviewedSharedNg()==='unchanged'&&!held,'publication keeps existing behavior and releases lock');
+properties.set('GITHUB_FEED_TOKEN','fixture-token');context.UrlFetchApp={fetch(){ok(context.ngReviewedCacheGet_()===snapshot(),'publication reuses the complete approved snapshot');return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sha:'old-sha',content:Buffer.from(snapshot()).toString('base64')})};}};
+held=true;
+ok(context.publishReviewedSharedNg()==='unchanged'&&held,'publication with a warm snapshot does not wait for review');
+held=false;
+context.UrlFetchApp={fetch(url,options){ok(!held&&!options.method,'GitHub read does not hold the review lock');revision++;context.ngReviewedCachePut_(snapshot());return {getResponseCode:()=>404};}};
+ok(context.publishReviewedSharedNg()==='superseded','publication does not write a replaced snapshot');
 const compatible=JSON.parse(context.reviewedSharedNgFeed({parameter:{}}).text);ok(!compatible.rules[0].contributors,'capability filtering still strips contributor IDs for older clients');
 // Compatibility with older isolated fixtures and partial CacheService implementations.
 delete cacheApi.getAll;delete cacheApi.putAll;cache.clear();context.ngReviewedCachePut_(snapshot());ok(context.ngReviewedCacheGet_()===snapshot(),'single-key fallback remains valid');

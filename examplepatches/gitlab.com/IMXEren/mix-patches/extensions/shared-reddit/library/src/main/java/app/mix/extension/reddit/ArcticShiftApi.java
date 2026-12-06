@@ -8,11 +8,14 @@
 package app.mix.extension.reddit;
 
 import android.net.Uri;
+import android.util.Log;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 
 import app.mix.extension.shared.requests.Requester;
@@ -45,11 +48,40 @@ public final class ArcticShiftApi {
 
     public static JSONArray postsByIds(Collection<String> ids, String fields, String userAgent)
             throws Exception {
-        return get(BASE_URL + "posts/ids?ids=" + Uri.encode(String.join(",", ids), ",")
-                + "&fields=" + Uri.encode(fields, ","), userAgent);
+        String url = BASE_URL + "posts/ids?ids=" + Uri.encode(String.join(",", ids), ",");
+        return get(fields == null ? url : url + "&fields=" + Uri.encode(fields, ","), userAgent);
+    }
+
+    public static JSONArray commentsByIds(Collection<String> ids, String userAgent) throws Exception {
+        return get(BASE_URL + "comments/ids?ids=" + Uri.encode(String.join(",", ids), ",")
+                + "&md2html=true", userAgent);
+    }
+
+    public static JSONArray commentTree(String postId, String userAgent) throws Exception {
+        return get(BASE_URL + "comments/tree?link_id=" + Uri.encode(postId)
+                + "&limit=25000&md2html=true", userAgent);
+    }
+
+    public static JSONArray subredditPosts(String subreddit, Long before, int limit, String userAgent)
+            throws Exception {
+        String url = BASE_URL + "posts/search?subreddit=" + Uri.encode(subreddit)
+                + "&sort=desc&limit=" + limit;
+        if (before != null) {
+            url += "&before=" + before;
+        }
+        return get(url, userAgent);
+    }
+
+    public static JSONArray subredditById(String id, String userAgent) throws Exception {
+        return get(BASE_URL + "subreddits/ids?ids=" + Uri.encode(id), userAgent);
     }
 
     public static JSONArray get(String url, String userAgent) throws Exception {
+        byte[] cached = ArchiveResponseCache.RESPONSES.get(url);
+        if (cached != null) {
+            Log.d("MixSync", "Archive cache hit: " + Uri.parse(url).getPath());
+            return new JSONObject(new String(cached, StandardCharsets.UTF_8)).optJSONArray("data");
+        }
         if (ArcticShiftRateLimit.isThrottled()) {
             return null;
         }
@@ -66,9 +98,14 @@ public final class ArcticShiftApi {
                     connection.getHeaderField("X-RateLimit-Reset"),
                     connection.getHeaderField("X-RateLimit-Reset-At"));
             if (status != 200) {
+                Log.w("MixArchive", "Arctic Shift HTTP " + status + " at "
+                        + connection.getURL().getPath());
                 return null;
             }
-            return Requester.parseJSONObjectAndDisconnect(connection).optJSONArray("data");
+            JSONObject json = Requester.parseJSONObjectAndDisconnect(connection);
+            JSONArray data = json.optJSONArray("data");
+            if (data != null) ArchiveResponseCache.RESPONSES.put(url, json.toString().getBytes(StandardCharsets.UTF_8));
+            return data;
         } finally {
             connection.disconnect();
         }

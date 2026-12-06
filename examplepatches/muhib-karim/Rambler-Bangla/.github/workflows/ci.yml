@@ -72,6 +72,7 @@ jobs:
           ./gradlew --no-daemon \
             :extensions:extension:syncExtension \
             :extensions:calculator:testDebugUnitTest \
+            :extensions:calculator:lintDebug \
             :extensions:calculator:syncExtension \
             :extensions:rambler-enhancements:testDebugUnitTest \
             :extensions:rambler-enhancements:lintDebug \
@@ -84,5 +85,6 @@ jobs:
             :extensions:extension:testDebugUnitTest \
             --tests "dev.jason.gboardpatches.extension.advancedvoice.*" \
             --tests "dev.jason.gboardpatches.extension.rambler.*" \
+            --tests "dev.jason.gboardpatches.extension.settings.*" \
             --tests "dev.jason.gboardpatches.extension.swiftkey.*"
           ls -lh patches/build/libs/*.mpp patches-list.json

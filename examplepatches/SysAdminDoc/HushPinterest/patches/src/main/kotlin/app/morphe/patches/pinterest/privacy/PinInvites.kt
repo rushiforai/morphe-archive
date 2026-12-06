@@ -62,7 +62,20 @@ internal data class PinInvite(
  * starts the app with the intent in [intent]. [shared] and [url] hold the shared object and the
  * invite link that Pinterest only hands its invite logger once the app is open.
  */
-internal data class DirectShare(val method: Method, val at: Int, val shared: Int, val url: Int, val intent: Int)
+/**
+ * The direct share's app start at [at], the shared object, invite link and intent registers there,
+ * and the v0 to v15 registers the hook names for the first two: the same ones, or free locals the
+ * hook copies them into first when they sit above v15 (14.46.0's `hx3.invoke` keeps the link in v17).
+ */
+internal data class DirectShare(
+    val method: Method,
+    val at: Int,
+    val shared: Int,
+    val url: Int,
+    val intent: Int,
+    val sharedHook: Int = shared,
+    val urlHook: Int = url,
+)
 
 /**
  * The logger: an instance method taking (SendableObject, A, B, int, String, String) and returning
@@ -128,8 +141,14 @@ internal fun BytecodePatchContext.findDirectShare(): DirectShare {
     val found = classDefByStrings("invite_url").distinctBy { it.type }.flatMap { owner ->
         owner.methods.filter { "invite_url" in it.strings() }.flatMap { it.directShares() }
     }
-    return found.singleOrNull()
+    val share = found.singleOrNull()
         ?: throw PatchException("$WHAT: expected one share straight to another app beside the invite link, found ${found.size}")
+    // The hook's call names its registers directly, so one above v15 goes through a free local.
+    val high = listOf(share.shared, share.url).filter { it > 15 }
+    if (high.isEmpty()) return share
+    val low = share.method.freeLocalsAt(WHAT, share.at, high.size, reads = listOf(share.shared, share.url, share.intent))
+    val moved = high.zip(low).toMap()
+    return share.copy(sharedHook = moved[share.shared] ?: share.shared, urlHook = moved[share.url] ?: share.url)
 }
 
 private fun Method.directShares(): List<DirectShare> {
@@ -149,8 +168,8 @@ private fun Method.directShares(): List<DirectShare> {
         if (logged.size != 7) return@mapNotNull null
         val shared = logged[1]
         val url = logged[6]
-        // The hook's call names its three registers directly, so each must be a distinct v0 to v15.
-        if (listOf(shared, url, intent).any { it > 15 } || setOf(shared, url, intent).size != 3) return@mapNotNull null
+        // Three distinct registers. The intent is an app start's argument, so it's within v0 to v15.
+        if (intent > 15 || setOf(shared, url, intent).size != 3) return@mapNotNull null
         if (flow.entered(start) || !flow.enteredOnlyFrom(start, log)) return@mapNotNull null
         // The hook goes right in front of the app start, so a try block ending there would take it in.
         val address = instructions.take(start).sumOf { it.codeUnits }
@@ -210,7 +229,9 @@ internal fun BytecodePatchContext.insertPlainPinLinks(invite: PinInvite, share: 
             invoke-static { v${invite.kind}, v${invite.id}, v${invite.scratch} }, $PIN_INVITE_HOOK
         """,
     )
-    sharer.addInstructions(share.at, "invoke-static { v${share.shared}, v${share.url}, v${share.intent} }, $DIRECT_SHARE_HOOK")
+    val copies = listOf(share.shared to share.sharedHook, share.url to share.urlHook).filter { (from, to) -> from != to }
+        .joinToString("") { (from, to) -> "move-object/from16 v$to, v$from\n" }
+    sharer.addInstructions(share.at, copies + "invoke-static { v${share.sharedHook}, v${share.urlHook}, v${share.intent} }, $DIRECT_SHARE_HOOK")
 }
 
 /**

@@ -18,7 +18,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-03.
+ * Modified by lavinhoque33, 2026-12-05.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -90,6 +90,7 @@ import app.morphe.patches.youtube.player.fullscreen.openVideosFullscreenHookPatc
 import app.morphe.patches.youtube.player.overlaybuttons.geminiButton
 import app.morphe.patches.youtube.utils.bottomSheetMenuItemBuilderFingerprint
 import app.morphe.patches.youtube.utils.bottomsheet.bottomSheetFlyoutMenuPatch
+import app.morphe.patches.youtube.utils.commandrouter.commandRouterHookPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.utils.extension.Constants.COMPONENTS_PATH
@@ -1469,6 +1470,7 @@ val shortsComponentPatch = bytecodePatch(
         fixProtoLibraryPatch,
 
         shortsCustomActionsResourcesPatch,
+        shortsClearScreenButtonResourcePatch,
 
         shortsAnimationPatch,
         shortsAutoplayPatch,
@@ -1478,6 +1480,7 @@ val shortsComponentPatch = bytecodePatch(
         shortsTimeStampPatch,
         shortsToolBarPatch,
 
+        commandRouterHookPatch,
         engagementPanelHookPatch,
         lithoFilterPatch,
         lithoLayoutPatch,
@@ -1578,6 +1581,10 @@ val shortsComponentPatch = bytecodePatch(
             settingArray += "SETTINGS: SHORTS_MENU_ITEMS"
         } else {
             printWarn("Hiding Shorts menu items is not supported on this YouTube version.")
+        }
+
+        if (hookShortsClearScreenButton()) {
+            settingArray += "SETTINGS: SHORTS_CLEAR_SCREEN_BUTTON"
         }
 
         // region patch for hide comments button (non-litho)

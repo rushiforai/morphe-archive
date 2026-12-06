@@ -3,7 +3,9 @@ package app.morphe.patches.all.font
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
@@ -67,7 +69,7 @@ private fun forceFamily(method: MutableMethod, invokeIndex: Int, reg: Int, famil
 }
 
 @Suppress("unused")
-val customFontPatch = bytecodePatch(
+val customFontPatch = patch(
     name = "Custom font",
     description = "Overrides the app's typeface with a built-in font.",
     default = false,

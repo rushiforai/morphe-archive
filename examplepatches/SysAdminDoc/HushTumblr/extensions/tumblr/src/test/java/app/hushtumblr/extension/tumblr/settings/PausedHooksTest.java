@@ -92,6 +92,7 @@ import app.hushtumblr.extension.tumblr.timeline.HushPost;
 import app.hushtumblr.extension.tumblr.timeline.HushRootPost;
 import app.hushtumblr.extension.tumblr.timeline.HushTrail;
 import app.hushtumblr.extension.tumblr.timeline.LongPosts;
+import app.hushtumblr.extension.tumblr.timeline.LongText;
 import app.hushtumblr.extension.tumblr.timeline.TimelineFilter;
 import app.hushtumblr.extension.tumblr.timeline.TimelineItems;
 import app.hushtumblr.extension.tumblr.ui.AltTextCaptions;
@@ -110,6 +111,7 @@ import app.hushtumblr.extension.tumblr.ui.OptionalNudges;
 import app.hushtumblr.extension.tumblr.ui.AppFontForTests;
 import app.hushtumblr.extension.tumblr.ui.PostLines;
 import app.hushtumblr.extension.tumblr.ui.StoreButtons;
+import app.hushtumblr.extension.tumblr.ui.SideMenu;
 import app.hushtumblr.extension.tumblr.ui.MoreImages;
 import app.hushtumblr.extension.tumblr.ui.DarkControls;
 import app.hushtumblr.extension.tumblr.ui.ReadableText;
@@ -221,7 +223,8 @@ public class PausedHooksTest {
         // tips flag answers off. The tab's own flag is left to Tumblr (FeatureSwitches).
         probes.put(Settings.HIDE_COMMUNITIES_TAB, Arrays.asList(
                 BottomBarTabsForTests::hidesTheCommunitiesTab,
-                () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("COMMUNITIES_TOOLTIPS"), true)));
+                () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("COMMUNITIES_TOOLTIPS"), true),
+                () -> !SideMenu.communities(new ArrayList<>(), "Communities")));
         // The Blaze button in your blog's header answers off, and so do the Blaze buttons on posts:
         // the flame under your own post, Blaze in a post's menu and the share sheet, and a community
         // post menu's Promote row.
@@ -246,10 +249,18 @@ public class PausedHooksTest {
         // Tumblr's in-app update check answers off.
         probes.put(Settings.DISABLE_UPDATE_PROMPTS, Collections.singletonList(
                 () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("IN_APP_UPDATE"), true)));
+        // The flag behind Tumblr's new header and its side menu answers off.
+        probes.put(Settings.HIDE_SIDE_MENU, Collections.singletonList(
+                () -> !FeatureSwitches.isEnabled(FeatureSwitchesTest.flag("SIDE_NAVIGATION_DRAWER"), true)));
         // A page with a suggested blog card comes back without it.
         probes.put(Settings.HIDE_SUGGESTED_BLOGS, Collections.singletonList(TimelineItems::aPageLosesItsBlogCard));
         // A page with a suggested community card comes back without it.
         probes.put(Settings.HIDE_SUGGESTED_COMMUNITIES, Collections.singletonList(TimelineItems::aPageLosesItsCommunityCard));
+        // A dashboard page with a community post comes back without it, joined or not.
+        probes.put(Settings.HIDE_COMMUNITY_POSTS, Collections.singletonList(TimelineItems::aDashboardLosesItsCommunityPost));
+        // A dashboard page with a post from a community you haven't joined comes back without it.
+        probes.put(Settings.HIDE_UNJOINED_COMMUNITY_POSTS,
+                Collections.singletonList(TimelineItems::aDashboardLosesAnUnjoinedCommunityPost));
         // A page with a carousel of suggested tags comes back without it.
         probes.put(Settings.HIDE_SUGGESTED_TAGS, Collections.singletonList(TimelineItems::aPageLosesItsTagCarousel));
         // A page with a Watch it row comes back without it.
@@ -262,11 +273,15 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_HASHTAGS, Collections.singletonList(PostParts::hideTags));
         // A post header's Follow button is hidden.
         probes.put(Settings.HIDE_FOLLOW_BUTTON, Collections.singletonList(PostParts::hideFollowButton));
+        // A community post header's Join test hears you already joined, so its Join button is hidden.
+        probes.put(Settings.HIDE_JOIN_BUTTONS, Collections.singletonList(() -> PostParts.communityJoined(0) != 0));
         // A tag under a post opens its blog's search.
         probes.put(Settings.TAG_BLOG_SEARCH, Collections.singletonList(
                 () -> BlogTags.blogScreen(0, (HushTagBlog) () -> "staff")));
         // The Premium diamond is hidden.
-        probes.put(Settings.HIDE_TUMBLRMART, Collections.singletonList(() -> StoreButtons.hideDiamond(null, null)));
+        probes.put(Settings.HIDE_TUMBLRMART, Arrays.asList(() -> StoreButtons.hideDiamond(null, null),
+                () -> !SideMenu.tumblrMart(new ArrayList<>(), "TumblrMart"),
+                () -> !SideMenu.premium(new ArrayList<>(), "Go Premium")));
         // The like, reblog and comment counts under a post are blank, a community reaction keeps its
         // emoji without its count, and a comment in a post's notes loses its own counts, the ones
         // its buttons tell TalkBack included.
@@ -310,6 +325,10 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_PHOTO_POSTS, Collections.singletonList(TimelineItems::aPageLosesItsPhotoPost));
         // A page with a text post comes back without it.
         probes.put(Settings.HIDE_TEXT_POSTS, Collections.singletonList(TimelineItems::aPageLosesItsTextPost));
+        // A dashboard page with a text post from a blog you don't follow comes back without it.
+        probes.put(Settings.TEXT_POSTS_ONLY_FOLLOWED, Collections.singletonList(TimelineItems::aDashboardLosesAnUnfollowedTextPost));
+        // A dashboard page with a text post in a community comes back without it.
+        probes.put(Settings.HIDE_COMMUNITY_TEXT_POSTS, Collections.singletonList(TimelineItems::aDashboardLosesACommunityTextPost));
         // A page with a post holding the saved word comes back without it. The word is saved here,
         // with the context and unpaused; paused, the list answers empty like a switch answers off.
         TextSettings.HIDDEN_WORDS.save(TimelineItems.PROBE_WORD);
@@ -323,9 +342,11 @@ public class PausedHooksTest {
                 DarkBackgroundForTests::paintsATheme, DarkBackgroundForTests::paintsTheDesignColors));
         probes.put(Settings.DARK_BACKGROUND_WALLPAPER, Collections.singletonList(DarkBackgroundForTests::choosesTheWallpaper));
         // The Explore tab's button goes when the bar is built.
-        probes.put(Settings.HIDE_EXPLORE_TAB, Collections.singletonList(BottomBarTabsForTests::hidesTheExploreTab));
-        // The Notifications tab's button goes when the bar is built.
-        probes.put(Settings.HIDE_NOTIFICATIONS_TAB, Collections.singletonList(BottomBarTabsForTests::hidesTheNotificationsTab));
+        probes.put(Settings.HIDE_EXPLORE_TAB, Arrays.asList(BottomBarTabsForTests::hidesTheExploreTab,
+                () -> !SideMenu.explore(new ArrayList<>(), "Explore")));
+        // The Notifications tab's button goes when the bar is built, and the side menu's Activity row with it.
+        probes.put(Settings.HIDE_NOTIFICATIONS_TAB, Arrays.asList(BottomBarTabsForTests::hidesTheNotificationsTab,
+                () -> !SideMenu.activity(new ArrayList<>(), "Activity")));
         // The tab list puts the saved first tab first. The order is saved here like the words above;
         // paused, it answers empty and Tumblr's order stays.
         TextSettings.TAB_ORDER.save(BottomBarTabsForTests.PROBE_ORDER);
@@ -351,6 +372,8 @@ public class PausedHooksTest {
         probes.put(Settings.TEXT_SIZE, Collections.singletonList(TextSizeForTests::aStartScales));
         // The post editor's image limit is the website's 30.
         probes.put(Settings.MORE_IMAGES_PER_POST, Collections.singletonList(() -> MoreImages.imageBlocks(10) != 10));
+        // An author's Keep reading cut and Tumblr's height cut both come off.
+        probes.put(Settings.UNFOLD_LONG_TEXT, Arrays.asList(() -> !LongText.authorCut(true), () -> LongText.opened(false)));
         // A related tag grows to fit its text, and a blog's search box gets a shade behind what's typed.
         probes.put(Settings.FIX_HARD_TO_READ_TEXT, Arrays.asList(
                 () -> ReadableText.relatedTagHeight(new android.widget.TextView(context), 47) != 47,

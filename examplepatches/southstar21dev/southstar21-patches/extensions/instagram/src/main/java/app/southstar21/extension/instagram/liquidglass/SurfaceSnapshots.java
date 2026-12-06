@@ -108,6 +108,22 @@ final class SurfaceSnapshots {
     }
 
     /**
+     * Whether a finished copy of a video shows in {@code region} (the bar's parent's
+     * coordinates): it plays on without the views knowing, so the glass has to be recorded again
+     * every frame to follow it.
+     */
+    boolean copying(RectF region) {
+        if (entries.isEmpty() || !(bar.getParent() instanceof ViewGroup)) return false;
+        ((ViewGroup) bar.getParent()).getLocationInWindow(parentLocation);
+        for (Entry entry : entries) {
+            SurfaceView view = entry.view.get();
+            if (entry.shown == null || !usable(view) || !visibleBounds(view)) continue;
+            if (RectF.intersects(clip, region)) return true;
+        }
+        return false;
+    }
+
+    /**
      * Fills {@code color} behind what {@code canvas} (in the bar's parent's coordinates) holds,
      * standing in for the window's background, except where a video is visible: there the
      * recording stays transparent so the live video shows through.

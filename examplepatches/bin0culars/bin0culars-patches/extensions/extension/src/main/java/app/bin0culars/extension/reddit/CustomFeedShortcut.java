@@ -19,15 +19,18 @@ public final class CustomFeedShortcut {
     static final class FeedEntry {
         final String path;
         final String displayName;
+        final String iconUrl;
 
-        FeedEntry(String path, String displayName) {
+        FeedEntry(String path, String displayName, String iconUrl) {
             this.path = path;
             this.displayName = displayName;
+            this.iconUrl = iconUrl;
         }
     }
 
     private static final String TAG = "bin0culars";
     private static final String KEY_KNOWN_FEEDS = "nav_bar_custom_feeds_known";
+    private static final String KEY_DRAWER_LIST = "custom_feeds_drawer_list";
     private static final String KEY_CHOSEN_PATH = "nav_bar_custom_feed";
     private static final String KEY_CHOSEN_NAME = "nav_bar_custom_feed_name";
     private static final int MAX_KNOWN_FEEDS = 50;
@@ -41,6 +44,7 @@ public final class CustomFeedShortcut {
     private static volatile Method getPathMethod;
     private static volatile Field pathField;
     private static volatile Method getDisplayNameMethod;
+    private static volatile Method getIconUrlMethod;
 
     private CustomFeedShortcut() {}
 
@@ -49,7 +53,7 @@ public final class CustomFeedShortcut {
             if (feeds == null || feeds.isEmpty()) {
                 return;
             }
-            List<FeedEntry> merged = new ArrayList<>();
+            List<FeedEntry> loaded = new ArrayList<>();
             Set<String> seen = new HashSet<>();
             for (Object item : feeds) {
                 if (item == null) {
@@ -61,16 +65,23 @@ public final class CustomFeedShortcut {
                 }
                 String key = entry.path.toLowerCase(Locale.ROOT);
                 if (seen.add(key)) {
-                    merged.add(entry);
-                    if (merged.size() >= MAX_KNOWN_FEEDS) {
+                    loaded.add(entry);
+                    if (loaded.size() >= MAX_KNOWN_FEEDS) {
                         break;
                     }
                 }
             }
-            if (merged.isEmpty()) {
+            if (loaded.isEmpty()) {
                 return;
             }
             synchronized (CustomFeedShortcut.class) {
+                String drawerEncoded = encodeDrawerEntries(loaded);
+                String previousDrawer = BinocularsMods.getStoredString(KEY_DRAWER_LIST, "");
+                if (!drawerEncoded.equals(previousDrawer)) {
+                    BinocularsMods.putStoredString(KEY_DRAWER_LIST, drawerEncoded);
+                }
+
+                List<FeedEntry> merged = new ArrayList<>(loaded);
                 for (FeedEntry existing : getKnownFeeds()) {
                     if (merged.size() >= MAX_KNOWN_FEEDS) {
                         break;
@@ -98,13 +109,16 @@ public final class CustomFeedShortcut {
         Method pathMethod = getPathMethod;
         Field resolvedPathField = pathField;
         Method nameMethod = getDisplayNameMethod;
+        Method iconMethod = getIconUrlMethod;
         if (cachedMultiredditClass != cls || (pathMethod == null && resolvedPathField == null) || nameMethod == null) {
             pathMethod = resolvePathMethod(cls);
             resolvedPathField = pathMethod == null ? resolvePathField(cls) : null;
             nameMethod = cls.getMethod("getDisplayName");
+            iconMethod = resolveIconUrlMethod(cls);
             getPathMethod = pathMethod;
             pathField = resolvedPathField;
             getDisplayNameMethod = nameMethod;
+            getIconUrlMethod = iconMethod;
             cachedMultiredditClass = cls;
         }
         Object rawPath = pathMethod != null ? pathMethod.invoke(item) : resolvedPathField.get(item);
@@ -120,7 +134,17 @@ public final class CustomFeedShortcut {
         if (name.isEmpty()) {
             name = nameFromPath(path);
         }
-        return new FeedEntry(path, name);
+        Object rawIconUrl = iconMethod != null ? iconMethod.invoke(item) : null;
+        String iconUrl = rawIconUrl instanceof String ? sanitiseName((String) rawIconUrl) : "";
+        return new FeedEntry(path, name, iconUrl);
+    }
+
+    private static Method resolveIconUrlMethod(Class<?> cls) {
+        try {
+            return cls.getMethod("getIconUrl");
+        } catch (NoSuchMethodException ignored) {
+            return null;
+        }
     }
 
     private static Method resolvePathMethod(Class<?> cls) {
@@ -167,7 +191,43 @@ public final class CustomFeedShortcut {
             if (name.isEmpty()) {
                 name = nameFromPath(path);
             }
-            result.add(new FeedEntry(path, name));
+            result.add(new FeedEntry(path, name, ""));
+            if (result.size() >= MAX_KNOWN_FEEDS) {
+                break;
+            }
+        }
+        return result;
+    }
+
+    static synchronized List<String[]> getDrawerFeeds() {
+        String raw = BinocularsMods.getStoredString(KEY_DRAWER_LIST, "");
+        if (raw.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<String[]> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (String line : raw.split("\n")) {
+            if (line.isEmpty()) {
+                continue;
+            }
+            int tab1 = line.indexOf('\t');
+            String rawPath = tab1 >= 0 ? line.substring(0, tab1) : line;
+            String path = normalisePath(rawPath);
+            if (path == null) {
+                continue;
+            }
+            String key = path.toLowerCase(Locale.ROOT);
+            if (!seen.add(key)) {
+                continue;
+            }
+            String rest = tab1 >= 0 ? line.substring(tab1 + 1) : "";
+            int tab2 = rest.indexOf('\t');
+            String name = sanitiseName(tab2 >= 0 ? rest.substring(0, tab2) : rest);
+            if (name.isEmpty()) {
+                name = nameFromPath(path);
+            }
+            String iconUrl = tab2 >= 0 ? sanitiseName(rest.substring(tab2 + 1)) : "";
+            result.add(new String[] {path, name, iconUrl});
             if (result.size() >= MAX_KNOWN_FEEDS) {
                 break;
             }
@@ -284,6 +344,22 @@ public final class CustomFeedShortcut {
             }
             FeedEntry entry = entries.get(i);
             sb.append(entry.path).append('\t').append(sanitiseName(entry.displayName));
+        }
+        return sb.toString();
+    }
+
+    private static String encodeDrawerEntries(List<FeedEntry> entries) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < entries.size(); i++) {
+            if (i > 0) {
+                sb.append('\n');
+            }
+            FeedEntry entry = entries.get(i);
+            sb.append(entry.path)
+                    .append('\t')
+                    .append(sanitiseName(entry.displayName))
+                    .append('\t')
+                    .append(sanitiseName(entry.iconUrl));
         }
         return sb.toString();
     }

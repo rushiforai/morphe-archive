@@ -65,7 +65,7 @@ final class BudgetGoals {
             labels.add(row.name + "\n" + (left == 0 ? tr("Funded", "Cel osiągnięty")
                 : tr("Still needed: ", "Brakuje: ") + activity.shown(left)));
         }
-        AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
+        AlertDialog.Builder dialog = new PlusTheme.Alert(activity)
             .setTitle(tr("Category goals", "Cele kategorii") + " · " + activity.monthLabel(activity.month))
             .setNegativeButton(tr("Close", "Zamknij"), null);
         if (rows.isEmpty()) dialog.setMessage(tr("Choose a category to set its goal.", "Wybierz kategorię, aby ustawić jej cel."));
@@ -94,7 +94,7 @@ final class BudgetGoals {
         EditText amount = BudgetCellActions.amount(activity, "budget-goal-amount", stored == null ? null : stored.amount);
         amount.setHint(tr("Target amount", "Kwota celu"));
         layout.addView(amount);
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(row.name + " · " + tr("Goal", "Cel"))
+        AlertDialog.Builder builder = new PlusTheme.Alert(activity).setTitle(row.name + " · " + tr("Goal", "Cel"))
             .setView(layout).setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Save", "Zapisz"), null);
         if (stored != null) builder.setNeutralButton(tr("Remove goal", "Usuń cel"), (d, i) ->

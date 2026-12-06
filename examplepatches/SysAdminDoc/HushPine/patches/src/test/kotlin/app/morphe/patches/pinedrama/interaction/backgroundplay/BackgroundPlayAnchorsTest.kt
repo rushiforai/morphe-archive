@@ -149,7 +149,7 @@ class BackgroundPlayAnchorsTest {
             assertNotEquals(call.registerD, (result as OneRegisterInstruction).registerA)
 
             // Photo posts are ruled out here (47.0.3), in the one post check it calls (47.1.x), or
-            // in the background play service's post check (48.0.3).
+            // in the background play service's post check (48.0.4).
             val photoCheck = if (body.photoModeCall() >= 0) body else {
                 val service = if (body.none { it.isPostSupportedCall() }) emptyList() else {
                     classes[BACKGROUND_PLAY_SERVICE_IMPL]?.methods?.filter { it.isPostSupported() }.orEmpty()

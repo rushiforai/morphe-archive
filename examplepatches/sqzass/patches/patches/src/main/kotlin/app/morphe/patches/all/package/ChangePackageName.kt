@@ -1,12 +1,13 @@
 package app.morphe.patches.all.packagename
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Element
 
 @Suppress("unused")
-val changePackageNamePatch = resourcePatch(
+val changePackageNamePatch = patch(
     name = "Change package name",
     description = "Renames the app package.",
     default = false,

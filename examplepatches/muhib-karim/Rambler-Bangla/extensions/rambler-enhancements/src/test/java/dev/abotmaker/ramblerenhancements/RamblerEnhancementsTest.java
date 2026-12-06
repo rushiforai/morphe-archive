@@ -120,7 +120,7 @@ public final class RamblerEnhancementsTest {
         assertFalse(vibrator.isVibrating());
 
         // When system Touch feedback is OFF, this explicit opt-in cue still vibrates
-        // using USAGE_ALARM so Android doesn't silently mute it.
+        // using USAGE_ACCESSIBILITY so Android respects DND while avoiding silent touch muting.
         ShadowVibrator.reset();
         vibrator.setHasVibrator(true);
         Settings.System.putInt(app.getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 0);
@@ -128,7 +128,7 @@ public final class RamblerEnhancementsTest {
         assertTrue(vibrator.isVibrating());
         VibrationAttributes fallbackAttributes =
                 (VibrationAttributes) vibrator.getVibrationAttributesFromLastVibration();
-        assertEquals(VibrationAttributes.USAGE_ALARM, fallbackAttributes.getUsage());
+        assertEquals(VibrationAttributes.USAGE_ACCESSIBILITY, fallbackAttributes.getUsage());
 
         // Missing VIBRATE permission must fail silently without vibrating.
         ShadowVibrator.reset();
@@ -2084,6 +2084,685 @@ public final class RamblerEnhancementsTest {
                     context, Collections.<RamblerAtMentionStore.Entry>emptyList());
             RamblerSwiftKeyShortcutsStore.clearAll(context);
             prefs.edit().clear().commit();
+        }
+    }
+
+    @Test
+    public void clipboardReorderTwoPhaseImageRenameNeverOverwritesAndUsesWeakHolder() {
+        long[] temps = RamblerClipboardReorderRuntime.computeNonCollidingTempTimestamps(
+                3, new long[]{1000L, 2000L, 3000L});
+        assertEquals(3, temps.length);
+        java.util.Set<Long> seen = new java.util.HashSet<Long>(
+                Arrays.asList(1000L, 2000L, 3000L));
+        for (long t : temps) {
+            assertTrue("Temp timestamp must be positive", t > 0L);
+            assertTrue("Temp timestamp must be unique & non-colliding: " + t, seen.add(t));
+        }
+
+        // Near Long.MAX_VALUE boundary still yields valid positive non-colliding timestamps.
+        long[] edgeTemps = RamblerClipboardReorderRuntime.computeNonCollidingTempTimestamps(
+                2, new long[]{Long.MAX_VALUE - 1L, Long.MAX_VALUE});
+        assertEquals(2, edgeTemps.length);
+        assertTrue(edgeTemps[0] > 0L && edgeTemps[1] > 0L && edgeTemps[0] != edgeTemps[1]);
+
+        // Swap two image clips [B@1000 -> 2000, A@2000 -> 1000] + one text clip [T@500 -> 600].
+        // Two-phase staging must NEVER rename an image onto an occupied timestamp.
+        final Object clipB = new Object();
+        final Object clipA = new Object();
+        final Object clipT = new Object();
+        final java.util.Map<Long, String> diskFiles = new java.util.HashMap<Long, String>();
+        diskFiles.put(1000L, "image-B-bytes");
+        diskFiles.put(2000L, "image-A-bytes");
+        final java.util.Map<Object, Long> clipTimestamps = new java.util.HashMap<Object, Long>();
+        clipTimestamps.put(clipB, 1000L);
+        clipTimestamps.put(clipA, 2000L);
+        clipTimestamps.put(clipT, 500L);
+
+        List<RamblerClipboardReorderRuntime.ClipTimestampUpdate> updates = Arrays.asList(
+                new RamblerClipboardReorderRuntime.ClipTimestampUpdate(clipB, 1000L, 2000L, true),
+                new RamblerClipboardReorderRuntime.ClipTimestampUpdate(clipA, 2000L, 1000L, true),
+                new RamblerClipboardReorderRuntime.ClipTimestampUpdate(clipT, 500L, 600L, false));
+
+        List<Object> updated = RamblerClipboardReorderRuntime.executeTwoPhaseUpdates(
+                updates,
+                new long[]{1000L, 2000L, 500L},
+                new RamblerClipboardReorderRuntime.TimestampRenamer() {
+                    @Override
+                    public boolean renameImageClip(Object clip, long newMillis) {
+                        assertFalse("Image rename must never overwrite occupied target " + newMillis,
+                                diskFiles.containsKey(Long.valueOf(newMillis)));
+                        Long oldTs = clipTimestamps.get(clip);
+                        assertNotNull(oldTs);
+                        String payload = diskFiles.remove(oldTs);
+                        assertNotNull("Source image file missing at " + oldTs, payload);
+                        diskFiles.put(Long.valueOf(newMillis), payload);
+                        clipTimestamps.put(clip, Long.valueOf(newMillis));
+                        return true;
+                    }
+
+                    @Override
+                    public void setTextClipTimestamp(Object clip, long newMillis) {
+                        clipTimestamps.put(clip, Long.valueOf(newMillis));
+                    }
+                });
+
+        assertEquals(3, updated.size());
+        assertEquals("image-B-bytes", diskFiles.get(2000L));
+        assertEquals("image-A-bytes", diskFiles.get(1000L));
+        assertEquals(Long.valueOf(2000L), clipTimestamps.get(clipB));
+        assertEquals(Long.valueOf(1000L), clipTimestamps.get(clipA));
+        assertEquals(Long.valueOf(600L), clipTimestamps.get(clipT));
+
+        // DragSession holds activeHolder via WeakReference to prevent WeakHashMap value->key leak.
+        RamblerClipboardReorderRuntime.DragSession session =
+                new RamblerClipboardReorderRuntime.DragSession();
+        Object holder = new Object();
+        session.setActiveHolder(holder);
+        assertNotNull(session.activeHolder);
+        assertTrue(session.getActiveHolder() == holder);
+        session.setActiveHolder(null);
+        assertNull(session.getActiveHolder());
+    }
+
+    @Test
+    public void autoUpdaterPrefersRamblerBanglaApkGuardsBackwardClockAndEnforcesSingleFlight() {
+        String jsonTrailingOtherApk = "{"
+                + "\"tag_name\":\"v37.1.0\","
+                + "\"html_url\":\"https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.1.0\","
+                + "\"body\":\"Notes\","
+                + "\"assets\":["
+                + "{\"name\":\"RamblerBangla-v37.1.0-gboard-18.5.4-arm64-v8a.apk\",\"size\":90000000,"
+                + "\"browser_download_url\":\"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v37.1.0/RamblerBangla-v37.1.0-gboard-18.5.4-arm64-v8a.apk\"},"
+                + "{\"name\":\"helper-debug.apk\",\"size\":1000,"
+                + "\"browser_download_url\":\"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v37.1.0/helper-debug.apk\"}"
+                + "]}";
+        RamblerAutoUpdater.ReleaseInfo first =
+                RamblerAutoUpdater.parseLatestReleaseJson(jsonTrailingOtherApk);
+        assertNotNull(first);
+        assertEquals("RamblerBangla-v37.1.0-gboard-18.5.4-arm64-v8a.apk", first.apkName);
+
+        String jsonLeadingOtherApk = "{"
+                + "\"tag_name\":\"v37.1.0\","
+                + "\"html_url\":\"https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v37.1.0\","
+                + "\"body\":\"Notes\","
+                + "\"assets\":["
+                + "{\"name\":\"helper-debug.apk\",\"size\":1000,"
+                + "\"browser_download_url\":\"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v37.1.0/helper-debug.apk\"},"
+                + "{\"name\":\"RamblerBangla-v37.1.0-gboard-18.5.4-arm64-v8a.apk\",\"size\":90000000,"
+                + "\"browser_download_url\":\"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v37.1.0/RamblerBangla-v37.1.0-gboard-18.5.4-arm64-v8a.apk\"}"
+                + "]}";
+        RamblerAutoUpdater.ReleaseInfo second =
+                RamblerAutoUpdater.parseLatestReleaseJson(jsonLeadingOtherApk);
+        assertNotNull(second);
+        assertEquals("RamblerBangla-v37.1.0-gboard-18.5.4-arm64-v8a.apk", second.apkName);
+
+        // Backward clock jump (nowMs < lastMs) must trigger an update check instead of starving.
+        assertTrue(RamblerAutoUpdater.shouldAutoCheckNow(0L, 1000L));
+        assertTrue(RamblerAutoUpdater.shouldAutoCheckNow(5_000_000L, 1_000_000L));
+        assertFalse(RamblerAutoUpdater.shouldAutoCheckNow(1_000_000L, 1_000_000L + 60_000L));
+        assertTrue(RamblerAutoUpdater.shouldAutoCheckNow(
+                1_000_000L, 1_000_000L + RamblerAutoUpdater.AUTO_CHECK_INTERVAL_MS));
+
+        // Single-flight guard rejects a second concurrent download cleanly.
+        Context context = RuntimeEnvironment.getApplication();
+        final String[] errorMsg = {null};
+        RamblerAutoUpdater.setDownloadInProgressForTesting(true);
+        try {
+            RamblerAutoUpdater.downloadAndVerifyAsync(
+                    context,
+                    first,
+                    new java.util.concurrent.atomic.AtomicBoolean(false),
+                    new RamblerAutoUpdater.DownloadCallback() {
+                        @Override
+                        public void onProgress(int percent, long downloadedBytes, long totalBytes) {
+                        }
+
+                        @Override
+                        public void onReadyToInstall(java.io.File verifiedApk, String sha256Hex) {
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            errorMsg[0] = message;
+                        }
+                    });
+        } finally {
+            RamblerAutoUpdater.setDownloadInProgressForTesting(false);
+        }
+        assertNotNull(errorMsg[0]);
+        assertTrue(errorMsg[0].toLowerCase(java.util.Locale.US).contains("already in progress"));
+    }
+
+    @Test
+    public void backupManagerRoundTripsAllSwiftKeySettingsAndBatchesShortcuts() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        prefs.edit().clear().commit();
+        RamblerSwiftKeyShortcutsStore.resetCacheForTesting();
+        try {
+            prefs.edit()
+                    .putBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED, true)
+                    .putBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_SHIFT_CASE, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_PUNCT_TRIM, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_TYPING_STATS, true)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_SPACE, false)
+                    .commit();
+            RamblerSwiftKeyShortcutsStore.replaceShortcuts(
+                    context,
+                    Arrays.asList(
+                            new RamblerSwiftKeyShortcutsStore.Shortcut("!a", "Alpha"),
+                            new RamblerSwiftKeyShortcutsStore.Shortcut("!b", "Beta")));
+
+            String json = RamblerBackupManager.exportJson(context);
+            assertTrue(json.contains("\"swiftKeyEnabled\": true"));
+            assertTrue(json.contains("\"shortcutsEnabled\": true"));
+            assertTrue(json.contains("\"shiftCaseEnabled\": true"));
+            assertTrue(json.contains("\"punctTrimEnabled\": true"));
+            assertTrue(json.contains("\"typingStatsEnabled\": true"));
+            assertTrue(json.contains("\"autoSpaceEnabled\": false"));
+
+            // Flip all values and clear shortcuts, then import and verify complete restoration.
+            prefs.edit()
+                    .putBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED, false)
+                    .putBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_SHIFT_CASE, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_PUNCT_TRIM, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_TYPING_STATS, false)
+                    .putBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_SPACE, true)
+                    .commit();
+            RamblerSwiftKeyShortcutsStore.clearAll(context);
+            assertEquals(0, RamblerSwiftKeyShortcutsStore.countShortcuts(context));
+
+            RamblerBackupManager.ImportResult res = RamblerBackupManager.importJson(context, json);
+            assertTrue(res.message, res.success);
+            assertTrue(prefs.getBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED, false));
+            assertTrue(prefs.getBoolean(RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED, false));
+            assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_SHIFT_CASE, false));
+            assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_PUNCT_TRIM, false));
+            assertTrue(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_TYPING_STATS, false));
+            assertFalse(prefs.getBoolean(RamblerBackupManager.PREF_KEY_SWIFTKEY_AUTO_SPACE, true));
+            assertEquals(2, RamblerSwiftKeyShortcutsStore.countShortcuts(context));
+        } finally {
+            RamblerSwiftKeyShortcutsStore.clearAll(context);
+            RamblerSwiftKeyShortcutsStore.resetCacheForTesting();
+            prefs.edit().clear().commit();
+        }
+    }
+
+    @Test
+    public void directBootLockedGuardsAtMentionWritesAndReloadsSwiftKeyShortcutsOnUnlock() {
+        DirectBootSimulatedContext simCtx =
+                new DirectBootSimulatedContext(RuntimeEnvironment.getApplication());
+        RamblerAtMentionStore.resetCacheForTesting();
+        RamblerSwiftKeyShortcutsStore.resetCacheForTesting();
+        try {
+            // 1. Seed CE storage while unlocked.
+            simCtx.locked = false;
+            RamblerAtMentionStore.replaceEntries(
+                    simCtx,
+                    Collections.singletonList(
+                            new RamblerAtMentionStore.Entry("@ceHandle", 3, 5000L)));
+            assertTrue(RamblerSwiftKeyShortcutsStore.putShortcut(simCtx, "!ce", "CeValue"));
+            RamblerAtMentionStore.resetCacheForTesting();
+            RamblerSwiftKeyShortcutsStore.resetCacheForTesting();
+
+            // 2. Lock (Direct Boot): writes must be ignored; DE fallback reads return empty.
+            simCtx.locked = true;
+            RamblerAtMentionStore.clearAll(simCtx);
+            RamblerAtMentionStore.replaceEntries(
+                    simCtx,
+                    Collections.singletonList(
+                            new RamblerAtMentionStore.Entry("@deHandle", 1, 1000L)));
+            assertTrue(RamblerSwiftKeyShortcutsStore.readShortcuts(simCtx).isEmpty());
+            assertFalse(RamblerSwiftKeyShortcutsStore.putShortcut(simCtx, "!de", "DeValue"));
+
+            // 3. Unlock (CE available): WITHOUT resetting cache, both stores reload CE data!
+            simCtx.locked = false;
+            List<RamblerAtMentionStore.Entry> mentions = RamblerAtMentionStore.readEntries(simCtx);
+            assertEquals(1, mentions.size());
+            assertEquals("@ceHandle", mentions.get(0).token);
+
+            List<RamblerSwiftKeyShortcutsStore.Shortcut> shortcuts =
+                    RamblerSwiftKeyShortcutsStore.readShortcuts(simCtx);
+            assertEquals(1, shortcuts.size());
+            assertEquals("!ce", shortcuts.get(0).trigger);
+            assertEquals("CeValue", shortcuts.get(0).expansion);
+        } finally {
+            simCtx.locked = false;
+            RamblerAtMentionStore.clearAll(simCtx);
+            RamblerAtMentionStore.resetCacheForTesting();
+            RamblerSwiftKeyShortcutsStore.clearAll(simCtx);
+            RamblerSwiftKeyShortcutsStore.resetCacheForTesting();
+        }
+    }
+
+    @Test
+    public void activityBoundedSafReadAndSectionNavigatorBackStackWork() {
+        byte[] exact = "hello".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        RamblerEnhancementsActivity.BoundedReadResult ok =
+                RamblerEnhancementsActivity.readBoundedUtf8(
+                        new java.io.ByteArrayInputStream(exact), 5);
+        assertFalse(ok.tooLarge);
+        assertFalse(ok.readError);
+        assertEquals("hello", ok.content);
+
+        byte[] overLimit = "hello!".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        RamblerEnhancementsActivity.BoundedReadResult rejected =
+                RamblerEnhancementsActivity.readBoundedUtf8(
+                        new java.io.ByteArrayInputStream(overLimit), 5);
+        assertTrue(rejected.tooLarge);
+        assertEquals("", rejected.content);
+        assertEquals(5 * 1024 * 1024, RamblerEnhancementsActivity.MAX_SAF_READ_BYTES);
+
+        // In-activity Back/Up stack: Hub -> History -> HistoryList -> Back -> History -> Back -> Hub -> exit.
+        RamblerEnhancementsActivity.SectionNavigator nav =
+                new RamblerEnhancementsActivity.SectionNavigator();
+        nav.setRoot(null);
+        assertNull(nav.current());
+        assertTrue(nav.navigateTo(RamblerEnhancementsActivity.SECTION_HISTORY));
+        assertEquals(RamblerEnhancementsActivity.SECTION_HISTORY, nav.current());
+        assertTrue(nav.navigateTo(RamblerEnhancementsActivity.SECTION_HISTORY_LIST));
+        assertEquals(RamblerEnhancementsActivity.SECTION_HISTORY_LIST, nav.current());
+
+        // Verify save/restore round-trip preserves stack order across rotation.
+        RamblerEnhancementsActivity.SectionNavigator restored =
+                new RamblerEnhancementsActivity.SectionNavigator();
+        restored.restore(nav.current(), nav.snapshotBackStack());
+        assertEquals(RamblerEnhancementsActivity.SECTION_HISTORY_LIST, restored.current());
+        assertTrue(restored.navigateBack());
+        assertEquals(RamblerEnhancementsActivity.SECTION_HISTORY, restored.current());
+        assertTrue(restored.navigateBack());
+        assertNull(restored.current());
+        assertFalse(restored.navigateBack());
+    }
+
+    @Test
+    public void settingsBridgeDisambiguatesRegisterVsUnregisterAndReadBooleanAvoidsGetAll() {
+        Context context = RuntimeEnvironment.getApplication();
+        final SharedPreferences delegate =
+                context.getSharedPreferences("read_bool_getall_test", Context.MODE_PRIVATE);
+        delegate.edit().clear().commit();
+        final int[] getAllCalls = {0};
+        SharedPreferences countingPrefs = (SharedPreferences) java.lang.reflect.Proxy.newProxyInstance(
+                SharedPreferences.class.getClassLoader(),
+                new Class<?>[]{SharedPreferences.class},
+                (proxy, method, args) -> {
+                    if ("getAll".equals(method.getName())) {
+                        getAllCalls[0]++;
+                    }
+                    try {
+                        return method.invoke(delegate, args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+
+        // Missing key must NOT allocate/call getAll().
+        assertNull(RamblerEnhancementsSettings.readBooleanOrNull(countingPrefs, "missing_key"));
+        assertEquals(0, getAllCalls[0]);
+
+        // Boolean key must NOT call getAll().
+        delegate.edit().putBoolean("bool_key", true).commit();
+        assertEquals(Boolean.TRUE,
+                RamblerEnhancementsSettings.readBooleanOrNull(countingPrefs, "bool_key"));
+        assertEquals(0, getAllCalls[0]);
+
+        // String-encoded boolean falls back to getAll() only on ClassCastException.
+        delegate.edit().putString("str_key", "true").commit();
+        assertEquals(Boolean.TRUE,
+                RamblerEnhancementsSettings.readBooleanOrNull(countingPrefs, "str_key"));
+        assertEquals(1, getAllCalls[0]);
+
+        String originalPrefsClass = RamblerDynamicConfig.PREFS_CLASS;
+        String originalGetInstance = RamblerDynamicConfig.PREFS_GET_INSTANCE_METHOD;
+        try {
+            // 1. Disambiguates registerListener vs aUnregisterListener even when unregister sorts first.
+            FakeGboardPrefsWithUnregister.reset(context);
+            RamblerDynamicConfig.PREFS_CLASS = FakeGboardPrefsWithUnregister.class.getName();
+            RamblerDynamicConfig.PREFS_GET_INSTANCE_METHOD = "getInstance";
+            RamblerEnhancementsSettings.clearGboardBridgeForTesting();
+
+            final int[] callbacks = {0};
+            assertTrue(RamblerEnhancementsSettings.registerGboardToggleListener(
+                    context, () -> callbacks[0]++));
+            assertEquals(0, FakeGboardPrefsWithUnregister.instance.unregisterCalls);
+            assertTrue(FakeGboardPrefsWithUnregister.instance.registerCalls > 0);
+            FakeGboardPrefsWithUnregister.instance.putBoolean(
+                    RamblerEnhancementsSettings.PREF_KEY_APPEND_ONLY, true);
+            assertEquals(1, callbacks[0]);
+
+            // 2. Ambiguous obfuscated pair (a vs b) falls back cleanly to backing SharedPreferences.
+            FakeAmbiguousObfuscatedPrefs.reset(context);
+            RamblerDynamicConfig.PREFS_CLASS = FakeAmbiguousObfuscatedPrefs.class.getName();
+            RamblerEnhancementsSettings.clearGboardBridgeForTesting();
+
+            final int[] backingCallbacks = {0};
+            assertTrue(RamblerEnhancementsSettings.registerGboardToggleListener(
+                    context, () -> backingCallbacks[0]++));
+            assertEquals(0, FakeAmbiguousObfuscatedPrefs.instance.aCalls);
+            assertEquals(0, FakeAmbiguousObfuscatedPrefs.instance.bCalls);
+            FakeAmbiguousObfuscatedPrefs.backing.edit()
+                    .putBoolean(RamblerEnhancementsSettings.PREF_KEY_APPEND_ONLY, true)
+                    .commit();
+            assertEquals(1, backingCallbacks[0]);
+        } finally {
+            RamblerDynamicConfig.PREFS_CLASS = originalPrefsClass;
+            RamblerDynamicConfig.PREFS_GET_INSTANCE_METHOD = originalGetInstance;
+            RamblerEnhancementsSettings.clearGboardBridgeForTesting();
+            delegate.edit().clear().commit();
+        }
+    }
+
+    @Test
+    public void waveformExitFadeAtZeroAlphaDoesNotFlashBright() {
+        RamblerDynamicConfig.DRAWABLE_SHADER_FIELD = "renamedShader";
+        RamblerDynamicConfig.DRAWABLE_CORNER_RADIUS_FIELD = "renamedRadius";
+        RamblerDynamicConfig.SHADER_PROCESSING_FIELD = "renamedProc";
+        RamblerDynamicConfig.SHADER_COLLAPSING_FIELD = "renamedCollapse";
+        RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD = "renamedFade";
+        RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD = "renamedAlpha";
+
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout header = new FrameLayout(context);
+        header.layout(0, 0, 1080, 144);
+        RenamedRamblerDrawable drawable = new RenamedRamblerDrawable();
+        drawable.setBounds(0, 0, 1080, 144);
+
+        RamblerWaveformRuntime.onAttach(header, drawable);
+        RamblerWaveformRuntime.onSpeechLevel(70, drawable, header);
+        RamblerWaveformRuntime.setSnapshotOverrideForTesting(
+                new RamblerWaveformSettings.SettingsSnapshot(
+                        RamblerWaveformSettings.LISTENING_HEX_ANDROID_WAVE,
+                        RamblerWaveformSettings.PROCESSING_PULSE,
+                        "#FF614F",
+                        "#22D3EE"));
+
+        Canvas canvas = new Canvas(Bitmap.createBitmap(1080, 144, Bitmap.Config.ARGB_8888));
+        // Active recording with zero alpha still clamps to 1.0f so bar isn't blanked.
+        drawable.renamedShader.renamedCollapse = false;
+        drawable.renamedShader.renamedAlpha = 0.0f;
+        assertTrue(RamblerWaveformRuntime.maybeDraw(drawable, canvas));
+
+        // Mid-exit fade with positive alpha continues painting smoothly.
+        drawable.renamedShader.renamedCollapse = true;
+        drawable.renamedShader.renamedFade = true;
+        drawable.renamedShader.renamedAlpha = 0.25f;
+        assertTrue(RamblerWaveformRuntime.maybeDraw(drawable, canvas));
+
+        // Collapsing exit fade reaching 0.0f must NOT clamp back to 1.0f and flash bright.
+        drawable.renamedShader.renamedAlpha = 0.0f;
+        assertFalse("Collapsing zero-alpha exit frame must not flash full brightness",
+                RamblerWaveformRuntime.maybeDraw(drawable, canvas));
+    }
+
+    @Test
+    public void versionIs3710AndBackupRoundTripsSlashCommandsWith5MbCap() throws Exception {
+        assertEquals("37.2.0", RamblerAutoUpdater.CURRENT_VERSION);
+
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerAtMentionStore.resetCacheForTesting();
+        try {
+            RamblerAtMentionStore.replaceEntries(
+                    context,
+                    Arrays.asList(
+                            new RamblerAtMentionStore.Entry("/swarm", 5, 8000L),
+                            new RamblerAtMentionStore.Entry("/compact", 3, 7000L),
+                            new RamblerAtMentionStore.Entry("@username", 4, 6000L),
+                            new RamblerAtMentionStore.Entry("+8801712345678", 2, 5000L)));
+
+            // Runtime candidate resolution supplies /commands normally and fails closed when sensitive=true.
+            RamblerAtMentionStripRuntime.ResolvedCandidates active =
+                    RamblerAtMentionStripRuntime.resolveCandidatesForInput(
+                            context, "run /sw", "", 5, false, false);
+            assertNotNull(active);
+            assertEquals(1, active.specs.size());
+            assertEquals("/swarm", active.specs.get(0).text);
+            assertNull(RamblerAtMentionStripRuntime.resolveCandidatesForInput(
+                    context, "run /sw", "", 5, false, true));
+
+            String json = RamblerBackupManager.exportJson(context);
+            org.json.JSONArray exportedEntries = new org.json.JSONObject(json)
+                    .getJSONObject("atMentions")
+                    .getJSONArray("entries");
+            java.util.Set<String> exportedTokens = new java.util.HashSet<String>();
+            for (int i = 0; i < exportedEntries.length(); i++) {
+                exportedTokens.add(exportedEntries.getJSONObject(i).getString("token"));
+            }
+            assertTrue(exportedTokens.contains("/swarm"));
+            assertTrue(exportedTokens.contains("/compact"));
+
+            RamblerAtMentionStore.clearAll(context);
+            assertEquals(0, RamblerAtMentionStore.countLearned(context));
+
+            RamblerBackupManager.ImportResult imported = RamblerBackupManager.importJson(context, json);
+            assertTrue(imported.message, imported.success);
+            List<RamblerAtMentionStore.Entry> restored = RamblerAtMentionStore.readEntries(context);
+            assertEquals(4, restored.size());
+            boolean hasSwarm = false;
+            boolean hasCompact = false;
+            for (RamblerAtMentionStore.Entry e : restored) {
+                if ("/swarm".equals(e.token)) hasSwarm = true;
+                if ("/compact".equals(e.token)) hasCompact = true;
+            }
+            assertTrue(hasSwarm);
+            assertTrue(hasCompact);
+
+            // Direct importJson 5 MB size guard rejects oversized payloads fail-closed.
+            char[] big = new char[RamblerBackupManager.MAX_BACKUP_JSON_BYTES + 16];
+            Arrays.fill(big, 'a');
+            RamblerBackupManager.ImportResult tooLarge =
+                    RamblerBackupManager.importJson(context, new String(big));
+            assertFalse(tooLarge.success);
+            assertTrue(tooLarge.message.toLowerCase(java.util.Locale.US).contains("too large"));
+        } finally {
+            RamblerAtMentionStore.clearAll(context);
+            RamblerAtMentionStore.resetCacheForTesting();
+        }
+
+        // Personalized strip section navigation & title are wired cleanly.
+        assertEquals(RamblerEnhancementsActivity.SECTION_PERSONALIZED_STRIP,
+                RamblerEnhancementsActivity.normalizeSection(
+                        RamblerEnhancementsActivity.SECTION_PERSONALIZED_STRIP));
+        assertTrue(RamblerEnhancementsActivity.titleForSection(
+                RamblerEnhancementsActivity.SECTION_PERSONALIZED_STRIP).contains("/"));
+        RamblerEnhancementsActivity.SectionNavigator nav =
+                new RamblerEnhancementsActivity.SectionNavigator();
+        nav.setRoot(null);
+        assertFalse(nav.canGoBack());
+        assertTrue(nav.navigateTo(RamblerEnhancementsActivity.SECTION_PERSONALIZED_STRIP));
+        assertTrue(nav.canGoBack());
+        assertTrue(nav.navigateBack());
+        assertFalse(nav.canGoBack());
+    }
+
+    @Test
+    public void clipboardTwoPhaseHandlesPartialFailureDuplicateOriginsAndUnchangedImages() {
+        // 1. Partial failure in Phase 1: clipA moves to temp, clipB fails to leave 2000L.
+        //    clipA must roll back to 1000L instead of staying pinned +1h in the future.
+        final Object clipA = new Object();
+        final Object clipB = new Object();
+        final java.util.Map<Object, Long> tsMap = new java.util.HashMap<Object, Long>();
+        tsMap.put(clipA, 1000L);
+        tsMap.put(clipB, 2000L);
+        List<RamblerClipboardReorderRuntime.ClipTimestampUpdate> swap = Arrays.asList(
+                new RamblerClipboardReorderRuntime.ClipTimestampUpdate(clipA, 1000L, 2000L, true),
+                new RamblerClipboardReorderRuntime.ClipTimestampUpdate(clipB, 2000L, 1000L, true));
+        RamblerClipboardReorderRuntime.executeTwoPhaseUpdates(
+                swap,
+                new long[]{1000L, 2000L},
+                new long[0],
+                new RamblerClipboardReorderRuntime.TimestampRenamer() {
+                    @Override
+                    public boolean renameImageClip(Object clip, long newMillis) {
+                        if (clip == clipB) {
+                            return false;
+                        }
+                        tsMap.put(clip, Long.valueOf(newMillis));
+                        return true;
+                    }
+
+                    @Override
+                    public void setTextClipTimestamp(Object clip, long newMillis) {
+                    }
+                });
+        assertEquals("Partially failed swap must roll clipA back to originalMillis",
+                Long.valueOf(1000L), tsMap.get(clipA));
+        assertEquals(Long.valueOf(2000L), tsMap.get(clipB));
+
+        // 2. Duplicate originalMillis + cross-section unchanged image clip at 1999L:
+        //    clip1 moves 2000->temp, clip2 fails to leave 2000, target 1999L is occupied by
+        //    unchanged image clip -> clip1 must NOT overwrite 1999L or 2000L and must fall back
+        //    below minExistingPos (never +1h future).
+        final Object clip1 = new Object();
+        final Object clip2 = new Object();
+        final java.util.Map<Object, Long> dupMap = new java.util.HashMap<Object, Long>();
+        dupMap.put(clip1, 2000L);
+        dupMap.put(clip2, 2000L);
+        List<RamblerClipboardReorderRuntime.ClipTimestampUpdate> dupUpdates = Arrays.asList(
+                new RamblerClipboardReorderRuntime.ClipTimestampUpdate(clip1, 2000L, 1999L, true),
+                new RamblerClipboardReorderRuntime.ClipTimestampUpdate(clip2, 2000L, 2001L, true));
+        RamblerClipboardReorderRuntime.executeTwoPhaseUpdates(
+                dupUpdates,
+                new long[]{2000L, 2000L, 1999L},
+                new long[]{1999L},
+                new RamblerClipboardReorderRuntime.TimestampRenamer() {
+                    @Override
+                    public boolean renameImageClip(Object clip, long newMillis) {
+                        if (clip == clip2) {
+                            return false;
+                        }
+                        assertFalse("Must never overwrite unchanged image clip at 1999L",
+                                newMillis == 1999L);
+                        assertFalse("Must never overwrite duplicate clip2 still at 2000L",
+                                newMillis == 2000L);
+                        dupMap.put(clip, Long.valueOf(newMillis));
+                        return true;
+                    }
+
+                    @Override
+                    public void setTextClipTimestamp(Object clip, long newMillis) {
+                    }
+                });
+        long finalClip1Ts = dupMap.get(clip1).longValue();
+        assertTrue("Fallback must stay below min existing timestamp (not +1h future), got " + finalClip1Ts,
+                finalClip1Ts > 0L && finalClip1Ts < 1999L);
+    }
+
+    private static final class DirectBootSimulatedContext extends android.content.ContextWrapper {
+        boolean locked;
+        private final android.content.ContextWrapper deContext;
+
+        DirectBootSimulatedContext(Context base) {
+            super(base);
+            this.deContext = new android.content.ContextWrapper(base) {
+                @Override
+                public Context getApplicationContext() {
+                    return this;
+                }
+
+                @Override
+                public SharedPreferences getSharedPreferences(String name, int mode) {
+                    return super.getSharedPreferences("de_sim_" + name, mode);
+                }
+            };
+        }
+
+        @Override
+        public Context getApplicationContext() {
+            return this;
+        }
+
+        @Override
+        public SharedPreferences getSharedPreferences(String name, int mode) {
+            if (locked) {
+                throw new IllegalStateException("Simulated Direct Boot: CE storage locked");
+            }
+            return super.getSharedPreferences("ce_sim_" + name, mode);
+        }
+
+        @Override
+        public Context createDeviceProtectedStorageContext() {
+            return deContext;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public interface FakeGboardPrefListenerWithUnreg {
+        void onPrefChanged(FakeGboardPrefsWithUnregister prefs, String key);
+    }
+
+    @SuppressWarnings("unused")
+    public static final class FakeGboardPrefsWithUnregister {
+        static FakeGboardPrefsWithUnregister instance;
+        static SharedPreferences backing;
+        final java.util.function.Supplier<SharedPreferences> e = () -> backing;
+        int unregisterCalls;
+        int registerCalls;
+        private final java.util.Map<String, java.util.List<FakeGboardPrefListenerWithUnreg>> listeners =
+                new java.util.HashMap<String, java.util.List<FakeGboardPrefListenerWithUnreg>>();
+
+        static void reset(Context context) {
+            backing = context.getSharedPreferences("fake_gboard_unreg_prefs", Context.MODE_PRIVATE);
+            backing.edit().clear().commit();
+            instance = new FakeGboardPrefsWithUnregister();
+        }
+
+        public static FakeGboardPrefsWithUnregister getInstance(Context context) {
+            return instance;
+        }
+
+        // Deliberately named to sort alphabetically BEFORE registerListener.
+        public void aUnregisterListener(FakeGboardPrefListenerWithUnreg listener, String key) {
+            unregisterCalls++;
+        }
+
+        public void registerListener(FakeGboardPrefListenerWithUnreg listener, String key) {
+            registerCalls++;
+            listeners.computeIfAbsent(key, k -> new java.util.ArrayList<FakeGboardPrefListenerWithUnreg>())
+                    .add(listener);
+        }
+
+        public void putBoolean(String key, boolean value) {
+            backing.edit().putBoolean(key, value).commit();
+            java.util.List<FakeGboardPrefListenerWithUnreg> list = listeners.get(key);
+            if (list != null) {
+                for (FakeGboardPrefListenerWithUnreg l : list) {
+                    l.onPrefChanged(this, key);
+                }
+            }
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public interface FakeObfuscatedPrefListener {
+        void a(FakeAmbiguousObfuscatedPrefs prefs, String key);
+    }
+
+    @SuppressWarnings("unused")
+    public static final class FakeAmbiguousObfuscatedPrefs {
+        static FakeAmbiguousObfuscatedPrefs instance;
+        static SharedPreferences backing;
+        final java.util.function.Supplier<SharedPreferences> e = () -> backing;
+        int aCalls;
+        int bCalls;
+
+        static void reset(Context context) {
+            backing = context.getSharedPreferences("fake_obf_prefs", Context.MODE_PRIVATE);
+            backing.edit().clear().commit();
+            instance = new FakeAmbiguousObfuscatedPrefs();
+        }
+
+        public static FakeAmbiguousObfuscatedPrefs getInstance(Context context) {
+            return instance;
+        }
+
+        public void a(FakeObfuscatedPrefListener listener, String key) {
+            aCalls++;
+        }
+
+        public void b(FakeObfuscatedPrefListener listener, String key) {
+            bCalls++;
         }
     }
 

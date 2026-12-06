@@ -5,6 +5,7 @@ The top of a page holds what every ecosystem shares. A value an ecosystem change
 ecosystem's own differences, options text, notes and known issues go in a collapsed block of their own.
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -12,13 +13,27 @@ from catalog import ECOSYSTEMS, LABELS, ROOT, App, CatalogError, apps, resolve
 
 DOCS = ROOT / "docs"
 INSTALL = {
-    "morphe": "[Morphe Manager](../README.md#morphe-manager), [Morphe CLI](../README.md#morphe-cli)",
-    "reseam": "[Reseam preview](../README.md#reseam-preview)",
+    "morphe": "[Morphe Manager](install/morphe.md#morphe-manager), [Morphe CLI](install/morphe.md#morphe-cli)",
+    "reseam": "[Reseam preview](install/reseam.md)",
 }
 
 
+# Character references keep literal data out of both the table and inline Markdown parsers.
+CELL_ESCAPES = {ord(c): f"&#{ord(c)};" for c in "\\|`*_[]<>&~#"}
+
+
 def cell(text: str) -> str:
-    return " ".join(text.split()).replace("|", r"\|")
+    text = " ".join(text.split()).translate(CELL_ESCAPES)
+    # GFM recognizes emails after decoding entities. A comment splits the inline text without adding a glyph.
+    text = text.replace("@", "@<!-- -->").replace("://", "&#58;//")
+    return re.sub(r"(www)\.", r"\1&#46;", text, flags=re.IGNORECASE)
+
+
+def code_span(value) -> str:
+    text = " ".join(str(value).split())
+    if not text or any(c in text for c in "`|\\"):
+        return f"<code>{cell(text)}</code>"
+    return f"`{text}`"
 
 
 def on(default: bool) -> str:
@@ -26,7 +41,7 @@ def on(default: bool) -> str:
 
 
 def code(values) -> str:
-    return ", ".join(f"`{value}`" for value in values)
+    return ", ".join(code_span(value) for value in values)
 
 
 def describe(value) -> str:
@@ -34,7 +49,7 @@ def describe(value) -> str:
         return "none"
     if isinstance(value, bool):
         return on(value)
-    return f"`{value}`"
+    return code_span(value)
 
 
 def table(header: list[str], rows: list[list[str]]) -> list[str]:
@@ -46,7 +61,7 @@ def table(header: list[str], rows: list[list[str]]) -> list[str]:
 
 
 def issues(entries: list[dict]) -> list[str]:
-    return [f'- **{entry["symptom"]}** {entry["cause"]}' for entry in entries]
+    return [f'- **{cell(entry["symptom"])}** {entry["cause"]}' for entry in entries]
 
 
 def differences(app: App, ecosystem: str) -> list[list[str]]:
@@ -60,7 +75,7 @@ def differences(app: App, ecosystem: str) -> list[list[str]]:
                 continue
             if "option" in difference:
                 option = next(o for o in own.options if o.id == difference["option"])
-                what = f'Option `{option.title}` (`{option.key}`): {difference["field"]}'
+                what = f'Option {code_span(option.title)} ({code_span(option.key)}): {difference["field"]}'
                 value = getattr(option, difference["field"])
             else:
                 what = {"name": "Name", "description": "What it does", "default": "Default"}[difference["field"]]
@@ -68,20 +83,20 @@ def differences(app: App, ecosystem: str) -> list[list[str]]:
             if difference["field"] == "required":
                 shown = "yes" if value else "no"
             elif difference["field"] in ("name", "description"):
-                shown = value
+                shown = cell(value)
             else:
                 shown = describe(value)
-            rows.append([cell(patch["name"]), what, cell(shown)])
+            rows.append([cell(patch["name"]), what, shown])
     return rows
 
 
 def render(app: App) -> str:
     ecosystems = app.ecosystems()
     shared = [patch for patch in app.patches if set(patch["ecosystems"]) == set(ecosystems)]
-    lines = [f"# {app.name}", ""]
+    lines = [f"# {cell(app.name)}", ""]
     install = " or ".join(INSTALL[ecosystem] for ecosystem in ecosystems)
     lines += [
-        f"Patches for {app.name}, package `{app.package}`, for use with "
+        f"Patches for {cell(app.name)}, package `{app.package}`, for use with "
         + " and ".join(LABELS[ecosystem] for ecosystem in ecosystems) + f". To install them, see {install}.",
         "",
         "## App versions",
@@ -111,10 +126,10 @@ def render(app: App) -> str:
     if texts:
         lines += ["", "## Options"]
         for patch in texts:
-            lines += ["", f'### {patch["name"]}', "", patch["options_text"]["all"].strip()]
+            lines += ["", f'### {cell(patch["name"])}', "", patch["options_text"]["all"].strip()]
     for note in app.data.get("note", []):
         if set(note["ecosystems"]) == set(ecosystems):
-            lines += ["", f'## {note["title"]}', "", note["text"].strip()]
+            lines += ["", f'## {cell(note["title"])}', "", note["text"].strip()]
     common = [entry for entry in app.data.get("known_issue", []) if set(entry["ecosystems"]) == set(ecosystems)]
     if common:
         lines += ["", "## Known issues", "", *issues(common)]
@@ -139,10 +154,10 @@ def block(app: App, ecosystem: str) -> list[str]:
         body += ["### Options", ""]
         for patch in texts:
             name = resolve(patch, ecosystem).name
-            body += [f"#### {name}", "", patch["options_text"][ecosystem].strip(), ""]
+            body += [f"#### {cell(name)}", "", patch["options_text"][ecosystem].strip(), ""]
     for note in app.data.get("note", []):
         if ecosystem in note["ecosystems"] and set(note["ecosystems"]) != set(ecosystems):
-            body += [f'### {note["title"]}', "", note["text"].strip(), ""]
+            body += [f'### {cell(note["title"])}', "", note["text"].strip(), ""]
     own = [entry for entry in app.data.get("known_issue", []) if ecosystem in entry["ecosystems"]
            and set(entry["ecosystems"]) != set(ecosystems)]
     if own:

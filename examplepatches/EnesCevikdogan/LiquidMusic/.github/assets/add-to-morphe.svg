@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" width="260" height="56" role="img" aria-label="Add to Morphe">
+  <defs>
+    <linearGradient id="btnBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a84ff"/>
+      <stop offset="100%" stop-color="#5e5ce6"/>
+    </linearGradient>
+    <linearGradient id="btnRim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.15"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="258" height="54" rx="27" fill="url(#btnBg)" stroke="url(#btnRim)" stroke-width="1.5"/>
+  <circle cx="34" cy="28" r="14" fill="#ffffff" fill-opacity="0.2"/>
+  <path d="M34 21v14M27 28h14" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="148" y="34" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="18" font-weight="600">
+    Add to Morphe
+  </text>
+</svg>

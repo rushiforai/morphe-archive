@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_AUTOCLICKER
+import app.rimixyz.patches.shared.verifyTarget
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -39,7 +40,7 @@ val unlockProPatch = patch(
     compatibleWith(COMPATIBILITY_AUTOCLICKER)
 
     execute {
-        verifyAutoClickerTarget()
+        verifyTarget(COMPATIBILITY_AUTOCLICKER)
 
         val method = PremiumFlagFingerprint.method
         val instructions = method.instructions.toList()

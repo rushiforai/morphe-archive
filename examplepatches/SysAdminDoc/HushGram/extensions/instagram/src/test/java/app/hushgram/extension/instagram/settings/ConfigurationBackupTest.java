@@ -35,6 +35,7 @@ import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import app.hushgram.extension.instagram.download.DownloadQuality;
 import app.hushgram.extension.instagram.media.PlaybackQuality;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryRingColor;
 import app.hushgram.extension.instagram.stories.StoryRingSize;
 import app.hushgram.extension.instagram.stories.StoryRingThickness;
@@ -796,6 +797,79 @@ public class ConfigurationBackupTest {
             Settings.HIDE_REEL_INTEREST.resetToDefault();
             original.edit().putBoolean(Settings.REEL_INTEREST_CARRIED_KEY, true).commit();
         }
+    }
+
+    // Story buttons at the bottom was a switch before Where story buttons sit was a choice (#1012): left
+    // on, the first load of this build picks By your thumb, once, and a place picked already stays.
+    @Test public void theBottomRowSwitchCarriesOverOnceToWhereStoryButtonsSit() {
+        try {
+            Settings.STORY_BUTTONS_BY_THUMB.save(true);
+            Settings.carryOverStoryButtonsPlace();
+            assertEquals(StoryButtonsPlace.THUMB, Settings.STORY_BUTTONS_PLACE.savedValue());
+            assertFalse("the old switch goes off, so it can't carry over again", Settings.STORY_BUTTONS_BY_THUMB.savedValue());
+
+            Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.HEADER);
+            Settings.carryOverStoryButtonsPlace();
+            assertEquals("picked back to the header, it stays", StoryButtonsPlace.HEADER, Settings.STORY_BUTTONS_PLACE.savedValue());
+
+            Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+            Settings.STORY_BUTTONS_BY_THUMB.save(true);
+            Settings.carryOverStoryButtonsPlace();
+            assertEquals("a place picked already wins", StoryButtonsPlace.MENU, Settings.STORY_BUTTONS_PLACE.savedValue());
+            assertFalse(Settings.STORY_BUTTONS_BY_THUMB.savedValue());
+        } finally {
+            Settings.STORY_BUTTONS_BY_THUMB.resetToDefault();
+            Settings.STORY_BUTTONS_PLACE.resetToDefault();
+        }
+    }
+
+    // Menu order travels with Three-dot menu items as its names, the stories' marked story:, and a value its
+    // row would never save (an unknown name, a repeat, stories first, a space) is skipped (#1016).
+    @Test public void menuOrderRoundTripsAsItsNames() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MENU_ORDER.key));
+        Settings.MENU_ORDER.save("SAVE,DOWNLOAD,story:COPY_USERNAME");
+        byte[] exported = ConfigurationBackup.export();
+        Settings.MENU_ORDER.resetToDefault();
+        assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+        assertEquals("SAVE,DOWNLOAD,story:COPY_USERNAME", Settings.MENU_ORDER.savedValue());
+        ConfigurationBackup.forgetUndo();
+
+        for (String odd : new String[]{"SAVE,NOPE", "story:COPY_USERNAME,SAVE", "SAVE,SAVE", " SAVE", "story:REMIX"}) {
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)
+                    + "," + entry(Settings.MENU_ORDER.key, "string", odd)));
+            assertEquals(odd, 1, refused.applied);
+            assertEquals(odd, 1, refused.skipped);
+            assertEquals(odd, "SAVE,DOWNLOAD,story:COPY_USERNAME", Settings.MENU_ORDER.savedValue());
+            ConfigurationBackup.forgetUndo();
+        }
+
+        ConfigurationBackup.Result blank = ConfigurationBackup.restore(file(entry(Settings.MENU_ORDER.key, "string", "")));
+        assertEquals(1, blank.applied);
+        assertEquals("", Settings.MENU_ORDER.savedValue());
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.FEED_SAVE);
+        assertFalse("its row isn't in a build without Three-dot menu items",
+                ConfigurationBackup.eligible().containsKey(Settings.MENU_ORDER.key));
+    }
+
+    // Where story buttons sit travels by name with either button's patch, and stays out without both (#1012).
+    @Test public void whereStoryButtonsSitIsCarriedWithEitherButton() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_PLACE.key));
+        assertFalse("the old switch never travels", ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_BY_THUMB.key));
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        JSONObject values = new JSONObject(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8)).getJSONObject("settings");
+        assertEquals("MENU", values.getJSONObject(Settings.STORY_BUTTONS_PLACE.key).getString("value"));
+        Settings.STORY_BUTTONS_PLACE.resetToDefault();
+
+        ConfigurationBackup.Result restored = ConfigurationBackup.restore(file(entry(Settings.STORY_BUTTONS_PLACE.key, "enum", "THUMB")));
+        assertEquals(1, restored.applied);
+        assertEquals(StoryButtonsPlace.THUMB, Settings.STORY_BUTTONS_PLACE.savedValue());
+        ConfigurationBackup.forgetUndo();
+
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.STORY_DOWNLOAD);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_PLACE.key));
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
+        assertFalse(ConfigurationBackup.eligible().containsKey(Settings.STORY_BUTTONS_PLACE.key));
     }
 
     // A file exported before the Reels switch has only the Feed one, so Reels takes its answer. Every

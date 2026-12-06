@@ -21,3 +21,18 @@ internal object PlayerColorsFingerprint : Fingerprint(
         literal(45762151L),
     ),
 )
+
+/**
+ * Colors the Up next sheet (the queue, pulled up over the player) with the song's color: a
+ * small color animator's step, the one call to PlayerBottomSheet.setBackgroundColor.
+ */
+internal object QueueSheetColorFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lcom/google/android/apps/youtube/music/watchpage/ui/PlayerBottomSheet;",
+            name = "setBackgroundColor",
+        ),
+    ),
+)

@@ -312,6 +312,7 @@ public final class BudgetStore {
 
     public static final int BUDGETED_LAST_MONTH = 0, SPENT_LAST_MONTH = 1, AVERAGE_BUDGETED = 2, AVERAGE_SPENT = 3, ZERO = 4;
     public static final int BALANCE_ZERO = 5;
+    public static final int AVERAGE_SPENT_YEAR = 6, SCHEDULED_OUTFLOWS = 7, EMPTY_BALANCE_ZERO = 8;
 
     static String shift(String month, int delta) {
         // Months since year 0; plain arithmetic (Math.floorDiv needs API 24, the app supports older phones).
@@ -326,17 +327,30 @@ public final class BudgetStore {
 
     /** Exclusions affect explicit bulk operations, by stable category GUID, never by display name. */
     public List<Change> quick(String month, List<Row> rows, int mode, Set<String> excluded) {
-        if (mode < BUDGETED_LAST_MONTH || mode > BALANCE_ZERO) throw new IllegalArgumentException("Unknown budget operation");
+        if (mode < BUDGETED_LAST_MONTH || mode > EMPTY_BALANCE_ZERO) throw new IllegalArgumentException("Unknown budget operation");
         List<Change> out = new ArrayList<Change>();
-        if (mode == BALANCE_ZERO) {
+        if (mode == BALANCE_ZERO || mode == EMPTY_BALANCE_ZERO) {
             for (Row row : rows) {
                 if (excluded.contains(row.categoryGuid)) continue;
+                if (mode == EMPTY_BALANCE_ZERO && row.budgeted != 0) continue;
                 // Same as desktop MonthColumnSubCategoryRenderer's Balance to 0.00, applied to selected rows.
                 out.add(new Change(row, row.budgeted - row.balance, true));
             }
             return out;
         }
-        int count = mode == AVERAGE_BUDGETED || mode == AVERAGE_SPENT ? 3 : 1;
+        if (mode == AVERAGE_SPENT || mode == AVERAGE_SPENT_YEAR || mode == SCHEDULED_OUTFLOWS) {
+            String last = BudgetSuggestions.historyEnd(month);
+            int count = mode == SCHEDULED_OUTFLOWS ? 0 : BudgetSuggestions.historyDepth(db, last, mode == AVERAGE_SPENT_YEAR ? 12 : 3);
+            for (Row row : rows) {
+                if (row.budgeted != 0 || excluded.contains(row.categoryGuid)) continue;
+                String category = Long.toString(row.categoryId);
+                long amount = mode == SCHEDULED_OUTFLOWS ? BudgetSuggestions.scheduled(db, month, category)
+                    : BudgetSuggestions.averageOutflow(db, last, count, category);
+                out.add(new Change(row, amount));
+            }
+            return out;
+        }
+        int count = mode == AVERAGE_BUDGETED ? 3 : 1;
         List<Map<Long, Row>> past = new ArrayList<Map<Long, Row>>();
         if (mode != ZERO) for (int i = 1; i <= count; i++) {
             Map<Long, Row> byId = new LinkedHashMap<Long, Row>();
@@ -351,7 +365,7 @@ public final class BudgetStore {
             for (Map<Long, Row> m : past) {
                 Row p = m.get(r.categoryId);
                 if (p == null) continue;
-                sum += (mode == BUDGETED_LAST_MONTH || mode == AVERAGE_BUDGETED) ? p.budgeted : Math.max(0, -p.activity);
+                sum += mode == SPENT_LAST_MONTH ? -p.activity : p.budgeted;
             }
             long amount = mode == ZERO ? 0 : Math.round((double) sum / count);
             out.add(new Change(r, amount));

@@ -297,8 +297,8 @@ public class SettingsSearchQueryTest {
         assertTrue("Build details is not indexed", search(search, "build details").contains("Build details"));
         assertEquals("About HushPine", category(search, "Build details"));
         assertEquals("About HushPine", category(search, "HushPine"));
-        // Pause sits on the home page, so its line names the heading it's under there.
-        assertEquals("HushPine", category(search, "Pause HushPine"));
+        // Pause sits on Pause and diagnostics, so its line names that page.
+        assertEquals("Pause and diagnostics", category(search, "Pause HushPine"));
     }
 
     /**

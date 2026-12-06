@@ -215,21 +215,28 @@ final class LocketOptionPickerDialog extends Dialog {
                 ui.addSection(body, "PRESETS", presetCard);
             }
 
-            // 2. Custom input card (numeric range or custom emoji text)
-            LinearLayout customCard = ui.buildCard();
-            customCard.setPadding(theme.dp(14), theme.dp(14), theme.dp(14), theme.dp(14));
-            String activeSuffix = matchedPreset ? "" : " · ACTIVE";
-            if (option.isNumeric()) {
-                buildCustomNumberSection(customCard);
-                ui.addSection(
-                        body,
-                        "CUSTOM (" + option.minValue + "–" + option.maxValue
-                                + (option.unit.isEmpty() ? "" : " " + option.unit) + ")" + activeSuffix,
-                        customCard
-                );
-            } else if (option.type == LocketPatchOption.Type.EMOJI_TEXT) {
-                buildCustomEmojiSection(customCard);
-                ui.addSection(body, "CUSTOM EMOJIS (1–9)" + activeSuffix, customCard);
+            // 2. Custom input card (numeric range, emoji text, or custom zoom stops; omitted for PRESET_CHOICE)
+            if (option.isNumeric()
+                    || option.type == LocketPatchOption.Type.EMOJI_TEXT
+                    || option.type == LocketPatchOption.Type.ZOOM_STOPS_TEXT) {
+                LinearLayout customCard = ui.buildCard();
+                customCard.setPadding(theme.dp(14), theme.dp(14), theme.dp(14), theme.dp(14));
+                String activeSuffix = matchedPreset ? "" : " · ACTIVE";
+                if (option.isNumeric()) {
+                    buildCustomNumberSection(customCard);
+                    ui.addSection(
+                            body,
+                            "CUSTOM (" + option.minValue + "–" + option.maxValue
+                                    + (option.unit.isEmpty() ? "" : " " + option.unit) + ")" + activeSuffix,
+                            customCard
+                    );
+                } else if (option.type == LocketPatchOption.Type.ZOOM_STOPS_TEXT) {
+                    buildCustomZoomStopsSection(customCard);
+                    ui.addSection(body, "CUSTOM STOPS (2–8)" + activeSuffix, customCard);
+                } else {
+                    buildCustomEmojiSection(customCard);
+                    ui.addSection(body, "CUSTOM EMOJIS (1–9)" + activeSuffix, customCard);
+                }
             }
         }
 
@@ -356,7 +363,9 @@ final class LocketOptionPickerDialog extends Dialog {
                 } catch (NumberFormatException ignored) {
                     return;
                 }
-            } else if (option.type == LocketPatchOption.Type.EMOJI_TEXT) {
+            } else if (option.type == LocketPatchOption.Type.EMOJI_TEXT
+                    || option.type == LocketPatchOption.Type.PRESET_CHOICE
+                    || option.type == LocketPatchOption.Type.ZOOM_STOPS_TEXT) {
                 LocketPatchesSettings.setOptionString(hostActivity, option, preset.value);
             }
             notifySavedAndDismiss();
@@ -495,6 +504,51 @@ final class LocketOptionPickerDialog extends Dialog {
         saveBtn.setOnClickListener(v -> {
             String raw = input.getText().toString();
             String err = LocketEmojiParser.validateMessage(raw);
+            if (err != null) {
+                setError(errorView, saveBtn, err);
+                return;
+            }
+            LocketPatchesSettings.setOptionString(hostActivity, option, raw);
+            notifySavedAndDismiss();
+        });
+    }
+
+    private void buildCustomZoomStopsSection(LinearLayout container) {
+        LinearLayout inputRow = new LinearLayout(hostActivity);
+        inputRow.setOrientation(LinearLayout.HORIZONTAL);
+        inputRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        EditText input = buildStyledInput(
+                LocketPatchesSettings.getOptionString(option),
+                "e.g. 0.5, 1, 3 or 0.5, 1, 2, 3",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        );
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        inputLp.rightMargin = theme.dp(10);
+        input.setLayoutParams(inputLp);
+        inputRow.addView(input);
+
+        TextView saveBtn = buildSaveButton();
+        inputRow.addView(saveBtn);
+        container.addView(inputRow);
+
+        TextView errorView = buildValidationLabel();
+        container.addView(errorView);
+
+        Runnable validate = () -> {
+            String err = LocketZoomStopsParser.validateMessage(input.getText().toString());
+            if (err != null) {
+                setError(errorView, saveBtn, err);
+            } else {
+                clearError(errorView, saveBtn);
+            }
+        };
+
+        input.addTextChangedListener(new SimpleTextWatcher(validate));
+        saveBtn.setOnClickListener(v -> {
+            String raw = input.getText().toString();
+            String err = LocketZoomStopsParser.validateMessage(raw);
             if (err != null) {
                 setError(errorView, saveBtn, err);
                 return;

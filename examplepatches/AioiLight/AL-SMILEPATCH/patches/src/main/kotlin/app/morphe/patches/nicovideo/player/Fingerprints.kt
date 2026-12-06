@@ -1,24 +1,53 @@
 package app.morphe.patches.nicovideo.player
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
+import com.android.tools.smali.dexlib2.Opcode
 
 /**
  * The shared synthetic lambda class that also hosts the comment canvas's
  * OnDrawFinish callback. That callback (the branch reading
- * NicoVideoPlayerView.x and Lf4a;->d) schedules the next comment update
- * with Handler.postDelayed(runnable, 8 - drawElapsedMs).
- * Verified in jp.nicovideo.android 9.20.0 (485), classes5.dex.
+ * NicoVideoPlayerView.x) schedules the next comment update with
+ * Handler.postDelayed(runnable, 8 - drawElapsedMs).
+ *
+ * Anchor design: instead of the lambda's obfuscated class/method name,
+ * the fingerprint uses the ordered pattern inside the callback branch:
+ * - an sget of an I field of NicoVideoPlayerView (a non-obfuscated app
+ *   class; the field name itself is deliberately not declared, only
+ *   the class and the I type),
+ * - a const loading the literal 8 (the pacer budget in ms),
+ * - a call to Handler.postDelayed (android.os is never obfuscated),
+ * in a method returning Object with a single Object parameter.
+ *
+ * Verified unique across all dexes in 9.20.0 (485) and 9.21.0 (486);
+ * the anchor positions inside the matched method are identical in
+ * both versions (sget at @322, const-wide/16 8 at @335).
  */
 object DrawFinishPacerFingerprint : Fingerprint(
-    definingClass = "Lg55;",
-    name = "invoke",
+    isStatic = false,
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Ljp/nicovideo/android/ui/widget/video/NicoVideoPlayerView;",
+            type = "I",
+            opcode = Opcode.SGET,
+        ),
+        literal(8),
+        methodCall(
+            definingClass = "Landroid/os/Handler;",
+            name = "postDelayed",
+        ),
+    ),
 )
 
 /**
  * VideoPlayerFragment.onResume: the hook point where the swipe-to-fullscreen
- * extension is installed. Verified in 9.20.0 (485), classes5.dex.
+ * extension is installed. VideoPlayerFragment is not obfuscated, so the
+ * exact class/method name is stable by definition.
+ * Verified in 9.20.0 (485) and 9.21.0 (486), classes5.dex.
  */
 object PlayerFragmentOnResumeFingerprint : Fingerprint(
     definingClass = "Ljp/nicovideo/android/ui/player/VideoPlayerFragment;",
@@ -28,11 +57,14 @@ object PlayerFragmentOnResumeFingerprint : Fingerprint(
 )
 
 /**
+ * DORMANT: this fingerprint belongs to the removed "Hide comment button
+ * in player" patch and is not used by any active patch. It is still
+ * written in the old name-based style and is kept only for reference.
+ *
  * The CommentListButton composable (jp.nicovideo.android.ui.player.comment
  * .compose.CommentListButton, CommentListButton.kt:34): the comment button
  * shown in the player controls (bottom-right in fullscreen), icon24_comment.
- * Verified in 9.20.0 (485), classes5.dex (Lkw0;.b, identified by the source
- * location string it passes to the composer).
+ * Verified in 9.20.0 (485), classes5.dex.
  */
 object CommentListButtonFingerprint : Fingerprint(
     definingClass = "Lkw0;",

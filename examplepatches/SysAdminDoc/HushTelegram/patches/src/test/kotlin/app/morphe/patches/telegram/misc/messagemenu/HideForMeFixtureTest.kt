@@ -135,6 +135,8 @@ class HideForMeFixtureTest {
             }
             val flag = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "hideForMe" }.controlBody()
             assertTrue("$name: the build flag stays off", (flag.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
+            val selection = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionHide" }.controlBody()
+            assertTrue("$name: the selection bar's Hide for me stays off", (selection.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
             val menu = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "messageMenuRepeat" }.controlBody()
             assertEquals(1L, (menu.first() as WideLiteralInstruction).wideLiteral)
         }

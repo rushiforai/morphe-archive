@@ -204,13 +204,15 @@ public final class LongPosts {
      * so the answer is a block that finds the same row when Tumblr looks for it. Feeds draw the
      * kept rows with Tumblr's Read more row; the post opened by itself still draws every row. The
      * cut is settled once, as a page loads, so turning the switch off reaches the entries of the
-     * next load, the way the feed filters do, and Pause reaches them when Tumblr restarts. Never
-     * throws.
+     * next load, the way the feed filters do, and Pause reaches them when Tumblr restarts. With
+     * Unfold long text on, an author's own cut is dropped first ({@link LongText#trail}), and the
+     * entry goes on as an uncut one. Never throws.
      */
     @Nullable
     public static Integer trail(@Nullable Integer cut, @Nullable Object ask, @Nullable List<?> rows,
                                 @Nullable List<?> blocks) {
         try {
+            if (cut != null && ask == null && LongText.trail()) cut = null;
             if (cut != null || ask != null || rows == null || blocks == null
                     || !on(PatchFamily.Capability.LONG_TRAIL_ROWS)) return cut;
             int keep = keep(rows);

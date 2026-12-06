@@ -13,6 +13,7 @@ import android.view.inputmethod.InputMethodManager;
 import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsRuntime;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardWhatsAppEnterRuntime;
 import dev.jason.gboardpatches.extension.textshortcuts.GboardTextShortcutsRuntime;
+import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsRuntime;
 
 import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -41,6 +42,7 @@ public final class GboardManualIncognitoRuntime {
         GboardWhatsAppEnterRuntime.apply(inputMethodService, editorInfo);
         GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardKeyEffectsRuntime.onInputSessionStarted(inputMethodService);
+        GboardTypingStatsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         STOCK_SESSION_RESTART_PENDING.set(false);
         latchInputSession(inputMethodService, editorInfo);
     }
@@ -49,6 +51,7 @@ public final class GboardManualIncognitoRuntime {
         GboardWhatsAppEnterRuntime.apply(inputMethodService, editorInfo);
         GboardTextShortcutsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         GboardKeyEffectsRuntime.onInputSessionStarted(inputMethodService);
+        GboardTypingStatsRuntime.onInputSessionStarted(inputMethodService, editorInfo);
         maybeRestartStockInputSession(inputMethodService, editorInfo);
         latchInputSession(inputMethodService, editorInfo);
     }

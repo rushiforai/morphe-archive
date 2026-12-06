@@ -44,6 +44,11 @@ public final class ChoiceSetting extends Setting {
         return value >= 0 && value < labels.length ? value : defaultIndex;
     }
 
+    @Override
+    boolean storedMatchesDefault() {
+        return get() == getDefault();
+    }
+
     public void set(int index) {
         Settings.preferences().edit().putInt(key, index).apply();
     }

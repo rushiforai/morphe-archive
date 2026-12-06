@@ -34,8 +34,8 @@ import java.util.List;
 import app.morphe.extension.shared.SettingsContextRule;
 
 /**
- * Every section stays on the main list. A requested section expands in place and scrolls into
- * view, and Back closes settings without walking through a page history.
+ * Every section has a row on the main list, in its group. A requested section opens on its own
+ * page at the top, Back comes to the main list, and Back again closes settings.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30, qualifiers = "w411dp-h891dp-xxhdpi")
@@ -57,29 +57,35 @@ public class SectionJumpTest {
     }
 
     @Test
-    public void theMainListContainsEverySectionInOrderWithoutAMoreHeading() {
+    public void theMainListGroupsEveryCategoryWithoutAMoreHeading() {
         SettingsDialog dialog = show();
         HushThreadsPreferenceFragment page = page(dialog);
         ListView list = laidOut(dialog);
 
-        // HushThreads is on, so no status card: Quick setups leads, then one header per section.
-        assertEquals(SettingsNavigation.QUICK_SETUPS, ((Preference) list.getItemAtPosition(0)).getKey());
-        List<String> titles = new ArrayList<>();
-        for (int i = 0; i < page.sections().size(); i++) {
-            Preference header = (Preference) list.getItemAtPosition(i + 1);
-            assertTrue(header.getKey(), header.getKey().startsWith("section_"));
-            titles.add(header.getTitle().toString());
+        // HushThreads is on, so no status card: the groups lead, each name over its categories.
+        List<String> rows = new ArrayList<>();
+        for (int i = 0; i < list.getCount(); i++) {
+            Preference row = (Preference) list.getItemAtPosition(i);
+            rows.add(row instanceof SettingsNavigation.GroupLabel ? "# " + row.getTitle()
+                    : row.hasKey() && row.getKey().startsWith("section_") ? String.valueOf(row.getTitle())
+                    : row.hasKey() ? row.getKey() : "build");
         }
-        assertEquals(java.util.Arrays.asList("Feed", "Privacy", "Comments", "Downloads", "Posts", "Appearance", "Links",
-                "Updates", "Set when you patched", "Pause, backup and diagnostics", "About"), titles);
-        assertEquals(SettingsNavigation.SUPPORT, ((Preference) list.getItemAtPosition(12)).getKey());
-        assertEquals("Support closes the list, and the build line sits under it", 14, list.getCount());
-        assertFalse(titles.contains("More settings"));
-        assertFalse(titles.contains("Browse settings"));
+        assertEquals(java.util.Arrays.asList(
+                "# Privacy", "Privacy",
+                "# Content", "Feed", "Comments", "Posts", "Links",
+                "# Media and storage", "Downloads",
+                "# Look", "Appearance",
+                "# App", "Updates", "Set when you patched", "Pause, backup and diagnostics", "About",
+                SettingsNavigation.REPORT, SettingsNavigation.LIST_TOGGLE, SettingsNavigation.GRID_TOGGLE,
+                "action_export_settings", "action_import_settings",
+                SettingsNavigation.SUSPENDED, HushThreadsPreferenceFragment.SUPPORT, "build"), rows);
+        assertEquals(page.sections().size(), 11);
+        assertFalse(rows.contains("More settings"));
+        assertFalse(rows.contains("Browse settings"));
     }
 
     @Test
-    public void aSectionIsRevealedInTheMainListAndBackClosesSettings() {
+    public void aSectionOpensOnItsOwnPageAndBackComesHomeThenCloses() {
         SettingsDialog dialog = show();
         HushThreadsPreferenceFragment page = page(dialog);
         ListView list = laidOut(dialog);
@@ -88,18 +94,19 @@ public class SectionJumpTest {
         Preference privacy = sectionTitled(page, "Privacy");
         assertTrue(page.jumpTo(privacy));
         relayout(list);
-        assertTrue(page.navigation.isExpanded("Privacy"));
-        assertEquals(14 + ((android.preference.PreferenceCategory) privacy).getPreferenceCount(), list.getCount());
-        int header = -1;
-        for (int i = 0; i < list.getCount(); i++) {
-            if ("section_Privacy".equals(((Preference) list.getItemAtPosition(i)).getKey())) header = i;
-        }
-        assertTrue("the Privacy header is off screen", header >= list.getFirstVisiblePosition()
-                && header <= list.getLastVisiblePosition());
-        assertTrue(privacy == ((Preference) list.getItemAtPosition(header + 1)).getParent());
+        assertEquals("Privacy", page.navigation.route());
+        // The page's name and tile, its rows, then Reset to defaults.
+        int rows = ((android.preference.PreferenceCategory) privacy).getPreferenceCount();
+        assertEquals(1 + rows + 1, list.getCount());
+        assertTrue(list.getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+        assertTrue(privacy == ((Preference) list.getItemAtPosition(1)).getParent());
+        assertEquals(SettingsNavigation.RESET, ((Preference) list.getItemAtPosition(rows + 1)).getKey());
+        assertEquals(0, list.getFirstVisiblePosition());
+        assertTrue(page.backFromJump());
+        assertEquals("", page.navigation.route());
         assertFalse(page.backFromJump());
         dialog.getDialog().onBackPressed();
-        assertFalse("Back should close settings directly", dialog.getDialog().isShowing());
+        assertFalse("Back should close settings from the main page", dialog.getDialog().isShowing());
         assertFalse("Back should leave Threads running", controller.get().isFinishing());
     }
 

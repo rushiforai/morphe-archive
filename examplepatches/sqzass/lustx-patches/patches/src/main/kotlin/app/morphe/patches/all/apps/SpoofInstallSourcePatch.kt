@@ -3,14 +3,14 @@ package app.morphe.patches.all.spoof.installer
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 @Suppress("unused")
-val spoofInstallSourcePatch = bytecodePatch(
+val spoofInstallSourcePatch = patch(
     name = "Spoof install source",
     description = "Makes the app believe it was installed from a chosen store " +
         "(Play Store by default).",

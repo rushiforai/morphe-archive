@@ -1,6 +1,7 @@
 package app.bin0culars.patches.reddit.misc.trackers
 
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -23,6 +24,7 @@ val disableTrackersPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.PRIVACY)
 
         execute {
             AppsFlyerInitFingerprint.method.removeInstruction(

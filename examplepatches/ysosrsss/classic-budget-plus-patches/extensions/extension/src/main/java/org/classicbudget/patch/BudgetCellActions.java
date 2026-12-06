@@ -41,7 +41,7 @@ final class BudgetCellActions {
         };
         Runnable[] actions = {() -> activity.edit(row), () -> suggestions(row), () -> note(row),
             () -> overspending(row), () -> move(row), () -> goals.edit(row), () -> activity(row)};
-        new AlertDialog.Builder(activity).setTitle(row.group + " · " + row.name)
+        new PlusTheme.Alert(activity).setTitle(row.group + " · " + row.name)
             .setItems(labels, (d, which) -> actions[which].run())
             .setNegativeButton(tr("Close", "Zamknij"), null).show();
     }
@@ -62,7 +62,7 @@ final class BudgetCellActions {
     }
 
     private void message(String title, String details) {
-        new AlertDialog.Builder(activity).setTitle(title).setMessage(details).setPositiveButton("OK", null).show();
+        new PlusTheme.Alert(activity).setTitle(title).setMessage(details).setPositiveButton("OK", null).show();
     }
 
     private void note(BudgetStore.Row row) {
@@ -73,7 +73,7 @@ final class BudgetCellActions {
         input.setMinLines(3);
         input.setText(current.text);
         input.setContentDescription("budget-cell-note");
-        new AlertDialog.Builder(activity).setTitle(tr("Cell note", "Notatka komórki") + " · " + row.name)
+        new PlusTheme.Alert(activity).setTitle(tr("Cell note", "Notatka komórki") + " · " + row.name)
             .setView(input).setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Save", "Zapisz"), (d, w) -> {
                 String text = input.getText().toString();
@@ -86,7 +86,7 @@ final class BudgetCellActions {
         String[] labels = {tr("Deduct from next month's To be budgeted", "Odejmij od kwoty do zabudżetowania w następnym miesiącu"),
             tr("Carry the negative balance in this category", "Przenieś ujemne saldo tej kategorii")};
         int[] selected = {row.confined ? 1 : 0};
-        new AlertDialog.Builder(activity).setTitle(row.name + " · " + tr("Overspending", "Obsługa przekroczenia"))
+        new PlusTheme.Alert(activity).setTitle(row.name + " · " + tr("Overspending", "Obsługa przekroczenia"))
             .setSingleChoiceItems(labels, selected[0], (d, which) -> selected[0] = which)
             .setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Save", "Zapisz"), (d, w) ->
@@ -103,7 +103,7 @@ final class BudgetCellActions {
             if (!canEdit(target)) return;
             EditText input = amount(activity, "budget-move-amount", null);
             input.setHint(tr("Amount", "Kwota"));
-            AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(source.name + " → " + target.name)
+            AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(source.name + " → " + target.name)
                 .setMessage(tr("Available to move: ", "Dostępne do przeniesienia: ") + activity.shown(source.balance))
                 .setView(input).setNegativeButton(tr("Cancel", "Anuluj"), null).setPositiveButton(tr("Move", "Przenieś"), null).show();
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -124,7 +124,7 @@ final class BudgetCellActions {
         List<String> names = new ArrayList<>();
         for (BudgetSuggestions.Option option : options) names.add(option.label + " · " + activity.shown(option.amount));
         names.add(tr("Calculator", "Kalkulator"));
-        new AlertDialog.Builder(activity).setTitle(row.name + " · " + tr("Amount suggestions", "Podpowiedzi kwoty"))
+        new PlusTheme.Alert(activity).setTitle(row.name + " · " + tr("Amount suggestions", "Podpowiedzi kwoty"))
             .setItems(names.toArray(new String[0]), (d, which) -> {
                 if (which == options.size()) calculator(row);
                 else activity.edit(row, options.get(which).amount);
@@ -133,10 +133,10 @@ final class BudgetCellActions {
 
     private void calculator(BudgetStore.Row row) {
         String[] operators = {"+", "−", "×", "÷"};
-        new AlertDialog.Builder(activity).setTitle(tr("Calculator", "Kalkulator"))
+        new PlusTheme.Alert(activity).setTitle(tr("Calculator", "Kalkulator"))
             .setItems(operators, (d, operation) -> {
                 EditText operand = amount(activity, "budget-calculator-operand", null);
-                AlertDialog dialog = new AlertDialog.Builder(activity)
+                AlertDialog dialog = new PlusTheme.Alert(activity)
                     .setTitle(activity.shown(row.budgeted) + " " + operators[operation]).setView(operand)
                     .setNegativeButton(tr("Cancel", "Anuluj"), null).setPositiveButton(tr("Calculate", "Oblicz"), null).show();
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -204,7 +204,7 @@ final class BudgetCellActions {
             public void afterTextChanged(Editable s) { }
         });
         filter.run();
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(title).setView(body)
+        AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(title).setView(body)
             .setNegativeButton(tr("Cancel", "Anuluj"), null).create();
         list.setOnItemClickListener((p, v, index, id) -> {
             BudgetStore.Row row = visible.get(index);

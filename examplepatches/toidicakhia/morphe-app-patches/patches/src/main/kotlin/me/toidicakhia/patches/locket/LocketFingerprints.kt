@@ -73,6 +73,54 @@ internal object LocketMainActivityOnNewIntentFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/** React Native's modal helper decides whether to set FLAG_SECURE on the dialog. */
+internal object LocketModalSecureWindowFingerprint : Fingerprint(
+    definingClass = "Lcom/facebook/react/views/modal/ReactModalHostView;",
+    name = "e",
+    parameters = listOf("Landroid/app/Activity;"),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/** Firebase Functions' callable dispatcher; the username fallback hooks it. */
+internal object LocketFunctionsCallFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/functions/b;",
+    name = "j",
+    parameters = listOf(
+        "Ljava/net/URL;",
+        "Ljava/lang/Object;",
+        "LCd/q;",
+        "LCd/p;"
+    ),
+    returnType = "Lcom/google/android/gms/tasks/Task;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/** React Native Firebase Storage's file-upload entry point. */
+internal object LocketStoragePutFileFingerprint : Fingerprint(
+    definingClass = "Lio/invertase/firebase/storage/ReactNativeFirebaseStorageModule;",
+    name = "putFile",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lcom/facebook/react/bridge/ReadableMap;",
+        "I",
+        "Lcom/facebook/react/bridge/Promise;"
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
+/** Sentry's screenshot attachment setter; the privacy patch makes it a no-op. */
+internal object LocketSentryAttachScreenshotFingerprint : Fingerprint(
+    definingClass = "Lio/sentry/android/core/SentryAndroidOptions;",
+    name = "setAttachScreenshot",
+    parameters = listOf("Z"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
 /** Initializes the Extra settings before React Native reads module constants. */
 internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
     definingClass = "Lcom/locket/Locket/MainApplication;",

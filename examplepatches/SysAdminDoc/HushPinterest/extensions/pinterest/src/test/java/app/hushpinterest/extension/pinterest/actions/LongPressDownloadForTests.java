@@ -6,8 +6,15 @@
  */
 package app.hushpinterest.extension.pinterest.actions;
 
-import org.robolectric.RuntimeEnvironment;
+import android.app.Activity;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.MotionEvent;
 
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +26,27 @@ public final class LongPressDownloadForTests {
     /** The buttons a hide switch takes out, as {@link #hidesButton} names them. */
     public static final int SAVE = LongPressDownload.SAVE, SEND = LongPressDownload.SEND, SEARCH = LongPressDownload.SEARCH,
             SEND_APP = LongPressDownload.SEND_APP;
+
+    /** True when View's full-screen picture would get its previous and next arrows. Nothing opens. */
+    public static boolean viewerHasArrows() {
+        return PinViewer.arrows();
+    }
+
+    /** True when the lift that opened a round menu, on no button, left it open. The menu lets go before this returns. */
+    public static boolean keepsMenuOpen(Activity activity) {
+        LongPressDownloadTest.Menu menu = new LongPressDownloadTest.Menu(activity);
+        activity.setContentView(menu);
+        menu.layout(new ArrayList<>());
+        long down = SystemClock.uptimeMillis();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500));
+        menu.show(new LongPressDownloadTest.Event(Map.of("id", "123456")));
+        try {
+            return LongPressDownload.menuTouch(menu,
+                    MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 10, 10, 0)) == 1;
+        } finally {
+            LongPressDownload.opened(null);
+        }
+    }
 
     /** True when a long-pressed pin's menu got the Download button. */
     public static boolean addsDownloadButton() {

@@ -113,7 +113,8 @@ public class ScreenColorsTest {
 
     static Map<String, int[]> controls(ScreenColors c) {
         Map<String, int[]> parts = new LinkedHashMap<>();
-        parts.put("switch on, against its card", new int[]{c.accent, c.card});
+        // An on switch is green on every Hush settings screen, not the accent.
+        parts.put("switch on, against its card", new int[]{c.switchOn, c.card});
         // Row icons sit straight on the card, with no tile behind them.
         parts.put("row icon against its card", new int[]{c.heading, c.card});
         parts.put("focus outline against its card", new int[]{c.heading, c.card});
@@ -182,7 +183,7 @@ public class ScreenColorsTest {
 
     /**
      * The screen is black, built on the dark Material theme, and every row it draws takes the
-     * page's colours: titles and summaries that read on it, and switches in the accent.
+     * page's colours: titles and summaries that read on it, and switches green when on.
      */
     @Test
     public void theScreenIsBlackAndEveryRowTakesItsColours() {
@@ -216,9 +217,9 @@ public class ScreenColorsTest {
                     assertNotNull(((Switch) widget).getThumbTintList());
                     assertEquals(colors.onAccent, ((Switch) widget).getThumbTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(colors.accent, ((Switch) widget).getTrackTintList()
+                    assertEquals(colors.switchOn, ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(ScreenColors.half(colors.accent), ((Switch) widget).getTrackTintList()
+                    assertEquals(ScreenColors.half(colors.switchOn), ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_checked}, 0));
                     switches++;
                 }
@@ -421,11 +422,17 @@ public class ScreenColorsTest {
         if (drawable == null) return;
         if (drawable instanceof GradientDrawable) {
             GradientDrawable shape = (GradientDrawable) drawable;
+            // A switch's knob is the one round shape: the 24 dp dot in its pill.
+            if (view instanceof Switch && shape.getShape() == GradientDrawable.OVAL) return;
             assertEquals("oval backdrop in " + view.getClass().getSimpleName(), GradientDrawable.RECTANGLE, shape.getShape());
             float dp = shape.getCornerRadius() / view.getResources().getDisplayMetrics().density;
+            // A pill, like a switch's 52 by 32 track, is rounded by half its height.
+            boolean pill = shape.getIntrinsicHeight() > 0
+                    && Math.abs(2 * shape.getCornerRadius() - shape.getIntrinsicHeight()) <= 1;
+            // 14 dp is a card's outer corner (ScreenColors.CARD_RADIUS_DP).
             assertTrue("radius " + dp + " in " + view.getClass().getName()
                     + (view instanceof TextView ? " (" + ((TextView) view).getText() + ")" : ""),
-                    dp == 0 || dp == 4 || dp == 6 || dp == 8 || dp == 10 || dp == 12);
+                    pill || dp == 0 || dp == 4 || dp == 6 || dp == 8 || dp == 10 || dp == 12 || dp == 14);
         } else if (drawable instanceof InsetDrawable) {
             assertRadiusScale(view, ((InsetDrawable) drawable).getDrawable());
         } else if (drawable instanceof LayerDrawable) {

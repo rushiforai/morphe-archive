@@ -158,6 +158,18 @@ public final class LithoFilterPatch {
     }
 
     /**
+     * Interface added to the item of an element in a list, such as the feed.
+     */
+    public interface FilteredListItemInterface {
+        /**
+         * @return If the whole element of the item is filtered.
+         */
+        boolean patch_isFiltered();
+
+        void patch_setFiltered(boolean filtered);
+    }
+
+    /**
      * Interface added to the sections of the lists, such as the feed or the related videos.
      */
     public interface ListSectionInterface {
@@ -201,6 +213,12 @@ public final class LithoFilterPatch {
     private static final byte[] EMPTY_BYTE_ARRAY = new byte[0];
 
     /**
+     * List item without the spacing of the list. The lists look up the spacing of an item by the item,
+     * and find no spacing for this item.
+     */
+    private static final Object LIST_ITEM_WITHOUT_SPACING = new Object();
+
+    /**
      * Observable lists that hold the items of the lists, such as the feed.
      * The lists use the equality of their content, so they are kept by reference instead of in a set.
      */
@@ -225,7 +243,7 @@ public final class LithoFilterPatch {
 
     /**
      * Path of the position of an item in its grid in the element of the item, such as a Short of the grid of Shorts
-     * of the search results (shorts_video_cell.eml). The element lays the item out for the column of its position.
+     * of the search results (shorts_video_cell.e). The element lays the item out for the column of its position.
      */
     private static final int[] GRID_ITEM_POSITION_PATH = {1, 168777401, 5, 519005951, 17, 16};
 
@@ -391,6 +409,7 @@ public final class LithoFilterPatch {
                 if (decorator instanceof ListItemDecoratorInterface listItemDecorator) {
                     Object item = listItemDecorator.patch_getListItem();
                     if (item != null) {
+                        setListItemFiltered(item);
                         removeListItem(item);
                     }
                 }
@@ -411,11 +430,38 @@ public final class LithoFilterPatch {
     public static void removeHiddenElementListItem(Object item, @Nullable byte[] element) {
         try {
             if (element != null && element.length == 0) {
+                setListItemFiltered(item);
                 removeListItem(item);
             }
         } catch (Exception ex) {
             Logger.printException(() -> "removeHiddenElementListItem failure", ex);
         }
+    }
+
+    /**
+     * Marks the item of a filtered element, which has no spacing in its list if it is not removed from the list.
+     */
+    private static void setListItemFiltered(Object item) {
+        if (item instanceof FilteredListItemInterface listItem) {
+            listItem.patch_setFiltered(true);
+        }
+    }
+
+    /**
+     * Injection point.
+     * Called when a list, such as the feed, looks up the spacing of an item.
+     * <p>
+     * The item of a filtered element is not always found in its list when it is removed, and then stays in the list
+     * with an empty element. The lists that add a spacing to every item, such as the feed, show a gap twice as tall
+     * as the spacing between two items in its place. So the item has no spacing.
+     *
+     * @return The item, or an item without spacing if the whole element of the item is filtered.
+     */
+    public static Object getListItemSpacingItem(@Nullable Object item) {
+        if (item instanceof FilteredListItemInterface listItem && listItem.patch_isFiltered()) {
+            return LIST_ITEM_WITHOUT_SPACING;
+        }
+        return item;
     }
 
     /**
@@ -483,6 +529,8 @@ public final class LithoFilterPatch {
                     isRemovingListItem = false;
                 }
                 Logger.printDebug(() -> "Removed list item of hidden element: " + item);
+            } else {
+                Logger.printDebug(() -> "List item of hidden element not found: " + item);
             }
         });
     }

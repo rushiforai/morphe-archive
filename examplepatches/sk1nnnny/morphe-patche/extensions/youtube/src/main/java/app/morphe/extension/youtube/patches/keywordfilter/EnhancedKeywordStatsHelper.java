@@ -70,11 +70,7 @@ import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.youtube.patches.keywordfilter.EnhancedKeywordContentFilter.MatchLogEntry;
 import app.morphe.extension.youtube.settings.Settings;
 
-/**
- * Native YouTube-style Filter Match Log bottom sheet:
- * full video titles, channel names & avatars, comment authors & avatars,
- * clean non-redundant layout without micro-text or parenthetical clutter.
- */
+/** Filter match log bottom sheet. */
 @SuppressWarnings({"deprecation", "unused"})
 public final class EnhancedKeywordStatsHelper {
 
@@ -148,8 +144,7 @@ public final class EnhancedKeywordStatsHelper {
             SheetBottomDialog.DraggableLinearLayout mainLayout =
                     SheetBottomDialog.createMainLayout(context, bgColor);
 
-            // --- Header: clean title only (no duplicate count badge) ---
-            TextView titleView = new TextView(context);
+                        TextView titleView = new TextView(context);
             titleView.setText(str("morphe_hide_keyword_log_title"));
             titleView.setTextColor(fgColor);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
@@ -379,8 +374,7 @@ public final class EnhancedKeywordStatsHelper {
             loadImageAsync("https://i.ytimg.com/vi/" + entry.videoId() + "/mqdefault.jpg", thumbImage);
             topRow.addView(thumbFrame, thumbLp);
 
-            // Full video title (no maxLines truncation!)
-            TextView titleTv = new TextView(context);
+                        TextView titleTv = new TextView(context);
             titleTv.setText(buildHighlightedSpannable(initialText, entry.matchedWord()));
             titleTv.setTextColor(fgColor);
             titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
@@ -430,8 +424,7 @@ public final class EnhancedKeywordStatsHelper {
             bottomRow.addView(metaCol, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            // Clean trigger word pill (no regex dump)
-            if (entry.matchedWord() != null && !entry.matchedWord().isEmpty()) {
+                        if (entry.matchedWord() != null && !entry.matchedWord().isEmpty()) {
                 TextView triggerPill = createTriggerPill(context, entry.matchedWord(), isDark);
                 LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -441,8 +434,7 @@ public final class EnhancedKeywordStatsHelper {
 
             card.addView(bottomRow, bottomLp);
 
-            // Asynchronously enrich full untruncated video title, exact channel name, and cached channel avatar
-            enrichVideoWithOEmbedAsync(entry.videoId(), entry.matchedWord(), avatarUrl, titleTv, channelTv, avatarView);
+                        enrichVideoWithOEmbedAsync(entry.videoId(), entry.matchedWord(), avatarUrl, titleTv, channelTv, avatarView);
 
             // Tap to open video in YouTube
             card.setClickable(true);
@@ -544,7 +536,7 @@ public final class EnhancedKeywordStatsHelper {
         TextView letterTv = new TextView(context);
         letterTv.setText(initial);
         letterTv.setTextColor(fgColor);
-        letterTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizePx >= Dim.dp(30) ? 13f : 11.5f);
+        letterTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizePx >= Dim.dp(30) ? 13f : 12f);
         letterTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         letterTv.setGravity(Gravity.CENTER);
         frame.addView(letterTv, new FrameLayout.LayoutParams(

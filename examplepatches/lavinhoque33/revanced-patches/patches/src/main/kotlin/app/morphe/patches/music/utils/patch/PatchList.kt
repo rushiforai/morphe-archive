@@ -196,6 +196,11 @@ internal enum class PatchList(
         "Translations for YouTube Music",
         "Add translations or remove string resources."
     ),
+    VIDEO_EFFECTS(
+        "Video effects",
+        "Adds an option to change the colors of videos or add visual effects, such as black and white. " +
+                "This patch works with YouTube Music 9.15 and newer."
+    ),
     VIDEO_PLAYBACK(
         "Video playback",
         "Adds options to customize settings related to video playback, such as default video quality and playback speed."

@@ -3,7 +3,9 @@ package app.morphe.patches.all.screenshot
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -76,7 +78,7 @@ private fun processMethod(method: MutableMethod) {
 }
 
 @Suppress("unused")
-val allowScreenshotsPatch = bytecodePatch(
+val allowScreenshotsPatch = patch(
     name = "Allow screenshots",
     description = "Clears FLAG_SECURE from window flags so the app can be captured in screenshots.",
     default = false,

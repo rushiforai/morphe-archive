@@ -3,6 +3,8 @@ package app.waylo.patches.podcastaddict
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 /**
  * The drag-sort list library used by the Playlist screen. The library class name is not obfuscated,
@@ -89,4 +91,20 @@ internal object EpisodeListCreationFingerprint : Fingerprint(
  */
 internal object PlaylistFragmentTagFingerprint : Fingerprint(
     strings = listOf("PlayListFragment")
+)
+
+internal const val NEW_EPISODES_ACTIVITY = "Lcom/bambuna/podcastaddict/activity/NewEpisodesActivity;"
+
+/**
+ * Builds the notification shown when an update finds new episodes: it uses the "update completed"
+ * channel and opens the New episodes screen.
+ */
+internal object NewEpisodesNotificationFingerprint : Fingerprint(
+    strings = listOf("com.bambuna.podcastaddict.CHANNEL_ID_UPDATE_COMPLETED_V1"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            instruction.opcode == Opcode.CONST_CLASS &&
+                    ((instruction as ReferenceInstruction).reference as TypeReference).type == NEW_EPISODES_ACTIVITY
+        } == true
+    }
 )

@@ -1,3 +1,20 @@
+## [1.22.1](https://github.com/browzomje/browzomje-patches/compare/v1.22.0...v1.22.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **ci:** copy git push retry helper to RUNNER_TEMP ([e91acb8](https://github.com/browzomje/browzomje-patches/commit/e91acb8f27febfcc9a90a374fa5b74568d9a7f23))
+
+## [1.22.0](https://github.com/browzomje/browzomje-patches/compare/v1.21.6...v1.22.0) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **ci:** retry and fall back to Google Maven mirror for test dependencies ([44ae880](https://github.com/browzomje/browzomje-patches/commit/44ae880b7e38c988f2ae0784ad0e4ff439886537))
+* **ci:** retry transient git push failures and serialize releases ([2a75c01](https://github.com/browzomje/browzomje-patches/commit/2a75c0146ea44750a0ac706adabc368db4108810))
+
+### ✨ New Features
+
+* **Pinterest:** group settings, filter seasonal search terms, and localize all UI strings ([2f5ce92](https://github.com/browzomje/browzomje-patches/commit/2f5ce9277265c0f46c7a2b16f345385839277605))
+
 ## [1.21.6](https://github.com/browzomje/browzomje-patches/compare/v1.21.5...v1.21.6) (2026-12-03)
 
 ### 🚀 Updated App Support

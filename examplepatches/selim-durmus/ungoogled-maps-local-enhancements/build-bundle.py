@@ -15,7 +15,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build import ROOT, jar_classes, run, sha256
 
-VERSION = "1.7.1"
+VERSION = "1.8.0"
 REPO = "https://github.com/selim-durmus/ungoogled-maps-local-enhancements"
 COMPILER_SHA = "59e9ca74c7904ef2c122b12114937673ccce68de820a663f0ed66ccf8799e0b7"
 
@@ -72,7 +72,7 @@ def main():
         "--classpath", api, "--output", patch_dex, work / "patch.jar")
     manifest = {
         "Manifest-Version": "1.0", "Name": "Tutto Enhancements",
-        "Description": "Home and Work shortcuts and local search suggestions.",
+        "Description": "Home and Work shortcuts, local search suggestions and hiding missed sponsored results.",
         "Version": VERSION, "Source": REPO, "Author": "selim-durmus",
         "Contact": "https://github.com/selim-durmus", "Website": REPO,
         "License": "GPLv3", "Patcher-Version": "2.0.0",

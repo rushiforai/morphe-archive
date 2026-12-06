@@ -12,6 +12,7 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -194,15 +195,23 @@ public final class GboardAmoledBlackRuntime {
         NavParams fields = navParamsFor(original.getClass());
         int nav = fields.nav.getInt(original);
         int divider = fields.divider.getInt(original);
+        Object origBody = fields.body.get(original);
+        Object origHeader = fields.header.get(original);
+        Object nextBody = fields.replaceOptionalInt(origBody, AMOLED_BACKGROUND_COLOR);
+        Object nextHeader = fields.replaceOptionalInt(origHeader, AMOLED_BACKGROUND_COLOR);
         boolean light = fields.light.getBoolean(original);
-        if (nav == AMOLED_BACKGROUND_COLOR && divider == AMOLED_BACKGROUND_COLOR && !light) {
+        if (nav == AMOLED_BACKGROUND_COLOR
+                && divider == AMOLED_BACKGROUND_COLOR
+                && origBody == nextBody
+                && origHeader == nextHeader
+                && !light) {
             return original;
         }
         return fields.constructor.newInstance(
                 AMOLED_BACKGROUND_COLOR,
                 AMOLED_BACKGROUND_COLOR,
-                fields.body.get(original),
-                fields.header.get(original),
+                nextBody,
+                nextHeader,
                 false);
     }
 
@@ -232,6 +241,26 @@ public final class GboardAmoledBlackRuntime {
             state.layoutListener = listener;
             state.observedDecor = decor;
             decor.addOnLayoutChangeListener(listener);
+        }
+        if (state.globalLayoutListener == null) {
+            ViewTreeObserver.OnGlobalLayoutListener globalListener = () -> {
+                try {
+                    if (shouldApply(window.getContext())) {
+                        applyToHierarchy(decor, state);
+                        applyNavBarBlack(window, state);
+                    } else {
+                        restore(window);
+                    }
+                } catch (Throwable ignored) {
+                    // Never disrupt global layout passes.
+                }
+            };
+            ViewTreeObserver vto = decor.getViewTreeObserver();
+            if (vto != null && vto.isAlive()) {
+                vto.addOnGlobalLayoutListener(globalListener);
+                state.globalLayoutListener = globalListener;
+                state.observedDecor = decor;
+            }
         }
     }
 
@@ -290,9 +319,23 @@ public final class GboardAmoledBlackRuntime {
         if (view == null) {
             return;
         }
+        int rootWidth = view.getWidth();
+        int rootHeight = view.getHeight();
+        applyToHierarchyInternal(view, rootWidth, rootHeight, false, state);
+    }
+
+    private static void applyToHierarchyInternal(
+            View view, int rootWidth, int rootHeight, boolean insideSoftKey, State state) {
+        if (view == null) {
+            return;
+        }
+        String className = view.getClass().getName();
+        boolean isSoftKey = insideSoftKey || className.contains("SoftKeyView");
+        boolean handledAsSurface = false;
         if (view.getTag() instanceof String tag) {
             if (isAmoledSurfaceTag(tag)) {
                 applyBlackSurface(view, state);
+                handledAsSurface = true;
                 if (tag.equals(".keyboard-base-area")
                         || tag.equals(".keyboard-base-area.keyboard-outline")) {
                     applyBlackNavStripAncestors(view, state);
@@ -301,28 +344,153 @@ public final class GboardAmoledBlackRuntime {
                 applyCharcoalKey(view, state);
             }
         }
+        // Catch untagged / differently-tagged large keyboard & one-handed outer frame backdrops
+        // anywhere under the IME window, while skipping DecorView, keys, text views, and small
+        // side-panel circular buttons.
+        if (!handledAsSurface && !isSoftKey && view.getVisibility() == View.VISIBLE
+                && !className.contains("DecorView")
+                && view.getId() != android.R.id.content
+                && !view.isClickable()
+                && !(view instanceof android.widget.TextView)
+                && hasVisibleBackground(view)
+                && isLargeKeyboardBackdrop(view, rootWidth, rootHeight)) {
+            applyBlackSurface(view, state);
+        }
         if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
-                applyToHierarchy(group.getChildAt(i), state);
+                applyToHierarchyInternal(
+                        group.getChildAt(i), rootWidth, rootHeight, isSoftKey, state);
             }
         }
     }
 
+    private static boolean isLargeKeyboardBackdrop(View view, int rootWidth, int rootHeight) {
+        int w = view.getWidth();
+        int h = view.getHeight();
+        if (w <= 0 || h <= 0) {
+            return false;
+        }
+        if (view instanceof android.widget.ImageView) {
+            return rootWidth > 0 && w >= Math.round(rootWidth * 0.80f) && h >= 200;
+        }
+        // Never treat a full-screen wrapper (e.g. DecorView child matching full display height)
+        // as a keyboard backdrop unless it is narrower/shorter than 75% of screen height.
+        if (rootHeight > 0 && h >= Math.round(rootHeight * 0.78f)) {
+            return false;
+        }
+        boolean fullWidthStrip = rootWidth > 0 && w >= Math.round(rootWidth * 0.80f) && h >= 48;
+        boolean tallSideFrame = rootWidth > 0 && w >= Math.round(rootWidth * 0.12f) && h >= 300;
+        return fullWidthStrip || tallSideFrame;
+    }
+
     /**
-     * On Android 16 (SDK 36), Gboard's InputView ancestor holds bottom navigation-bar padding and
-     * paints the strip behind the system nav buttons. Ensure that ancestor is also pure #000000.
+     * Ensures outer keyboard containers (including One-Handed mode's L-shaped wrapper / side panel
+     * and Android 16's InputView nav-strip ancestor) are painted pure #000000 whenever they already
+     * have a background drawable, without ever adding an opaque background to transparent floating
+     * keyboard ancestors.
      */
     private static void applyBlackNavStripAncestors(View keyboardRoot, State state) {
         View current = keyboardRoot;
-        for (int depth = 0; depth < 6 && current != null; depth++) {
+        View inputRoot = null;
+        for (int depth = 0; depth < 10 && current != null; depth++) {
             if (!(current.getParent() instanceof View parent)) {
                 break;
             }
-            if (parent.getPaddingBottom() > 0 && parent.getBackground() != null) {
+            String parentClass = parent.getClass().getName();
+            if (parentClass.contains("DecorView") || parent.getId() == android.R.id.content) {
+                break;
+            }
+            if (hasVisibleBackground(parent)) {
                 applyBlackSurface(parent, state);
+            }
+            if ("com.google.android.libraries.inputmethod.inputview.InputView".equals(parentClass)
+                    || parent.getId() == android.R.id.inputArea) {
+                inputRoot = parent;
+                if (parent.getId() == android.R.id.inputArea) {
+                    break;
+                }
             }
             current = parent;
         }
+        // In docked one-handed mode, keyboardRoot is narrower than InputView/inputArea. Walk the
+        // non-keyboard side (backdrops, side-panel wrappers, L-shaped outer frames) and paint them
+        // pure #000000 while preserving the small circular side-panel action buttons.
+        if (inputRoot != null
+                && keyboardRoot.getWidth() > 0
+                && inputRoot.getWidth() > keyboardRoot.getWidth()) {
+            applyBlackOneHandedSubtree(inputRoot, keyboardRoot, inputRoot.getWidth(),
+                    keyboardRoot.getHeight(), state);
+        }
+    }
+
+    private static void applyBlackOneHandedSubtree(
+            View view, View keyboardRoot, int inputWidth, int keyboardHeight, State state) {
+        if (view == null || view == keyboardRoot || view.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        boolean isLargeBackdrop = view.getWidth() >= Math.round(inputWidth * 0.50f)
+                || (keyboardHeight > 0 && view.getHeight() >= Math.round(keyboardHeight * 0.50f));
+        if (isLargeBackdrop) {
+            if (hasVisibleBackground(view) && !isSmallActionControl(view, inputWidth, keyboardHeight)) {
+                applyBlackSurface(view, state);
+            }
+            if (view instanceof android.widget.ImageView imageView
+                    && view.getWidth() >= Math.round(inputWidth * 0.50f)
+                    && keyboardHeight > 0
+                    && view.getHeight() >= Math.round(keyboardHeight * 0.50f)) {
+                Drawable drawable = unwrapDrawable(imageView.getDrawable());
+                if (drawable != null && drawable.getAlpha() > 0) {
+                    applyBlackDrawableTint(drawable, state);
+                }
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyBlackOneHandedSubtree(
+                        group.getChildAt(i), keyboardRoot, inputWidth, keyboardHeight, state);
+            }
+        }
+    }
+
+    private static boolean hasVisibleBackground(View view) {
+        Drawable bg = view.getBackground();
+        if (bg == null) {
+            return false;
+        }
+        if (bg instanceof AmoledBlackDrawable) {
+            return true;
+        }
+        if (bg instanceof ColorDrawable color && (color.getColor() >>> 24) == 0) {
+            return false;
+        }
+        return bg.getAlpha() > 0;
+    }
+
+    private static boolean isSmallActionControl(View view, int inputWidth, int keyboardHeight) {
+        if (view.getTag() instanceof String tag) {
+            if (isAmoledKeyTag(tag) || tag.contains(".for-action-key")) {
+                return true;
+            }
+            if (isAmoledSurfaceTag(tag)) {
+                return false;
+            }
+        }
+        if (view instanceof android.widget.TextView) {
+            return true;
+        }
+        if (view instanceof android.widget.ImageView) {
+            return view.getWidth() < Math.round(inputWidth * 0.80f)
+                    || (keyboardHeight > 0 && view.getHeight() < Math.round(keyboardHeight * 0.55f));
+        }
+        return false;
+    }
+
+    private static void applyBlackDrawableTint(Drawable target, State state) {
+        if (!state.tintedKeyDrawables.containsKey(target)) {
+            target.mutate();
+            state.tintedKeyDrawables.put(target, Boolean.TRUE);
+        }
+        target.setColorFilter(new PorterDuffColorFilter(AMOLED_BACKGROUND_COLOR, PorterDuff.Mode.SRC_IN));
     }
 
     static boolean isAmoledSurfaceTag(String tag) {
@@ -333,6 +501,11 @@ public final class GboardAmoledBlackRuntime {
                 || tag.equals(".keyboard-base-area.keyboard-outline")
                 || tag.contains(".keyboard-header-area")
                 || tag.contains(".keyboard-body-area")
+                || tag.contains(".keyboard-background")
+                || tag.contains(".keyboard-area")
+                || tag.contains(".one-handed")
+                || tag.contains(".one_handed")
+                || tag.contains(".expand-keyboard")
                 || tag.startsWith(".candidates-area");
     }
 
@@ -380,6 +553,16 @@ public final class GboardAmoledBlackRuntime {
         }
         if (state.observedDecor != null && state.layoutListener != null) {
             state.observedDecor.removeOnLayoutChangeListener(state.layoutListener);
+        }
+        if (state.observedDecor != null && state.globalLayoutListener != null) {
+            try {
+                ViewTreeObserver vto = state.observedDecor.getViewTreeObserver();
+                if (vto != null && vto.isAlive()) {
+                    vto.removeOnGlobalLayoutListener(state.globalLayoutListener);
+                }
+            } catch (Throwable ignored) {
+                // Best-effort listener cleanup.
+            }
         }
         if (state.navRewritten) {
             replayNavBarIfCaptured(window, state, false);
@@ -474,6 +657,9 @@ public final class GboardAmoledBlackRuntime {
         final Field body;
         final Field header;
         final Field light;
+        final Method optionalIsPresent;
+        final Method optionalGetAsInt;
+        final Method optionalOf;
         final Constructor<?> constructor;
 
         NavParams(Class<?> type) throws ReflectiveOperationException {
@@ -485,11 +671,26 @@ public final class GboardAmoledBlackRuntime {
                 throw new NoSuchFieldException("c");
             }
             body.setAccessible(true);
-            header = declaredFinalField(type, "d", body.getType());
+            Class<?> optType = body.getType();
+            optionalIsPresent = optType.getMethod("isPresent");
+            optionalGetAsInt = optType.getMethod("getAsInt");
+            optionalOf = optType.getMethod("of", int.class);
+            header = declaredFinalField(type, "d", optType);
             light = declaredFinalField(type, "e", boolean.class);
             constructor = type.getDeclaredConstructor(
-                    int.class, int.class, body.getType(), body.getType(), boolean.class);
+                    int.class, int.class, optType, optType, boolean.class);
             constructor.setAccessible(true);
+        }
+
+        Object replaceOptionalInt(Object optional, int targetColor) throws ReflectiveOperationException {
+            if (optional == null || !Boolean.TRUE.equals(optionalIsPresent.invoke(optional))) {
+                return optional;
+            }
+            int current = (Integer) optionalGetAsInt.invoke(optional);
+            if (current == targetColor) {
+                return optional;
+            }
+            return optionalOf.invoke(null, targetColor);
         }
 
         private static Field declaredFinalField(Class<?> type, String name, Class<?> expectedType)
@@ -510,6 +711,7 @@ public final class GboardAmoledBlackRuntime {
         final Map<Drawable, Boolean> tintedKeyDrawables = new IdentityHashMap<>();
         View observedDecor;
         View.OnLayoutChangeListener layoutListener;
+        ViewTreeObserver.OnGlobalLayoutListener globalLayoutListener;
         boolean navCaptured;
         int originalNavColor;
         int originalNavDividerColor;

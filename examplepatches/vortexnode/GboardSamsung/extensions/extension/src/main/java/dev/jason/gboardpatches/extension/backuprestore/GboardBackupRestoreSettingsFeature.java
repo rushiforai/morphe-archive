@@ -145,7 +145,8 @@ public final class GboardBackupRestoreSettingsFeature
         boolean[] selected = new boolean[modules.size()];
         for (int index = 0; index < modules.size(); index++) {
             GboardPatchesBackupManager.ModulePlan module = modules.get(index);
-            labels[index] = module.getModuleName()
+            labels[index] = GboardPatchesBackupManager.localizedModuleName(
+                    host.getContext(), module.getModuleId(), module.getModuleName())
                     + " (" + module.getKeys().size() + ")";
             values[index] = module.getModuleId();
             selected[index] = true;

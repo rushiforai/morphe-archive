@@ -11,6 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -258,6 +259,10 @@ val themePatch = bytecodePatch(
             ?: throw PatchException("themePatch: the matched extractor has no defining class")
         val helperName = "themePaletteHook"
         val helperSmali = buildString {
+            // The entry is passed in, not the name: the caller has no spare register to hold a
+            // String, and reading the name here keeps the injected call to three live operands.
+            appendLine("invoke-virtual {p2}, Ljava/util/zip/ZipEntry;->getName()Ljava/lang/String;")
+            appendLine("move-result-object p2")
             if (emitNight) {
                 val off = if (emitDay) ":h_day" else ":h_skip"
                 appendLine("const-string v0, \".night.lua\"")
@@ -326,7 +331,7 @@ val themePatch = bytecodePatch(
                 listOf(
                     ImmutableMethodParameter("[B", null, null),
                     ImmutableMethodParameter("I", null, null),
-                    ImmutableMethodParameter("Ljava/lang/String;", null, null),
+                    ImmutableMethodParameter("Ljava/util/zip/ZipEntry;", null, null),
                 ),
                 "I",
                 AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
@@ -343,18 +348,27 @@ val themePatch = bytecodePatch(
         fun invokeTarget(instruction: Instruction): String? =
             (instruction as? ReferenceInstruction)?.reference?.toString()
 
+        // Locate the write by its target, then confirm a read sits a few instructions above it:
+        // the gap differs between builds (3 on 5.28, 6 on 5.29), so it is matched as a window.
         var copyWriteIndex = -1
-        for (i in 3 until copierInsns.size) {
+        var copyReadIndex = -1
+        for (i in 0 until copierInsns.size) {
             val write = copierInsns[i]
-            val read = copierInsns[i - 3]
-            if (write.opcode == Opcode.INVOKE_VIRTUAL &&
-                invokeTarget(write) == "Ljava/io/FileOutputStream;->write([BII)V" &&
-                read.opcode == Opcode.INVOKE_VIRTUAL &&
-                invokeTarget(read) == "Ljava/io/InputStream;->read([B)I"
+            if (write.opcode != Opcode.INVOKE_VIRTUAL ||
+                invokeTarget(write) != "Ljava/io/FileOutputStream;->write([BII)V"
             ) {
-                copyWriteIndex = i
-                break
+                continue
             }
+            val read = (maxOf(0, i - 12) until i).reversed().firstOrNull { j ->
+                copierInsns[j].opcode == Opcode.INVOKE_VIRTUAL &&
+                    invokeTarget(copierInsns[j]) == "Ljava/io/InputStream;->read([B)I"
+            } ?: continue
+            copyWriteIndex = i
+            copyReadIndex = read
+            break
+        }
+        if (copyWriteIndex >= 0) {
+            println("themePatch: copy loop at $copyWriteIndex (read $copyReadIndex)")
         }
         if (copyWriteIndex < 0) {
             throw PatchException(
@@ -362,18 +376,43 @@ val themePatch = bytecodePatch(
             )
         }
 
-        // At the write site: v0 = the shared 1 MiB buffer, v9 = bytes read, v7 = the current
-        // ZipEntry, v10 = the FileOutputStream. The call only borrows v11 (dead in this loop,
-        // re-written before every read elsewhere) and updates v9 with the helper's return.
-        // v11 ends as the verifier's "Zero" so the loop-back joins never see a type conflict.
+        // Register numbers are read off the loop, never assumed. 5.28 had the buffer in v0, the
+        // length in v9 and the ZipEntry in v7; 5.29 keeps the first two but leaves the entry in v6
+        // and puts the destination path String in v7 - which is exactly what made the hard-coded
+        // hook fail dex verification on the device ("String not instance of ZipEntry").
+        val write = copierInsns[copyWriteIndex] as? FiveRegisterInstruction
+            ?: throw PatchException("themePatch: the copy write is not a 35c invoke - refusing to hook it")
+        val bufferRegister = write.registerD
+        val lengthRegister = write.registerF
+        val entryRegister = (0 until copyWriteIndex).reversed().firstNotNullOfOrNull { index ->
+            val call = copierInsns[index] as? FiveRegisterInstruction ?: return@firstNotNullOfOrNull null
+            val target = (call as? ReferenceInstruction)?.reference?.toString()
+            if (target?.contains("getInputStream") == true && target.contains("ZipEntry")) {
+                call.registerD
+            } else {
+                null
+            }
+        } ?: throw PatchException(
+            "themePatch: no ZipFile.getInputStream(ZipEntry) precedes the copy write - refusing to hook blind"
+        )
+        if (maxOf(bufferRegister, lengthRegister, entryRegister) > 15) {
+            throw PatchException(
+                "themePatch: copy-loop registers $bufferRegister/$lengthRegister/$entryRegister " +
+                    "cannot be passed to a 35c invoke - refusing to guess"
+            )
+        }
         val callSmali = buildString {
-            appendLine("invoke-virtual {v7}, Ljava/util/zip/ZipEntry;->getName()Ljava/lang/String;")
-            appendLine("move-result-object v11")
-            appendLine("invoke-static {v0, v9, v11}, $copierClassName->$helperName([BILjava/lang/String;)I")
-            appendLine("move-result v9")
-            appendLine("const/4 v11, 0x0")
+            appendLine(
+                "invoke-static {v$bufferRegister, v$lengthRegister, v$entryRegister}, " +
+                    "$copierClassName->$helperName([BILjava/util/zip/ZipEntry;)I"
+            )
+            appendLine("move-result v$lengthRegister")
         }
         copier.addInstructions(copyWriteIndex, callSmali.trimEnd())
+        println(
+            "themePatch: copy-loop registers - buffer v$bufferRegister, length v$lengthRegister, " +
+                "entry v$entryRegister",
+        )
         println(
             "themePatch: resource-extractor hook installed - night $nightLabel, day $dayLabel",
         )

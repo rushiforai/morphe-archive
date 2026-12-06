@@ -232,7 +232,9 @@ public class SettingsSearchLocationTest {
         row = visible(list, position(list, Settings.BLOCK_ADVERTISING_ID.key));
         assertTrue(row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null));
         settle();
-        assertFalse(row.isAttachedToWindow());
+        // It left the list. A row the list keeps to reuse still says it's attached, so the
+        // stale action has to be refused by the missing list, not by the window.
+        assertNull("the located row is still in the list", row.getParent());
         assertFalse(row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null));
         assertFalse(Settings.BLOCK_ADVERTISING_ID.get());
     }

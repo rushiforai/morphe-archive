@@ -6,6 +6,10 @@
  */
 package app.hushpinterest.extension.pinterest.ui;
 
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
@@ -13,14 +17,19 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
+import app.hushpinterest.extension.pinterest.settings.SaveButtonColorSetting;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.ResourceType;
 import app.hushpinterest.extension.shared.ResourceUtils;
+import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 
 /** Keeps host tab models and menu actions intact while folding away selected views. */
@@ -50,6 +59,7 @@ public final class InterfaceControls {
             String name = ((Enum<?>) tab).name();
             synchronized (navigation) { navigation.put(view, name); }
             collapse(view, hideNavigation(name));
+            visit(view, InterfaceControls::applyBadge);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "navigation view", failure);
         }
@@ -99,6 +109,7 @@ public final class InterfaceControls {
             if (tab == null) continue;
             boolean hide = hideNavigation(tab);
             collapse(child, hide);
+            visit(child, InterfaceControls::applyBadge);
             if (hide) HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, "CREATE".equals(tab)
                     ? "header Create hidden" : "header Notifications hidden");
         }
@@ -106,8 +117,121 @@ public final class InterfaceControls {
 
     static String greetingTab(String name) {
         if ("home_feed_greeting_header_create_icon".equals(name)) return "CREATE";
-        if ("home_feed_greeting_header_newshub_icon".equals(name)) return "NOTIFICATIONS";
+        if (GREETING_BELL.equals(name)) return "NOTIFICATIONS";
         return null;
+    }
+
+    /** The frame at the top of Home that holds the bell or Inbox button and its dot. */
+    private static final String GREETING_BELL = "home_feed_greeting_header_newshub_icon";
+    /** The dot or count Pinterest's layout gives every bottom bar tab. */
+    private static final String TAB_BADGE = "empty_badge";
+    private static final int DARK_TEXT = 0xFF111111;
+    /** Every indicator Pinterest has updated, and the visibility its state last asked for. */
+    private static final Map<View, Integer> badges = new WeakHashMap<>();
+    /** The Notifications dots hidden here, so only those are put back. */
+    private static final Map<View, Boolean> hiddenBadges = new WeakHashMap<>();
+    private static final Map<View, BadgePaint> paintedBadges = new WeakHashMap<>();
+
+    /** What a painted dot wore before, and what it wears now. */
+    private static final class BadgePaint {
+        final ColorStateList before, paint;
+        @Nullable final ColorStateList text, dark;
+
+        BadgePaint(ColorStateList before, ColorStateList paint, @Nullable ColorStateList text, @Nullable ColorStateList dark) {
+            this.before = before;
+            this.paint = paint;
+            this.text = text;
+            this.dark = dark;
+        }
+    }
+
+    /**
+     * Called as one of Pinterest's indicators, the dot or count it puts on a button, finishes
+     * putting on a new state, with the visibility that state asks for (#48). The one on
+     * Notifications, in the bottom bar or at the top of Home, stays hidden while Hide Notifications
+     * dot is on, and wears the color picked for it. Pinterest shows and hides it only when its
+     * state changes, and every change comes back through here, so a dot hidden here stays hidden.
+     * Off or paused, a dot hidden here goes back to what Pinterest asked for, and a cleared color
+     * gives back Pinterest's own. Nothing about your notifications changes. Never throws.
+     */
+    public static void navigationBadge(View indicator, int wanted) {
+        if (indicator == null) return;
+        try {
+            synchronized (badges) { badges.put(indicator, wanted); }
+            applyBadge(indicator);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "notifications dot", failure);
+        }
+    }
+
+    /** Puts the switch and the color on [indicator] again, if Pinterest has updated it before. */
+    static void applyBadge(View indicator) {
+        Integer wanted;
+        synchronized (badges) { wanted = badges.get(indicator); }
+        if (wanted == null) return;
+        boolean notifications = notificationsBadge(indicator);
+        boolean hide = notifications && UiHooks.enabled(FamilyNames.HIDE_NAVIGATION_BUTTONS, Settings.HIDE_NAV_BADGE);
+        synchronized (hiddenBadges) {
+            if (hide) {
+                hiddenBadges.put(indicator, Boolean.TRUE);
+                if (indicator.getVisibility() != View.GONE) {
+                    indicator.setVisibility(View.GONE);
+                    if (wanted == View.VISIBLE) HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, "notifications dot hidden");
+                }
+            } else if (hiddenBadges.remove(indicator) != null && indicator.getVisibility() != wanted) {
+                indicator.setVisibility(wanted);
+            }
+        }
+        paintBadge(indicator, notifications && Utils.settingsReady()
+                ? SaveButtonColorSetting.color(SaveButtonColorSetting.NAV_BADGE_COLOR.get()) : null);
+    }
+
+    /**
+     * Whether [indicator] is the Notifications dot: the one in the frame at the top of Home that
+     * holds the bell, or the bottom bar's tab dot inside the tab Pinterest bound as Notifications.
+     */
+    static boolean notificationsBadge(View indicator) {
+        ViewParent parent = indicator.getParent();
+        if (parent instanceof View && GREETING_BELL.equals(resourceName((View) parent))) return true;
+        if (!TAB_BADGE.equals(resourceName(indicator))) return false;
+        for (; parent instanceof View; parent = parent.getParent()) {
+            String tab;
+            synchronized (navigation) { tab = navigation.get(parent); }
+            if (tab != null) return "NOTIFICATIONS".equals(tab);
+        }
+        return false;
+    }
+
+    /**
+     * Tints the dot [color], or takes off a tint put on here when there's none. A light color gets
+     * dark text, so a count on it stays readable.
+     */
+    private static void paintBadge(View indicator, @Nullable Integer color) {
+        BadgePaint was;
+        synchronized (paintedBadges) { was = paintedBadges.remove(indicator); }
+        if (was != null) {
+            boolean ours = indicator.getBackgroundTintList() == was.paint;
+            if (ours && color != null && color == was.paint.getDefaultColor()) {
+                synchronized (paintedBadges) { paintedBadges.put(indicator, was); }
+                return;
+            }
+            if (ours) indicator.setBackgroundTintList(was.before);
+            if (was.dark != null && indicator instanceof TextView && ((TextView) indicator).getTextColors() == was.dark) {
+                ((TextView) indicator).setTextColor(was.text);
+            }
+        }
+        if (color == null) return;
+        ColorStateList before = indicator.getBackgroundTintList();
+        ColorStateList paint = ColorStateList.valueOf(color);
+        ColorStateList text = null, dark = null;
+        // White text under 3:1 against the color is hard to read, so it goes dark.
+        if (indicator instanceof TextView && 1.05 / (Color.luminance(color) + 0.05) < 3) {
+            text = ((TextView) indicator).getTextColors();
+            dark = ColorStateList.valueOf(DARK_TEXT);
+            ((TextView) indicator).setTextColor(dark);
+        }
+        indicator.setBackgroundTintList(paint);
+        synchronized (paintedBadges) { paintedBadges.put(indicator, new BadgePaint(before, paint, text, dark)); }
     }
 
     /** Listens to the window the header row is in, and only while it's in one. */
@@ -146,6 +270,7 @@ public final class InterfaceControls {
                 String name;
                 synchronized (navigation) { name = navigation.get(view); }
                 if (name != null) collapse(view, hideNavigation(name));
+                applyBadge(view);
             });
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "navigation layout", failure);
@@ -296,27 +421,44 @@ public final class InterfaceControls {
     /**
      * Called first in the bottom bar's click handler. Answers 1 when it has taken the press: Search
      * pressed again while the Search page is showing, with the page's search bar on screen. The bar
-     * opens Pinterest's typing screen through its header's touch handling rather than a listener of
-     * its own, so it gets a real tap at its center, and Pinterest puts the cursor in the field and
-     * brings up the keyboard the way it does for a finger. Any other press carries on as usual, and
-     * so does this one if nothing takes the tap.
+     * gets the click its own text answers, or a real tap at its center when the text has no click of
+     * its own, and Pinterest puts the cursor in the field and brings up the keyboard the way it does
+     * for a finger. Any other press carries on as usual, and so does this one if nothing takes it.
+     *
+     * <p>A quick double tap from another screen lands its second press before the Search page is
+     * up (#59). That press goes on to Pinterest too, and the search bar gets its tap once the page
+     * shows it, if it does so within {@link #SEARCH_WAIT_MS}. The floating bottom bar turns Search
+     * into a search bar of its own on the Search page, and Pinterest opens typing from that itself.
+     * Each outcome is counted, so a support report says which way a press went.
      */
     public static int searchTabPress(View bar, View tab) {
         try {
             if (bar == null || tab == null) return 0;
             String name;
             synchronized (navigation) { name = navigation.get(tab); }
-            if (!"SEARCH".equals(name)) return 0;
+            if (!"SEARCH".equals(name)) {
+                // Another tab drops a press still waiting for the Search page.
+                if (name != null) forgetSearchPress(bar);
+                return 0;
+            }
             if (!UiHooks.enabled(FamilyNames.HIDE_NAVIGATION_BUTTONS, Settings.SEARCH_TAB_KEYBOARD)) return 0;
-            Object forced = searchLocationForTests;
-            Object location = forced != null ? forced : currentLocation(bar);
-            if (!(location instanceof Enum<?>) || !SEARCH_LOCATION.equals(((Enum<?>) location).name())) return 0;
-            View[] field = new View[1];
-            visit(bar.getRootView(), view -> {
-                if (field[0] == null && SEARCH_BAR.equals(resourceName(view)) && searchHeader(view) != null
-                        && onScreen(view)) field[0] = view;
-            });
-            return field[0] != null && tap(searchHeader(field[0]), field[0]) ? 1 : 0;
+            long now = SystemClock.uptimeMillis();
+            Long last;
+            synchronized (searchPresses) { last = searchPresses.put(bar, now); }
+            boolean quick = last != null && now - last <= SECOND_PRESS_MS;
+            if (!quick && !onSearchLanding(bar)) return 0;
+            if (searchPill(bar)) {
+                forgetSearchPress(bar);
+                HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, SEARCH_IN_BAR);
+                return 0;
+            }
+            View field = onSearchLanding(bar) ? searchField(bar) : null;
+            if (field == null) {
+                waitForSearchBar(bar, now);
+                return 0;
+            }
+            forgetSearchPress(bar);
+            return openSearch(field, SEARCH_TAPPED) ? 1 : 0;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "search tab", failure);
             return 0;
@@ -326,6 +468,151 @@ public final class InterfaceControls {
     /** Answers null here. Patching writes the read of the screen the bottom bar's navigation is on. */
     public static Object currentLocation(Object bar) {
         return null;
+    }
+
+    /** A second press of Search this soon after the first is taken even before the page shows. */
+    static final long SECOND_PRESS_MS = 700;
+    /** How long such a press waits for the Search page's search bar, and how often it looks. */
+    static final long SEARCH_WAIT_MS = 1500;
+    private static final long SEARCH_LOOK_MS = 50;
+
+    private static final String SEARCH_TEXT = "static_search_text";
+    private static final String SEARCH_PILL = "menu_search_bar";
+    private static final String SEARCH_TAPPED = "search bar tapped";
+    private static final String SEARCH_TAPPED_LATER = "search bar tapped once the page showed";
+    private static final String SEARCH_NO_TAP = "search bar took no tap";
+    private static final String SEARCH_IN_BAR = "search bar is in the bottom bar";
+    private static final String SEARCH_WAITING = "waiting for the search bar";
+    private static final String SEARCH_NEVER = "search bar never showed";
+
+    private static final Map<View, Long> searchPresses = new WeakHashMap<>();
+    private static final Map<View, SearchWait> searchWaits = new WeakHashMap<>();
+
+    private static boolean onSearchLanding(View bar) {
+        Object forced = searchLocationForTests;
+        Object location = forced != null ? forced : currentLocation(bar);
+        return location instanceof Enum<?> && SEARCH_LOCATION.equals(((Enum<?>) location).name());
+    }
+
+    /** The search bar in the Search page's header, on screen, or null. */
+    private static View searchField(View bar) {
+        View[] field = new View[1];
+        visit(bar.getRootView(), view -> {
+            if (field[0] == null && SEARCH_BAR.equals(resourceName(view)) && searchHeader(view) != null
+                    && onScreen(view)) field[0] = view;
+        });
+        return field[0];
+    }
+
+    /** True when the bottom bar shows its own search bar, the one the floating bar puts in Search's place. */
+    private static boolean searchPill(View bar) {
+        boolean[] found = {false};
+        visit(bar, view -> {
+            if (!found[0] && SEARCH_PILL.equals(resourceName(view)) && onScreen(view)) found[0] = true;
+        });
+        return found[0];
+    }
+
+    /**
+     * Opens typing from the header's search bar. Its text carries the click Pinterest's header
+     * gives it; a bar without one gets a tap at its center through the header's touch handling.
+     */
+    private static boolean openSearch(View field, String outcome) {
+        View[] text = new View[1];
+        visit(field, view -> {
+            if (text[0] == null && SEARCH_TEXT.equals(resourceName(view)) && view.hasOnClickListeners()) text[0] = view;
+        });
+        boolean opened = text[0] != null ? text[0].performClick() : tap(searchHeader(field), field);
+        HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, opened ? outcome : SEARCH_NO_TAP);
+        return opened;
+    }
+
+    private static void forgetSearchPress(View bar) {
+        synchronized (searchPresses) { searchPresses.remove(bar); }
+        SearchWait wait;
+        synchronized (searchWaits) { wait = searchWaits.remove(bar); }
+        if (wait != null) wait.stop();
+    }
+
+    private static void waitForSearchBar(View bar, long now) {
+        HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, SEARCH_WAITING);
+        // The next press starts a fresh pair rather than counting as a third quick one.
+        synchronized (searchPresses) { searchPresses.remove(bar); }
+        SearchWait wait = new SearchWait(bar, now + SEARCH_WAIT_MS);
+        SearchWait old;
+        synchronized (searchWaits) { old = searchWaits.put(bar, wait); }
+        if (old != null) old.stop();
+        wait.handler.postDelayed(wait, SEARCH_LOOK_MS);
+    }
+
+    /** A quick second press of Search, looking for the Search page's search bar until it shows or time runs out. */
+    private static final class SearchWait implements Runnable {
+        final Handler handler = new Handler(Looper.getMainLooper());
+        private final View bar;
+        private final long until;
+
+        SearchWait(View bar, long until) {
+            this.bar = bar;
+            this.until = until;
+        }
+
+        void stop() {
+            handler.removeCallbacks(this);
+        }
+
+        private boolean current() {
+            synchronized (searchWaits) { return searchWaits.get(bar) == this; }
+        }
+
+        private void finish() {
+            synchronized (searchWaits) { if (searchWaits.get(bar) == this) searchWaits.remove(bar); }
+        }
+
+        @Override public void run() {
+            try {
+                if (!current()) return;
+                if (searchPill(bar)) {
+                    finish();
+                    HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, SEARCH_IN_BAR);
+                    return;
+                }
+                View field = onSearchLanding(bar) ? searchField(bar) : null;
+                if (field != null) {
+                    finish();
+                    openSearch(field, SEARCH_TAPPED_LATER);
+                    return;
+                }
+                if (SystemClock.uptimeMillis() >= until) {
+                    finish();
+                    HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, SEARCH_NEVER);
+                    return;
+                }
+                handler.postDelayed(this, SEARCH_LOOK_MS);
+            } catch (Throwable failure) {
+                finish();
+                HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "search tab", failure);
+            }
+        }
+    }
+
+    /**
+     * Called with Pinterest's answer to whether the Search page's search bar sits in the bottom
+     * bar, as the page sets up its header. On a yes Pinterest leaves the header empty and the bottom
+     * bar's Search button turns into the search bar. Blank Search page folds everything on the page
+     * but that header, and Hide Search button folds the bottom bar's one, so with either switch on
+     * the answer is no and Pinterest puts its own search bar back at the top of the page (#43).
+     */
+    public static int searchBarBelow(int pinterest) {
+        try {
+            if (pinterest == 0) return 0;
+            if (!UiHooks.enabled(FamilyNames.HIDE_SEARCH_HISTORY, Settings.BLANK_SEARCH_PAGE)
+                    && !UiHooks.enabled(FamilyNames.HIDE_NAVIGATION_BUTTONS, Settings.HIDE_NAV_SEARCH)) return pinterest;
+            HookStatus.counted(FamilyNames.HIDE_SEARCH_HISTORY, "search bar kept at the top");
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_SEARCH_HISTORY, "search bar", failure);
+            return pinterest;
+        }
     }
 
     private static ViewGroup searchHeader(View field) {
@@ -369,32 +656,65 @@ public final class InterfaceControls {
         }
     }
 
-    /** Only the trailing icon action containers. Back, leading actions, text and avatars remain. */
+    /**
+     * Only the trailing icon action containers. Back, leading actions, text and avatars remain. A
+     * trailing group stays when it holds Pinterest's own Settings button, and on a profile's top bar
+     * when it holds the Options (three-dot) button, which is the way to Settings on accounts whose
+     * profile has no gear. The other buttons in a kept group still fold.
+     */
     public static void headerButtons(View root) {
         try {
             if (root == null) return;
             boolean hide = UiHooks.enabled(FamilyNames.HIDE_HEADER_BUTTONS, Settings.HIDE_HEADER_BUTTONS);
             // The native Saved header builds its COG action with R.string.settings (14.39.0,
-            // profile/n0.y3). Read through the host view, never Hush's language context.
-            int titleId = ResourceUtils.getIdentifier(root.getContext(), ResourceType.STRING, "settings");
-            String settingsTitle = titleId == 0 ? null : root.getResources().getText(titleId).toString();
+            // profile/n0.y3) and the profile header its ELLIPSIS with R.string.options (14.45.0,
+            // profile/v0.C4). Read through the host view, never Hush's language context.
+            String settingsTitle = hide ? hostText(root, "settings") : null;
+            String optionsTitle = hide && PROFILE_HEADER.equals(resourceName(root)) ? hostText(root, "options") : null;
             visit(root, view -> {
-                if (!headerAction(resourceName(view))) return;
-                boolean[] containsSettings = {false};
-                if (hide && settingsTitle != null) visit(view, child -> {
-                    CharSequence label = child.getContentDescription();
-                    if (label != null && settingsTitle.contentEquals(label)) containsSettings[0] = true;
-                });
+                String name = resourceName(view);
+                if (!headerAction(name)) return;
+                boolean options = labeled(view, optionsTitle);
+                boolean keep = options || labeled(view, settingsTitle);
+                if (hide && options) HookStatus.counted(FamilyNames.HIDE_HEADER_BUTTONS, "profile Options kept");
                 // Keep the ancestor group as well. Optional siblings still get their own visit.
-                collapse(view, hide && !containsSettings[0]);
+                collapse(view, hide && !keep);
+                if (!HEADER_ACTIONS.equals(name) || !(view instanceof ViewGroup)) return;
+                ViewGroup group = (ViewGroup) view;
+                for (int index = 0; index < group.getChildCount(); index++) {
+                    View child = group.getChildAt(index);
+                    // A button with an action id of its own is decided on its own visit.
+                    if (headerAction(resourceName(child))) continue;
+                    collapse(child, hide && keep && !labeled(child, settingsTitle) && !labeled(child, optionsTitle));
+                }
             });
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_HEADER_BUTTONS, "header layout", failure);
         }
     }
 
+    private static final String PROFILE_HEADER = "profile_actions_header_bar";
+    private static final String HEADER_ACTIONS = "end_container_icon_buttons";
+
     static boolean headerAction(String name) {
-        return "end_container_icon_bt".equals(name) || "end_container_icon_buttons".equals(name);
+        return "end_container_icon_bt".equals(name) || HEADER_ACTIONS.equals(name);
+    }
+
+    /** The host's own text for its string [name], in the host's language, or null if it has none. */
+    private static String hostText(View root, String name) {
+        int id = ResourceUtils.getIdentifier(root.getContext(), ResourceType.STRING, name);
+        return id == 0 ? null : root.getResources().getText(id).toString();
+    }
+
+    /** True when [view] or a view inside it is labeled [title] for accessibility. */
+    private static boolean labeled(View view, String title) {
+        if (title == null) return false;
+        boolean[] found = {false};
+        visit(view, child -> {
+            CharSequence label = child.getContentDescription();
+            if (label != null && title.contentEquals(label)) found[0] = true;
+        });
+        return found[0];
     }
 
     /** The key comes from a matched native title resource, independently of the display language. */

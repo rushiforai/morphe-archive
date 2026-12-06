@@ -70,6 +70,7 @@ import app.morphe.patches.youtube.misc.playservice.is_21_30_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.shared.YouTubeActivityOnCreateFingerprint
+import app.morphe.patches.youtube.video.voiceovertranslation.dualVoTSettingsPatch
 import app.morphe.util.ResourceGroup
 import app.morphe.util.copyResources
 import app.morphe.util.findInstructionIndicesReversedOrThrow
@@ -186,6 +187,7 @@ val settingsPatch = patch(
 ) {
     dependsOn(
         sharedExtensionPatch,
+        dualVoTSettingsPatch,
         settingsResourcePatch,
         commandRouterHookPatch,
         addResourcesPatch,
@@ -228,6 +230,8 @@ val settingsPatch = patch(
         setAddResourceLocale(localesYouTube)
         addAppResources("shared-youtube")
         addAppResources("youtube")
+        // The Dual VoT labels take precedence in the locales the group supplies.
+        addAppResources("dualvot-youtube")
 
         if (!is_21_30_or_greater) {
             PreferenceScreen.NAVIGATION.addPreferences(

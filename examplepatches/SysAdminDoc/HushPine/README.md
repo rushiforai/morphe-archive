@@ -1,11 +1,11 @@
 ![HushPine. PineDrama, on your terms.](assets/readme-hero.png)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.4.0-4E9F7C" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.5.0-4E9F7C" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android-3DDC84" alt="Platform Android">
-  <a href="https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/"><img alt="PineDrama 48.0.3" src="https://img.shields.io/badge/PineDrama-48.0.3-2F6B4F"></a>
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.8.0%2B-8A2BE2" alt="For Morphe Manager 2.8.0 or newer">
+  <a href="https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/"><img alt="PineDrama 48.0.4" src="https://img.shields.io/badge/PineDrama-48.0.4-2F6B4F"></a>
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
 </p>
 
 <p>
@@ -20,9 +20,9 @@ HushPine is a set of [Morphe](https://morphe.software) patches for PineDrama, Ti
 
 Most switches start off, so a freshly patched PineDrama looks and works the way it ships until you turn something on. Changes are listed in the [changelog](CHANGELOG.md). This repo split off from [Hushfeed](https://github.com/SysAdminDoc/hushfeed), which now covers TikTok only.
 
-HushPine v0.4.0 contains 103 patches for PineDrama 48.0.3. New in this one: Support for PineDrama 48.0.3. The reward task card stays off the feed, and AI-dubbed dramas play their original voices with `Force original dub` on. It needs Morphe Manager 2.8.0 or newer.
+HushPine v0.5.0 contains 103 patches for PineDrama 48.0.4. New in this one: Support for PineDrama 48.0.4. Dubbed dramas play smoothly again, and the settings have the new Hush look. It needs Morphe Manager 2.10.2 or newer.
 
-The main branch contains 103 patches, the same set as v0.4.0.
+The main branch contains 103 patches, the same set as v0.5.0.
 
 **[Add HushPine to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushPine)**
 
@@ -31,8 +31,8 @@ The main branch contains 103 patches, the same set as v0.4.0.
 
 ## Install
 
-1. Get PineDrama 48.0.3 from [APKMirror](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-0-3-release/), the file marked **BUNDLE** (an `.apkm`). Google Play only offers the newest build, which may not be the one HushPine supports. Manager merges the bundle into a single APK for you.
-2. Use Morphe Manager 2.8.0 or newer. HushPine bundles after v0.3.0 are built against patcher 2.6.0, which Manager 2.8.0 was the first to ship, and older Managers won't load them (v0.3.0 itself still loads in 2.7.0). morphe-desktop 2.4.0 or newer works from a computer if you give it 2 GB of memory (`java -Xmx2g -jar morphe-desktop-2.4.0-all.jar patch ...`).
+1. Get PineDrama 48.0.4 from [APKMirror](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-0-4-release/), the file marked **BUNDLE** (an `.apkm`). Google Play only offers the newest build, which may not be the one HushPine supports. Manager merges the bundle into a single APK for you.
+2. Use Morphe Manager 2.10.2 or newer. Since v0.5.0, HushPine is built against patcher 2.8.2, which Manager 2.10.2 was the first to ship, so older Managers won't load it. morphe-desktop 2.6.3 or newer works from a computer if you give it 2 GB of memory (`java -Xmx2g -jar morphe-desktop-2.6.3-all.jar patch ...`).
 3. Add HushPine as a source. On the phone, open [Add HushPine to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushPine). If **Open in Morphe** leaves you in the browser, open Manager, tap **Sources**, tap **+** and paste `https://github.com/SysAdminDoc/HushPine`. You can also download the `.mpp` file from the [latest release](https://github.com/SysAdminDoc/HushPine/releases/latest) and load it as a local bundle.
 4. Pick the patches. Simple mode selects 93 of the 103. The other 10 need Expert mode in Manager's settings, and they're marked in [Patches](#patches). Manager shows all 103 HushPine patches in categories you can expand or collapse. Leave **Use embedded VM** on under **Settings > Patcher**, since it lets the patcher use whatever memory the phone can spare.
 5. Uninstall store PineDrama, then install the patched app and log in. Android won't put one over the other because they're signed with different keys.
@@ -43,13 +43,13 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 
 ## Settings
 
-The HushPine page sits at the top of PineDrama's **Settings and privacy**. Pressing and holding any tab at the top of the feed opens it too. Switches apply without patching again, though a few finish after PineDrama restarts, and a Restart row shows up when one needs it. Changes made while patching stay in the app. **Backup and restore** on the same page saves your settings to a file.
+The HushPine page sits at the top of PineDrama's **Settings and privacy**. Pressing and holding any tab at the top of the feed opens it too. Categories sit on cards in five groups, and each one opens as its own page with chips along the top to hop between pages. Search finds a setting by its name. Switches apply without patching again. A few finish after PineDrama restarts, and a green **Tap to apply changes** button shows up when one needs it. Switches TikTok can see carry a red ! and a line saying so. Changes made while patching stay in the app. **Backup and restore** on the same page saves your settings to a file.
 
 The page comes in English, German, Spanish, Italian, Indonesian, Brazilian Portuguese, Russian, Turkish, Azerbaijani and Simplified Chinese, and it follows the language PineDrama runs in. Simplified Chinese is a first pass, so corrections are welcome.
 
 ## Patches
 
-There are 101 patches.
+There are 103 patches.
 
 | Patch | What it does |
 |---|---|
@@ -71,8 +71,8 @@ There are 101 patches.
 | `Copy comments without username` | When you copy a comment, you get just its text, without the username in front. On by default. Turn it off in HushPine settings > Comments. |
 | `Create stickers` | Adds a Create button to the Saved page of the comment sticker panel. Pick a photo and it turns into one of your saved stickers. Make sticker in a video's share sheet does the same with its cover. Works as soon as you patch it in, with no switch. |
 | `Custom offline videos limit` | Lets you pick how many videos PineDrama saves for watching offline, from 1 to 10,000, and keep them until you delete them. Handy when you're often without internet. Starts off. Turn it on in HushPine settings > Downloads. |
-| `Device privacy guard` | Stops PineDrama reading what you copied and gives it a blank advertising ID. Can also hide a VPN connection and root status with details about root tools, and give PineDrama a new device identity. Each switch starts off in HushPine settings > Privacy. Changing Hide root needs a restart. |
-| `Diagnostic tools` | Adds logs and reports you can save or share when something goes wrong, so a problem is easier to report and fix. Starts off. Turn it on in HushPine settings > Diagnostics. |
+| `Device privacy guard` | Stops PineDrama reading what you copied and gives it a blank advertising ID. Can also hide a VPN connection and root status with details about root tools, and give PineDrama a new device identity. Each switch starts off in HushPine settings > Privacy. Changing Hide root needs a restart. TikTok, which makes PineDrama, can see a new device identity. |
+| `Diagnostic tools` | Adds logs and reports you can save or share when something goes wrong, so a problem is easier to report and fix. Starts off. Turn it on in HushPine settings > Pause and diagnostics. |
 | `Disable login requirement` | Stops PineDrama from forcing you to sign in before you can keep browsing. Works as soon as you patch it in, with no switch. |
 | `Disable screen capture detection` | Stops PineDrama from noticing and reacting when you take a screenshot or record the screen. Works as soon as you patch it in, with no switch. |
 | `Disable the long press quick share` | Stops a long press on Share from opening PineDrama's quick share, so you don't send a video by accident. Starts off. Turn it on in HushPine settings > Feed screen. |
@@ -82,13 +82,13 @@ There are 101 patches.
 | `Enable voice comments` | Lets you turn on PineDrama's voice comments, so you can record and post a spoken comment, for accounts that don't have them yet. It hasn't been tried on a real account, so it may not work. Starts off. Turn it on in HushPine settings > Comments. |
 | `Episodes in full screen` | Lets you swipe between a drama's episodes in full screen, and moves on to the next episode when one ends instead of looping it. On by default. Turn it off in HushPine settings > Playback. |
 | `Expand activity list` | Shows the whole Activity and New followers lists in the Inbox, so you don't have to tap View all. Starts off. Turn it on in HushPine settings > Inbox. |
-| `Feature Gate Lab` | Adds an advanced page that lists the hidden settings PineDrama uses to test features and lets you change them. It's for people who like to experiment. Starts off. Turn it on in HushPine settings > Diagnostics. |
-| `Feature Gate Recorder` | Records which hidden PineDrama settings the app reads while you use it, and which ones changed. It's a research tool and changes nothing in PineDrama. Start a recording in HushPine settings > Diagnostics. Expert mode only. |
+| `Feature Gate Lab` | Adds an advanced page that lists the hidden settings PineDrama uses to test features and lets you change them. It's for people who like to experiment. Starts off. Turn it on in HushPine settings > Pause and diagnostics. |
+| `Feature Gate Recorder` | Records which hidden PineDrama settings the app reads while you use it, and which ones changed. It's a research tool and changes nothing in PineDrama. Start a recording in HushPine settings > Pause and diagnostics. Expert mode only. |
 | `Feed filter` | Hides ads in the feed, and lets you hide other things you don't want to see, like LIVEs, Shop posts, AI videos or videos with words, creators or sounds you pick. Hiding ads is on by default. Everything else starts off in HushPine settings > Feed filter. |
 | `Fit the video to the screen` | Shows the whole video instead of cutting off its sides on folding phones, squarer screens and split screen, and fits photo slideshows whole on squarer screens. A second switch does the opposite and fills the screen. Starts off. Turn it on in HushPine settings > Playback. |
 | `Fix Google login` | Makes Sign in with Google work in the patched app, where it would otherwise fail. Works as soon as you patch it in, with no switch. |
 | `Fix search tab names` | Shows the real name on search result tabs when PineDrama is sent a placeholder like ${drama_tab_name} instead. Works as soon as you patch it in, with no switch. |
-| `Ghost mode` | Stops PineDrama telling people you viewed their story or profile, or that you're typing. What PineDrama already recorded stays. A separate switch hides your online status. Starts off. Turn it on in HushPine settings > Privacy. |
+| `Ghost mode` | Stops PineDrama telling people you viewed their story or profile, or that you're typing. What PineDrama already recorded stays. A separate switch hides your online status. Starts off. Turn it on in HushPine settings > Privacy. TikTok, which makes PineDrama, can see both switches. |
 | `Hide comment popup ads` | Stops the brand animation that pops up over the comments when someone types a word or emoji an advertiser paid for. Starts off. Turn it on in HushPine settings > Comments. |
 | `Hide comment typing suggestions` | Hides the emoji and sticker suggestions that pop up above the comment box while you type. The emoji and sticker buttons still work. Starts off. Turn it on in HushPine settings > Comments. |
 | `Hide feed follow button` | Removes the + follow button under creators' pictures on the feed, so you don't follow someone by accident. Starts off. Turn it on in HushPine settings > Feed screen. |
@@ -127,7 +127,7 @@ There are 101 patches.
 | `Playback speed` | Remembers the speed you picked for the next video, and lets you set a default speed, add speeds up to 3x to the menu and choose the speed for press and hold. On by default. Turn it off in HushPine settings > Playback. |
 | `Prefer H.264 playback` | Plays videos in an older format your phone decodes more easily, which can help older phones play smoothly and run cooler. Videos without it play as before. Starts off. Turn it on in HushPine settings > Playback. |
 | `Profile background` | Opens PineDrama's own profile background editor in Edit profile on accounts PineDrama hasn't offered it to yet, and shows the backgrounds other profiles have set. PineDrama's servers may still refuse to save one for such an account. Starts off. Turn it on in HushPine settings > App. |
-| `Region spoof` | Makes PineDrama's region and time zone match the country you set for SIM spoof. It changes every region check, sign-in included, and its store region switch is experimental, so it isn't picked for you. Starts off. Turn it on in HushPine settings > Region. Expert mode only. |
+| `Region spoof` | Makes PineDrama's region and time zone match the country you set for SIM spoof. It changes every region check, sign-in included, and its store region switch is experimental, so it isn't picked for you. Starts off. Turn it on in HushPine settings > Region. Expert mode only. TikTok, which makes PineDrama, can see all of its switches. |
 | `Remember clear display` | Keeps clear display, PineDrama's mode that hides the buttons over a video, on as you swipe to the next video (`Keep Clear display across videos` turns that part off). It can also turn on by itself after a delay you pick, which starts off in HushPine settings > Feed screen. When clear display ends, the Following stories bubble PineDrama hid comes back too. |
 | `Remove unused language packs` | Removes the app languages you don't list in this patch's options, saving up to about 26 MB of storage. English is always kept. With no list it keeps them all. Only patching again brings removed ones back. Expert mode only. |
 | `Resource and battery governor` | Stops PineDrama reading your phone's motion sensors, which it can use to identify your phone, and stops a background speed test that can use a lot of memory. Starts off. Turn it on in HushPine settings > Privacy. |
@@ -138,7 +138,7 @@ There are 101 patches.
 | `Show LIVE search` | Adds PineDrama's search button inside the LIVE section where PineDrama supports it, so you can look for LIVEs. Starts off. Turn it on in HushPine settings > App. |
 | `Show the progress bar` | Shows the progress bar on videos where PineDrama hides it, so you can see how long a video is and skip around. On by default. Turn it off in HushPine settings > Playback, where you can also show the time beside the bar or give it a bigger handle. Seek bars for video stories and sound previews are there too. |
 | `Show the progress bar thumbnail` | Shows a small preview picture while you drag the progress bar, so you can find the part you want. On by default. Turn it off in HushPine settings > Playback. |
-| `SIM spoof` | Makes PineDrama see the SIM country and carrier you choose. It may not change your region, since PineDrama also goes by your internet connection and account. Starts off. Turn it on in HushPine settings > Region. |
+| `SIM spoof` | Makes PineDrama see the SIM country and carrier you choose. It may not change your region, since PineDrama also goes by your internet connection and account. Starts off. Turn it on in HushPine settings > Region. TikTok, which makes PineDrama, can see this one. |
 | `Skip content warnings` | Plays videos without the warning screen you'd have to tap through first, and can hide the Check sources and Check your sources banners. Starts off. Turn it on in HushPine settings > Feed screen. |
 | `Skip first-launch setup` | Skips PineDrama's setup screens on a fresh install, like the interest picker and the swipe tutorial. Sign-in and age screens still show. Its switch is on once picked, since setup runs before you can reach settings. Turn it off in HushPine settings > App. Expert mode only. |
 | `Skip passkey sign-in` | Lets you sign in another way, like your password or a code by email or text, when PineDrama wants a passkey. Password managers won't hand a passkey to a patched app, so that step can't finish here. With the switch on, PineDrama treats your phone as one without passkeys. Starts off. Turn it on in HushPine settings > App. |
@@ -146,7 +146,7 @@ There are 101 patches.
 | `Skip update checks` | Lets you stop two background tasks PineDrama uses to check for updates, one of them when your phone starts. Some in-app update prompts may stop. Play Store updates still work. Starts off. Turn it on in HushPine settings > App. |
 | `Stay on the video in full screen` | When a video ends in PineDrama's full screen view, it stays on that video instead of moving to the next one. Swiping still moves on. Starts off. Turn it on in HushPine settings > Playback. |
 | `Stop on-device AI profiling` | Lets you stop PineDrama's built-in AI engine from starting, so it doesn't get a copy of everything PineDrama logs about your use. PineDrama works as if the engine weren't there. Starts off. Turn it on in HushPine settings > Privacy. |
-| `Stop recording watch history` | Stops PineDrama adding the videos you watch to your Watch history. The catch: your views stop counting, and your feed learns less about what you like. Starts off. Turn it on in HushPine settings > Privacy. |
+| `Stop recording watch history` | Stops PineDrama adding the videos you watch to your Watch history. The catch: your views stop counting, and your feed learns less about what you like. Starts off. Turn it on in HushPine settings > Privacy. TikTok, which makes PineDrama, can see this one. |
 | `Stop saving search history` | Stops PineDrama saving your new searches on your phone. Older searches stay until you delete them, and PineDrama's servers may keep their own record. Starts off. Turn it on in HushPine settings > Privacy. |
 | `Stop search autoplay` | Stops videos in search results from playing by themselves. Each one shows its cover until you open it, so searching stays quiet. Starts off. Turn it on in HushPine settings > App. |
 | `Subtitle and dub preference` | Lets you choose which subtitle and dub videos use, by language, and hide videos without them. Everything starts off. Set it up in HushPine settings under Playback and Feed filter. |
@@ -183,7 +183,7 @@ Pause and a settings import can't bring back a language removed at patch time. R
 
 ### Is it HushPine? Pause it and see
 
-**HushPine settings > Pause HushPine** turns off the runtime features from the next start. Your settings stay as they were, and turning Pause off brings them back after a restart. A diagnostic export made while paused says so at the top. If a problem stays while paused, compare with an official PineDrama build before you blame any patch.
+**HushPine settings > Pause and diagnostics > Pause HushPine** turns off the runtime features from the next start. Your settings stay as they were, and turning Pause off brings them back after a restart. A diagnostic export made while paused says so at the top. If a problem stays while paused, compare with an official PineDrama build before you blame any patch.
 
 A few patches change PineDrama with no switch in front of them, and Pause can't reach those:
 
@@ -211,10 +211,10 @@ If PineDrama closes while saves are still going, the next time you open it the d
 ## Supported target
 
 - App: PineDrama, the package `com.ss.android.ttmd.video`
-- Version: [48.0.3](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-0-3-release/), on APKMirror since 2026-11-27.
-- Build: version code 2024800030, arm64-v8a and armeabi-v7a, minSdk 23
-- SHA-256 of the APK every patch was verified against: `a0c569eb3e6a719d8840302fd78bb8a8901c25b14582632b7d803ceed22f5d11` (48.0.3)
-- SHA-256 of the `.apkm` you download: `1d82e668072fe7f2ce02894f4d3d7c535bacde094ff6ff100e25d6561ee03c3d`
+- Version: [48.0.4](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-0-4-release/), on APKMirror since 2026-11-29.
+- Build: version code 2024800040, arm64-v8a and armeabi-v7a, minSdk 23
+- SHA-256 of the APK every patch was verified against: `efa0e8ce808514b084403eb890a1777f5d5f2b98571fecb5df92781e1a685025` (48.0.4)
+- SHA-256 of the `.apkm` you download: `362eb5382c09504e65995d93c36150e61aadb8e74ff0bdf23471eac7f5c2b1aa`
 
 The first hash is the bundle after merging, so yours can differ if your tool merges it another way. Check the `.apkm` with `Get-FileHash -Algorithm SHA256 .\pinedrama.apkm` on Windows or `sha256sum pinedrama.apkm` on Linux and macOS.
 
@@ -258,7 +258,7 @@ HushPine has no server of its own and collects nothing. Everything it adds runs 
 
 It goes online by itself for one job. When you save a video, a photo, a sound, a sticker or a profile picture, it downloads that file over HTTPS from the address PineDrama's own data holds for it. It won't fetch from an address on your own network, and those downloads connect directly even when Network proxy is on. Copy the full link for short links, which is off unless you turn it on, uses the same path to see where a short link leads. Network proxy, once you turn it on, also checks that your proxy answers when PineDrama starts and when it comes back to the screen. Anything else, like translating a comment, goes through PineDrama's own code to its servers.
 
-The only web addresses written into HushPine's code are github.com for this project, ko-fi.com for the Support HushPine row, which opens in your browser only when you tap it, gitlab.com and gnu.org for licence texts, git.iem.at and central.sonatype.com for the source links in the MP3 encoder's notice, tiktok.com for the share links PineDrama itself uses, and music.youtube.com for a sound search no row turns on here. A test fails the build if another one turns up.
+The only web addresses written into HushPine's code are github.com for this project, ko-fi.com for the Support row, which opens in your browser only when you tap it, gitlab.com and gnu.org for licence texts, git.iem.at and central.sonatype.com for the source links in the MP3 encoder's notice, tiktok.com for the share links PineDrama itself uses, support.tiktok.com for TikTok's help page on banned accounts, which opens in your browser only when you tap it, and music.youtube.com for a sound search no row turns on here. A test fails the build if another one turns up.
 
 The diagnostic report and a feed capture stay on your phone until you copy or save them. They leave out web addresses, login tokens and cookies, device ids, the ids of videos, comments and messages, and creator names and handles. The report does name the HushPine settings you've changed, so a bug report shows which switches are on, but never the words, names or addresses you typed into one. Read one through before you share it anyway.
 

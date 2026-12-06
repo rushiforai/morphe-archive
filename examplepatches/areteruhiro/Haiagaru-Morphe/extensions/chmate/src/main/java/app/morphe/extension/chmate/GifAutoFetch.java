@@ -57,11 +57,15 @@ final class GifAutoFetch {
             source = MODELS.get(model);
             if (source == null || !Objects.equals(source.body, body)) {
                 source = new Source(body,source);
-                if (MODELS.size() >= 4096) MODELS.remove(MODELS.keySet().iterator().next());
+                // GC may empty a WeakHashMap after size() but before next().
+                if (MODELS.size() >= 4096) {
+                    Iterator<Object> oldest = MODELS.keySet().iterator();
+                    if (oldest.hasNext()) { oldest.next(); oldest.remove(); }
+                }
                 MODELS.put(model, source);
             }
         }
-        int mode = Haiagaru.gifAutoFetchMode();
+        int mode = MediaCacheMaintenance.nativeOnly()?2:Haiagaru.gifAutoFetchMode();
         LinkedHashSet<String> result = new LinkedHashSet<>(), gifs = new LinkedHashSet<>();
         synchronized (POSTERS) {
             for (String url : original) {
@@ -78,9 +82,10 @@ final class GifAutoFetch {
                 String poster;
                 synchronized (POSTERS) { poster = POSTERS.get(url); }
                 if (poster != null) {source.remember(poster);result.add(poster);}
-                else request(url);
+                else if(!MediaCacheMaintenance.nativeOnly())request(url);
             }
-            if (GifAutoFetchPolicy.gif(mode) || mode == 3 && (MobileMediaPolicy.gifConfigured() == 4 || MobileMediaPolicy.gifConfigured() == 5)) result.add(url);
+            if (GifAutoFetchPolicy.gif(mode) || mode == 3 && (MobileMediaPolicy.manualMediaOnly()
+                    || MobileMediaPolicy.gifConfigured() == 4 || MobileMediaPolicy.gifConfigured() == 5)) result.add(url);
         }
         String[] projected = result.toArray(new String[0]);
         return Arrays.equals(original, projected) ? original : projected;

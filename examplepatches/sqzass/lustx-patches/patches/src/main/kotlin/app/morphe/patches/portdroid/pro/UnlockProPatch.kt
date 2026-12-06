@@ -12,9 +12,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.all.shared.forceBooleanOnce
@@ -29,7 +29,7 @@ private const val SETTINGS = "Lcom/stealthcopter/portdroid/core/Settings;"
 private const val IAP_STATUS = "Lcom/stealthcopter/portdroid/feature/upgrade/IAPViewModel\$IAPStatus;"
 
 @Suppress("unused")
-val unlockProPatch = bytecodePatch(
+val unlockProPatch = patch(
     name = "Unlock Pro",
     description = "Unlocks PortDroid Pro features (forces the pro gate and billing status).",
 ) {

@@ -544,6 +544,9 @@ About a screen	Cerca de uma tela
 About two screens	Cerca de duas telas
 %1$s. Tap to change.	%1$s. Toque para mudar.
 Couldn't save the length. Try again.	Não deu para salvar o tamanho. Tente de novo.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	Expandir textos longos
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Mostra os posts inteiros em vez de Continuar lendo ou Ver post, e o texto completo das descrições de blogs, das legendas da Tumblr TV e das prévias de respostas.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Compartilhar link do vídeo
 Copy video link	Copiar link do vídeo
@@ -579,3 +582,19 @@ The word filter would keep this post. None of the words to hide are in the selec
 Other filters can still hide it.	Outros filtros ainda podem ocultá-lo.
 Hide posts with these words is off, so the word filter hides nothing yet.	“Ocultar posts com estas palavras” está desativado, então o filtro de palavras ainda não oculta nada.
 HushTumblr is paused, so the word filter hides nothing right now.	O HushTumblr está pausado, então o filtro de palavras não oculta nada por enquanto.
+Hide the side menu	Ocultar o menu lateral
+the side menu's rows	as linhas do menu lateral
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Mantém o cabeçalho clássico do painel no lugar do novo com botão de menu. Enquanto o menu ficar, ele deixa de fora as abas e o TumblrMart que você ocultou.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+Hide community posts	Ocultar posts de comunidades
+Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Tira do seu painel todos os posts compartilhados em uma comunidade. As comunidades continuam mostrando os próprios posts.
+Hide posts from communities you haven't joined	Ocultar posts de comunidades em que você não entrou
+Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	Tira do seu painel os posts de comunidades em que você não está e mantém os das comunidades em que você entrou. Não muda nada enquanto Ocultar posts de comunidades estiver ativado.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	Posts de texto só de blogs que você segue
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Mantém no seu painel só os posts de texto de blogs que você segue, dos seus próprios blogs e das comunidades em que você está. Funciona sem Ocultar posts de texto.
+Hide text posts in communities	Ocultar posts de texto em comunidades
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	Tira do seu painel os posts de texto compartilhados em uma comunidade e mantém os posts de foto e vídeo dela.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	Ocultar botões Participar
+Takes the Join button out of the header of community posts in your feeds.	Tira o botão Participar do topo dos posts de comunidades nos seus feeds.

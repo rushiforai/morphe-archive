@@ -17,6 +17,7 @@ import app.morphe.patches.pinterest.ads.pinModel
 import app.morphe.patches.pinterest.ads.serializedFields
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.pinterest.misc.extension.isAppClass
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -55,7 +56,8 @@ class PinActionsFixtureTest {
             val models = mutableMapOf<String, Map<String, String>>()
             FixtureDex.forEach(build) { dex ->
                 for (classDef in dex.classes) {
-                    if (classDef.type.startsWith("Lcom/pinterest/api/model/")) models[classDef.type] = serializedFields(classDef)
+                    // Every class with JSON names: 14.46.0 moved the models out of com/pinterest/api/model.
+                    serializedFields(classDef).takeIf { it.isNotEmpty() }?.let { models[classDef.type] = it }
                 }
             }
             val pin = pinModel(models)
@@ -541,7 +543,7 @@ class PinActionsFixtureTest {
                 if (share) choosers++
                 if (shareFragment) potentialShareFragments += owner
                 val grid = com.android.tools.smali.dexlib2.AccessFlags.INTERFACE.isSet(owner.accessFlags) &&
-                    owner.methods.any { it.name == "getInternalCell" || it.name == "getPin" && it.returnType.startsWith("Lcom/pinterest/api/model/") }
+                    owner.methods.any { it.name == "getInternalCell" || it.name == "getPin" && isAppClass(it.returnType) }
                 val saveRoute = owner.type == PIN_CLOSEUP_PRESENTER || owner.methods.any { it.returnType == "V" && "pinned_to_profile" in it.strings() }
                 if (owner.type == PIN_MENU || visit || share || profile || grid || saveRoute) wanted[owner.type] = ImmutableClassDef.of(owner)
             }

@@ -1,18 +1,24 @@
 package app.rimixyz.patches.habitnow
 
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_HABITNOW
+import app.rimixyz.patches.shared.FIREBASE_ANALYTICS_DEACTIVATED_KEY
+import app.rimixyz.patches.shared.FIREBASE_CRASHLYTICS_ENABLED_KEY
+import app.rimixyz.patches.shared.PERM_ADSERVICES_AD_ID
+import app.rimixyz.patches.shared.PERM_ADSERVICES_ATTRIBUTION
+import app.rimixyz.patches.shared.PERM_GMS_AD_ID
+import app.rimixyz.patches.shared.hardenManifestPrivacy
+import app.rimixyz.patches.shared.verifyTarget
 
-private const val ATTR_NAME = "android:name"
-private const val ATTR_VALUE = "android:value"
-private const val ANALYTICS_DEACTIVATION_KEY = "firebase_analytics_collection_deactivated"
-private const val CRASHLYTICS_COLLECTION_KEY = "firebase_crashlytics_collection_enabled"
+private val PRIVACY_META_DATA = mapOf(
+    FIREBASE_ANALYTICS_DEACTIVATED_KEY to "true",
+    FIREBASE_CRASHLYTICS_ENABLED_KEY to "false",
+)
 
 private val ADVERTISING_ID_PERMISSIONS = setOf(
-    "com.google.android.gms.permission.AD_ID",
-    "android.permission.ACCESS_ADSERVICES_AD_ID",
-    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    PERM_GMS_AD_ID,
+    PERM_ADSERVICES_AD_ID,
+    PERM_ADSERVICES_ATTRIBUTION,
 )
 
 /**
@@ -40,43 +46,12 @@ val disableAnalyticsAndTrackingInHabitNowPatch = patch(
     compatibleWith(COMPATIBILITY_HABITNOW)
 
     execute {
-        verifyHabitNowTarget()
+        verifyTarget(COMPATIBILITY_HABITNOW)
 
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val applications = manifest.elements("application").toList()
-            check(applications.size == 1) {
-                "Disable analytics and tracking: esperado 1 elemento application, encontrado ${applications.size}"
-            }
-            val application = applications.single()
-
-            fun setMeta(name: String, value: String) {
-                val existing = application.children("meta-data")
-                    .filter { it.attribute(ATTR_NAME) == name }
-                check(existing.size <= 1) {
-                    "Disable analytics and tracking: ${existing.size} metadados '$name' conflitantes"
-                }
-                if (existing.isEmpty()) {
-                    application.appendChild("meta-data") {
-                        setAttribute(ATTR_NAME, name)
-                        setAttribute(ATTR_VALUE, value)
-                    }
-                } else {
-                    existing.single().setAttribute(ATTR_VALUE, value)
-                }
-            }
-
-            setMeta(ANALYTICS_DEACTIVATION_KEY, "true")
-            setMeta(CRASHLYTICS_COLLECTION_KEY, "false")
-
-            val adIdPermissions = manifest.root.children("uses-permission")
-                .filter { it.attribute(ATTR_NAME) in ADVERTISING_ID_PERMISSIONS }
-            adIdPermissions.forEach { it.remove() }
-
-            val remaining = manifest.root.children("uses-permission")
-                .filter { it.attribute(ATTR_NAME) in ADVERTISING_ID_PERMISSIONS }
-            check(remaining.isEmpty()) {
-                "Disable analytics and tracking: ainda restam ${remaining.size} permissões publicitárias"
-            }
-        }
+        hardenManifestPrivacy(
+            patchLabel = "Disable analytics and tracking",
+            metaData = PRIVACY_META_DATA,
+            removePermissions = ADVERTISING_ID_PERMISSIONS,
+        )
     }
 }

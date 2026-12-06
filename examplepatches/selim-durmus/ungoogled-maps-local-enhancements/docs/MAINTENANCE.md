@@ -40,6 +40,8 @@ and update `ChipNames` together with `ChipNames.MAPS_VERSION_CODE`. Until then t
 
 Test data: `tests/fixtures/local-saved-calgary.json` is a Local saved backup with Home, Work, labels, lists, notes and categories (public places, fictional assignments). Import it on a test device through Local saved > Import.
 
+Hide sponsored results (1.8.0) depends on bearinmind's generated `uaDropAds` and its rows getter in the search result class (found by the string "SearchResult#merge called with deserialized searchResult."). Two lessons from building it: (1) code inserted at the start of a method that another patch *generated* kept that method's branch offsets and failed verification (VerifyError), so rebuild such a method whole or add your own; (2) the results screen, the placemark list (`r()`/`u(i)`) and the map pins are separate paths in 26.44: filtering rows does not touch pins, and pins could not be found on the Java side.
+
 New bearinmind release: `.github/workflows/bearinmind-watch.yml` runs `tools/check-upstream.py` daily (bindings listed in `config/upstream-bindings.json`; keep them in sync with `TuttoEnhancements.kt`). To move to a release: download its `patches-X.mpp` and source archive into vendor/artifacts, rebuild the Tutto MPP, then `python tools/refresh-locks.py --tutto <v> --upstream <X> --upstream-commit <sha>` and run build-all.
 
 and paste its output into `ChipNames`. It follows the setters that survive into ChipDrawable and fails loudly when a name is ambiguous. On 26.36.04 it reproduces the names the 1.5.1 code used. Then update the version in `morphe/TuttoEnhancements.kt`, `config/build-lock.json` and the stock input in `build-all.py`, rebuild, and run a full `build-all` patch.

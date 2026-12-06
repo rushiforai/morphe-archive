@@ -4,14 +4,15 @@ import app.bin0culars.patches.reddit.layout.autoscroll.ScreenAttachFingerprint
 import app.bin0culars.patches.reddit.layout.bottombar.BottomBarStateChangeFingerprint
 import app.bin0culars.patches.reddit.layout.bottombar.disableBottomBarAutoHidePatch
 import app.bin0culars.patches.reddit.layout.glassnav.BottomNavBarHeightFingerprint
-import app.bin0culars.patches.reddit.layout.glassnav.EXPECTED_CONSTRUCTOR_PARAMS
 import app.bin0culars.patches.reddit.layout.glassnav.NavScreenContentStateToStringFingerprint
+import app.bin0culars.patches.reddit.layout.glassnav.isNavScreenContentStateInit
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsGroup.NAV_BEHAVIOUR
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -31,6 +32,7 @@ val swipeBottomBarPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.NAVIGATION)
         dependsOn(binocularsModsSettingsPatch, disableBottomBarAutoHidePatch)
         extendWith("extensions/extension.mpe")
 
@@ -85,10 +87,8 @@ val swipeBottomBarPatch =
 
             NavScreenContentStateToStringFingerprint.classDefOrNull
                 ?.methods
-                ?.firstOrNull { method ->
-                    method.name == "<init>" &&
-                        method.parameterTypes.map { it.toString() } == EXPECTED_CONSTRUCTOR_PARAMS
-                }?.addInstructions(
+                ?.firstOrNull { it.isNavScreenContentStateInit() }
+                ?.addInstructions(
                     0,
                     "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onShowBottomNav(Z)V",
                 )

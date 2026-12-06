@@ -17,20 +17,34 @@ function ngExportReviewedLocked_(reviewedRows){
 }
 /** Optional time-trigger entry point. The fine-grained GitHub token stays in GAS properties. */
 function publishReviewedSharedNg(){
- const lock=LockService.getScriptLock();lock.waitLock(15000);try{return ngPublishReviewedLocked_();}finally{lock.releaseLock();}
-}
-function ngPublishReviewedLocked_(){
  const props=PropertiesService.getScriptProperties(),token=props.getProperty('GITHUB_FEED_TOKEN');if(!token)throw Error('GITHUB_FEED_TOKEN is not configured');
  const repo=props.getProperty('GITHUB_FEED_REPO')||'areteruhiro/Haiagaru-Morphe',branch=props.getProperty('GITHUB_FEED_BRANCH')||'dev',path=props.getProperty('GITHUB_FEED_PATH')||'rules/shared-ng.json';
  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)||!/^rules\/[A-Za-z0-9_.\/-]+\.json$/.test(path)||path.includes('..'))throw Error('Invalid GitHub destination');
- const content=ngExportReviewedLocked_();ngReviewedCachePut_(content);
+ const content=ngReviewedFeedData_();
  const url='https://api.github.com/repos/'+repo+'/contents/'+path,headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
  const previous=UrlFetchApp.fetch(url+'?ref='+encodeURIComponent(branch),{headers,muteHttpExceptions:true});let sha;
- if(previous.getResponseCode()===200){const data=JSON.parse(previous.getContentText());sha=data.sha;if(Utilities.newBlob(Utilities.base64Decode(data.content)).getDataAsString('UTF-8')===content)return 'unchanged';}
+ if(previous.getResponseCode()===200){
+  const data=JSON.parse(previous.getContentText());sha=data.sha;
+  if(!sha)throw Error('GitHub response has no blob SHA');
+  if(data.content){
+   if(Utilities.newBlob(Utilities.base64Decode(data.content)).getDataAsString('UTF-8')===content)return 'unchanged';
+  }else if(ngGitBlobSha_(content)===sha)return 'unchanged';
+ }
  else if(previous.getResponseCode()!==404)throw Error('GitHub read failed: '+previous.getResponseCode());
+ // A concurrent review can replace the snapshot while the GitHub read is in progress.
+ // Compare again before publishing, and let GitHub reject any concurrent write with a changed SHA.
+ if(ngReviewedCacheGet_()!==content)return 'superseded';
  const payload={message:'chore: update reviewed shared NG feed [skip ci]',branch,content:Utilities.base64Encode(content,Utilities.Charset.UTF_8)};if(sha)payload.sha=sha;
  const response=UrlFetchApp.fetch(url,{method:'put',headers,contentType:'application/json',payload:JSON.stringify(payload),muteHttpExceptions:true});
  if(![200,201].includes(response.getResponseCode()))throw Error('GitHub publish failed: '+response.getResponseCode());return 'published';
+}
+
+/** The Contents API omits inline content for files larger than 1 MB. */
+function ngGitBlobSha_(content){
+ const size=Utilities.newBlob(content).getBytes().length;
+ const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1,
+  'blob '+size+'\u0000'+content,Utilities.Charset.UTF_8);
+ return digest.map(byte=>(byte&255).toString(16).padStart(2,'0')).join('');
 }
 
 function installSharedNgReviewTrigger(){

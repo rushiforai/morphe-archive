@@ -36,7 +36,7 @@ public final class PlusEdition {
             String upper = name.toUpperCase(java.util.Locale.ROOT);
             if (!upper.contains("TEST") && !upper.contains("COPY")) return;
             warned = name;
-            android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(activity)
+            android.app.AlertDialog dialog = new PlusTheme.Alert(activity)
                 .setTitle(PlusLang.tr("Test budget in YNAB Plus?", "Budżet testowy w YNAB Plus?"))
                 .setMessage(PlusLang.tr(
                     "\"" + name + "\" looks like a TEST or COPY budget. YNAB Plus can sync changes to this copy. "

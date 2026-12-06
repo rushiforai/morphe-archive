@@ -7,11 +7,13 @@ Thanks for helping out. Bug reports, ideas and code are all welcome. Following t
 - **Search first.** Check [open and closed issues](https://github.com/southstar21dev/southstar21-patches/issues?q=is%3Aissue). Duplicates get closed.
 - **One thing per issue.** One bug, or one idea. Lists of ideas get closed; open one issue for each.
 - **Use a supported version.** Only the app versions listed under [Patches](README.md#patches) in the README are supported. Update before reporting.
-- **Only Instagram, YouTube Music and Spotify.** Requests for other apps are closed.
+- **Only Instagram and YouTube Music.** Requests for other apps are closed.
 
 ## Reporting a bug
 
-Use the [bug report form](https://github.com/southstar21dev/southstar21-patches/issues/new?template=bug_report.yml). A good report has:
+On Instagram with the Community patch included, the easiest way is **Report a bug** in the southstar21 Patches menu: it fills in your phone, the app and patches versions and the patch's settings for you, takes screenshots, and needs no GitHub account. Reports are checked before they become issues here.
+
+Otherwise, use the [bug report form](https://github.com/southstar21dev/southstar21-patches/issues/new?template=bug_report.yml). A good report has:
 
 1. The app, its version, and the patches version from Morphe Manager.
 2. Your phone and Android version. The glass looks different below Android 13.

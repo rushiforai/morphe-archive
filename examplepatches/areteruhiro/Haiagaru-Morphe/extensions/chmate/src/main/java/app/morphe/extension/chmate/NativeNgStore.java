@@ -55,7 +55,7 @@ final class NativeNgStore {
 
     List<Entry> entries() throws ReflectiveOperationException {
         List<Entry> result = new ArrayList<>();
-        for (Object item : (List<?>) snapshot.invoke(store)) result.add(new Entry(item));
+        for (Object item : (List<?>) snapshot.invoke(store)) if (item != null) result.add(new Entry(item));
         return result;
     }
 
@@ -65,6 +65,16 @@ final class NativeNgStore {
     }
 
     void update(Object before, Object after) throws ReflectiveOperationException {
+        if (after == null) {
+            // Native update(before, null) inserts a null row on 191; deletion
+            // must use the complete-list writer instead of replacement.
+            if (before == null) return;
+            List<Entry> current = entries();
+            List<Object> retained = new ArrayList<>();
+            for (Entry entry : current) if (!entry.nativeItem.equals(before)) retained.add(entry.nativeItem);
+            replace(current, retained);
+            return;
+        }
         if (after != null) {
             Entry value = new Entry(after);
             NgRuleSafety.requireAllowed(String.valueOf(category), value.pattern);

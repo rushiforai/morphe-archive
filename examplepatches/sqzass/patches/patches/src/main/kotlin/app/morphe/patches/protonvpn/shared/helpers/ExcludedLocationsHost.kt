@@ -8,6 +8,7 @@
 
 package app.morphe.patches.protonvpn.shared.helpers
 
+import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -23,11 +24,14 @@ import app.morphe.patches.protonvpn.shared.fingerprints.SERVER_MANAGER
 import app.morphe.patches.protonvpn.shared.fingerprints.VpnCountryConstructorFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.VpnCountryToStringFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.bestServerForConnectIntentCallFingerprint
+import app.morphe.patches.protonvpn.shared.fingerprints.bestServerSelectionFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.randomServerFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.serverIsExcludedFingerprint
 import app.morphe.patches.shared.misc.smali.addStaticMethod
 import app.morphe.patches.shared.misc.smali.descriptor
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -262,25 +266,72 @@ internal fun injectExcludedLocationsHelper() {
     }
 }
 
-internal fun wireBestServerExclusionCheck() {
-    bestServerForConnectIntentCallFingerprint().match().run {
-        val bestServerCall = instructionMatches[0]
-        val bestServerResult = instructionMatches[1]
-        val arguments = bestServerCall.instruction as? RegisterRangeInstruction
-            ?: throw PatchException("Best server call is not a range call in $method")
-        val server = bestServerResult.getInstruction<OneRegisterInstruction>().registerA
-        val vpnUser = arguments.startRegister + 2
-        val excludedLocations = arguments.startRegister + 5
-        if (maxOf(server, vpnUser, excludedLocations) > 15) {
-            throw PatchException("Best server registers do not fit a non-range invoke in $method")
-        }
-        method.addInstructions(
-            bestServerResult.index + 1,
-            """
-                invoke-static { v$server, v$vpnUser, v$excludedLocations }, ${SERVER_MANAGER}->hxServerUnlessExcludedForFreeUser(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v$server
-                check-cast v$server, $SERVER
-            """,
+private data class BestServerCall(
+    val match: Match,
+    val resultIndex: Int,
+    val server: Int,
+    val vpnUser: Int,
+    val excludedLocations: Int,
+)
+
+private const val WRAPPED_VPN_USER_ARGUMENT = 2
+private const val WRAPPED_EXCLUDED_LOCATIONS_ARGUMENT = 5
+private const val SELECTOR_VPN_USER_ARGUMENT = 2
+private const val SELECTION_EXCLUDED_LOCATIONS_ARGUMENT = 3
+private const val MAX_INVOKE_REGISTER = 15
+
+private fun Instruction.argumentRegister(index: Int) = when (this) {
+    is RegisterRangeInstruction -> startRegister + index
+    is FiveRegisterInstruction -> when (index) {
+        0 -> registerC
+        1 -> registerD
+        2 -> registerE
+        3 -> registerF
+        4 -> registerG
+        else -> null
+    }
+    else -> null
+}
+
+private fun bestServerCall(): BestServerCall {
+    val wrapped = bestServerForConnectIntentCallFingerprint().matchOrNull()
+    if (wrapped != null) {
+        val (call, result) = wrapped.instructionMatches
+        return BestServerCall(
+            wrapped,
+            result.index,
+            result.getInstruction<OneRegisterInstruction>().registerA,
+            call.instruction.argumentRegister(WRAPPED_VPN_USER_ARGUMENT)
+                ?: throw PatchException("Best server call has no vpnUser argument in ${wrapped.method}"),
+            call.instruction.argumentRegister(WRAPPED_EXCLUDED_LOCATIONS_ARGUMENT)
+                ?: throw PatchException("Best server call has no excluded-locations argument in ${wrapped.method}"),
         )
     }
+    val selection = bestServerSelectionFingerprint().matchOrNull()
+        ?: throw PatchException("No best server call found for the exclusion check")
+    val (selector, call, result) = selection.instructionMatches
+    return BestServerCall(
+        selection,
+        result.index,
+        result.getInstruction<OneRegisterInstruction>().registerA,
+        selector.instruction.argumentRegister(SELECTOR_VPN_USER_ARGUMENT)
+            ?: throw PatchException("Best server selector has no vpnUser argument in ${selection.method}"),
+        call.instruction.argumentRegister(SELECTION_EXCLUDED_LOCATIONS_ARGUMENT)
+            ?: throw PatchException("Best server selection call has no excluded-locations argument in ${selection.method}"),
+    )
+}
+
+internal fun wireBestServerExclusionCheck() {
+    val (match, resultIndex, server, vpnUser, excludedLocations) = bestServerCall()
+    if (maxOf(server, vpnUser, excludedLocations) > MAX_INVOKE_REGISTER) {
+        throw PatchException("Best server registers do not fit a non-range invoke in ${match.method}")
+    }
+    match.method.addInstructions(
+        resultIndex + 1,
+        """
+            invoke-static { v$server, v$vpnUser, v$excludedLocations }, ${SERVER_MANAGER}->hxServerUnlessExcludedForFreeUser(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$server
+            check-cast v$server, $SERVER
+        """,
+    )
 }

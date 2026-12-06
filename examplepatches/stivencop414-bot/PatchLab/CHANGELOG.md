@@ -1,3 +1,40 @@
+## [0.17.0](https://github.com/stivencop-lab/PatchLab/compare/v0.16.0...v0.17.0) (2026-12-06)
+
+### ✨ New Features
+
+* **obsidian:** add AI Gateway, RAG, Agent, MCP, Plugins, Performance, Automation, Diagnostics & Experimental patches ([d1bf191](https://github.com/stivencop-lab/PatchLab/commit/d1bf191a788b36d02b545c6f10dc99dda58d0033))
+* **obsidian:** add core Android DEX extension sources (Prefs, Keystore, Security, Runtime) & build script ([4737b70](https://github.com/stivencop-lab/PatchLab/commit/4737b708feb60657de6ed4a28f4c8ab765ff51e0))
+* **obsidian:** add native Android HTTP, AES-GCM backup, MCP server, JS bridge & Android integration classes ([092ec16](https://github.com/stivencop-lab/PatchLab/commit/092ec16c86578e1d6dac1ce1575055c4720018cd))
+* **obsidian:** add Obsidian 1.15.1 compatibility, core hooks & ExtensionSmaliCheck ([a97f919](https://github.com/stivencop-lab/PatchLab/commit/a97f91940b5a3226e32b6e02aa1abbe7177606cd))
+* **obsidian:** add Settings, Layout, Android, Backup, Security, Storage, Vault & Sync patches ([8150899](https://github.com/stivencop-lab/PatchLab/commit/81508995f8f8998a7f0563a97a15ff3d4b64b08c))
+* **obsidian:** add TypeScript AI/RAG/Agent/MCP/Settings modules, CSS, preboot JS, and build README ([6799d20](https://github.com/stivencop-lab/PatchLab/commit/6799d20c44c3e0b60bb8cce5c06fc7e67845dc15))
+* **obsidian:** add TypeScript runtime core, layout, storage/vault, and sync engine modules ([d5ffc8f](https://github.com/stivencop-lab/PatchLab/commit/d5ffc8f1494f472e1942d30ef709d34d18473484))
+
+## [0.16.0](https://github.com/stivencop-lab/PatchLab/compare/v0.15.0...v0.16.0) (2026-12-06)
+
+### ✨ New Features
+
+* **meitu:** remove the Meitu patch ([0d8d8da](https://github.com/stivencop-lab/PatchLab/commit/0d8d8da6394083d41e83ecc42ce649362b2ccebd))
+
+## [0.15.0](https://github.com/stivencop-lab/PatchLab/compare/v0.14.0...v0.15.0) (2026-12-05)
+
+### ✨ New Features
+
+* **youtube:** look up SponsorBlock segments by hash prefix ([41a02e2](https://github.com/stivencop-lab/PatchLab/commit/41a02e210dffeb07a59be648ca347ba5b38bce87))
+* **youtube:** translate settings, add preferred spoof client and custom filter ([d192c0b](https://github.com/stivencop-lab/PatchLab/commit/d192c0bed7e3e29ed9aa10a7e1429fa593197b69))
+
+### 🐛 Bug Fixes
+
+* **youtube:** find ad views and slot methods by name instead of fixed IDs ([cbe9ce4](https://github.com/stivencop-lab/PatchLab/commit/cbe9ce4b6a53942ecec052e89a34a876166b0c1e))
+* **youtube:** make hooks safe for registers and branch targets ([196cf47](https://github.com/stivencop-lab/PatchLab/commit/196cf47b1b74226dfb07e1d00f8e6f9f0535c448))
+* **youtube:** refetch stale spoofed streams and throttle SponsorBlock retries ([febdd8b](https://github.com/stivencop-lab/PatchLab/commit/febdd8bd2bd3708be8caed8d2a3c28f2f37670e8))
+
+## [0.14.0](https://github.com/stivencop-lab/PatchLab/compare/v0.13.3...v0.14.0) (2026-12-05)
+
+### ✨ New Features
+
+* **vix:** update compatibility to 4.53.0_mobile and add new patches ([0b1d8da](https://github.com/stivencop-lab/PatchLab/commit/0b1d8daa13c058e2a050224ce155fe2ac2528d45))
+
 ## [0.13.3](https://github.com/stivencop-lab/PatchLab/compare/v0.13.2...v0.13.3) (2026-12-05)
 
 ### 🐛 Bug Fixes

@@ -64,7 +64,7 @@ jobs:
           # embeds a fresh /dl/ token link. Scrape it and download from this
           # same runner so any token/IP binding is satisfied.
           if [[ "$host" == "tmpfiles.org" ]]; then
-            dl="$(curl -sS --fail --location --connect-timeout 30 --max-time 60 "$APK_URL" \
+            dl="$(curl -sS --fail --location --proto =https --proto-redir =https --connect-timeout 30 --max-time 60 "$APK_URL" \
               | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -n 1)"
             if [[ -z "$dl" ]]; then
               echo "No /dl/ link found on tmpfiles page" >&2
@@ -73,7 +73,7 @@ jobs:
             APK_URL="$dl"
           fi
           # Only the host is ever logged; the full URL stays out of the logs.
-          if ! curl -sS --fail --location --retry 3 --retry-all-errors \
+          if ! curl -sS --fail --location --proto =https --proto-redir =https --retry 3 --retry-all-errors \
               --connect-timeout 30 --max-time 300 \
               --output "$APK_PATH" "$APK_URL" 2>download.err; then
             echo "Download failed from host: $host" >&2

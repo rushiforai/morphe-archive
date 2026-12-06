@@ -12,13 +12,16 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patches.protonvpn.shared.PROTON_VPN
 import app.morphe.patches.protonvpn.shared.PROTON_VPN_FOSS
 import app.morphe.patches.protonvpn.shared.anchors.resourceFieldsPatch
 import app.morphe.patches.protonvpn.shared.fingerprints.CountriesHeaderLabelFingerprint
+import app.morphe.patches.protonvpn.shared.fingerprints.SEARCH_RESULT_LIST_PARAMETER
+import app.morphe.patches.protonvpn.shared.fingerprints.SEARCH_RESULT_PARAMETER_COUNT
+import app.morphe.patches.protonvpn.shared.fingerprints.SEARCH_RESULT_TIER_PARAMETER
 import app.morphe.patches.protonvpn.shared.fingerprints.SERVER_MANAGER
 import app.morphe.patches.protonvpn.shared.fingerprints.ServerGroupsMainScreenStateToStringFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.freeConnectionsUpsellRowFingerprint
@@ -37,7 +40,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 @Suppress("unused")
-val showFreeServerLocationsPatch = bytecodePatch(
+val showFreeServerLocationsPatch = patch(
     name = "Show Free Server Locations",
     description = "Shows free server locations in the Countries list and Search, and connects to them " +
         "on free plans. Paid servers stay hidden and locked.",
@@ -91,13 +94,18 @@ val showFreeServerLocationsPatch = bytecodePatch(
         }
 
         // ── Phase 3D.4: filter search results to free-tier items only ──
-        searchResultSectionFingerprint().method.addInstructions(
-            0,
-            """
-                invoke-static { p2, p4 }, ${SERVER_MANAGER}->hxItemsVisibleToTier(Ljava/util/List;Ljava/lang/Integer;)Ljava/util/List;
-                move-result-object p2
-            """,
-        )
+        searchResultSectionFingerprint().method.run {
+            val firstSearchParameter = parameterTypes.size - SEARCH_RESULT_PARAMETER_COUNT
+            val items = parameterRegister(firstSearchParameter + SEARCH_RESULT_LIST_PARAMETER)
+            val tier = parameterRegister(firstSearchParameter + SEARCH_RESULT_TIER_PARAMETER)
+            addInstructions(
+                0,
+                """
+                    invoke-static { $items, $tier }, ${SERVER_MANAGER}->hxItemsVisibleToTier(Ljava/util/List;Ljava/lang/Integer;)Ljava/util/List;
+                    move-result-object $items
+                """,
+            )
+        }
 
         // ── Phase 3D.5: strip the upsell row from the free-connections info panel ──
         freeConnectionsUpsellRowFingerprint().match().run {

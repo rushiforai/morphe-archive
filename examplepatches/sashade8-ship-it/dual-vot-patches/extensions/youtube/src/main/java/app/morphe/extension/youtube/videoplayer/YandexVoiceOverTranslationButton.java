@@ -74,7 +74,7 @@ import app.morphe.extension.youtube.patches.voiceovertranslation.VoiceOverTransl
 import app.morphe.extension.youtube.patches.voiceovertranslation.yandex.YandexVoiceOverTranslationPatch;
 import app.morphe.extension.youtube.patches.voiceovertranslation.yandex.YandexVotBottomSheet;
 import app.morphe.extension.youtube.patches.voiceovertranslation.yandex.YandexVotTiming;
-import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.YandexVoTSettings;
 
 @SuppressWarnings("unused")
 public final class YandexVoiceOverTranslationButton {
@@ -107,7 +107,7 @@ public final class YandexVoiceOverTranslationButton {
 
     public static void initializeButton(View controlsView) {
         try {
-            if (RESTORE_OLD_PLAYER_BUTTONS || !Settings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+            if (RESTORE_OLD_PLAYER_BUTTONS || !YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
             VoiceOverTranslationCoordinator.addOnStateChangeCallback(STATE_REFRESH_CALLBACK);
             YandexCountdownButton button = PlayerOverlayButton.addButton(
                     controlsView,
@@ -143,7 +143,7 @@ public final class YandexVoiceOverTranslationButton {
                     "dualvot_yandex_vot_button",
                     null,
                     "dualvot_yt_yandex_vot",
-                    Settings.DUAL_VOT_YANDEX_ENABLED,
+                    YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED,
                     view -> {
                         VoiceOverTranslationCoordinator.toggleYandex();
                         refreshActivatedState();
@@ -204,7 +204,7 @@ public final class YandexVoiceOverTranslationButton {
         boolean error = YandexVoiceOverTranslationPatch.isTranslationErrorVisible();
         int seconds = YandexVoiceOverTranslationPatch.getWaitingTimeSeconds();
         float progress = YandexVoiceOverTranslationPatch.getWaitingProgressFraction();
-        String timerPosition = Settings.DUAL_VOT_YANDEX_TIMER_POSITION.get();
+        String timerPosition = YandexVoTSettings.DUAL_VOT_YANDEX_TIMER_POSITION.get();
         boolean showTimer = waiting && !"hidden".equals(timerPosition);
 
         button.updateCountdown(
@@ -212,9 +212,9 @@ public final class YandexVoiceOverTranslationButton {
                 error,
                 showTimer,
                 "below".equals(timerPosition),
-                Settings.DUAL_VOT_YANDEX_PROGRESS_RING_ENABLED.get(),
-                Settings.DUAL_VOT_YANDEX_PROGRESS_RING_COLOR.get(),
-                Settings.DUAL_VOT_YANDEX_PROGRESS_RING_THICKNESS.get(),
+                YandexVoTSettings.DUAL_VOT_YANDEX_PROGRESS_RING_ENABLED.get(),
+                YandexVoTSettings.DUAL_VOT_YANDEX_PROGRESS_RING_COLOR.get(),
+                YandexVoTSettings.DUAL_VOT_YANDEX_PROGRESS_RING_THICKNESS.get(),
                 seconds,
                 progress,
                 alpha

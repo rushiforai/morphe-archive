@@ -7,15 +7,20 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.builder.MethodImplementationBuilder
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction32x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -25,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 private const val APPLICATION = "Lcom/localob/messaging/app/LocalObApplication;"
 private const val NOTIFICATIONS = "Lcom/localob/messaging/app/notifications/ChatNotifications;"
@@ -34,26 +40,43 @@ private const val NATIVE_SEND_RETRY = "Lcom/openbubbles/wear/patch/NativeSendRet
 
 internal fun BytecodePatchContext.addSendTimeoutRetry() {
     val rust = "Lcom/localob/messaging/backend/rust/"
-    val parameters = listOf("${rust}SharedPushStateHandle;", "${rust}MessageInst;", "Lkotlin/coroutines/Continuation;")
+    val continuation = "Lkotlin/coroutines/Continuation;"
+    val localMessage = "Lcom/localob/messaging/backend/db/Message;"
+    val parameters = listOf("${rust}SharedPushStateHandle;", "${rust}MessageInst;", continuation)
     val nativeSend = ImmutableMethodReference("${rust}Rust_bridge_androidKt;", "sendMessage", parameters, "Ljava/lang/Object;")
     val retry = ImmutableMethodReference(NATIVE_SEND_RETRY,
-        nativeSend.name, parameters, nativeSend.returnType)
+        nativeSend.name, parameters.take(2) + localMessage + continuation, nativeSend.returnType)
     if (classDefBy(retry.definingClass).methods.none { it == retry && it.accessFlags and 0x9 == 0x9 }) {
         throw PatchException("Expected the native send retry hook")
     }
-    val handover = mutableClassDefBy(
+    val owner = mutableClassDefBy(
         "Lcom/localob/messaging/backend/rustpush/OutgoingContentMapper\$sendOne\$handOver\$1;",
-    ).methods.single { signature(it) == "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;" }
+    )
+    val handover = owner.methods.single { signature(it) == "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;" }
     val instructions = handover.implementation?.instructions ?: throw PatchException("Missing native outgoing send body")
     val index = instructions.indices.singleOrNull { (instructions[it] as? ReferenceInstruction)?.reference == nativeSend }
         ?: throw PatchException("Expected one native send invocation in the outgoing message coroutine")
+    val message = owner.instanceFields.single { it.name == "\$message" && it.type == localMessage }
+    val adapter = ImmutableMethodReference(owner.type, "morpheSendWithRetry", parameters, nativeSend.returnType)
+    // Read the live message from the native continuation without changing its register layout.
+    val body = MethodImplementationBuilder(4).apply {
+        addInstruction(BuilderInstruction21c(Opcode.CHECK_CAST, 3, ImmutableTypeReference(owner.type)))
+        addInstruction(BuilderInstruction22c(Opcode.IGET_OBJECT, 0, 3, message))
+        addInstruction(BuilderInstruction35c(Opcode.INVOKE_STATIC, 4, 1, 2, 0, 3, 0, retry))
+        addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0))
+        addInstruction(BuilderInstruction11x(Opcode.RETURN_OBJECT, 0))
+    }
+    owner.directMethods.add(MutableMethod(ImmutableMethod(
+        owner.type, adapter.name, parameters.map { ImmutableMethodParameter(it, emptySet(), null) }, adapter.returnType,
+        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value, emptySet(), emptySet(), body.methodImplementation,
+    )))
     val invoke = instructions[index]
     val replacement = when {
         invoke.opcode == Opcode.INVOKE_STATIC && invoke is Instruction35c && invoke.registerCount == parameters.size ->
             BuilderInstruction35c(invoke.opcode, invoke.registerCount, invoke.registerC, invoke.registerD,
-                invoke.registerE, invoke.registerF, invoke.registerG, retry)
+                invoke.registerE, invoke.registerF, invoke.registerG, adapter)
         invoke.opcode == Opcode.INVOKE_STATIC_RANGE && invoke is Instruction3rc && invoke.registerCount == parameters.size ->
-            BuilderInstruction3rc(invoke.opcode, invoke.startRegister, invoke.registerCount, retry)
+            BuilderInstruction3rc(invoke.opcode, invoke.startRegister, invoke.registerCount, adapter)
         else -> throw PatchException("Unexpected register usage in native send invocation")
     }
     handover.replaceInstruction(index, replacement)

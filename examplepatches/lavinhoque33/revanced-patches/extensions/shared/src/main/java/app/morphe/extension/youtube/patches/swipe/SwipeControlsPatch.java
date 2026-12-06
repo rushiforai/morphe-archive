@@ -5,6 +5,8 @@
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
+ * Modified by lavinhoque33, 2026-12-05.
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
@@ -137,7 +139,9 @@ public class SwipeControlsPatch {
         public boolean isAvailable() {
             return ((Settings.SWIPE_LEFT_ZONE.get() == action || Settings.SWIPE_RIGHT_ZONE.get() == action)
                     && usesProgress(Settings.SWIPE_SIDE_OVERLAY_STYLE.get()))
-                    || ((Settings.SWIPE_TOP_ZONE.get() == action || Settings.SWIPE_BOTTOM_ZONE.get() == action)
+                    || ((Settings.SWIPE_TOP_ZONE.get() == action || Settings.SWIPE_BOTTOM_ZONE.get() == action
+                    || Settings.SWIPE_SHORTS_TOP_ZONE.get() == action
+                    || Settings.SWIPE_SHORTS_BOTTOM_ZONE.get() == action)
                     && usesProgress(Settings.SWIPE_TOP_BOTTOM_OVERLAY_STYLE.get()));
         }
 
@@ -148,6 +152,8 @@ public class SwipeControlsPatch {
                     Settings.SWIPE_RIGHT_ZONE,
                     Settings.SWIPE_TOP_ZONE,
                     Settings.SWIPE_BOTTOM_ZONE,
+                    Settings.SWIPE_SHORTS_TOP_ZONE,
+                    Settings.SWIPE_SHORTS_BOTTOM_ZONE,
                     Settings.SWIPE_OVERLAY_STYLE,
                     Settings.SWIPE_SIDE_OVERLAY_STYLE,
                     Settings.SWIPE_TOP_BOTTOM_OVERLAY_STYLE

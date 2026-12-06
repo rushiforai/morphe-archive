@@ -123,10 +123,24 @@ class LocalControlsFixtureTest {
                 context.resolveForwardDates().first!!.methods +
                 // And Rename on this phone's, which LocalNamesFixtureTest holds to the stock code.
                 context.resolveLocalNames().first!!.methods
+            // The long press on the profile's name goes in as the profile's view returns.
+            val (press, pressMissing) = context.resolveProfileNamePress(plan)
+            assertNull("${build.name}: $pressMissing", pressMissing)
+            val view = ImmutableMethod.of(press!!.method)
             val stock = ImmutableMethod.of(plan.method)
-            val untouched = hostState(build, context, hooked)
+            val untouched = hostState(build, context, hooked + press.method)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
             assertStock(build.name, stock, plan.method, plan.index, 5)
+            assertStockAt("${build.name} profile view", view, press.method, mapOf(press.index to 5))
+            val named = press.method.controlBody()
+            val bind = named.indices.single { named[it].controlRef() == PROFILE_NAME_BIND }
+            val pressed = named.subList(bind - 4, bind + 1)
+            assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_WIDE, Opcode.IGET_WIDE, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC_RANGE), pressed.map { it.opcode })
+            assertEquals(listOf(plan.user.toString(), plan.chat.toString(), press.name.toString()), pressed.subList(1, 4).map { it.controlRef() })
+            assertEquals("${build.name}: the profile itself, then its name, user and chat", listOf(listOf(press.first, press.method.implementation!!.registerCount - 2),
+                listOf(press.first + 1, press.first), listOf(press.first + 3, press.first), listOf(press.first, press.first), (press.first..press.first + 4).toList()),
+                pressed.map { it.namedRegisters() })
+            assertEquals("${build.name}: the view still returns right after", Opcode.RETURN_OBJECT, named.drop(bind + 1).first { it.opcode != Opcode.NOP }.opcode)
             val inserted = plan.method.controlBody().subList(plan.index, plan.index + 5)
             assertEquals(listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET_WIDE, Opcode.IGET_WIDE, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC_RANGE), inserted.map { it.opcode })
             assertEquals(listOf(plan.user.toString(), plan.chat.toString(), plan.menu.toString()), inserted.subList(1, 4).map { it.controlRef() })
@@ -143,7 +157,7 @@ class LocalControlsFixtureTest {
             assertEquals(plan.dismiss.toString(), dismiss[1].controlRef())
             assertFalse((inserted + add + dismiss).any { it.controlRef()?.contains("access_hash") == true || it.call()?.origName == "sendRequest" })
             assertEquals("${build.name}: local row leaves all server, opening and stock menu methods intact", untouched,
-                hostState(build, context, hooked))
+                hostState(build, context, hooked + press.method))
             assertEquals("$SPECIAL_CONTACTS->user(Ljava/lang/Object;Ljava/lang/Object;I)V", special.putUser.controlBody().first().controlRef())
             assertEquals("$SPECIAL_CONTACTS->updates(Ljava/lang/Object;Ljava/lang/Object;)V", special.updates.controlBody().first().controlRef())
             // The registration month asks the selected account's cache for a person, and a bot answers no.
@@ -154,7 +168,7 @@ class LocalControlsFixtureTest {
             assertEquals("$DC_ACCOUNTS->selectedAccount:I", person[0].controlRef())
             assertEquals("$DC_PEERS->getUser(Ljava/lang/Long;)$DC_USER", person[5].controlRef())
             assertEquals("$DC_USER->bot:Z", person[8].controlRef())
-            flags(context, ID_FLAGS + "specialContacts" + "localNames", true)
+            flags(context, ID_FLAGS + "specialContacts" + "localNames" + "profileNamePress", true)
             flags(context, PASTE_FLAGS + REACTION_FLAGS, false)
         }
     }
@@ -190,6 +204,25 @@ class LocalControlsFixtureTest {
         }
     }
 
+    @Test fun `profile IDs go in without the name's long press when the profile's name no longer scrolls`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = context(build)
+            val create = context.tgMutableClassDefBy(PROFILE).methods.single { it.origName == "createView" }
+            val body = create.controlBody()
+            val scroll = body.indices.single { body[it].call()?.origName == "setScrollNonFitText" }
+            create.replaceInstruction(scroll, "nop")
+            val stock = ImmutableMethod.of(create)
+            val (press, missing) = context.resolveProfileNamePress(context.resolveLocalIds())
+            assertNull("${build.name}: $missing", press)
+            val warnings = PatchLogCapture.warnings { showLocalIdsPatch.execute(context) }
+            assertEquals("${build.name}: $warnings", 1, warnings.size)
+            assertTrue(warnings.single(), "goes on without copying a profile's name with a long press" in warnings.single())
+            assertEquals("${build.name}: the profile's view keeps its code", stock.controlBody().map { it.operand() }, create.controlBody().map { it.operand() })
+            flags(context, ID_FLAGS + "specialContacts" + "localNames", true)
+            flags(context, listOf("profileNamePress"), false)
+        }
+    }
+
     @Test fun `member lists name each row's member and only the last seen line gets the date`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = context(build)
@@ -218,7 +251,7 @@ class LocalControlsFixtureTest {
             val stock = plan.methods.associate { key(it) to ImmutableMethod.of(it) }
             val sites = plan.methods.associate { key(it) to plan.sites(it) }
             val hooked = setOf(local, special.putUser, special.updates) + plan.methods + context.resolveForwardDates().first!!.methods +
-                context.resolveLocalNames().first!!.methods
+                context.resolveLocalNames().first!!.methods + context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method
             val untouched = hostState(build, context, hooked)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
             val page = plan.binders.first()
@@ -318,7 +351,7 @@ class LocalControlsFixtureTest {
                 Opcode.CONST_4, Opcode.RETURN_OBJECT), inner.map { it.opcode })
             assertEquals("$JD_WRAPPED_PARTICIPANT->channelParticipant:$JD_CHANNEL_PARTICIPANT", inner[3].controlRef())
             assertEquals("${build.name}: every other list, row and host method keeps its code", untouched, hostState(build, context, hooked))
-            flags(context, ID_FLAGS + "specialContacts" + "localNames", true)
+            flags(context, ID_FLAGS + "specialContacts" + "localNames" + "profileNamePress", true)
         }
     }
 
@@ -357,7 +390,7 @@ class LocalControlsFixtureTest {
             assertEquals("${build.name} $name: the stub keeps answering 0", listOf(Opcode.CONST_4, Opcode.RETURN), date.map { it.opcode })
             val inner = c.tgMutableClassDefBy(JOIN_DATES).methods.single { it.origName == "channelMember" }.controlBody()
             assertEquals("${build.name} $name: the stub keeps answering null", listOf(Opcode.CONST_4, Opcode.RETURN_OBJECT), inner.map { it.opcode })
-            flags(c, ID_FLAGS - "memberJoinDates" + "specialContacts" + "localNames", true)
+            flags(c, ID_FLAGS - "memberJoinDates" + "specialContacts" + "localNames" + "profileNamePress", true)
             flags(c, listOf("memberJoinDates"), false)
         }
     }
@@ -374,7 +407,8 @@ class LocalControlsFixtureTest {
             assertEquals("${build.name}: one class draws both", plan.line.definingClass, plan.compact.definingClass)
             val stock = plan.methods.associate { key(it) to ImmutableMethod.of(it) }
             val sites = plan.methods.associate { key(it) to plan.sites(it) }
-            val hooked = setOf(local, special.putUser, special.updates) + joinDates.methods + plan.methods + context.resolveLocalNames().first!!.methods
+            val hooked = setOf(local, special.putUser, special.updates) + joinDates.methods + plan.methods + context.resolveLocalNames().first!!.methods +
+                context.resolveProfileNamePress(context.resolveLocalIds()).first!!.method
             val untouched = hostState(build, context, hooked)
             assertEquals(emptyList<String>(), PatchLogCapture.warnings { showLocalIdsPatch.execute(context) })
 
@@ -434,7 +468,7 @@ class LocalControlsFixtureTest {
                 listOf(date[3], date[5], date[7]).map { it.controlRef() })
             assertFalse(date.any { it.call() != null })
             assertEquals("${build.name}: every other host method keeps its code", untouched, hostState(build, context, hooked))
-            flags(context, ID_FLAGS + "specialContacts" + "localNames", true)
+            flags(context, ID_FLAGS + "specialContacts" + "localNames" + "profileNamePress", true)
         }
     }
 
@@ -465,7 +499,7 @@ class LocalControlsFixtureTest {
             assertEquals("${build.name} $name: both sites keep their code", stock, plan.methods.associate { key(it) to it.state() })
             val date = c.tgMutableClassDefBy(FORWARD_DATES).methods.single { it.origName == "sentAt" }.controlBody()
             assertEquals("${build.name} $name: the stub keeps answering 0", listOf(Opcode.CONST_4, Opcode.RETURN), date.map { it.opcode })
-            flags(c, ID_FLAGS - "forwardDates" + "specialContacts" + "localNames", true)
+            flags(c, ID_FLAGS - "forwardDates" + "specialContacts" + "localNames" + "profileNamePress", true)
             flags(c, listOf("forwardDates"), false)
         }
     }
@@ -490,7 +524,7 @@ class LocalControlsFixtureTest {
             assertEquals(1, after.count { it.controlRef() == "$LOCAL_IDS->addToProfile(Landroid/view/View;JJ)V" })
             assertEquals("${build.name}: the stock visibility refresh still ends the builder", stock.takeLast(3).map { it.opcode },
                 after.takeLast(3).map { it.opcode })
-            flags(context, ID_FLAGS + "specialContacts" + "localNames" + "commerceProfileSendGram", true)
+            flags(context, ID_FLAGS + "specialContacts" + "localNames" + "commerceProfileSendGram" + "profileNamePress", true)
         }
     }
 

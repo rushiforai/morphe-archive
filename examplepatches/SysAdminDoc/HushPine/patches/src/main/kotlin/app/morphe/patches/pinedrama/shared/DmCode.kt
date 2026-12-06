@@ -15,7 +15,7 @@ internal const val DM_CHAT_SCREEN_CLASS =
  * Whether this APK carries [type], a class of PineDrama's DM code.
  *
  * <p>Up to 47.7.3 the chat screen, the typing indicator, the activity status report and the DM
- * sticker panel were in the base APK or in df_a_dex, which the APKMirror bundle carried. 48.0.3
+ * sticker panel were in the base APK or in df_a_dex, which the APKMirror bundle carried. 48.0.4
  * keeps only their interfaces and stand-in implementations in the base APK (the manifest still
  * names the chat screen) and ships the code itself in a feature module the APKMirror bundle
  * doesn't include, so an APK patched from that bundle runs without it. A declared build must have

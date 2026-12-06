@@ -4,6 +4,9 @@
  *
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
+ *
+ * The category pages, bottom rows, Tap to apply changes and Reset to defaults checked here follow
+ * HushGram's settings screen (https://github.com/SysAdminDoc/HushGram, GPL-3.0).
  */
 package app.morphe.extension.hushthreads.settings;
 
@@ -12,11 +15,15 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.SwitchPreference;
+import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
@@ -35,7 +42,6 @@ import java.util.TreeMap;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
-import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.FailingStore;
 import app.morphe.extension.shared.settings.HushThreadsPause;
 import app.morphe.extension.shared.settings.PauseForTests;
@@ -85,7 +91,8 @@ public class SettingsNavigationTest {
         Settings.HIDE_INSTAGRAM_BUTTON.resetToDefault();
         Settings.HIDE_GHOST_POST_BUBBLES.resetToDefault();
         BaseSettings.PAUSED.resetToDefault();
-        BaseSettings.HIDE_QUICK_SETUPS.resetToDefault();
+        BaseSettings.DEBUG.resetToDefault();
+        BaseSettings.RISK_NOTICE_DISMISSED.resetToDefault();
         org.robolectric.RuntimeEnvironment.getApplication()
                 .getSharedPreferences(SettingsNavigation.VIEW_STORE, Context.MODE_PRIVATE).edit().clear().commit();
         ReopenSettingsAfterRestart.setRestarterForTests(null);
@@ -94,17 +101,22 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * The main list with nothing paused or waiting: Quick setups, a button for each of the eleven
-     * sections, Support and the build line. Every section folds open in place, one tap from here.
+     * The main page with nothing paused or waiting: five group names over the eleven categories,
+     * then Report a problem, Show all settings as a list, Show categories as a grid, Export and
+     * Import, If your account gets suspended, Support HushThreads and the build line.
      */
-    private static final int HOME_ROWS = 14;
+    private static final int HOME_ROWS = 24;
 
-    /** The Comments header says what the section holds, as Privacy's and Downloads' do. */
-    @Test public void theCommentsHeaderSaysWhatItHolds() {
-        Preference header = (Preference) list().getItemAtPosition(position("section_Comments"));
-        assertEquals("Spam replies by words or links", String.valueOf(header.getSummary()));
+    /** The Comments link says what its page holds, as Privacy's and Downloads' do. */
+    @Test public void theCommentsLinkSaysWhatItsPageHolds() {
+        Preference link = (Preference) list().getItemAtPosition(position("section_Comments"));
+        assertEquals("Spam replies by words or links", String.valueOf(link.getSummary()));
     }
 
+    /**
+     * Each category opens a page of its own: its tile and name, its rows as they are in the model,
+     * Reset to defaults last when it has a switch that can go back. Back returns to the main page.
+     */
     @Test public void homeAndEveryCategoryAreReachableWithoutRemovingTheModel() {
         assertNotNull(page.navigation);
         assertEquals(HOME_ROWS, list().getCount());
@@ -114,67 +126,116 @@ public class SettingsNavigationTest {
         assertFalse(titles().contains("More settings"));
         assertFalse("the card shows with nothing to say", titles().contains("HushThreads is on"));
         for (Preference section : page.sections()) {
-            // Headers keep their route ids when a section's title is translated.
+            // Links keep their route ids when a section's title is translated.
             String id = page.navigation.sectionId(section);
             String key = "section_" + id;
-            assertTrue("missing main header " + id, contains(key));
-            assertFalse(page.navigation.isExpanded(id));
+            assertTrue("missing link " + id, contains(key));
             tap(key);
-            assertTrue(page.navigation.isExpanded(id));
+            assertEquals(id, page.navigation.route());
+            Preference hero = (Preference) list().getItemAtPosition(0);
+            assertTrue(id + " doesn't start with its name", hero instanceof SettingsNavigation.Hero);
+            assertEquals(String.valueOf(section.getTitle()), String.valueOf(hero.getTitle()));
             int children = ((PreferenceCategory) section).getPreferenceCount();
-            assertEquals(HOME_ROWS + children, list().getCount());
-            int header = position(key);
             for (int child = 0; child < children; child++) {
                 assertTrue("the visible row is a copy in " + id,
-                        list().getItemAtPosition(header + child + 1) == ((PreferenceCategory) section).getPreference(child));
+                        list().getItemAtPosition(child + 1) == ((PreferenceCategory) section).getPreference(child));
             }
+            boolean reset = contains(SettingsNavigation.RESET);
+            if (reset) assertEquals(id, list().getCount() - 1, position(SettingsNavigation.RESET));
+            assertEquals(id, 1 + children + (reset ? 1 : 0), list().getCount());
+            assertFalse("a main page row on " + id, contains(SettingsNavigation.REPORT));
             assertEquals(total, page.getPreferenceScreen().getRootAdapter().getCount());
             assertNotNull(page.findPreference(Settings.HIDE_ADS.key));
-            assertMainToolbar();
-            tap(key);
-            assertFalse(page.navigation.isExpanded(id));
+            assertCategoryToolbar(String.valueOf(section.getTitle()));
+            assertTrue(page.navigation.back());
+            assertEquals("", page.navigation.route());
             assertEquals(HOME_ROWS, list().getCount());
+            assertMainToolbar();
         }
+        page.navigation.navigate("Feed");
+        assertTrue("Feed has no Reset to defaults", contains(SettingsNavigation.RESET));
+        page.navigation.navigate("");
         assertEquals(before, savedValues());
         assertFalse(page.navigation.back());
     }
 
     /**
-     * Support sits at the foot of the list, folded, over the build line. Opened, it holds Report a
-     * problem, Restart Threads and Support HushThreads, a name with no line under it whose tap
-     * opens the Ko-fi page in a browser of its own. With no browser a tip names the address and
+     * The categories sit under five names, each on a coloured 30 dp tile, and the main page's own
+     * rows follow: Report a problem orange, the list and grid views grey, Export and Import green,
+     * If your account gets suspended red and Support HushThreads pink, over the build line.
+     */
+    @Test public void theMainPageGroupsItsCategoriesAndEndsWithItsOwnRows() {
+        Object[][] expected = {
+                {"Privacy"}, {"section_Privacy", CategoryTiles.INDIGO},
+                {"Content"}, {"section_Feed", CategoryTiles.CYAN}, {"section_Comments", CategoryTiles.CYAN},
+                {"section_Posts", CategoryTiles.PURPLE}, {"section_Links", CategoryTiles.TEAL},
+                {"Media and storage"}, {"section_Downloads", CategoryTiles.GREEN},
+                {"Look"}, {"section_Appearance", CategoryTiles.INDIGO},
+                {"App"}, {"section_Updates", CategoryTiles.TEAL}, {"section_Set when you patched", CategoryTiles.PURPLE},
+                {"section_Pause, backup and diagnostics", CategoryTiles.GREEN}, {"section_About", CategoryTiles.INDIGO},
+                {SettingsNavigation.REPORT, CategoryTiles.ORANGE}, {SettingsNavigation.LIST_TOGGLE, CategoryTiles.GREY},
+                {SettingsNavigation.GRID_TOGGLE, CategoryTiles.GREY},
+        };
+        for (int i = 0; i < expected.length; i++) {
+            Preference row = (Preference) list().getItemAtPosition(i);
+            if (expected[i].length == 1) {
+                assertTrue(i + " isn't a group's name: " + row.getTitle(), row instanceof SettingsNavigation.GroupLabel);
+                assertEquals(expected[i][0], String.valueOf(row.getTitle()));
+            } else {
+                assertEquals(expected[i][0], row.getKey());
+                assertEquals(row.getKey(), ((Integer) expected[i][1]).intValue(), CategoryTiles.color(row));
+            }
+        }
+        int at = expected.length;
+        for (Preference backup : page.backupRows()) {
+            assertTrue(backup.getKey() + " isn't with the bottom rows", backup == list().getItemAtPosition(at++));
+            assertEquals(CategoryTiles.GREEN, CategoryTiles.color(backup));
+        }
+        Preference suspended = (Preference) list().getItemAtPosition(at++);
+        assertEquals(SettingsNavigation.SUSPENDED, suspended.getKey());
+        assertEquals("If your account gets suspended", String.valueOf(suspended.getTitle()));
+        assertEquals(CategoryTiles.RED, CategoryTiles.color(suspended));
+        Preference support = (Preference) list().getItemAtPosition(at++);
+        assertEquals(HushThreadsPreferenceFragment.SUPPORT, support.getKey());
+        assertEquals(CategoryTiles.PINK, CategoryTiles.color(support));
+        assertEquals("the build line isn't last", HOME_ROWS - 1, at);
+        assertEquals(HOME_ROWS, list().getCount());
+        assertEquals(30, CategoryTiles.TILE_DP);
+        assertEquals(44, CategoryTiles.HERO_TILE_DP);
+
+        // On their own page Export and Import wear line icons like the rows around them.
+        page.navigation.navigate("Pause, backup and diagnostics");
+        for (Preference backup : page.backupRows()) {
+            assertTrue(contains(backup.getKey()));
+            assertEquals(0, CategoryTiles.color(backup));
+        }
+        page.navigation.navigate("");
+        for (Preference backup : page.backupRows()) assertEquals(CategoryTiles.GREEN, CategoryTiles.color(backup));
+    }
+
+    /**
+     * Support HushThreads is the last row over the build line, a name with no line under it whose
+     * tap opens the Ko-fi page in a browser of its own. With no browser a tip names the address and
      * Threads keeps running.
      */
-    @Test public void supportKeepsReportsRestartAndTheProjectLinkReachable() {
+    @Test public void supportIsTheLastRowAndOpensTheProjectPage() {
         Map<String, Object> before = savedValues();
-        Preference header = (Preference) list().getItemAtPosition(list().getCount() - 2);
-        assertEquals(SettingsNavigation.SUPPORT, header.getKey());
-        assertEquals("Support", String.valueOf(header.getTitle()));
-        assertEquals("Reports, restart and app information", String.valueOf(header.getSummary()));
-        assertFalse(contains(SettingsNavigation.REPORT));
-        assertFalse(contains(SettingsNavigation.RESTART_NOW));
-
-        tap(SettingsNavigation.SUPPORT);
-        assertTrue(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
         int count = list().getCount();
         Preference row = (Preference) list().getItemAtPosition(count - 2);
         assertEquals(HushThreadsPreferenceFragment.SUPPORT, row.getKey());
         assertEquals("Support HushThreads", String.valueOf(row.getTitle()));
         assertNull("the Support row carries a line under its name", row.getSummary());
-        assertTrue(contains(SettingsNavigation.REPORT));
-        assertTrue(contains(SettingsNavigation.RESTART_NOW));
         assertTrue(list().getAdapter().isEnabled(count - 2));
 
         tap(HushThreadsPreferenceFragment.SUPPORT);
-        android.content.Intent started = org.robolectric.Shadows.shadowOf(controller.get()).getNextStartedActivity();
+        Intent started = org.robolectric.Shadows.shadowOf(controller.get()).getNextStartedActivity();
         assertNotNull("nothing opened", started);
-        assertEquals(android.content.Intent.ACTION_VIEW, started.getAction());
+        assertEquals(Intent.ACTION_VIEW, started.getAction());
         assertEquals("https://ko-fi.com/X8K126YVER", started.getDataString());
-        assertTrue(started.hasCategory(android.content.Intent.CATEGORY_BROWSABLE));
-        assertTrue("the page would open inside Threads' task",
-                (started.getFlags() & android.content.Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE));
+        assertTrue("the page would open inside Threads' task", (started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
         assertNull(started.getComponent());
-        assertEquals("the tap left Support", count, list().getCount());
+        assertEquals("the tap changed the page", count, list().getCount());
 
         org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).checkActivities(true);
         tap(HushThreadsPreferenceFragment.SUPPORT);
@@ -182,138 +243,19 @@ public class SettingsNavigationTest {
                 ShadowToast.getTextOfLatestToast());
         assertFalse(controller.get().isFinishing());
         assertEquals(before, savedValues());
-        tap(SettingsNavigation.SUPPORT);
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
-        assertEquals(HOME_ROWS, list().getCount());
     }
 
-    /**
-     * A long press takes Quick setups off the main list for good, and the row in Pause, backup and
-     * diagnostics brings it back. No other row answers a long press.
-     */
-    @Test public void quickSetupsHidesOnALongPressAndComesBackFromItsRow() {
-        Preference row = (Preference) list().getItemAtPosition(0);
-        assertEquals(SettingsNavigation.QUICK_SETUPS, row.getKey());
-        assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).endsWith(" Press and hold to hide this row."));
-        assertFalse("a long press on another row did something", list().getOnItemLongClickListener()
-                .onItemLongClick(list(), null, position("section_Feed"), 0));
-        assertTrue(list().getOnItemLongClickListener().onItemLongClick(list(), null, 0, 0));
-        ShadowLooper.idleMainLooper();
-        assertTrue(BaseSettings.HIDE_QUICK_SETUPS.savedValue());
-        assertEquals("Quick setups hidden. Bring it back from Pause, backup and diagnostics.", ShadowToast.getTextOfLatestToast());
-        assertFalse(contains(SettingsNavigation.QUICK_SETUPS));
-        assertEquals(HOME_ROWS - 1, list().getCount());
-
-        // Back to defaults leaves it as it is, and so does a restart of the screen.
-        page.applyQuickSetup(QuickSetupKeys.defaults());
-        assertTrue(BaseSettings.HIDE_QUICK_SETUPS.savedValue());
-        recreate();
-        assertFalse(contains(SettingsNavigation.QUICK_SETUPS));
-
-        tap("section_Pause, backup and diagnostics");
-        assertEquals("Hidden. Tap to show it again.",
-                String.valueOf(((Preference) list().getItemAtPosition(position(HushThreadsPreferenceFragment.QUICK_SETUPS_HOME))).getSummary()));
-        tap(HushThreadsPreferenceFragment.QUICK_SETUPS_HOME);
-        assertFalse(BaseSettings.HIDE_QUICK_SETUPS.savedValue());
-        assertEquals("Shown. Tap to hide it.",
-                String.valueOf(((Preference) list().getItemAtPosition(position(HushThreadsPreferenceFragment.QUICK_SETUPS_HOME))).getSummary()));
-        assertFalse("the row asked for a restart", contains(SettingsNavigation.RESTART));
-        tap("section_Pause, backup and diagnostics");
-        assertEquals(SettingsNavigation.QUICK_SETUPS, ((Preference) list().getItemAtPosition(0)).getKey());
-        assertEquals(HOME_ROWS, list().getCount());
-
-        // The same row hides it again.
-        tap("section_Pause, backup and diagnostics");
-        tap(HushThreadsPreferenceFragment.QUICK_SETUPS_HOME);
-        tap("section_Pause, backup and diagnostics");
-        assertFalse(contains(SettingsNavigation.QUICK_SETUPS));
-    }
-
-    /** A screen reader is offered a long press on Quick setups alone, and that long press hides it. */
-    @Test public void onlyQuickSetupsOffersAScreenReaderALongPress() {
-        layout(dialog.getView());
-        View quick = list().getChildAt(position(SettingsNavigation.QUICK_SETUPS) - list().getFirstVisiblePosition());
-        View feed = list().getChildAt(position("section_Feed") - list().getFirstVisiblePosition());
-        AccessibilityNodeInfo.AccessibilityAction hold = AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK;
-        assertTrue(quick.createAccessibilityNodeInfo().getActionList().contains(hold));
-        assertTrue(quick.createAccessibilityNodeInfo().isLongClickable());
-        assertFalse("a row with no long press offers one", feed.createAccessibilityNodeInfo().getActionList().contains(hold));
-        assertFalse(feed.createAccessibilityNodeInfo().isLongClickable());
-        assertFalse(feed.performAccessibilityAction(hold.getId(), null));
-        assertFalse(BaseSettings.HIDE_QUICK_SETUPS.savedValue());
-
-        assertTrue(quick.performAccessibilityAction(hold.getId(), null));
-        ShadowLooper.idleMainLooper();
-        assertTrue(BaseSettings.HIDE_QUICK_SETUPS.savedValue());
-        assertFalse(contains(SettingsNavigation.QUICK_SETUPS));
-    }
-
-    /**
-     * The long-press listener makes the list itself long-clickable, and TalkBack stopped on the
-     * whole list to say "List, double-tap and hold to long press". The list keeps the touch long
-     * press its rows need and offers a screen reader none of its own.
-     */
-    @Test public void theListItselfOffersAScreenReaderNoLongPress() {
-        layout(dialog.getView());
-        AccessibilityNodeInfo info = list().createAccessibilityNodeInfo();
-        assertFalse("the list offers a long press", info.isLongClickable());
-        assertFalse(info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK));
-        assertTrue("a touch long press on a row needs the list long-clickable", list().isLongClickable());
-    }
-
-    /** Each Quick setups choice changes its switches through their rows and says how many changed. */
-    @Test public void quickSetupsChangeTheirSwitchesAndSayHowMany() {
-        assertEquals("Quick setups doesn't open the list", 0, position(SettingsNavigation.QUICK_SETUPS));
-        assertEquals("Quick setups", String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
-        try {
-            // All four of Quiet's switches start on, so they go off first.
-            Map<BooleanSetting, Boolean> off = new java.util.LinkedHashMap<>();
-            for (BooleanSetting setting : QuickSetupKeys.QUIET) off.put(setting, false);
-            assertEquals(4, page.applyQuickSetup(off));
-            for (BooleanSetting setting : QuickSetupKeys.QUIET) assertFalse(setting.key, setting.savedValue());
-
-            tap(SettingsNavigation.QUICK_SETUPS);
-            AlertDialog choices = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
-            assertNotNull("Quick setups opened no dialog", choices);
-            android.widget.ListAdapter cards = choices.getListView().getAdapter();
-            assertEquals(3, cards.getCount());
-            assertTrue(String.valueOf(cards.getItem(0)).startsWith("Quiet\n"));
-            assertTrue(String.valueOf(cards.getItem(1)).startsWith("Privacy\n"));
-            assertTrue(String.valueOf(cards.getItem(2)).startsWith("Back to defaults\n"));
-            choices.getListView().performItemClick(null, 0, 0);
-            ShadowLooper.idleMainLooper();
-            for (BooleanSetting setting : QuickSetupKeys.QUIET) assertTrue(setting.key, setting.savedValue());
-            assertEquals("Changed 4 settings", ShadowToast.getTextOfLatestToast());
-            assertEquals("the choice changed the main list", HOME_ROWS, list().getCount());
-
-            assertEquals(0, page.applyQuickSetup(QuickSetupKeys.quiet()));
-            assertEquals("Changed 0 settings", ShadowToast.getTextOfLatestToast());
-            // Of Privacy's three, only Hide screenshots from Threads starts off.
-            assertEquals(1, page.applyQuickSetup(QuickSetupKeys.privacy()));
-            assertEquals("Changed 1 setting", ShadowToast.getTextOfLatestToast());
-            for (BooleanSetting setting : QuickSetupKeys.PRIVACY) assertTrue(setting.key, setting.savedValue());
-            assertEquals(1, page.applyQuickSetup(QuickSetupKeys.defaults()));
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) {
-                assertEquals(setting.key, setting.defaultValue, setting.savedValue());
-            }
-            assertFalse("nothing waits, yet a restart row showed", contains(SettingsNavigation.RESTART));
-        } finally {
-            for (BooleanSetting setting : QuickSetupKeys.DEFAULTS) setting.resetToDefault();
-        }
-    }
-
-    /** Report a problem, in Support, opens GitHub's bug form with the versions and switches filled in. */
+    /** Report a problem, at the foot of the main page, opens GitHub's bug form with the versions and switches filled in. */
     @Test public void reportAProblemOpensAFilledInGitHubForm() throws Exception {
         Map<String, Object> before = savedValues();
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
-        assertEquals("Report a problem isn't over Restart Threads",
-                position(SettingsNavigation.RESTART_NOW) - 1, position(SettingsNavigation.REPORT));
+        assertEquals("Report a problem isn't first after the categories",
+                position("section_About") + 1, position(SettingsNavigation.REPORT));
         tap(SettingsNavigation.REPORT);
-        android.content.Intent started = org.robolectric.Shadows.shadowOf(controller.get()).getNextStartedActivity();
+        Intent started = org.robolectric.Shadows.shadowOf(controller.get()).getNextStartedActivity();
         assertNotNull("nothing opened", started);
-        assertEquals(android.content.Intent.ACTION_VIEW, started.getAction());
-        assertTrue(started.hasCategory(android.content.Intent.CATEGORY_BROWSABLE));
-        assertTrue((started.getFlags() & android.content.Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        assertEquals(Intent.ACTION_VIEW, started.getAction());
+        assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE));
+        assertTrue((started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
         String url = started.getDataString();
         assertTrue(url, url.startsWith("https://github.com/SysAdminDoc/HushThreads/issues/new?template=bug_report.yml&"));
         assertTrue(url, url.length() <= app.morphe.extension.shared.settings.preference.ReportProblem.MAX_LENGTH);
@@ -336,9 +278,102 @@ public class SettingsNavigationTest {
         assertFalse(controller.get().isFinishing());
     }
 
+    /**
+     * If your account gets suspended opens where it is: four steps and a link to Threads' help
+     * page, which a tap opens in a browser. A screen reader hears whether it's open, and can open
+     * or fold it.
+     */
+    @Test public void ifYourAccountGetsSuspendedOpensInPlace() {
+        Map<String, Object> before = savedValues();
+        Preference suspended = (Preference) list().getItemAtPosition(position(SettingsNavigation.SUSPENDED));
+        assertEquals("What to do and how to appeal", String.valueOf(suspended.getSummary()));
+        assertFalse(contains(SettingsNavigation.SUSPENDED_HELP));
+        tap(SettingsNavigation.SUSPENDED);
+        assertTrue(page.navigation.suspendedOpen());
+        assertEquals("", page.navigation.route());
+        assertEquals(HOME_ROWS + 5, list().getCount());
+        int at = position(SettingsNavigation.SUSPENDED);
+        assertEquals("It may ask for a video selfie or a photo of your ID. That's Meta's normal check.",
+                String.valueOf(((Preference) list().getItemAtPosition(at + 2)).getSummary()));
+        assertEquals("When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.",
+                String.valueOf(((Preference) list().getItemAtPosition(at + 4)).getSummary()));
+        assertEquals(at + 5, position(SettingsNavigation.SUSPENDED_HELP));
+        assertFalse("a step takes a tap", list().getAdapter().isEnabled(at + 1));
+
+        tap(SettingsNavigation.SUSPENDED_HELP);
+        Intent started = org.robolectric.Shadows.shadowOf(controller.get()).getNextStartedActivity();
+        assertNotNull("nothing opened", started);
+        assertEquals(Intent.ACTION_VIEW, started.getAction());
+        assertEquals("https://help.instagram.com/494292066734215", started.getDataString());
+        assertTrue(started.hasCategory(Intent.CATEGORY_BROWSABLE));
+        assertTrue((started.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).checkActivities(true);
+        tap(SettingsNavigation.SUSPENDED_HELP);
+        assertEquals("No app on this phone can open the link. The address is "
+                + L10n.isolate("help.instagram.com/494292066734215") + ".", ShadowToast.getTextOfLatestToast());
+        assertFalse(controller.get().isFinishing());
+
+        layout(dialog.getView());
+        list().setSelection(position(SettingsNavigation.SUSPENDED));
+        layout(dialog.getView());
+        View row = visibleRow(SettingsNavigation.SUSPENDED);
+        AccessibilityNodeInfo open = row.createAccessibilityNodeInfo();
+        assertEquals(android.widget.Button.class.getName(), String.valueOf(open.getClassName()));
+        assertEquals("Expanded", String.valueOf(open.getStateDescription()));
+        assertTrue(open.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE));
+        assertFalse(open.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
+        assertTrue(row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_COLLAPSE, null));
+        assertFalse(page.navigation.suspendedOpen());
+        assertEquals(HOME_ROWS, list().getCount());
+        layout(dialog.getView());
+        AccessibilityNodeInfo folded = visibleRow(SettingsNavigation.SUSPENDED).createAccessibilityNodeInfo();
+        assertEquals("Collapsed", String.valueOf(folded.getStateDescription()));
+        assertTrue(folded.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
+        assertEquals(before, savedValues());
+    }
+
+    /**
+     * About your account sits under the header on the main page only, with the red ! and a Got it
+     * that takes it away for good.
+     */
+    @Test public void theRiskNoticeStaysOnTheMainPageUntilGotIt() {
+        View notice = dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE);
+        assertNotNull("no About your account notice", notice);
+        assertEquals(View.VISIBLE, notice.getVisibility());
+        assertTrue(allText(notice).contains("About your account"));
+        assertTrue(allText(notice).contains("So far we haven't seen any reports of Threads accounts being banned"));
+        page.navigation.navigate("Privacy");
+        assertEquals("the notice showed on a category page", View.GONE, notice.getVisibility());
+        page.navigation.navigate("");
+        assertEquals(View.VISIBLE, notice.getVisibility());
+
+        TextView gotIt = dialog.getView().findViewWithTag(SettingsDialog.RISK_GOT_IT);
+        assertEquals("Got it", gotIt.getText().toString());
+        assertEquals(android.widget.Button.class.getName(), String.valueOf(gotIt.createAccessibilityNodeInfo().getClassName()));
+        assertTrue(gotIt.performClick());
+        assertEquals(View.GONE, notice.getVisibility());
+        assertTrue(BaseSettings.RISK_NOTICE_DISMISSED.savedValue());
+        assertEquals("Got it changed the list", HOME_ROWS, list().getCount());
+        recreate();
+        assertEquals(View.GONE, dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE).getVisibility());
+        page.navigation.navigate("Feed");
+        page.navigation.navigate("");
+        assertEquals(View.GONE, dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE).getVisibility());
+    }
+
+    private static String allText(View view) {
+        StringBuilder text = new StringBuilder();
+        if (view instanceof TextView) text.append(((TextView) view).getText()).append('\n');
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) text.append(allText(group.getChildAt(i)));
+        }
+        return text.toString();
+    }
+
     @Test public void categoryClickChangesOnlyTheSettingWhoseRowWasTapped() {
         assertTrue(page.navigation.open(page.findPreference(Settings.SANITIZE_SHARING_LINKS.key)));
-        assertTrue(page.navigation.isExpanded("Privacy"));
+        assertEquals("Privacy", page.navigation.route());
         assertTrue(Settings.SANITIZE_SHARING_LINKS.savedValue());
         tap(Settings.SANITIZE_SHARING_LINKS.key);
         assertFalse(Settings.SANITIZE_SHARING_LINKS.savedValue());
@@ -346,81 +381,72 @@ public class SettingsNavigationTest {
         assertTrue(Settings.HIDE_ADS.savedValue());
     }
 
-    /** One section open at a time, so opening another folds the one open before. */
-    @Test public void openingAHeaderFoldsTheSectionOpenBefore() {
+    /**
+     * Under a category page's search, a chip per category goes straight to another one, the open
+     * one outlined. The main page and search results have none, and a link to a setting opens the
+     * page it's on.
+     */
+    @Test public void theChipsAndSettingLinksGoStraightToAnotherPage() {
         Map<String, Object> before = savedValues();
-        tap("section_Feed");
-        tap("section_Privacy");
-        assertFalse("the section open before stayed open", page.navigation.isExpanded("Feed"));
-        assertTrue(page.navigation.isExpanded("Privacy"));
+        View strip = dialog.getView().findViewWithTag(CategoryStrip.TAG);
+        assertNotNull("no chip strip", strip);
+        assertEquals(View.GONE, strip.getVisibility());
+        page.navigation.navigate("Feed");
+        assertEquals(View.VISIBLE, strip.getVisibility());
+        assertEquals("Feed", ((CategoryStrip) strip).shown());
+        for (Preference section : page.sections()) {
+            assertNotNull("no chip for " + section.getTitle(),
+                    strip.findViewWithTag(CategoryStrip.CHIP + page.navigation.sectionId(section)));
+        }
+        assertTrue(strip.findViewWithTag(CategoryStrip.CHIP + "Downloads").performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals("Downloads", page.navigation.route());
+        assertEquals("Downloads", ((CategoryStrip) strip).shown());
+        assertTrue(contains(app.morphe.extension.hushthreads.download.SaveSettings.DOWNLOAD_QUALITY.key));
         assertFalse(contains(Settings.HIDE_ADS.key));
-        assertTrue(contains(Settings.SANITIZE_SHARING_LINKS.key));
-        assertEquals(HOME_ROWS + categoryCount("Privacy"), list().getCount());
-        tap("section_Privacy");
-        assertFalse(page.navigation.isExpanded("Privacy"));
-        assertEquals(HOME_ROWS, list().getCount());
-        tap("section_Privacy");
-        assertTrue(page.navigation.open(page.findPreference(Settings.SANITIZE_SHARING_LINKS.key)));
-        assertTrue("revealing an open section collapsed it", page.navigation.isExpanded("Privacy"));
+
+        findSearch(dialog.getView()).setText("Hide ads");
+        ShadowLooper.idleMainLooper();
+        assertEquals("chips over search results", View.GONE, strip.getVisibility());
+        assertTrue(page.navigation.back());
+        assertEquals(View.VISIBLE, strip.getVisibility());
+
         assertTrue(page.navigation.open(page.findPreference(Settings.HIDE_ADS.key)));
-        assertTrue(page.navigation.isExpanded("Feed"));
-        assertFalse("a jump to a setting left the section open before it", page.navigation.isExpanded("Privacy"));
-        assertEquals(HOME_ROWS + categoryCount("Feed"), list().getCount());
+        assertEquals("Feed", page.navigation.route());
+        assertEquals("Feed", ((CategoryStrip) strip).shown());
+        // Back goes to the main page, not through the pages opened on the way.
+        assertTrue(page.navigation.back());
+        assertEquals("", page.navigation.route());
+        assertEquals(View.GONE, strip.getVisibility());
+        assertFalse(page.navigation.back());
         assertEquals(before, savedValues());
-        assertMainToolbar();
     }
 
     /**
-     * A header at the bottom edge opens onto the start of its first row. Until the top scrolls away
-     * the list runs past the bottom of the screen, and on a phone Updates opened there with every
-     * row of it out of sight.
+     * A link at the foot of the categories opens its page at its top, name first, with the main
+     * page's header out of the way. Back comes back to the link where the main page was.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void aHeaderAtTheBottomEdgeOpensOntoItsFirstRow() {
-        HeaderColumn column = (HeaderColumn) dialog.getView();
-        layout(column);
-        assertEquals("the top started scrolled away", 0, column.getScrollY());
-        assertTrue("the list fit above the bottom edge", column.hiddenBelow() > 0);
-        int bottom = column.getHeight() - column.getPaddingBottom();
-        int child = Math.round(72 * column.getResources().getDisplayMetrics().density);
-        String lowest = null;
-        for (int i = 0; i < list().getChildCount(); i++) {
-            View row = list().getChildAt(i);
-            String key = ((Preference) list().getItemAtPosition(list().getFirstVisiblePosition() + i)).getKey();
-            if (key != null && key.startsWith("section_") && shownTop(row) + row.getHeight() / 2 < bottom) lowest = key;
-        }
-        assertNotNull("no section header on screen", lowest);
-        View header = shownRow(lowest);
-        assertTrue("the lowest header left room for its row anyway", shownTop(header) + header.getHeight() + child > bottom);
+    public void aLinkLowOnTheMainPageOpensItsPageAtTheTop() {
+        HeaderColumn column = SettingsL10nTest.columnOf(dialog);
+        layout(dialog.getView());
+        list().setSelection(position("section_About"));
+        layout(dialog.getView());
+        int was = list().getFirstVisiblePosition();
+        assertTrue("the main page didn't scroll", was > 0);
+        tap("section_About");
+        layout(dialog.getView());
+        assertEquals("About", page.navigation.route());
+        assertEquals(0, list().getFirstVisiblePosition());
+        assertTrue(list().getChildAt(0).getTag() instanceof SettingsNavigation.Hero);
+        assertEquals(0, column.getScrollY());
+        TextView name = list().getChildAt(0).findViewWithTag(PageHero.NAME);
+        assertEquals("About", name.getText().toString());
+        assertTrue(name.isAccessibilityHeading());
 
-        tap(lowest);
-        layout(column);
-        header = shownRow(lowest);
-        assertTrue(lowest + " didn't open", page.navigation.isExpanded(lowest.substring("section_".length())));
-        assertTrue(lowest + " went up under the bar", shownTop(header) >= column.pinnedBottom());
-        assertTrue(lowest + " opened with its first row out of sight",
-                shownTop(header) + header.getHeight() + child <= bottom + 1);
-    }
-
-    /** Where [view] starts on screen, from the top of the settings column, after the top's scroll. */
-    private int shownTop(View view) {
-        View column = dialog.getView();
-        int top = 0;
-        for (View at = view; at != column; ) {
-            top += at.getTop();
-            at = (View) at.getParent();
-            top -= at.getScrollY();
-        }
-        return top;
-    }
-
-    /** The laid-out row of the item [key], which has to be on the list's page. */
-    private View shownRow(String key) {
-        for (int i = 0; i < list().getChildCount(); i++) {
-            Object item = list().getItemAtPosition(list().getFirstVisiblePosition() + i);
-            if (key.equals(((Preference) item).getKey())) return list().getChildAt(i);
-        }
-        throw new AssertionError("No laid-out row " + key);
+        assertTrue(page.navigation.back());
+        layout(dialog.getView());
+        assertEquals(was, list().getFirstVisiblePosition());
     }
 
     @Test public void noTimeLimitFollowsTheFeedPositionSwitchWithoutLosingItsChoice() {
@@ -442,6 +468,19 @@ public class SettingsNavigationTest {
     }
 
     /**
+     * The long-press listener makes the list itself long-clickable, and TalkBack stopped on the
+     * whole list to say "List, double-tap and hold to long press". The list keeps the touch long
+     * press its rows need and offers a screen reader none of its own.
+     */
+    @Test public void theListItselfOffersAScreenReaderNoLongPress() {
+        layout(dialog.getView());
+        AccessibilityNodeInfo info = list().createAccessibilityNodeInfo();
+        assertFalse("the list offers a long press", info.isLongClickable());
+        assertFalse(info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK));
+        assertTrue("a touch long press on a row needs the list long-clickable", list().isLongClickable());
+    }
+
+    /**
      * Pause sits in the top bar. A pause that waits for the next start brings up the card, which
      * says only that, with the versions left to the header and the build line. Undo takes it away.
      */
@@ -458,6 +497,7 @@ public class SettingsNavigationTest {
         Preference card = (Preference) list().getItemAtPosition(0);
         assertEquals("HushThreads is on", String.valueOf(card.getTitle()));
         assertEquals("HushThreads pauses when Threads restarts.", String.valueOf(card.getSummary()));
+        assertEquals(View.VISIBLE, restartBar().getVisibility());
         action = statusAction();
         assertEquals("Undo", action.getText().toString());
         action.performClick();
@@ -466,6 +506,8 @@ public class SettingsNavigationTest {
         assertFalse(BaseSettings.PAUSED.savedValue());
         assertEquals("Pause", statusAction().getText().toString());
         assertFalse("the card stayed with nothing to say", titles().contains("HushThreads is on"));
+        assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.GroupLabel);
+        assertEquals(View.GONE, restartBar().getVisibility());
         assertTrue(Settings.HIDE_ADS.savedValue());
     }
 
@@ -525,20 +567,23 @@ public class SettingsNavigationTest {
             + "were off. Changes made when you patched stay in.";
 
     /**
-     * Paused, the card stays over an open section, and the saved switches keep showing what was
-     * chosen. The top bar's Resume and Undo keep the row in view where it was, and the section open.
+     * Paused, a category page says so under its name, and the saved switches keep showing what was
+     * chosen. The line's Resume and Undo keep the row in view where it was, and the page open.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
-    public void anExpandedPausedSectionKeepsItsPlaceThroughResumeAndUndo() {
+    public void aPausedCategoryPageKeepsItsPlaceThroughResumeAndUndo() {
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
         recreate();
         layout(dialog.getView(), 1200);
         page.navigation.navigate("Feed");
         layout(dialog.getView(), 1200);
-        Preference card = (Preference) list().getItemAtPosition(0);
-        assertEquals("HushThreads is paused", String.valueOf(card.getTitle()));
+        assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+        Preference line = (Preference) list().getItemAtPosition(1);
+        assertEquals("HushThreads is paused", String.valueOf(line.getTitle()));
+        assertEquals(PAUSED_LINE, String.valueOf(line.getSummary()));
+        assertEquals("the top bar's Pause showed on a category page", View.GONE, statusAction().getVisibility());
         assertTrue("a saved choice was changed to look paused",
                 ((SwitchPreference) page.findPreference(Settings.HIDE_ADS.key)).isChecked());
         assertTrue(Settings.HIDE_ADS.savedValue());
@@ -547,7 +592,7 @@ public class SettingsNavigationTest {
         layout(dialog.getView(), 1200);
         Preference anchor = (Preference) list().getItemAtPosition(list().getFirstVisiblePosition());
         int offset = list().getChildAt(0).getTop();
-        android.widget.Button action = statusAction();
+        android.widget.Button action = lineAction();
         assertEquals("Resume", action.getText().toString());
         assertTrue(action.getMinimumHeight() >= Math.round(48 * action.getResources().getDisplayMetrics().density));
         action.performClick();
@@ -555,31 +600,42 @@ public class SettingsNavigationTest {
         layout(dialog.getView(), 1200);
         assertFalse(BaseSettings.PAUSED.savedValue());
         assertEquals("HushThreads turns back on when Threads restarts.",
-                String.valueOf(((Preference) list().getItemAtPosition(0)).getSummary()));
-        assertTrue("Resume left the section", contains(Settings.HIDE_ADS.key));
-        assertTrue(page.navigation.isExpanded("Feed"));
+                String.valueOf(((Preference) list().getItemAtPosition(1)).getSummary()));
+        assertEquals("Resume left the page", "Feed", page.navigation.route());
         assertTrue(anchor == list().getItemAtPosition(list().getFirstVisiblePosition()));
         assertEquals(offset, list().getChildAt(0).getTop());
 
-        action = statusAction();
+        action = lineAction();
         assertEquals("Undo", action.getText().toString());
         action.performClick();
         ShadowLooper.idleMainLooper();
         layout(dialog.getView(), 1200);
         assertTrue(BaseSettings.PAUSED.savedValue());
-        assertEquals("Resume", statusAction().getText().toString());
+        assertEquals("Resume", lineAction().getText().toString());
         assertTrue(anchor == list().getItemAtPosition(list().getFirstVisiblePosition()));
         assertEquals(offset, list().getChildAt(0).getTop());
+        assertEquals("Feed", page.navigation.route());
+    }
 
-        assertFalse(page.navigation.back());
-        assertTrue(page.navigation.isExpanded("Feed"));
+    /** The button on a category page's paused line, which has to be laid out. */
+    private android.widget.Button lineAction() {
+        for (int i = 0; i < list().getChildCount(); i++) {
+            Object item = list().getItemAtPosition(list().getFirstVisiblePosition() + i);
+            Preference row = (Preference) item;
+            String title = String.valueOf(row.getTitle());
+            if (!title.equals("HushThreads is paused") && !title.equals("HushThreads is on")) continue;
+            android.widget.Button action = firstButton(list().getChildAt(i));
+            assertNotNull("no button on the paused line", action);
+            return action;
+        }
+        throw new AssertionError("No paused line on screen");
     }
 
     /**
-     * Search results say it too. An open section keeps the one card, and one with nothing Pause
-     * turns off, like About, gets no line of its own.
+     * Search results say it too. A page with nothing Pause turns off, like About, gets no line of
+     * its own, and the main page keeps its one card.
      */
-    @Test public void pausedSearchSaysSoAndExpandedSectionsKeepTheirSavedChoices() {
+    @Test public void pausedSearchSaysSoAndQuietPagesGetNoLine() {
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushThreadsPause.Reason.CRASH_LOOP);
         recreate();
@@ -587,192 +643,163 @@ public class SettingsNavigationTest {
         ShadowLooper.idleMainLooper();
         assertEquals(PAUSED_LINE, String.valueOf(((Preference) list().getItemAtPosition(0)).getSummary()));
         assertTrue(contains(Settings.HIDE_ADS.key));
-        page.navigation.back();
+        assertTrue(page.navigation.back());
         for (String quiet : new String[]{"About", "Set when you patched"}) {
-            page.navigation.navigate("");
             page.navigation.navigate(quiet);
-            assertTrue(page.navigation.isExpanded(quiet));
-            assertEquals(quiet, HOME_ROWS + 1 + categoryCount(quiet), list().getCount());
+            assertEquals(quiet, page.navigation.route());
+            assertFalse(quiet + " has a paused line", titles().contains("HushThreads is paused"));
+            assertEquals(quiet, 1 + categoryCount(quiet) + (contains(SettingsNavigation.RESET) ? 1 : 0), list().getCount());
+            assertTrue(page.navigation.back());
             assertEquals(1, java.util.Collections.frequency(titles(), "HushThreads is paused"));
-            assertFalse(page.navigation.back());
+            assertEquals(HOME_ROWS + 1, list().getCount());
         }
     }
 
     /**
-     * Pause switched on from its section is owed a restart: the card says so, the restart row comes
-     * up under it, and Undo takes both away without folding the section. A restart owed for a
-     * switch puts the row first on the list, counted, and it goes when nothing is owed any more.
+     * Pause switched on from its page is owed a restart: the line under the page's name says so,
+     * Tap to apply changes comes up under the page, and Undo takes both away. A restart owed for a
+     * switch brings the bar on every page, counted for a screen reader, and it goes when nothing
+     * is owed any more.
      */
-    @Test public void aPauseOrAChangeWaitingOnARestartBringsUpTheRestartRow() {
-        assertFalse("a restart row with nothing waiting", contains(SettingsNavigation.RESTART));
+    @Test public void aPauseOrAChangeWaitingOnARestartBringsUpTapToApplyChanges() {
+        assertEquals("the bar shows with nothing waiting", View.GONE, restartBar().getVisibility());
         page.navigation.navigate("Pause, backup and diagnostics");
+        int rows = list().getCount();
         ShadowToast.reset();
         tap(BaseSettings.PAUSED.key);
         layout(dialog.getView());
-        Preference line = (Preference) list().getItemAtPosition(0);
+        Preference line = (Preference) list().getItemAtPosition(1);
         assertEquals("HushThreads is on", String.valueOf(line.getTitle()));
         assertEquals("HushThreads pauses when Threads restarts.", String.valueOf(line.getSummary()));
-        Preference restart = (Preference) list().getItemAtPosition(1);
-        assertEquals(SettingsNavigation.RESTART, restart.getKey());
-        assertEquals("Restart Threads to apply this change", String.valueOf(restart.getTitle()));
-        assertEquals("Threads closes and reopens on this page.", String.valueOf(restart.getSummary()));
-        assertTrue("the restart row doesn't take a tap", list().getAdapter().isEnabled(1));
-        assertNull("the row and a toast both said it", ShadowToast.getLatestToast());
-        statusAction().performClick();
+        assertEquals(rows + 1, list().getCount());
+        assertEquals(View.VISIBLE, restartBar().getVisibility());
+        assertEquals("Tap to apply changes", restartBar().getText().toString());
+        assertEquals("Restart Threads to apply this change", restartStatus().getText().toString());
+        assertNull("the bar and a toast both said it", ShadowToast.getLatestToast());
+        lineAction().performClick();
         ShadowLooper.idleMainLooper();
         layout(dialog.getView());
         assertFalse(BaseSettings.PAUSED.savedValue());
-        assertTrue(page.navigation.isExpanded("Pause, backup and diagnostics"));
+        assertEquals("Pause, backup and diagnostics", page.navigation.route());
         assertTrue(contains(BaseSettings.PAUSED.key));
-        assertFalse("Undo left the restart row", contains(SettingsNavigation.RESTART));
-        assertEquals("Undo left the card", SettingsNavigation.QUICK_SETUPS, ((Preference) list().getItemAtPosition(0)).getKey());
+        assertEquals("Undo left the bar", View.GONE, restartBar().getVisibility());
+        assertEquals("Undo left the line", rows, list().getCount());
 
         page.navigation.navigate("");
         AbstractPreferenceFragment.restartPending.add(Settings.PURE_BLACK.key);
         for (String section : new String[]{"Feed", "Privacy", "Appearance"}) {
             page.navigation.navigate(section);
-            assertEquals(section, 0, position(SettingsNavigation.RESTART));
-            assertEquals(section, categoryCount(section) + HOME_ROWS + 1, list().getCount());
+            assertEquals(section, View.VISIBLE, restartBar().getVisibility());
+            assertTrue(section, list().getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+            assertEquals(section, 1 + categoryCount(section) + 1, list().getCount());
         }
         page.navigation.navigate("");
-        assertEquals(0, position(SettingsNavigation.RESTART));
-        assertEquals(HOME_ROWS + 1, list().getCount());
+        assertEquals(View.VISIBLE, restartBar().getVisibility());
+        assertEquals("the bar took a row of the list", HOME_ROWS, list().getCount());
         findSearch(dialog.getView()).setText("Hide ads");
         ShadowLooper.idleMainLooper();
-        assertEquals(0, position(SettingsNavigation.RESTART));
+        assertEquals(View.VISIBLE, restartBar().getVisibility());
         assertTrue(contains(Settings.HIDE_ADS.key));
         assertTrue(page.navigation.back());
 
-        // Two changes are counted, and the row goes once neither is owed.
+        // Two changes are counted, and the bar goes once neither is owed.
         AbstractPreferenceFragment.restartPending.add(Settings.HIDE_INSTAGRAM_BUTTON.key);
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
-        restart = (Preference) list().getItemAtPosition(0);
-        assertEquals(SettingsNavigation.RESTART, restart.getKey());
-        assertEquals("Restart Threads to apply 2 changes", String.valueOf(restart.getTitle()));
+        assertEquals("Restart Threads to apply 2 changes", restartStatus().getText().toString());
         AbstractPreferenceFragment.restartPending.clear();
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
-        assertFalse("the row stayed with nothing waiting", contains(SettingsNavigation.RESTART));
+        assertEquals("the bar stayed with nothing waiting", View.GONE, restartBar().getVisibility());
+        assertEquals("", restartStatus().getText().toString());
         assertEquals(HOME_ROWS, list().getCount());
     }
 
     /**
-     * A switch that waits for a restart used to leave a toast and nothing to tap. Each one brings
-     * the row up as it flips, counted, with no toast, and flipping them back takes it away.
+     * A switch that waits for a restart brings Tap to apply changes up as it flips, counted, with
+     * no toast and no row taken from the page, and flipping them back takes it away.
      */
-    @Test public void flippingARestartGatedSwitchShowsTheRowAtOnce() {
+    @Test public void flippingARestartGatedSwitchShowsTheBarAtOnce() {
         page.navigation.navigate("Appearance");
-        assertFalse(contains(SettingsNavigation.RESTART));
+        int rows = list().getCount();
+        assertEquals(View.GONE, restartBar().getVisibility());
         ShadowToast.reset();
         String[] gated = {Settings.PURE_BLACK.key, Settings.HIDE_INSTAGRAM_BUTTON.key, Settings.HIDE_GHOST_POST_BUBBLES.key};
-        String[] titles = {"Restart Threads to apply this change", "Restart Threads to apply 2 changes",
+        String[] counts = {"Restart Threads to apply this change", "Restart Threads to apply 2 changes",
                 "Restart Threads to apply 3 changes"};
         for (int i = 0; i < gated.length; i++) {
             tap(gated[i]);
             assertEquals(gated[i], Boolean.TRUE, Setting.getSettingFromPath(gated[i]).savedValue());
-            assertEquals(gated[i], 0, position(SettingsNavigation.RESTART));
-            assertEquals(titles[i], String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
-            assertEquals(categoryCount("Appearance") + HOME_ROWS + 1, list().getCount());
+            assertEquals(gated[i], View.VISIBLE, restartBar().getVisibility());
+            assertEquals(counts[i], restartStatus().getText().toString());
+            assertEquals(rows, list().getCount());
             assertNull(gated[i] + " left a toast as well", ShadowToast.getLatestToast());
         }
-        layout(dialog.getView());
-        TextView status = dialog.getView().findViewWithTag(SettingsDialog.RESTART_STATUS);
-        assertEquals("a screen reader isn't told the count", titles[2], status.getText().toString());
-        assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, status.getAccessibilityLiveRegion());
+        assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, restartStatus().getAccessibilityLiveRegion());
 
         for (int i = gated.length - 1; i >= 0; i--) {
             tap(gated[i]);
             assertEquals(gated[i], Boolean.FALSE, Setting.getSettingFromPath(gated[i]).savedValue());
-            assertEquals(gated[i], i > 0, contains(SettingsNavigation.RESTART));
+            assertEquals(gated[i], i > 0 ? View.VISIBLE : View.GONE, restartBar().getVisibility());
         }
-        assertEquals(categoryCount("Appearance") + HOME_ROWS, list().getCount());
-        assertTrue(page.navigation.isExpanded("Appearance"));
-        assertEquals("", status.getText().toString());
+        assertEquals(rows, list().getCount());
+        assertEquals("Appearance", page.navigation.route());
+        assertEquals("", restartStatus().getText().toString());
     }
 
     /**
-     * Support offers a restart of its own when nothing is waiting. A waiting change swaps it for
-     * the counting restart row, and a restart from Support opens Support again.
+     * Tap to apply changes is the same green in every look, #2E7D32, with its white bold words in
+     * the middle at better than 4.5:1, 56 dp tall at least.
      */
-    @Test public void supportHasItsOwnRestartRowUntilAChangeWaits() {
-        List<Context> restarted = new ArrayList<>();
-        ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
-        int own = position(SettingsNavigation.RESTART_NOW);
-        // Help and restart heads Report a problem and Restart Threads, and Support the project heads the Ko-fi row.
-        assertEquals(list().getCount() - 4, own);
-        assertEquals("Help and restart", String.valueOf(((Preference) list().getItemAtPosition(own - 2)).getTitle()));
-        assertEquals(SettingsNavigation.REPORT, ((Preference) list().getItemAtPosition(own - 1)).getKey());
-        assertEquals("Support the project", String.valueOf(((Preference) list().getItemAtPosition(own + 1)).getTitle()));
-        Preference row = (Preference) list().getItemAtPosition(own);
-        assertEquals("Restart Threads", String.valueOf(row.getTitle()));
-        assertEquals("Threads closes and reopens on this page.", String.valueOf(row.getSummary()));
-        assertFalse(contains(SettingsNavigation.RESTART));
-
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void tapToApplyChangesIsGreenWithWhiteWordsInItsMiddle() {
         AbstractPreferenceFragment.restartPending.add(Settings.PURE_BLACK.key);
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
-        assertFalse("two restart rows on one page", contains(SettingsNavigation.RESTART_NOW));
-        assertEquals(SettingsNavigation.RESTART, ((Preference) list().getItemAtPosition(0)).getKey());
-        AbstractPreferenceFragment.restartPending.clear();
-        page.navigation.restartChanged();
-        ShadowLooper.idleMainLooper();
-        assertFalse(contains(SettingsNavigation.RESTART));
-        assertEquals(own, position(SettingsNavigation.RESTART_NOW));
-
-        // Opening another section folds Support, and its actions go with it.
-        page.navigation.navigate("Privacy");
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
-        assertFalse(contains(SettingsNavigation.RESTART_NOW));
-        page.navigation.navigate("");
-
-        Map<String, Object> before = savedValues();
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
-        tap(SettingsNavigation.RESTART_NOW);
-        assertEquals(1, restarted.size());
-        assertNull("the restart waited on a dialog", org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog());
-        assertEquals(before, savedValues());
-        reopenFromRestart();
-        assertTrue(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
-        assertTrue(contains(SettingsNavigation.RESTART_NOW));
-        assertTrue(contains(SettingsNavigation.REPORT));
-        assertMainToolbar();
+        layout(dialog.getView());
+        TextView bar = restartBar();
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals(0xFF2E7D32, SettingsDialog.RESTART_GREEN);
+        GradientDrawable fill = (GradientDrawable) ((RippleDrawable) bar.getBackground()).getDrawable(0);
+        assertEquals(SettingsDialog.RESTART_GREEN, fill.getColor().getDefaultColor());
+        assertEquals(android.graphics.Color.WHITE, bar.getCurrentTextColor());
+        assertEquals(Gravity.CENTER_HORIZONTAL, bar.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
+        assertTrue(bar.getTypeface().isBold());
+        assertTrue(ScreenColorsTest.contrast(android.graphics.Color.WHITE, SettingsDialog.RESTART_GREEN) >= 4.5);
+        int floor = Math.round(56 * bar.getResources().getDisplayMetrics().density);
+        assertTrue("the bar is " + bar.getHeight() + " px tall", bar.getHeight() >= floor);
+        // Under the page, not over a row of it.
+        View column = SettingsL10nTest.columnOf(dialog);
+        assertTrue(bar.getTop() >= column.getBottom());
     }
 
     /**
-     * A tap on the restart row restarts at once, with no question first, and changes no saved
+     * A tap on Tap to apply changes restarts at once, with no question first, and changes no saved
      * switch. A screen reader finds it as a button, and its double tap does what a tap does.
-     *
-     * <p>It runs on a phone-sized screen, since the row has to be on screen to be tapped and
-     * Robolectric's default screen is shorter than any phone's, one row short once the main list
-     * holds eleven sections.
      */
-    @org.robolectric.annotation.Config(qualifiers = "w411dp-h891dp")
-    @Test public void theRestartRowRestartsAtOnceAndAScreenReaderFindsItAsAButton() {
+    @Test public void tapToApplyChangesRestartsAtOnceAndAScreenReaderFindsItAsAButton() {
         List<Context> restarted = new ArrayList<>();
         ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
         AbstractPreferenceFragment.restartPending.add(Settings.PURE_BLACK.key);
         page.navigation.restartChanged();
         Map<String, Object> before = savedValues();
         layout(dialog.getView());
-        View row = visibleRow(SettingsNavigation.RESTART);
-        TextView title = row.findViewById(android.R.id.title);
-        assertEquals("Restart Threads to apply this change", title.getText().toString());
-        assertEquals(android.widget.Button.class.getName(), row.createAccessibilityNodeInfo().getClassName());
-        assertTrue(row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+        TextView bar = restartBar();
+        assertEquals(android.widget.Button.class.getName(), String.valueOf(bar.createAccessibilityNodeInfo().getClassName()));
+        assertTrue(bar.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
         assertEquals("the tap didn't restart, or asked first", 1, restarted.size());
         assertNull("the restart waited on a dialog", org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog());
         assertEquals(before, savedValues());
         reopenFromRestart();
         assertEquals(HOME_ROWS, list().getCount());
+        assertEquals(View.GONE, restartBar().getVisibility());
         assertMainToolbar();
     }
 
-    /** A restart brings back the open section and the row that was in view, though the restart row goes. */
+    /** A restart brings back the open page and the row that was in view. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
-    public void theRestartRowRestoresExpandedSectionsAndTheVisibleAnchor() {
+    public void aRestartReopensThePageAndTheRowInView() {
         List<Context> restarted = new ArrayList<>();
         ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
         AbstractPreferenceFragment.restartPending.add(Settings.PURE_BLACK.key);
@@ -784,101 +811,112 @@ public class SettingsNavigationTest {
         String first = ((Preference) list().getItemAtPosition(list().getFirstVisiblePosition())).getKey();
         int offset = list().getChildAt(0).getTop();
         Map<String, Object> before = savedValues();
-        tap(SettingsNavigation.RESTART);
+        restartBar().performClick();
         assertEquals(1, restarted.size());
         assertEquals(before, savedValues());
         reopenFromRestart();
         layout(dialog.getView(), 1200);
-        assertFalse(page.navigation.isExpanded("Feed"));
-        assertTrue(page.navigation.isExpanded("Privacy"));
+        assertEquals("Privacy", page.navigation.route());
         assertEquals(first, ((Preference) list().getItemAtPosition(list().getFirstVisiblePosition())).getKey());
         assertEquals(offset, list().getChildAt(0).getTop());
-        assertFalse(contains(SettingsNavigation.RESTART));
+        assertEquals(View.GONE, restartBar().getVisibility());
         assertEquals(before, savedValues());
+        assertCategoryToolbar("Privacy");
+        assertTrue(page.navigation.back());
         assertMainToolbar();
     }
 
-    @Test public void restartingFromSearchRestoresItsQueryAndTheExpandedMainList() {
+    @Test public void restartingFromSearchRestoresItsQueryAndThePageUnderIt() {
         List<Context> restarted = new ArrayList<>();
         ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
-        page.navigation.navigate("Feed");
         page.navigation.navigate("Downloads");
         AbstractPreferenceFragment.restartPending.add(Settings.PURE_BLACK.key);
+        page.navigation.restartChanged();
         findSearch(dialog.getView()).setText("shared links");
         ShadowLooper.idleMainLooper();
         Map<String, Object> before = savedValues();
-        tap(SettingsNavigation.RESTART);
+        restartBar().performClick();
         assertEquals(1, restarted.size());
         reopenFromRestart();
         assertEquals("shared links", findSearch(dialog.getView()).getText().toString());
         assertTrue(contains(Settings.SANITIZE_SHARING_LINKS.key));
         assertTrue(page.navigation.back());
-        assertFalse(page.navigation.isExpanded("Feed"));
-        assertTrue(page.navigation.isExpanded("Downloads"));
+        assertEquals("Downloads", page.navigation.route());
         assertFalse(contains(Settings.HIDE_ADS.key));
         assertTrue(contains(app.morphe.extension.hushthreads.download.SaveSettings.DOWNLOAD_QUALITY.key));
         assertEquals(before, savedValues());
-        assertMainToolbar();
+        assertCategoryToolbar("Downloads");
     }
 
     /**
-     * A page name from an older restart opens its section on the main list. "more", the page More
-     * settings had, and a page this build doesn't have open the main list with nothing open.
+     * A page name opens its category. "more", the page More settings had, a page this build
+     * doesn't have, and a marker from the screen before category pages whose section was closed
+     * open the main page.
      */
-    @Test public void aLegacyPageRequestExpandsItsSectionOnTheMainList() {
+    @Test public void aPageRequestOpensItsCategoryAndAnUnknownOneTheMainPage() {
         for (String section : new String[]{"Links", "Appearance"}) {
             reopenOn(section);
-            assertTrue(page.navigation.isExpanded(section));
-            assertEquals(HOME_ROWS + categoryCount(section), list().getCount());
+            assertEquals(section, page.navigation.route());
+            assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+            assertCategoryToolbar(section);
+            assertTrue(page.navigation.back());
+            assertEquals(HOME_ROWS, list().getCount());
             assertMainToolbar();
             assertFalse(page.navigation.back());
         }
-        assertTrue(contains(Settings.PURE_BLACK.key));
-        for (String legacy : new String[]{"more", "A page from another build"}) {
+        for (String legacy : new String[]{"more", "A page from another build",
+                "hushsettings://accordion?route=Feed&open=Privacy"}) {
             reopenOn(legacy);
+            assertEquals(legacy, "", page.navigation.route());
             assertEquals(legacy, HOME_ROWS, list().getCount());
-            assertFalse(page.navigation.isExpanded("Links"));
             assertFalse(titles().contains("More settings"));
             assertMainToolbar();
         }
+        reopenOn("hushsettings://accordion?route=Privacy&open=Privacy");
+        assertEquals("Privacy", page.navigation.route());
     }
 
     /**
-     * The toggle under search shows every section's rows on the one list under their headings,
-     * Support's rows too, with no button to open. The choice is kept for the next time the screen
-     * opens, and the same toggle goes back to the sections.
+     * Show all settings as a list puts every category's rows on the main page under their
+     * headings, with no links to open. The choice is kept for the next time the screen opens, and
+     * Show settings by category under the search goes back.
      */
     @Test public void theListViewShowsEverySettingUnderItsHeadingAndIsKept() {
         View toggle = dialog.getView().findViewWithTag(SettingsDialog.VIEW_TOGGLE);
-        assertNotNull("no list toggle", toggle);
-        assertEquals("Show all settings as a list", toggleLabel(toggle));
+        assertNotNull("no view toggle", toggle);
+        assertEquals("the toggle shows over the categories", View.GONE, toggle.getVisibility());
+        Preference row = (Preference) list().getItemAtPosition(position(SettingsNavigation.LIST_TOGGLE));
+        assertEquals("Show all settings as a list", String.valueOf(row.getTitle()));
         Map<String, Object> before = savedValues();
-        assertTrue(toggle.performClick());
-        ShadowLooper.idleMainLooper();
+        tap(SettingsNavigation.LIST_TOGGLE);
         assertTrue(page.navigation.listMode());
-        assertEquals("Show settings by category", toggleLabel(dialog.getView().findViewWithTag(SettingsDialog.VIEW_TOGGLE)));
-        // Quick setups, then each section with rows as a heading over them.
-        int rows = 1;
+        assertEquals(View.VISIBLE, toggle.getVisibility());
+        assertEquals("Show settings by category", toggleLabel(toggle));
+        int rows = 0;
         for (Preference section : page.sections()) {
             int children = ((PreferenceCategory) section).getPreferenceCount();
             if (children > 0) rows += 1 + children;
-            assertFalse("a section button in the list view", contains("section_" + page.navigation.sectionId(section)));
+            assertFalse("a category link in the list view", contains("section_" + page.navigation.sectionId(section)));
         }
-        // Support's heading, its two subheadings, Report a problem, Restart Threads, the Ko-fi row and the build line.
-        assertEquals(rows + 7, list().getCount());
+        // Report a problem, If your account gets suspended, Support HushThreads and the build line.
+        assertEquals(rows + 4, list().getCount());
         assertTrue(contains(Settings.HIDE_ADS.key));
         assertTrue(contains(Settings.PURE_BLACK.key));
         assertTrue(contains(SettingsNavigation.REPORT));
+        assertTrue(contains(SettingsNavigation.SUSPENDED));
         assertTrue(contains(HushThreadsPreferenceFragment.SUPPORT));
-        assertFalse(contains(SettingsNavigation.SUPPORT));
+        assertFalse(contains(SettingsNavigation.LIST_TOGGLE));
+        for (Preference backup : page.backupRows()) assertEquals(0, CategoryTiles.color(backup));
 
         reopenOn("");
         assertTrue("the list view wasn't kept", page.navigation.listMode());
-        assertEquals(rows + 7, list().getCount());
-        assertTrue(dialog.getView().findViewWithTag(SettingsDialog.VIEW_TOGGLE).performClick());
+        assertEquals(rows + 4, list().getCount());
+        toggle = dialog.getView().findViewWithTag(SettingsDialog.VIEW_TOGGLE);
+        assertTrue(toggle.performClick());
         ShadowLooper.idleMainLooper();
         assertFalse(page.navigation.listMode());
         assertEquals(HOME_ROWS, list().getCount());
+        assertEquals(View.GONE, toggle.getVisibility());
         reopenOn("");
         assertEquals(HOME_ROWS, list().getCount());
         assertEquals(before, savedValues());
@@ -892,16 +930,70 @@ public class SettingsNavigationTest {
         throw new AssertionError("the toggle has no label");
     }
 
-    /** The paused card over a real section, for a look before the phone does. */
+    /**
+     * Reset to defaults puts the page's switches back the way they started, through their rows,
+     * and Undo under the page brings back what they were. A page already at its defaults says so,
+     * and Pause and Debug logging are never reset.
+     */
+    @Test public void resetToDefaultsPutsThePageBackWithUndo() {
+        page.navigation.navigate("Feed");
+        ShadowToast.reset();
+        tap(SettingsNavigation.RESET);
+        assertEquals("This page is already at its defaults.", ShadowToast.getTextOfLatestToast());
+        assertFalse(dialog.undoShown());
+
+        tap(Settings.HIDE_ADS.key);
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        tap(SettingsNavigation.RESET);
+        assertTrue("Reset left Hide ads off", Settings.HIDE_ADS.savedValue());
+        assertTrue(((SwitchPreference) page.findPreference(Settings.HIDE_ADS.key)).isChecked());
+        assertTrue(dialog.undoShown());
+        View bar = dialog.getView().findViewWithTag(SettingsDialog.UNDO_BAR);
+        assertTrue(allText(bar).contains("This page is back to its defaults."));
+        TextView undo = bar.findViewWithTag(SettingsDialog.UNDO_ACTION);
+        assertEquals("Undo", undo.getText().toString());
+        assertEquals(android.widget.Button.class.getName(), String.valueOf(undo.createAccessibilityNodeInfo().getClassName()));
+        assertTrue(undo.performClick());
+        ShadowLooper.idleMainLooper();
+        assertFalse("Undo didn't bring Hide ads back off", Settings.HIDE_ADS.savedValue());
+        assertEquals("Settings restored.", ShadowToast.getTextOfLatestToast());
+        assertFalse(dialog.undoShown());
+
+        // Undo goes by itself after a while, and when the page changes.
+        tap(SettingsNavigation.RESET);
+        assertTrue(dialog.undoShown());
+        ShadowLooper.idleMainLooper(SettingsDialog.UNDO_SHOWN_MS + 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
+        assertFalse("Undo stayed", dialog.undoShown());
+        tap(Settings.HIDE_ADS.key);
+        tap(SettingsNavigation.RESET);
+        assertTrue(dialog.undoShown());
+        page.navigation.navigate("");
+        assertFalse("Undo followed to another page", dialog.undoShown());
+        assertTrue(Settings.HIDE_ADS.savedValue());
+
+        assertFalse(page.resettable(page.findPreference(BaseSettings.PAUSED.key)));
+        assertFalse(page.resettable(page.findPreference(BaseSettings.DEBUG.key)));
+        assertTrue(page.resettable(page.findPreference(Settings.HIDE_ADS.key)));
+        page.navigation.navigate("Pause, backup and diagnostics");
+        tap(BaseSettings.DEBUG.key);
+        assertTrue(BaseSettings.DEBUG.savedValue());
+        page.navigation.resetPage();
+        ShadowLooper.idleMainLooper();
+        assertTrue("Reset turned Debug logging off", BaseSettings.DEBUG.savedValue());
+        assertFalse(BaseSettings.PAUSED.savedValue());
+    }
+
+    /** The paused line over a real page, for a look before the phone does. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void renderPausedPages() throws Exception {
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(HushThreadsPause.Reason.SWITCH);
         recreate();
+        capture("paused-overview");
         page.navigation.navigate("Feed");
         capture("paused-feed");
         assertUncutText(dialog.getView());
-        statusAction().performClick();
+        lineAction().performClick();
         ShadowLooper.idleMainLooper();
         capture("paused-feed-resume-pending");
         findSearch(dialog.getView()).setText("links");
@@ -1023,6 +1115,18 @@ public class SettingsNavigationTest {
         return title;
     }
 
+    private TextView restartBar() {
+        TextView bar = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        assertNotNull("no Tap to apply changes", bar);
+        return bar;
+    }
+
+    private TextView restartStatus() {
+        TextView status = dialog.getView().findViewWithTag(SettingsDialog.RESTART_STATUS);
+        assertNotNull("no restart status for a screen reader", status);
+        return status;
+    }
+
     @Test public void searchUsesRealControlsAndClearReturnsHome() {
         EditText search = findSearch(dialog.getView());
         assertNotNull(search);
@@ -1040,19 +1144,20 @@ public class SettingsNavigationTest {
         assertEquals(HOME_ROWS, list().getCount());
     }
 
-    @Test public void searchFindsSupportActionsWhileSupportIsCollapsed() {
+    /** Search finds the main page's own rows too, and If your account gets suspended opens with its steps. */
+    @Test public void searchFindsTheMainPagesOwnRows() {
         EditText search = findSearch(dialog.getView());
         search.setText("Report a problem");
         assertTrue(contains(SettingsNavigation.REPORT));
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
         assertTrue(list().getAdapter().isEnabled(position(SettingsNavigation.REPORT)));
-        search.setText("Restart Threads");
-        assertTrue(contains(SettingsNavigation.RESTART_NOW));
-        assertTrue(list().getAdapter().isEnabled(position(SettingsNavigation.RESTART_NOW)));
-        assertFalse(page.navigation.isExpanded(SettingsNavigation.SUPPORT));
+        search.setText("suspended");
+        assertTrue(contains(SettingsNavigation.SUSPENDED));
+        assertTrue(contains(SettingsNavigation.SUSPENDED_HELP));
+        assertFalse("search opened it on the main page", page.navigation.suspendedOpen());
+        search.setText("Support HushThreads");
+        assertTrue(contains(HushThreadsPreferenceFragment.SUPPORT));
         assertTrue(page.navigation.back());
-        assertFalse(contains(SettingsNavigation.REPORT));
-        assertFalse(contains(SettingsNavigation.RESTART_NOW));
+        assertFalse(contains(SettingsNavigation.SUSPENDED_HELP));
         assertEquals(HOME_ROWS, list().getCount());
     }
 
@@ -1091,33 +1196,34 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Folding a section leaves screen-reader focus on its header, so nobody loses their place.
-     * Robolectric's window has no surface and drops accessibility focus on its next traversal, so
-     * the test reads the focus event the row sent rather than the row's state afterwards.
+     * Opening a page puts screen-reader focus on its name, and Back puts it on the link the page
+     * was opened from, so nobody loses their place. Robolectric's window has no surface and drops
+     * accessibility focus on its next traversal, so the test reads the focus events the rows sent.
      */
-    @Test public void collapsingASectionKeepsScreenReaderFocusOnItsHeader() {
+    @Test public void screenReaderFocusFollowsThePageAndComesBackToItsLink() {
         android.view.accessibility.AccessibilityManager a11y = controller.get().getSystemService(android.view.accessibility.AccessibilityManager.class);
         org.robolectric.Shadows.shadowOf(a11y).setEnabled(true);
         org.robolectric.Shadows.shadowOf(a11y).setTouchExplorationEnabled(true);
         layout(dialog.getView());
-        page.navigation.navigate("Privacy");
-        layout(dialog.getView());
-        tap("section_Privacy");
-        layout(dialog.getView());
-        assertFalse(page.navigation.isExpanded("Privacy"));
-        assertEquals("Privacy", focusedTitle(a11y));
-        page.navigation.navigate("About");
-        layout(dialog.getView());
-        tap("section_About");
-        layout(dialog.getView());
-        assertFalse(page.navigation.isExpanded("About"));
-        assertEquals("About", focusedTitle(a11y));
+        // Two links near the top, so each is on screen when Back brings the main page back.
+        for (String id : new String[]{"Privacy", "Feed"}) {
+            int seen = org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents().size();
+            tap("section_" + id);
+            layout(dialog.getView());
+            assertEquals(id, focusedTitle(a11y, seen));
+            seen = org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents().size();
+            assertTrue(page.navigation.back());
+            layout(dialog.getView());
+            assertEquals(id, focusedTitle(a11y, seen));
+        }
     }
 
-    /** The first text of the last row that took accessibility focus. */
-    private static String focusedTitle(android.view.accessibility.AccessibilityManager a11y) {
+    /** The first text of the last row that took accessibility focus from event [from] on. */
+    private static String focusedTitle(android.view.accessibility.AccessibilityManager a11y, int from) {
         String title = null;
-        for (android.view.accessibility.AccessibilityEvent event : org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents()) {
+        List<android.view.accessibility.AccessibilityEvent> events = org.robolectric.Shadows.shadowOf(a11y).getSentAccessibilityEvents();
+        for (int i = from; i < events.size(); i++) {
+            android.view.accessibility.AccessibilityEvent event = events.get(i);
             if (event.getEventType() != android.view.accessibility.AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) continue;
             title = event.getText().isEmpty() ? null : String.valueOf(event.getText().get(0));
         }
@@ -1126,7 +1232,8 @@ public class SettingsNavigationTest {
 
     private static TextView resultCount(View view) {
         if (view instanceof TextView && !(view instanceof EditText)
-                && view.getAccessibilityLiveRegion() == View.ACCESSIBILITY_LIVE_REGION_POLITE) return (TextView) view;
+                && view.getAccessibilityLiveRegion() == View.ACCESSIBILITY_LIVE_REGION_POLITE
+                && !SettingsDialog.RESTART_STATUS.equals(view.getTag())) return (TextView) view;
         if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup group = (android.view.ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -1137,30 +1244,29 @@ public class SettingsNavigationTest {
         return null;
     }
 
-    @Test public void recreationKeepsExpandedSectionsTheirRowsAndTheSearchQuery() {
+    @Test public void recreationKeepsTheOpenPageItsRowsAndTheSearchQuery() {
         page.navigation.open(page.findPreference(Settings.SANITIZE_SHARING_LINKS.key));
         recreate();
-        assertTrue(page.navigation.isExpanded("Privacy"));
+        assertEquals("Privacy", page.navigation.route());
         assertTrue(contains(Settings.SANITIZE_SHARING_LINKS.key));
         // Privacy includes its five switches, the SIM region under the last of them and the address
-        // coverage disclosed by this build.
+        // coverage disclosed by this build, under its name and over Reset to defaults.
         assertEquals(7, categoryCount("Privacy"));
-        assertEquals(HOME_ROWS + 7, list().getCount());
+        assertEquals(1 + 7 + 1, list().getCount());
         assertTrue(titles().contains("Analytics address coverage"));
         findSearch(dialog.getView()).setText("shared links");
         recreate();
         assertEquals("shared links", findSearch(dialog.getView()).getText().toString());
         assertTrue(contains(Settings.SANITIZE_SHARING_LINKS.key));
         assertTrue(page.navigation.back());
-        assertTrue("clearing the search folded the section", page.navigation.isExpanded("Privacy"));
+        assertEquals("clearing the search left the page", "Privacy", page.navigation.route());
     }
 
-    /** The top bar's Back and the phone's Back both clear a search first, then close the screen. */
-    @Test public void bothBackPathsClearSearchThenCloseWithoutCollapsingSections() {
+    /** The top bar's Back and the phone's Back both clear a search first, then leave the page, then close the screen. */
+    @Test public void bothBackPathsClearSearchThenLeaveThePageThenClose() {
         for (boolean toolbar : new boolean[]{true, false}) {
             reopenOn("");
             page.navigation.navigate("Feed");
-            page.navigation.navigate("About");
             findSearch(dialog.getView()).setText("Hide ads");
             android.app.Dialog shown = dialog.getDialog();
             if (toolbar) SettingsL10nTest.backOf(dialog).performClick();
@@ -1168,51 +1274,50 @@ public class SettingsNavigationTest {
             ShadowLooper.idleMainLooper();
             assertTrue(shown.isShowing());
             assertEquals("", findSearch(dialog.getView()).getText().toString());
-            assertFalse(page.navigation.isExpanded("Feed"));
-            assertTrue(page.navigation.isExpanded("About"));
+            assertEquals("Feed", page.navigation.route());
             if (toolbar) SettingsL10nTest.backOf(dialog).performClick();
             else shown.onBackPressed();
             ShadowLooper.idleMainLooper();
-            assertFalse("Back walked through the open sections", shown.isShowing());
+            assertTrue(shown.isShowing());
+            assertEquals("", page.navigation.route());
+            assertEquals(HOME_ROWS, list().getCount());
+            if (toolbar) SettingsL10nTest.backOf(dialog).performClick();
+            else shown.onBackPressed();
+            ShadowLooper.idleMainLooper();
+            assertFalse("Back stayed on the main page", shown.isShowing());
             assertFalse(controller.get().isFinishing());
         }
     }
 
-    // A window as short as the layouts below, 1200 px, so folding a section and clearing a search
+    // A window as short as the layouts below, 1200 px, so a page and back and clearing a search
     // keep the row in view where it was.
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "w390dp-h600dp-night-xhdpi")
-    public void sectionChangesAndSearchClearKeepTheVisibleRowAndExpandedSections() {
+    public void aPageAndBackAndSearchClearKeepTheMainPagesRowInView() {
         forceTouchMode(true);
         try {
             layout(dialog.getView(), 1200);
             assertTrue(list().isInTouchMode());
-            // Every section folded, with Feed's header scrolled off above the row in view.
-            page.navigation.navigate("");
-            layout(dialog.getView(), 1200);
-            list().setSelectionFromTop(position("section_Feed") + 3, -24);
+            list().setSelectionFromTop(position("section_Links"), -24);
             layout(dialog.getView(), 1200);
             Preference anchor = (Preference) list().getItemAtPosition(list().getFirstVisiblePosition());
-            assertTrue(list().getFirstVisiblePosition() > position("section_Feed"));
+            assertTrue(list().getFirstVisiblePosition() > 0);
             int offset = list().getChildAt(0).getTop();
             tap("section_Feed");
-            assertTrue(page.navigation.isExpanded("Feed"));
-            // Source preference updates can arrive before the new expansion has laid out.
-            ((android.widget.BaseAdapter) page.getPreferenceScreen().getRootAdapter()).notifyDataSetChanged();
             layout(dialog.getView(), 1200);
-            assertTrue(anchor == list().getItemAtPosition(list().getFirstVisiblePosition()));
-            assertEquals(offset, list().getChildAt(0).getTop());
-            tap("section_Feed");
+            assertEquals("Feed", page.navigation.route());
+            assertEquals(0, list().getFirstVisiblePosition());
+            assertTrue(page.navigation.back());
+            // Source preference updates can arrive before the new page has laid out.
+            ((android.widget.BaseAdapter) page.getPreferenceScreen().getRootAdapter()).notifyDataSetChanged();
             layout(dialog.getView(), 1200);
             assertTrue(anchor == list().getItemAtPosition(list().getFirstVisiblePosition()));
             assertEquals(offset, list().getChildAt(0).getTop());
             findSearch(dialog.getView()).setText("shared links");
             assertTrue(contains(Settings.SANITIZE_SHARING_LINKS.key));
-            assertFalse(page.navigation.isExpanded("Privacy"));
             assertTrue(page.navigation.back());
             layout(dialog.getView(), 1200);
-            assertFalse(page.navigation.isExpanded("Feed"));
-            assertFalse(page.navigation.isExpanded("Privacy"));
+            assertEquals("", page.navigation.route());
             assertTrue(anchor == list().getItemAtPosition(list().getFirstVisiblePosition()));
             assertEquals(offset, list().getChildAt(0).getTop());
         } finally {
@@ -1220,50 +1325,28 @@ public class SettingsNavigationTest {
         }
     }
 
+    /**
+     * The bar's name is the screen's heading and so are the group names; a category link is a
+     * button that isn't one, and a switch is a switch.
+     */
     @Test public void visibleNavigationAndSearchKeepTheirAccessibilityRoles() {
         layout(dialog.getView());
         assertTrue(pageTitle().createAccessibilityNodeInfo().isHeading());
+        View label = list().getChildAt(0);
+        assertTrue(label.getTag() instanceof SettingsNavigation.GroupLabel);
+        assertTrue("a group's name isn't a heading", label.createAccessibilityNodeInfo().isHeading());
         View feed = visibleRow("section_Feed");
-        assertEquals(android.widget.Button.class.getName(), feed.createAccessibilityNodeInfo().getClassName());
-        assertTrue(feed.createAccessibilityNodeInfo().isHeading());
+        assertEquals(android.widget.Button.class.getName(), String.valueOf(feed.createAccessibilityNodeInfo().getClassName()));
+        assertFalse("a link reads as a heading", feed.createAccessibilityNodeInfo().isHeading());
         assertTrue(feed.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
-        assertTrue(page.navigation.isExpanded("Feed"));
+        assertEquals("Feed", page.navigation.route());
         assertTrue(contains(Settings.HIDE_ADS.key));
         findSearch(dialog.getView()).setText("Hide ads");
         layout(dialog.getView());
         View toggle = list().getChildAt(position(Settings.HIDE_ADS.key) - list().getFirstVisiblePosition());
-        assertEquals(android.widget.Switch.class.getName(), toggle.createAccessibilityNodeInfo().getClassName());
+        assertEquals(android.widget.Switch.class.getName(), String.valueOf(toggle.createAccessibilityNodeInfo().getClassName()));
         assertTrue(toggle.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
         assertFalse(Settings.HIDE_ADS.savedValue());
-    }
-
-    @Test public void accordionHeadersExposeAndPerformTheirCurrentExpandedAction() {
-        layout(dialog.getView());
-        String key = "section_Feed";
-        View header = visibleRow(key);
-        AccessibilityNodeInfo closed = header.createAccessibilityNodeInfo();
-        assertTrue(closed.isHeading());
-        assertEquals(android.widget.Button.class.getName(), String.valueOf(closed.getClassName()));
-        assertNotNull(closed.getStateDescription());
-        assertFalse(closed.getStateDescription().toString().isEmpty());
-        assertTrue(closed.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
-        assertFalse(closed.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE));
-        assertTrue(header.performAccessibilityAction(AccessibilityNodeInfo.ACTION_EXPAND, null));
-        layout(dialog.getView());
-        assertTrue(page.navigation.isExpanded("Feed"));
-        header = visibleRow(key);
-        assertTrue(header.performAccessibilityAction(AccessibilityNodeInfo.ACTION_EXPAND, null));
-        assertTrue("an explicit Expand toggled the section closed", page.navigation.isExpanded("Feed"));
-        AccessibilityNodeInfo opened = header.createAccessibilityNodeInfo();
-        assertTrue(opened.isHeading());
-        assertNotEquals(closed.getStateDescription(), opened.getStateDescription());
-        assertTrue(opened.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE));
-        assertFalse(opened.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND));
-        assertTrue(header.performAccessibilityAction(AccessibilityNodeInfo.ACTION_COLLAPSE, null));
-        layout(dialog.getView());
-        assertFalse(page.navigation.isExpanded("Feed"));
-        assertFalse(contains(Settings.HIDE_ADS.key));
-        assertEquals(closed.getStateDescription(), visibleRow(key).createAccessibilityNodeInfo().getStateDescription());
     }
 
     /** Both coverage states are rendered through the settings dialog's actual layout. */
@@ -1286,7 +1369,7 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** Feed's button describes the feed rules selected for this build, including single-rule builds. */
+    /** Feed's link describes the feed rules selected for this build, including single-rule builds. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void feedOverviewAndRowsMatchSelectedRules() throws Exception {
         List<EnumSet<PatchFamily>> selections = Arrays.asList(
@@ -1309,37 +1392,50 @@ public class SettingsNavigationTest {
                     contains(Settings.HIDE_SUGGESTED_USERS.key));
             ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
             capture("feed-" + names[i]);
-            // Folded again, so the next build's screen opens with nothing open.
-            tap("section_Feed");
-            assertFalse(page.navigation.isExpanded("Feed"));
+            // Back on the main page, so the next build's screen opens there.
+            assertTrue(page.navigation.back());
+            assertEquals("", page.navigation.route());
         }
         PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
         recreate();
         assertFalse(contains("section_Feed"));
     }
 
-    /** Every section is rendered with the same viewport as the design reference. */
+    /** Every page is rendered with the same viewport as the design reference. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void renderEveryPageAndSearchOffscreen() throws Exception {
         capture("00-overview", 1734);
-        // Support, opened at the foot of the list, over the build line.
-        page.navigation.navigate(SettingsNavigation.SUPPORT);
+        // The main page's own rows at its foot, over the build line.
         list().setSelection(list().getCount() - 1);
         capture("00-overview-bottom", 1734);
         assertVisible(HushThreadsPreferenceFragment.SUPPORT);
         assertEquals("Support HushThreads", String.valueOf(((Preference) list().getItemAtPosition(
                 position(HushThreadsPreferenceFragment.SUPPORT))).getTitle()));
+        page.navigation.setSuspendedOpen(true);
+        list().setSelection(list().getCount() - 1);
+        capture("00-overview-suspended", 1734);
+        page.navigation.setSuspendedOpen(false);
         for (Preference section : page.sections()) {
             page.navigation.open(section);
             String name = section.getTitle().toString().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z]+", "-");
             int height = name.equals("feed") ? 1829 : 1734;
             capture(name, height);
             if (list().canScrollVertically(1)) {
-                list().setSelection(position("section_" + page.navigation.sectionId(section))
-                        + ((PreferenceCategory) section).getPreferenceCount());
+                list().setSelection(list().getCount() - 1);
                 capture(name + "-end", height);
             }
         }
+        page.navigation.navigate("Appearance");
+        AbstractPreferenceFragment.restartPending.add(Settings.PURE_BLACK.key);
+        page.navigation.restartChanged();
+        capture("appearance-restart-waiting");
+        AbstractPreferenceFragment.restartPending.clear();
+        page.navigation.restartChanged();
+        tap(Settings.PURE_BLACK.key);
+        tap(SettingsNavigation.RESET);
+        capture("appearance-reset-undo");
+        dialog.hideUndo();
+        page.navigation.navigate("");
         findSearch(dialog.getView()).setText("links");
         ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
         capture("search-results");
@@ -1349,6 +1445,11 @@ public class SettingsNavigationTest {
         ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
         capture("search-empty");
         page.navigation.back();
+        page.navigation.navigate("Feed");
+        DescriptionInfo.open(controller.get(), page.findPreference(Settings.HIDE_ADS.key));
+        AlertDialog help = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        captureDialog("dialog-help-hide-ads", help);
+        help.dismiss();
         page.navigation.navigate("Pause, backup and diagnostics");
         Preference export = page.findPreference("action_export_diagnostic_report");
         export.getOnPreferenceClickListener().onPreferenceClick(export);
@@ -1377,12 +1478,12 @@ public class SettingsNavigationTest {
         AlertDialog notice = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
         captureDialog("dialog-licenses", notice);
         notice.dismiss();
-        // Everything folded, so the screen recreated below opens on the main list alone.
+        // Back on the main page, so the screen recreated below opens there.
         page.navigation.navigate("");
 
         PatchFamily.inBuildForTests = PatchFamily.DEFAULT_SELECTION;
         recreate();
-        assertTrue("the default overview isn't the main list", contains(SettingsNavigation.QUICK_SETUPS));
+        assertTrue("the default overview isn't the main page", contains("section_Feed"));
         capture("default-overview", 1734);
         for (Preference section : page.sections()) {
             page.navigation.open(section);
@@ -1476,7 +1577,9 @@ public class SettingsNavigationTest {
         canvas.drawColor(0x99000000);
         canvas.translate((780 - content.getWidth()) / 2f, (1688 - content.getHeight()) / 2f);
         content.draw(canvas);
-        try (FileOutputStream out = new FileOutputStream(new File("build/reports/settings-design", name + ".png"))) {
+        File folder = new File("build/reports/settings-design");
+        assertTrue(folder.isDirectory() || folder.mkdirs());
+        try (FileOutputStream out = new FileOutputStream(new File(folder, name + ".png"))) {
             assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, out));
         }
         image.recycle();
@@ -1551,6 +1654,14 @@ public class SettingsNavigationTest {
     private void assertMainToolbar() {
         assertEquals("HushThreads", pageTitle().getText().toString());
         assertTrue(pageTitle().isAccessibilityHeading());
+        assertEquals(View.VISIBLE, statusAction().getVisibility());
+        assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+    }
+
+    /** A category page's bar: Back, the page's name for when its own row has scrolled away, and the search. */
+    private void assertCategoryToolbar(String title) {
+        assertEquals(title, pageTitle().getText().toString());
+        assertEquals("Pause showed on " + title, View.GONE, statusAction().getVisibility());
         assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
     }
 
@@ -1637,10 +1748,10 @@ public class SettingsNavigationTest {
         page = page(dialog);
         Map<String, Object> before = savedValues();
 
-        // With no card to sit under, the line opens the list and Quick setups follows it.
+        // With no card to sit under, the line opens the page and the first group's name follows it.
         assertEquals(HOME_ROWS + 1, list().getCount());
         assertEquals(0, position(HushThreadsPreferenceFragment.MISSING_DEFAULTS));
-        assertEquals(1, position(SettingsNavigation.QUICK_SETUPS));
+        assertTrue(list().getItemAtPosition(1) instanceof SettingsNavigation.GroupLabel);
         Preference row = (Preference) list().getItemAtPosition(0);
         assertEquals("1 default patch isn't in this build", String.valueOf(row.getTitle()));
         assertEquals("Tap to see which.", String.valueOf(row.getSummary()));
@@ -1657,7 +1768,7 @@ public class SettingsNavigationTest {
         recreate();
         assertEquals("HushThreads is paused", String.valueOf(((Preference) list().getItemAtPosition(0)).getTitle()));
         assertEquals(1, position(HushThreadsPreferenceFragment.MISSING_DEFAULTS));
-        assertEquals(2, position(SettingsNavigation.QUICK_SETUPS));
+        assertTrue(list().getItemAtPosition(2) instanceof SettingsNavigation.GroupLabel);
         BaseSettings.PAUSED.resetToDefault();
         PauseForTests.resume();
 

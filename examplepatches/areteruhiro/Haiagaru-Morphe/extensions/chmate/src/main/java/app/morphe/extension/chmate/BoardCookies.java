@@ -12,6 +12,7 @@ import org.json.*;
 
 /** Opt-in partition around native HTTP's cookie interceptor. The original jar remains untouched. */
 public final class BoardCookies {
+    private static final String BE_COOKIE_KEYS = "be_account_cookie_keys";
     static final String KEY="boardCookiesEnabled";
     private static final java.util.concurrent.ExecutorService AUTH_IO=java.util.concurrent.Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"Haiagaru-cookie-check");t.setDaemon(true);return t;});
     private static volatile Context context;
@@ -86,7 +87,29 @@ public final class BoardCookies {
     }
     static List<?> loadBoard(String raw,List<?> original,Object url){
         String board=BoardCookiePolicy.board(raw,null);if(!enabled()||board==null)return original;
-        return optimizedReads()?loadCached(board,original,url):loadUncached(board,original,url);
+        List<?> scoped = optimizedReads()?loadCached(board,original,url):loadUncached(board,original,url);
+        if (!BoardCookiePolicy.fiveChIoRequest(url.toString())) return scoped;
+        return withBeAccountCookies(scoped, original, prefs().getStringSet(BE_COOKIE_KEYS, Collections.emptySet()));
+    }
+
+    static List<?> withBeAccountCookies(List<?> scoped, List<?> original, Set<String> sharedKeys) {
+        if (sharedKeys.isEmpty()) return scoped;
+        ArrayList<Object> result = new ArrayList<>(scoped.size() + sharedKeys.size());
+        for (Object cookie : scoped)
+            if (!sharedKeys.contains(BoardCookiePolicy.cookieKey(cookie.toString()))) result.add(cookie);
+        for (Object cookie : original)
+            if (sharedKeys.contains(BoardCookiePolicy.cookieKey(cookie.toString()))) result.add(cookie);
+        return result;
+    }
+
+    private static synchronized void rememberBeAccountCookies(List<?> cookies) {
+        Set<String> previous = prefs().getStringSet(BE_COOKIE_KEYS, Collections.emptySet());
+        Set<String> keys = new LinkedHashSet<>(previous);
+        for (Object cookie : cookies) {
+            if (keys.size() >= 64) break;
+            keys.add(BoardCookiePolicy.cookieKey(cookie.toString()));
+        }
+        if (!keys.equals(previous)) prefs().edit().putStringSet(BE_COOKIE_KEYS, keys).apply();
     }
     private static synchronized List<?> loadUncached(String board,List<?> original,Object url){
         String key="jar:"+board;
@@ -147,6 +170,10 @@ public final class BoardCookies {
         catch(Exception error){throw new IllegalStateException("共通Cookieを読み込めません",error);}
     }
     public static boolean save(Object url,List<?> cookies){
+        if (context != null && BoardCookiePolicy.beAccountHost(url.toString())) {
+            rememberBeAccountCookies(cookies);
+            return false; // The original ChMate account jar still owns these cookies.
+        }
         if(!optimizedReads())synchronized(BoardCookies.class){return saveScoped(CURRENT.get(),url,cookies);}
         Scope scope=CURRENT.get();if(scope==null)return false;
         synchronized(boardLock(scope.board)){return saveScoped(scope,url,cookies);}

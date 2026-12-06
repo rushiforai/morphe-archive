@@ -361,7 +361,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             if (Math.abs(target - dockProgress) < 0.01f) dockProgress = target;
             else bar.postInvalidateOnAnimation();
         }
-        int margin = Math.round(dockProgress * dp(Dock.WIDTH_DP + Dock.GAP_DP));
+        int margin = Math.round(dockProgress * dp(Dock.widthDp() + Dock.gapDp()));
         if (setRightMargin(bar, margin)) dockMoved = true;
         setRightMargin(lens, margin);
         // The edge blur sits above the player: keep it off the docked capsule.

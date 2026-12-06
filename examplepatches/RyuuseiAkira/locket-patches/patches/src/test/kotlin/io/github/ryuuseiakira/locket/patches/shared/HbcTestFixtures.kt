@@ -170,6 +170,12 @@ internal object HbcTestFixtures {
         assertTrue(recomputed.contentEquals(stored), "SHA-1 footer mismatch.")
     }
 
+    fun readRealBundleIfAvailable(): ByteArray? {
+        val path = System.getenv("LOCKET_BUNDLE_PATH")?.takeIf { it.isNotBlank() } ?: return null
+        val file = java.io.File(path)
+        return if (file.isFile) file.readBytes() else null
+    }
+
     fun sha1(bytes: ByteArray, length: Int): ByteArray =
         MessageDigest.getInstance("SHA-1").apply { update(bytes, 0, length) }.digest()
 

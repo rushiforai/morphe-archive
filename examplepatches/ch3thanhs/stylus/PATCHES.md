@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.3** (`main`) · **11 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.0** (`main`) · **12 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -22,7 +22,7 @@
 
 <img src="https://publicmetadata.co.uk/com.openai.chatgpt" width="48" height="48" alt="">
 
-**Supported versions:** `1.2026.328`
+**Supported versions:** `1.2026.335`
 
 | Patch | Details |
 |---|---|
@@ -43,6 +43,7 @@
 | **Custom monospace font** | Replaces the bundled Roboto Mono code font with your own monospace font.<br><sub>Options: Custom monospace font</sub> |
 | **Force system font** | Uses the device's system font for UI text. |
 | **Force system font (including monospace)** | Uses the device's system font for UI and monospace text. |
+| **Round splash icon** | Fixes the square GitHub splash screen icon on HyperOS/MIUI by using a self-contained circular icon. |
 
 ---
 

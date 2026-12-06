@@ -197,6 +197,8 @@ Pure black dark mode	純黑深色模式
 Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	深色模式使用真正的黑色，而非深灰色。請在 Threads 中開啟深色模式；重新啟動 Threads 以查看變更。
 Hide the Instagram button	隱藏 Instagram 按鈕
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	移除你自己與他人個人檔案頂端的 Instagram 按鈕。重新啟動 Threads 以查看變更。
+Hide the Create group button	隱藏「建立群組」按鈕
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	在分享面板選取兩人以上時，只會顯示「個別發送」，不會出現「建立群組」。你仍然可以從訊息中建立群組。
 Hide ghost post bubbles	隱藏幽靈貼文泡泡
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	移除個人檔案大頭貼與動態消息頂端列中的幽靈貼文泡泡。重新啟動 Threads 以查看變更。
 Full size profile pictures	完整大小的大頭貼照
@@ -304,12 +306,10 @@ Restore diagnostic data	還原診斷資料
 # context: TalkBack action for a long press on the Threads logo in the feed header
 Open HushThreads settings	開啟 HushThreads 設定
 
-# context: the restart row's title while one change waits for a restart; a tap restarts Threads
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
 Restart Threads to apply this change	重新啟動 Threads 以套用此變更
-# context: the same row with several changes waiting; %1$d is how many
+# context: the same with several changes waiting; %1$d is how many
 Restart Threads to apply %1$d changes	重新啟動 Threads 以套用 %1$d 項變更
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Threads closes and reopens on this page.	Threads 會關閉並在此頁面重新開啟。
 # Copy text on long press (#9): its heading, the heading's line on the main page, the switch and its summary. Copy text is the name of Threads' own menu item for copying a post, so use the name Threads shows in this language.
 Posts	貼文
 Copy text when you hold a post	長按貼文時複製文字
@@ -319,26 +319,12 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	複製文字與精確發文時間
 Show the date and time	顯示日期與時間
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	貼文和回覆會顯示發布的日期與時間，而不是 3 小時或 2 天，並採用手機的 12 或 24 小時制。
-# Quick setups: the main page row and its summary, the three choices, the toast after one applies (%1$d is how many switches changed). Quiet, Privacy and Back to defaults are names of a set of switches.
-Quick setups	快速設定
-Quiet	安靜模式
-Hides ads and the cards that suggest accounts to follow.	隱藏廣告與建議追蹤帳號的卡片。
-Stops most usage reports and takes tracking off the links you share. Threads isn't told about your screenshots either.	停止大部分使用報告，並移除分享連結中的追蹤；Threads 也不會得知你的截圖。
-Back to defaults	還原預設值
-Puts every feature switch back the way it started.	將每個功能開關還原為初始狀態。
-Changed %1$d setting	已變更 %1$d 項設定
-Changed %1$d settings	已變更 %1$d 項設定
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	回報問題
 Opens a GitHub report with your versions and settings filled in. Add what happened.	開啟已填入你的版本與設定的 GitHub 問題回報；請補充發生的情況。
 # The Links page's line beside a Meta-signed Instagram (#8): Instagram's own launcher won't hand a post or profile to a patched Threads, and the error is Instagram's.
 Instagram won't open posts here	Instagram 無法在此開啟貼文
 Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	你的 Instagram 由 Meta 簽署，它只會在同樣由 Meta 簽署的 Threads 中開啟 Threads 貼文與個人檔案。在 Instagram 輕觸時會顯示無法載入網站的錯誤。直接在 Threads 中開啟貼文仍可正常使用。用 HushGram 修補 Instagram，並以與 HushThreads 相同的金鑰簽署，它就會在這裡開啟。
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	輕觸即可開啟一組開關，或將所有開關還原為初始狀態。長按可隱藏此列。
-Quick setups on the home page	首頁上的快速設定
-Hidden. Tap to show it again.	已隱藏。輕觸可再次顯示。
-Shown. Tap to hide it.	已顯示。輕觸可隱藏。
-Quick setups hidden. Bring it back from Pause, backup and diagnostics.	快速設定已隱藏。請從「暫停、備份與診斷」恢復。
 # Android 9 only, a save without Threads' Storage permission: the toast, then the same advice as the line under a carousel's counts. Storage and Permissions are the names Android's app info screen shows in this language.
 Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	未儲存：Android 9 上的 Threads 需要「儲存空間」權限才能儲存。請在 Threads 的「應用程式資訊」＞「權限」中開啟，再次儲存。
 Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Android 9 上的 Threads 需要「儲存空間」權限才能儲存。請在 Threads 的「應用程式資訊」＞「權限」中開啟，再次儲存。
@@ -361,24 +347,18 @@ Adds a HushThreads row just above More settings in Threads' settings. Off, the r
 Open settings from the logo	從標誌開啟設定
 A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	長按動態頂端的 Threads 標誌即可開啟這些設定。關閉後長按不會有任何作用。
 Stays on, since it's the only way left into these settings.	因為這是進入這些設定僅剩的方式，所以會保持開啟。
-# context: the toggle under search that shows every section's rows on one page
+# context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	以清單顯示所有設定
-# context: the same toggle while the list view shows, back to one button per section
+# context: the button under search while that list shows, back to the category cards
 Show settings by category	依分類顯示設定
-# context: what a screen reader says about a section button that is folded open
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	以格狀顯示分類
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	以列顯示分類
+# context: what a screen reader says about the If your account gets suspended row while its steps show
 Expanded	已展開
-# context: what a screen reader says about a section button that is folded shut
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
 Collapsed	已收合
-# context: the last section button: Report a problem, Restart Threads and the Ko-fi link
-Support	支援
-# context: the line under the Support section button
-Reports, restart and app information	報告、重新啟動與應用程式資訊
-# context: small heading over Report a problem and Restart Threads in Support
-Help and restart	說明與重新啟動
-# context: small heading over the Ko-fi link in Support
-Support the project	支持這個專案
-# context: a row in Support that closes Threads and reopens it on the settings page
-Restart Threads	重新啟動 Threads
 Version %1$s	版本 %1$s
 Build %1$s (modified)	建置 %1$s（已修改）
 Build %1$s (source known)	建置 %1$s（來源已知）
@@ -421,3 +401,40 @@ Font file saved. Restart Threads to see it.	字型檔已儲存。重新啟動 Th
 Font file saved. Turn on Custom font to use it.	字型檔已儲存。開啟「自訂字型」即可使用。
 That file is too large to be a font. Nothing was changed.	該檔案太大，不可能是字型檔。未變更任何項目。
 That isn't a font file Android can use. Nothing was changed.	這不是 Android 可以使用的字型檔。未變更任何項目。
+Hide interest prompts	隱藏興趣詢問
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	移除詢問你是否對貼文有興趣，或搜尋結果是否相關的卡片。不會替你作答。
+Hide the Activity badge	隱藏動態徽章
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	移除「動態」分頁上的紅點或數字，新的回覆和讚就不會顯示徽章。訊息會保留自己的徽章。重新啟動 Threads 以查看變更。
+Floating tab bar	浮動分頁列
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	分頁列會以圓角半透明的樣式浮在動態消息上方，目前所在的分頁會醒目顯示。向下捲動時會滑開，向上捲動時會回來。重新啟動 Threads 以查看變更。
+# The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
+About your account	關於你的帳號
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threads 不允許使用修改過的應用程式版本。到目前為止，我們還沒看到有 Threads 帳號因使用這些修補程式而遭停權的回報。帶有紅色 ! 的開關會改變應用程式告訴 Meta 的內容，所以開啟時 Meta 看得到。如果你想保持隱私，就讓它們維持關閉。
+Got it	知道了
+Content	內容
+Media and storage	媒體與儲存空間
+Look	外觀
+App	應用程式
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	恢復預設值
+This page is already at its defaults.	此頁面已是預設值。
+This page is back to its defaults.	此頁面已恢復預設值。
+Settings restored.	已還原設定。
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	點擊以套用變更
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Meta 看得到這個設定。
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	顯示說明
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	關閉
+On	開啟
+Picture: %1$s, %2$s, then %3$s	圖片：%1$s，%2$s，然後 %3$s
+# The If your account gets suspended row near the bottom of the main page: its title and line, the four steps it opens in place, and the row that opens Threads' help page in a browser.
+If your account gets suspended	如果你的帳號遭到停權
+What to do and how to appeal	該怎麼做及如何申訴
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	開啟 Threads 或 threads.com，登入後依照停權畫面上的步驟操作。畫面會說明你有多久時間可以申訴。
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	系統可能會要求你提供自拍影片或證件照片。這是 Meta 的一般檢查。
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	等待期間不要建立新帳號，也別理會任何聲稱可以收費幫你找回帳號的人。
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	恢復使用後，如果不想再冒險，請關閉標有紅色 ! 的開關。
+Open Threads' help page	開啟 Threads 說明頁面

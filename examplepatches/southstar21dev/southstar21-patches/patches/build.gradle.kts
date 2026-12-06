@@ -13,12 +13,14 @@ patches {
 }
 
 // Separate configuration so gson is available at runtime for the
-// generatePatchesList task but never bundled into the APK.
+// generatePatchesList task but never bundled into the APK. kotlin-reflect names the option
+// types (kotlin.Int and so on); Morphe Patcher stopped shipping it in 2.7.0.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
 dependencies {
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+    patchListGeneratorClasspath(kotlin("reflect"))
 }
 
 tasks {

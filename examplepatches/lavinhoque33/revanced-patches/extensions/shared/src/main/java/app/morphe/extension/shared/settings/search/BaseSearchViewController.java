@@ -24,6 +24,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-12-04.
+ * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-02.
  *
  * ------------------------------------------------------------------------
@@ -370,6 +371,7 @@ public abstract class BaseSearchViewController {
                 toolbar, name, String.format(getString("revanced_settings_search_title"), name),
                 BaseThemeUtils.getAppForegroundColor(), createSearchIcon(), this::openSearch
         );
+        groupedToolbar.sizeSearchField(searchView);
         addGroupedToolbarShortcuts();
     }
 

@@ -14,7 +14,7 @@ val consciousGatePatch = bytecodePatch(
     description = "Gives the home feed, Reels, Explore and stories a daily time budget. In the last 15 seconds they frost over and can only be scrolled, " +
             "then a gate closes them until the next day. Searching for people, messages and profiles keep working. " +
             "Off until you switch it on in the settings.",
-    default = false
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
 

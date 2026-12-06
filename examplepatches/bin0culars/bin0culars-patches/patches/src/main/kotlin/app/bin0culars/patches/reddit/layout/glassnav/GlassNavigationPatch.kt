@@ -10,6 +10,7 @@ import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSlider
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -33,6 +34,7 @@ val glassNavigationPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.NAVIGATION)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -111,6 +113,85 @@ val glassNavigationPatch =
                         unit = "%",
                         default = 60,
                     ),
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_shine",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Shine",
+                    summary = "Light catching the edge of the glass, brighter at the corners, with a soft glow along the top. 0 turns it off.",
+                    slider = BinocularsModsSlider(
+                        min = 0,
+                        max = 100,
+                        step = 10,
+                        unit = "%",
+                        default = 0,
+                    ),
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_readability",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Readability",
+                    summary = "Frosted only. Evens out very bright or very dark content behind the glass so icons and labels stay clear.",
+                    slider = BinocularsModsSlider(
+                        min = 0,
+                        max = 100,
+                        step = 10,
+                        unit = "%",
+                        default = 0,
+                    ),
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_grain",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Grain",
+                    summary = "Fine grain over the glass, like frosted acrylic. Also hides colour banding in strong blur.",
+                    slider = BinocularsModsSlider(
+                        min = 0,
+                        max = 100,
+                        step = 10,
+                        unit = "%",
+                        default = 0,
+                    ),
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_refraction",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Refraction",
+                    summary = "Frosted only. The glass bends what's behind its edges like a lens. 0 turns it off.",
+                    slider = BinocularsModsSlider(
+                        min = 0,
+                        max = 100,
+                        step = 10,
+                        unit = "%",
+                        default = 0,
+                    ),
+                    group = NAV_LOOK,
+                ),
+            )
+            addBinocularsModsSetting(
+                BinocularsModsSetting(
+                    key = "glass_navigation_sliding_pill",
+                    section = NAVIGATION,
+                    parentKey = "glass_navigation",
+                    title = "Sliding selection",
+                    summary = "The selected-tab highlight slides to the new tab. Phone bar only.",
+                    default = false,
                     group = NAV_LOOK,
                 ),
             )
@@ -272,6 +353,7 @@ val glassNavigationPatch =
             )
             hookBarModifier(bottomNavBarMethod, bottomNavIndex)
             hookBarRowHeight(BottomNavRowHeightFingerprint, 1)
+            hookNavRowModifier(BottomNavRowHeightFingerprint)
             hookBarRowHeight(BottomNavBarHeightFingerprint, 0)
             hookBarDraw(
                 bottomNavBarMethod,
@@ -464,10 +546,8 @@ private fun hookSideNavRail(
 
 private fun hookNavScreenContentState() {
     val stateClass = NavScreenContentStateToStringFingerprint.classDefOrNull ?: return
-    val constructorMethod = stateClass.methods.firstOrNull { method ->
-        method.name == "<init>" &&
-            method.parameterTypes.map { it.toString() } == EXPECTED_CONSTRUCTOR_PARAMS
-    }.orThrow("Could not find NavScreenContentState constructor")
+    val constructorMethod = stateClass.methods.firstOrNull { it.isNavScreenContentStateInit() }
+        .orThrow("Could not find NavScreenContentState constructor")
     val smali = """
         invoke-static { p2 }, $EXTENSION_CLASS->padContentForBottomNav(Z)Z
         move-result p2

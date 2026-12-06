@@ -1,7 +1,15 @@
+/*
+ * Copyright 2026 IMXEren.
+ * https://gitlab.com/IMXEren/mix-patches
+ *
+ * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
+ */
+
 package app.mix.patches.ipay_srilanka
 
 import app.mix.native.NativeOpcode
-import app.mix.native.nativeLibPatch
+import app.mix.native.executeNative
+import app.morphe.patcher.patch.patch
 import app.mix.patches.ipay_srilanka.shared.Constants.COMPATIBILITY_IPAY_SRILANKA
 
 /**
@@ -15,11 +23,10 @@ import app.mix.patches.ipay_srilanka.shared.Constants.COMPATIBILITY_IPAY_SRILANK
  *   callers on the normal startup path.
  */
 @Suppress("unused")
-internal val neutralizeDeviceIntegrityNativePatch = nativeLibPatch {
+internal val neutralizeDeviceIntegrityNativePatch = patch {
     compatibleWith(COMPATIBILITY_IPAY_SRILANKA)
-    libraries(LIBIPAY_NATIVE)
 
-    execute {
+    executeNative(LIBIPAY_NATIVE) {
         V1sFingerprint.match(this).function.let { v1s ->
             v1s.returnZero()
 

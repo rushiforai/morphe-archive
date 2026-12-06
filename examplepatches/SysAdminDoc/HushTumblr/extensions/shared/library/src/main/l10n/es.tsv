@@ -547,6 +547,9 @@ About a screen	Más o menos una pantalla
 About two screens	Más o menos dos pantallas
 %1$s. Tap to change.	%1$s. Toca para cambiarla.
 Couldn't save the length. Try again.	No se pudo guardar la longitud. Inténtalo de nuevo.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	Desplegar textos largos
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Muestra las publicaciones completas en lugar de Seguir leyendo o Ver publicación, y el texto completo de las descripciones de blogs, los textos de Tumblr TV y las vistas previas de respuestas.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Compartir enlace del video
 Copy video link	Copiar enlace del video
@@ -582,3 +585,19 @@ The word filter would keep this post. None of the words to hide are in the selec
 Other filters can still hide it.	Otros filtros aún pueden ocultarla.
 Hide posts with these words is off, so the word filter hides nothing yet.	“Ocultar publicaciones con estas palabras” está desactivado, así que el filtro de palabras todavía no oculta nada.
 HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr está en pausa, así que el filtro de palabras no oculta nada por ahora.
+Hide the side menu	Ocultar el menú lateral
+the side menu's rows	las filas del menú lateral
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Mantiene la cabecera clásica del panel en lugar de la nueva con botón de menú. Mientras el menú siga, deja fuera las pestañas y TumblrMart que hayas ocultado.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+Hide community posts	Ocultar publicaciones de comunidades
+Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Quita de tu panel todas las publicaciones compartidas en una comunidad. Las comunidades siguen mostrando sus propias publicaciones.
+Hide posts from communities you haven't joined	Ocultar publicaciones de comunidades a las que no te uniste
+Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	Quita de tu panel las publicaciones de comunidades en las que no estás y conserva las de comunidades a las que te uniste. No añade nada mientras Ocultar publicaciones de comunidades esté activado.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	Publicaciones de texto solo de blogs que sigues
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Conserva en tu panel las publicaciones de texto solo de blogs que sigues, de tus propios blogs y de comunidades en las que estás. Funciona sin Ocultar publicaciones de texto.
+Hide text posts in communities	Ocultar publicaciones de texto en comunidades
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	Quita de tu panel las publicaciones de texto compartidas en una comunidad y conserva sus publicaciones con fotos y videos.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	Ocultar botones Únete
+Takes the Join button out of the header of community posts in your feeds.	Quita el botón Únete de la cabecera de las publicaciones de comunidades en tus feeds.

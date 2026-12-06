@@ -23,10 +23,6 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 private const val EXTENSION = "Lapp/stylus/extension/chatgpt/patches/CustomFontPatch;"
-private const val TYPEFACE = "Landroid/graphics/Typeface;"
-private const val PAINT = "Landroid/graphics/Paint;"
-private const val TEXT_VIEW = "Landroid/widget/TextView;"
-private const val STRING = "Ljava/lang/String;"
 
 internal val chatGptFontHooksPatch = patch {
     extendWith("extensions/extension.mpe")
@@ -44,67 +40,66 @@ internal val chatGptFontHooksPatch = patch {
     }
 }
 
-// These obfuscated classes are scoped to the supported ChatGPT build.
+// These hooks are resolved from method shape instead of the build's obfuscated names.
 private fun patchComposeTypeface() {
+    val hooks = resolveComposeTypefaceHooks()
+
     // The Android platform font implementations take the family name, weight, and style.
-    for ((owner, name) in listOf("Lf9i0;" to "b", "Ljib0;" to "o")) {
-        method(owner, name, "(${STRING}Lora0;I)$TYPEFACE").returnCustomTypeface(
+    for (hook in hooks.platform) {
+        hook.method.returnCustomTypeface(
             """
-                iget t0, p1, Lora0;->a:I
+                iget t0, p1, ${hook.weightField.definingClass}->${hook.weightField.name}:I
                 invoke-static {p0, t0, p2}, $EXTENSION->composeTypeface(${STRING}II)$TYPEFACE
             """.trimIndent(),
         )
     }
 
     // The legacy generic-family branch specializes sans-serif before reaching its helper.
-    method("Ljib0;", "e", "(Lecb0;Lora0;I)$TYPEFACE").returnCustomTypeface(
-        """
-            iget-object t0, p1, Lecb0;->f:$STRING
-            iget t1, p2, Lora0;->a:I
-            invoke-static {t0, t1, p3}, $EXTENSION->composeTypeface(${STRING}II)$TYPEFACE
-        """.trimIndent(),
-    )
+    for (hook in hooks.generic) {
+        hook.method.returnCustomTypeface(
+            """
+                iget-object t0, p1, ${hook.familyField.definingClass}->${hook.familyField.name}:$STRING
+                iget t1, p2, ${hook.weightField.definingClass}->${hook.weightField.name}:I
+                invoke-static {t0, t1, p3}, $EXTENSION->composeTypeface(${STRING}II)$TYPEFACE
+            """.trimIndent(),
+        )
+    }
 }
 
 internal fun patchComposeDesignTypeface() {
     // The design system also loads two bundled text faces through Compose resources.
-    method(
-        "Llsg0;", "l",
-        "(Landroid/content/res/AssetManager;${STRING}Landroid/content/Context;Lkra0;)$TYPEFACE",
-    ).returnCustomTypeface(
+    resolveComposeDesignTypefaceMethod().returnCustomTypeface(
         "invoke-static/range {p1 .. p1}, $EXTENSION->composeDesignTypeface($STRING)$TYPEFACE",
     )
 }
 
 private fun patchValdiTypeface() {
+    val hooks = resolveValdiTypefaceHooks()
+
     // The registered-family path covers the C++ text renderer and weighted Android spans.
-    method("Lypa0;", "a", "(FZ)$TYPEFACE").returnCustomTypeface(
+    hooks.weightedMethod.returnCustomTypeface(
         """
-            iget-object t0, p0, Lypa0;->a:Lkpa0;
-            iget-object t1, t0, Lkpa0;->b:$STRING
-            iget-object t0, t0, Lkpa0;->a:$STRING
-            invoke-static {t0, t1, p1, p2}, $EXTENSION->valdiTypeface($STRING${STRING}FZ)$TYPEFACE
+            iget-object t0, p0, ${hooks.descriptorField.definingClass}->${hooks.descriptorField.name}:${hooks.descriptorType}
+            iget-object t1, t0, ${hooks.descriptorType}->${hooks.familyField.name}:$STRING
+            iget-object t0, t0, ${hooks.descriptorType}->${hooks.nameField.name}:$STRING
+            invoke-static {t0, t1, p1, p2}, $EXTENSION->valdiTypeface(${STRING}${STRING}FZ)$TYPEFACE
         """.trimIndent(),
     )
 
     // The named lookup is also used directly by Valdi's Android text views.
-    method("Lgqa0;", "d", "(Lkpa0;)$TYPEFACE").returnCustomTypeface(
+    hooks.namedMethod.returnCustomTypeface(
         """
-            iget-object t0, p1, Lkpa0;->a:$STRING
-            iget-object t1, p1, Lkpa0;->c:Lnra0;
-            iget-short t1, t1, Lnra0;->a:S
-            iget t2, p1, Lkpa0;->d:I
+            iget-object t0, p1, ${hooks.descriptorType}->${hooks.nameField.name}:$STRING
+            iget-object t1, p1, ${hooks.descriptorType}->${hooks.enumField.name}:${hooks.enumField.type}
+            iget-short t1, t1, ${hooks.weightField.definingClass}->${hooks.weightField.name}:S
+            iget t2, p1, ${hooks.descriptorType}->${hooks.styleField.name}:I
             invoke-static {t0, t1, t2}, $EXTENSION->valdiNamedTypeface(${STRING}II)$TYPEFACE
         """.trimIndent(),
     )
 }
 
 internal fun patchVisualizationFontFamily(target: ChatGptFont) {
-    val method = mutableClassDefBy("Ly7m1;").methods.singleOrNull { candidate ->
-        candidate.implementation?.instructions?.any {
-            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == target.previewVariable
-        } == true
-    } ?: throw PatchException("Could not find ChatGPT's Spaces visualization theme.")
+    val method = resolveSpacesVisualizationMethod(target)
 
     val fontValue = method.implementation!!.instructions.withIndex().singleOrNull { (_, instruction) ->
         ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == target.previewFallback
@@ -123,42 +118,38 @@ internal fun patchVisualizationFontFamily(target: ChatGptFont) {
 internal fun patchDirectMonospaceSpans() {
     val getMonospace = ImmutableMethodReference(EXTENSION, "monospaceTypeface", emptyList(), TYPEFACE)
     // Some code spans read Typeface.MONOSPACE directly instead of using Compose's resolver.
-    for (owner in listOf("Laem;", "Lqcm;")) {
-        for (name in listOf("updateDrawState", "updateMeasureState")) {
-            val span = method(owner, name, "(Landroid/text/TextPaint;)V")
-            val field = span.implementation!!.instructions.withIndex().singleOrNull { (_, instruction) ->
+    for (span in resolveDirectMonospaceSpans()) {
+        val fields = span.implementation!!.instructions.withIndex()
+            .filter { (_, instruction) ->
                 instruction.opcode == Opcode.SGET_OBJECT &&
                     (instruction as? ReferenceInstruction)?.reference.toString() == "$TYPEFACE->MONOSPACE:$TYPEFACE"
-            } ?: throw PatchException("Could not find the direct monospace typeface in $owner->$name.")
-            val register = (field.value as OneRegisterInstruction).registerA
-            span.replaceInstruction(field.index, BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, getMonospace))
-            span.addInstruction(field.index + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, register))
+            }
+            .map { (index, instruction) ->
+                index to (instruction as OneRegisterInstruction).registerA
+            }
+        for ((index, register) in fields.asReversed()) {
+            span.replaceInstruction(
+                index,
+                BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, getMonospace),
+            )
+            span.addInstruction(index + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, register))
         }
     }
 }
 
 internal fun patchFontFeatureCalls() {
-    val paragraph = method("Lob3;", "<init>", "(${STRING}Lkac1;Ljava/util/List;Ljava/util/List;Llpa0;Ll200;Z)V")
+    val paragraph = resolveComposeParagraphMethod()
     if (paragraph.replacePaintCalls() == 0) {
         throw PatchException("Could not find Compose font operations in the paragraph renderer.")
     }
 
-    val spans = listOf("Lgyd1;", "Lfyd1;", "Laem;", "Lp1y;", "Lqcm;", "Lqpa0;")
-    for (owner in spans) {
-        for (name in listOf("updateDrawState", "updateMeasureState")) {
-            method(owner, name, "(Landroid/text/TextPaint;)V").replacePaintCalls()
-        }
+    for (span in resolvePaintSpanMethods()) {
+        span.replacePaintCalls()
     }
 
-    val valdiPaintClasses = listOf(
-        "Lcom/snap/valdi/attributes/impl/fonts/ElementFont;",
-        "Lcom/snap/valdi/attributes/impl/richtext/ElementTextLayoutBuilder;",
-        "Lhpa0;",
-        "Ldbc1;",
-    )
-    for (owner in valdiPaintClasses) {
-        if (mutableClassDefBy(owner).methods.sumOf { it.replacePaintCalls() } == 0) {
-            throw PatchException("Could not find Valdi font operations in $owner.")
+    for (classDef in resolveValdiPaintClasses()) {
+        if (classDef.methods.sumOf { it.replacePaintCalls() } == 0) {
+            throw PatchException("Could not find Valdi font operations in ${classDef.type}.")
         }
     }
 }

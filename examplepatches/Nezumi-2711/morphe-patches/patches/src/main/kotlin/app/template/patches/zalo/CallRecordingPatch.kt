@@ -1,7 +1,9 @@
 package app.template.patches.zalo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
@@ -11,10 +13,18 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val IN_CALL_ACTIVITY = "Lzm/voip/ui/incall/ZmInCallActivity;"
@@ -107,12 +117,182 @@ private object MessageSendStateFingerprint : Fingerprint(
     parameters = listOf("I"),
 )
 
+// ---- Group calls ----
+// Group calls have no native recorder (the group handle must never reach PeerJNI.zrtc_peer_start_record_audio).
+// During a group call WebRTC is switched to its Java audio path and both Java buffers are tapped instead.
+
+private const val GROUP_CALL_ACTIVITY = "Lzm/voip/ui/incall/GroupCallActivity;"
+private const val GROUP_CALLBACK_BASE = "Lcom/vng/zing/vn/zrtc/GroupCallback;"
+// ens.B: Zalo's static "current call is a group call" flag (already true at the first audio query of a group call).
+private const val GROUP_FLAG = "Lens;->B:Z"
+private const val VOICE_ENGINE = "Lorg/webrtc/voiceengine"
+private const val AUDIO_MANAGER = "$VOICE_ENGINE/WebRtcAudioManager;"
+private const val AUDIO_UTILS = "$VOICE_ENGINE/WebRtcAudioUtils;"
+private const val AUDIO_TRACK = "$VOICE_ENGINE/WebRtcAudioTrack;"
+private const val AUDIO_RECORD = "$VOICE_ENGINE/WebRtcAudioRecord;"
+private const val BYTE_BUFFER = "Ljava/nio/ByteBuffer;"
+
+// WebRTC asks this when it picks the audio layer; false (with the blacklist below) selects the Java path.
+private object LowLatencyOutputFingerprint : Fingerprint(
+    definingClass = AUDIO_MANAGER,
+    name = "isLowLatencyOutputSupported",
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf(),
+    filters = listOf(string("android.hardware.audio.low_latency")),
+)
+
+private object OpenSlBlacklistFingerprint : Fingerprint(
+    definingClass = AUDIO_UTILS,
+    name = "deviceIsBlacklistedForOpenSLESUsage",
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = listOf(),
+    filters = listOf(fieldAccess(opcode = Opcode.SGET_OBJECT, name = "BLACKLISTED_OPEN_SL_ES_MODELS")),
+)
+
+private object PlayoutInitFingerprint : Fingerprint(
+    definingClass = AUDIO_TRACK,
+    name = "initPlayout",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("I", "I"),
+)
+
+private object PlayoutStopFingerprint : Fingerprint(
+    definingClass = AUDIO_TRACK,
+    name = "stopPlayout",
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf(),
+)
+
+// (sampleRate, channels, audioSource); the (II) overload delegates here with source 7.
+private object RecordInitFingerprint : Fingerprint(
+    definingClass = AUDIO_RECORD,
+    name = "initRecording",
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("I", "I", "I"),
+)
+
+private object RecordStopFingerprint : Fingerprint(
+    definingClass = AUDIO_RECORD,
+    name = "stopRecording",
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf(),
+)
+
+// Playout loop: nativeGetPlayoutData(capacity, nativeAudioTrack) fills track.byteBuffer with 10 ms of remote audio.
+private object AudioTrackThreadRunFingerprint : Fingerprint(
+    definingClass = "$VOICE_ENGINE/WebRtcAudioTrack${'$'}AudioTrackThread;",
+    name = "run",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_WIDE, definingClass = AUDIO_TRACK, name = "nativeAudioTrack"),
+        methodCall(definingClass = AUDIO_TRACK, name = "nativeGetPlayoutData", location = MatchAfterImmediately()),
+    ),
+)
+
+// Mic loop: after a full AudioRecord.read, nativeDataIsRecorded(bytes, nativeAudioRecord) hands record.byteBuffer to WebRTC.
+private object AudioRecordThreadRunFingerprint : Fingerprint(
+    definingClass = "$VOICE_ENGINE/WebRtcAudioRecord${'$'}AudioRecordThread;",
+    name = "run",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_WIDE, definingClass = AUDIO_RECORD, name = "nativeAudioRecord"),
+        methodCall(definingClass = AUDIO_RECORD, name = "nativeDataIsRecorded", location = MatchAfterImmediately()),
+    ),
+)
+
+// GroupCallActivity.onCreate builds the minimise chevron R1 (call_minimizeBtn, chevron icon) and adds it to the root.
+private object GroupCallMinimizeButtonFingerprint : Fingerprint(
+    definingClass = GROUP_CALL_ACTIVITY,
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.SGET, name = "call_minimizeBtn"),
+        fieldAccess(opcode = Opcode.SGET, name = "zds_ic_chevron_left_line_24"),
+    ),
+)
+
+// Overrides in Zalo's GroupCallback subclass (cfv); the names are JNI callbacks, so they are not obfuscated.
+private object GroupCallConfirmedFingerprint : Fingerprint(
+    name = "onCallConfirmed",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf(),
+    custom = { _, classDef -> classDef.superclass == GROUP_CALLBACK_BASE },
+)
+
+private object GroupCallJoinMeetingSuccessFingerprint : Fingerprint(
+    name = "onCallJoinMeetingSuccess",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    custom = { _, classDef -> classDef.superclass == GROUP_CALLBACK_BASE },
+)
+
+private object GroupCallEndFingerprint : Fingerprint(
+    name = "onCallEnd",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf(),
+    custom = { _, classDef -> classDef.superclass == GROUP_CALLBACK_BASE },
+)
+
+/** Index of the single invoke of [name] on [definingClass] in [method], searched in its current instructions. */
+private fun singleInvokeIndex(method: MutableMethod, definingClass: String, name: String): Int {
+    val indexes = method.implementation!!.instructions.withIndex().filter { (_, instruction) ->
+        val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.definingClass == definingClass && ref.name == name
+    }.map { it.index }
+    check(indexes.size == 1) { "expected one call of $name in ${method.name}, found ${indexes.size}" }
+    return indexes.single()
+}
+
+/**
+ * Checks that [register] is free after [index]: going straight on (no branch, return or throw first), the
+ * first later instruction that mentions it writes it without reading it.
+ */
+private fun checkOverwrittenBeforeRead(method: MutableMethod, index: Int, register: Int) {
+    val instructions = method.implementation!!.instructions.toList()
+    for (next in index + 1 until instructions.size) {
+        val instruction = instructions[next]
+        val opcode = instruction.opcode
+        check(instruction !is OffsetInstruction && opcode.canContinue()) {
+            "control flow at $next before v$register is rewritten in ${method.name}"
+        }
+        val writes = opcode.setsRegister() && opcode != Opcode.CHECK_CAST // check-cast reads its register too
+        val reads = when (instruction) {
+            is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+                instruction.registerF, instruction.registerG).take(instruction.registerCount)
+            is RegisterRangeInstruction ->
+                (instruction.startRegister until instruction.startRegister + instruction.registerCount).toList()
+            is ThreeRegisterInstruction -> listOf(instruction.registerB, instruction.registerC) +
+                (if (writes) emptyList() else listOf(instruction.registerA))
+            is TwoRegisterInstruction -> listOf(instruction.registerB) +
+                (if (writes) emptyList() else listOf(instruction.registerA))
+            is OneRegisterInstruction -> if (writes) emptyList() else listOf(instruction.registerA)
+            else -> emptyList()
+        }
+        check(register !in reads) { "v$register is read at $next in ${method.name}" }
+        if (writes && (instruction as? OneRegisterInstruction)?.registerA == register) return
+    }
+    error("v$register is never rewritten in ${method.name}")
+}
+
 @Suppress("unused")
 val callRecordingPatch = patch(
     name = "Call recording",
-    description = "Adds a record button to the Zalo 1-1 in-call screen, with options to auto-record voice and/or video " +
-        "calls and to auto-send each recording to the other person. Voice recordings are saved as m4a (AAC) or ogg (Opus) in " +
-        "Music/ZaloRecordings; video calls can be recorded with picture as mp4 in Movies/ZaloRecordings. " +
+    description = "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, " +
+        "video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as " +
+        "m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be " +
+        "recorded with picture as mp4 in Movies/ZaloRecordings. " +
         "A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
     default = true,
 ) {
@@ -232,9 +412,164 @@ val callRecordingPatch = patch(
 
         registerHooks(PatchId.CALL_RECORDING, makeCall, incoming, callState, videoState,
             CallServiceDestroyFingerprint.method, minimize)
+
+        applyGroupCallRecording()
         // Hot paths (every message / every video frame): crash attribution only, no hit breadcrumb.
         registerTouched(PatchId.CALL_RECORDING, setSendState)
         registerTouched(PatchId.CALL_RECORDING, renderFrame)
         attachNezumiSettings("attachCallRecording")
     }
+}
+
+/** Group call recording: Java audio switch, audio taps, record button on GroupCallActivity, group lifecycle. */
+private fun applyGroupCallRecording() {
+    check(LowLatencyOutputFingerprint.matchAll(1..1).size == 1)
+    check(OpenSlBlacklistFingerprint.matchAll(1..1).size == 1)
+    check(PlayoutInitFingerprint.matchAll(1..1).size == 1)
+    check(PlayoutStopFingerprint.matchAll(1..1).size == 1)
+    check(RecordInitFingerprint.matchAll(1..1).size == 1)
+    check(RecordStopFingerprint.matchAll(1..1).size == 1)
+    check(AudioTrackThreadRunFingerprint.matchAll(1..1).size == 1)
+    check(AudioRecordThreadRunFingerprint.matchAll(1..1).size == 1)
+    check(GroupCallMinimizeButtonFingerprint.matchAll(1..1).size == 1)
+    check(GroupCallConfirmedFingerprint.matchAll(1..1).size == 1)
+    check(GroupCallJoinMeetingSuccessFingerprint.matchAll(1..1).size == 1)
+    check(GroupCallEndFingerprint.matchAll(1..1).size == 1)
+
+    // Group flag read by the Java audio switch, and the members GroupCallRecorder reads reflectively.
+    fun hasField(type: String, name: String, fieldType: String, static: Boolean = false) =
+        mutableClassDefBy(type).fields.any {
+            it.name == name && it.type == fieldType && (!static || AccessFlags.STATIC.isSet(it.accessFlags))
+        }
+    fun hasMethod(type: String, name: String, returns: String) =
+        mutableClassDefBy(type).methods.any { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returns }
+    check(hasField("Lens;", "B", "Z", static = true))
+    val groupCallback = GroupCallConfirmedFingerprint.method.definingClass
+    check(groupCallback == GroupCallJoinMeetingSuccessFingerprint.method.definingClass)
+    check(groupCallback == GroupCallEndFingerprint.method.definingClass)
+    check(hasField("Lbfv;", "a", groupCallback, static = true))
+    check(hasMethod(groupCallback, "a", "Lcvb;"))
+    check(hasField("Lcvb;", "H", "I"))
+    check(hasField("Lcvb;", "j", "Ljava/lang/String;"))
+    check(hasField("Lcvb;", "J", "Z"))
+    check(mutableClassDefBy("Ldvb;").methods.any {
+        it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Ldvb;" && AccessFlags.STATIC.isSet(it.accessFlags)
+    })
+    check(hasMethod("Ldvb;", "b", "Z"))
+    check(hasField("Ldos;", "a", "Lfos;", static = true))
+    check(hasField("Lfos;", "h", "Ljava/lang/String;"))
+    check(hasField(AUDIO_TRACK, "byteBuffer", BYTE_BUFFER))
+    check(hasField(AUDIO_RECORD, "byteBuffer", BYTE_BUFFER))
+    // Pause rule / call screen tracking: the activity is matched by class name.
+    check(mutableClassDefBy(GROUP_CALL_ACTIVITY).methods.any { it.name == "onResume" && it.parameterTypes.isEmpty() })
+
+    // Java audio only while ens.B says group call (1-1 calls keep OpenSL ES and the native recorder). v0 is
+    // the only local of both methods (.registers 2) and nothing is read before the original first instruction.
+    LowLatencyOutputFingerprint.method.let { method ->
+        check(method.implementation!!.registerCount - 1 >= 1) // one local (v0) besides p0
+        method.addInstructionsWithLabels(0, """
+            sget-boolean v0, $GROUP_FLAG
+            invoke-static {v0}, $GROUP_CALL_RECORDER->forceJavaAudio(Z)Z
+            move-result v0
+            if-eqz v0, :nezumi_low_latency_original
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(), ExternalLabel("nezumi_low_latency_original", method.getInstruction(0)))
+    }
+    OpenSlBlacklistFingerprint.method.let { method ->
+        check(method.implementation!!.registerCount >= 1)
+        method.addInstructionsWithLabels(0, """
+            sget-boolean v0, $GROUP_FLAG
+            invoke-static {v0}, $GROUP_CALL_RECORDER->forceJavaAudio(Z)Z
+            move-result v0
+            if-eqz v0, :nezumi_opensl_original
+            const/4 v0, 0x1
+            return v0
+        """.trimIndent(), ExternalLabel("nezumi_opensl_original", method.getInstruction(0)))
+    }
+
+    // Buffer format (sampleRate p1, channels p2) and teardown of the audio module, which is re-created 2-3
+    // times per call. The classes are package-private, so only primitives and ByteBuffers reach the extension.
+    val playoutInit = PlayoutInitFingerprint.method
+    check(playoutInit.implementation!!.registerCount - 1 < 16) // p2 within invoke range
+    playoutInit.addInstructions(0, "invoke-static {p1, p2}, $GROUP_CALL_RECORDER->onPlayoutInit(II)V")
+    val recordInit = RecordInitFingerprint.method
+    check(recordInit.implementation!!.registerCount - 2 < 16) // p2 within invoke range
+    recordInit.addInstructions(0, "invoke-static {p1, p2}, $GROUP_CALL_RECORDER->onRecordInit(II)V")
+    val playoutStop = PlayoutStopFingerprint.method
+    playoutStop.addInstructions(0, "invoke-static {}, $GROUP_CALL_RECORDER->onPlayoutStop()V")
+    val recordStop = RecordStopFingerprint.method
+    recordStop.addInstructions(0, "invoke-static {}, $GROUP_CALL_RECORDER->onRecordStop()V")
+
+    // Playout tap, right after `nativeGetPlayoutData(capacity, nativeAudioTrack)` on the track (v4, capacity v2
+    // in 26.11.01). The low half of the consumed wide argument (v5) is free: the try block rewrites it with
+    // `iget-object v5, v4, audioTrack` before any read.
+    val trackRun = AudioTrackThreadRunFingerprint.method
+    val playoutIndex = singleInvokeIndex(trackRun, AUDIO_TRACK, "nativeGetPlayoutData")
+    val playout = trackRun.getInstruction<FiveRegisterInstruction>(playoutIndex)
+    check(playout.registerCount == 4)
+    val track = playout.registerC
+    val capacity = playout.registerD
+    val playoutScratch = playout.registerE
+    check(playoutScratch != track && playoutScratch != capacity && maxOf(track, capacity, playoutScratch) < 16)
+    checkOverwrittenBeforeRead(trackRun, playoutIndex, playoutScratch)
+    trackRun.addInstructions(playoutIndex + 1, """
+        iget-object v$playoutScratch, v$track, $AUDIO_TRACK->byteBuffer:$BYTE_BUFFER
+        invoke-static {v$playoutScratch, v$capacity}, $GROUP_CALL_RECORDER->onPlayout(${BYTE_BUFFER}I)V
+    """.trimIndent())
+
+    // Mic tap, right before `iget-wide v2, v1, nativeAudioRecord` + `nativeDataIsRecorded(bytes v0, ...)` on the
+    // record (v1). The wide pair (v2) is rewritten by that iget-wide, so it is free here.
+    val recordRun = AudioRecordThreadRunFingerprint.method
+    val recordedIndex = singleInvokeIndex(recordRun, AUDIO_RECORD, "nativeDataIsRecorded")
+    val recorded = recordRun.getInstruction<FiveRegisterInstruction>(recordedIndex)
+    check(recorded.registerCount == 4)
+    val nativeField = recordRun.getInstruction<TwoRegisterInstruction>(recordedIndex - 1)
+    check(recordRun.getInstruction(recordedIndex - 1).opcode == Opcode.IGET_WIDE)
+    check(((recordRun.getInstruction<ReferenceInstruction>(recordedIndex - 1)).reference as FieldReference).name == "nativeAudioRecord")
+    val record = recorded.registerC
+    val bytes = recorded.registerD
+    val micScratch = (nativeField as OneRegisterInstruction).registerA
+    check(nativeField.registerB == record && micScratch == recorded.registerE)
+    check(micScratch != record && micScratch != bytes && maxOf(record, bytes, micScratch) < 16)
+    recordRun.addInstructions(recordedIndex - 1, """
+        iget-object v$micScratch, v$record, $AUDIO_RECORD->byteBuffer:$BYTE_BUFFER
+        invoke-static {v$micScratch, v$bytes}, $GROUP_CALL_RECORDER->onRecorded(${BYTE_BUFFER}I)V
+    """.trimIndent())
+
+    // Record button: right after `y1.addView(R1)` (the chevron) in GroupCallActivity.onCreate. Found by its
+    // registers in the current instructions, so the AMOLED patch's edit of this method does not shift it.
+    val groupOnCreate = GroupCallMinimizeButtonFingerprint.method
+    val instructions = groupOnCreate.implementation!!.instructions.toList()
+    val chevronAdds = instructions.indices.filter { index ->
+        val load = instructions[index]
+        val field = (load as? ReferenceInstruction)?.reference as? FieldReference
+        if (load.opcode != Opcode.IGET_OBJECT || field == null || field.definingClass != GROUP_CALL_ACTIVITY ||
+            field.name != "R1" || index + 1 >= instructions.size) return@filter false
+        val add = instructions[index + 1]
+        val ref = (add as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.name == "addView" && ref.parameterTypes.map { it.toString() } == listOf("Landroid/view/View;") &&
+            (add as FiveRegisterInstruction).registerCount == 2 && add.registerD == (load as OneRegisterInstruction).registerA
+    }
+    check(chevronAdds.size == 1) { "expected one addView of the group call chevron, found ${chevronAdds.size}" }
+    val chevronAddIndex = chevronAdds.single() + 1
+    check(instructions[chevronAddIndex + 1].opcode != Opcode.RETURN_VOID)
+    val chevron = groupOnCreate.getInstruction<FiveRegisterInstruction>(chevronAddIndex).registerD
+    check(chevron < 16)
+    groupOnCreate.addInstructions(chevronAddIndex + 1,
+        "invoke-static {v$chevron}, $CALL_RECORDING_UI->attach(Landroid/view/View;)V")
+
+    // Group lifecycle: connected -> auto-record check; end -> stop and save.
+    val confirmed = GroupCallConfirmedFingerprint.method
+    val joined = GroupCallJoinMeetingSuccessFingerprint.method
+    val ended = GroupCallEndFingerprint.method
+    confirmed.addInstructions(0, "invoke-static {}, $GROUP_CALL_RECORDER->onGroupConnected()V")
+    joined.addInstructions(0, "invoke-static {}, $GROUP_CALL_RECORDER->onGroupConnected()V")
+    ended.addInstructions(0, "invoke-static {}, $GROUP_CALL_RECORDER->onGroupCallEnd()V")
+
+    registerHooks(PatchId.CALL_RECORDING, LowLatencyOutputFingerprint.method, OpenSlBlacklistFingerprint.method,
+        playoutInit, recordInit, playoutStop, recordStop, groupOnCreate, confirmed, joined, ended)
+    // Audio threads (every 10 ms): crash attribution only, no hit breadcrumb.
+    registerTouched(PatchId.CALL_RECORDING, trackRun)
+    registerTouched(PatchId.CALL_RECORDING, recordRun)
 }

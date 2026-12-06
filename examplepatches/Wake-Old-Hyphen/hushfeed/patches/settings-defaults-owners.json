@@ -209,7 +209,11 @@
       "CONFIRM_LIKE",
       "CONFIRM_COMMENT_LIKE",
       "CONFIRM_STORY_LIKE",
-      "CONFIRM_QUICK_REPOST"
+      "CONFIRM_QUICK_REPOST",
+      "COUNT_LIKES_FOLLOWS",
+      "DAILY_LIKE_LIMIT",
+      "DAILY_FOLLOW_LIMIT",
+      "LIKE_FOLLOW_WAIT"
     ],
     "Copy bio and IDs": [
       "COPY_IDS",
@@ -441,7 +445,8 @@
       "GHOST_HIDE_TYPING",
       "GHOST_HIDE_LIVE_VIEWS",
       "GHOST_LIVE_DOUBLE_TAP",
-      "GHOST_LOCAL_LIKES"
+      "GHOST_LOCAL_LIKES",
+      "GHOST_PRIVATE_LINKS"
     ],
     "Group likes per comment": [
       "BUNDLE_ACTIVITY_LIKES"
@@ -487,6 +492,10 @@
       "HIDE_INBOX_SUGGESTED_LIVES",
       "HIDE_INBOX_SUGGESTED_STORIES",
       "HIDE_INBOX_WIDGET_GUIDE",
+      "HIDE_INBOX_THOUGHTS",
+      "STORY_TRAY_SHOWS",
+      "STORY_CIRCLE_SIZE",
+      "STORY_RING_COLOR",
       "HIDE_INBOX_NEW_FOLLOWERS",
       "HIDE_INBOX_ACTIVITY",
       "HIDE_INBOX_ARCHIVE",
@@ -854,6 +863,9 @@
       "CUSTOM_SHARE_DOMAIN",
       "EXPAND_SHORT_SHARE_LINKS",
       "SANITIZE_SHARING_LINKS"
+    ],
+    "Schedule posts": [
+      "SCHEDULE_POSTS"
     ],
     "Settings": [
       "MORPHE_LANGUAGE",

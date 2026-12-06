@@ -74,7 +74,7 @@ public final class ResponseMultiSelection {
     }
     static void appendSheet(Object builder,Object response,Object board)throws Exception{
         MultiResponseNg.Target t=target(null,board);if(t==null)return;
-        if(ResponseMenuSettings.visible(SELECT))ResponseArchive.appendSheetAction(builder,"選択",android.R.drawable.checkbox_on_background,()->selectResponse(t,response));
+        if(ResponseMenuSettings.visible(SELECT))ResponseArchive.appendSheetAction(builder,"選択",ResponseMenuSettings.selectionIcon(t.activity),()->selectResponse(t,response));
         if(SESSIONS.containsKey(t.activity)||useHaiagaruCopyPopup(t.activity))ResponseArchive.appendSheetAction(builder,"コピー・選択",android.R.drawable.ic_menu_edit,()->{
             Session s=SESSIONS.get(t.activity);if(s!=null&&s.target.url.equals(t.url))copy(t,s.selected());
             else try{MultiResponseNg.Plan p=new MultiResponseNg.Plan(response);p.selected=true;copy(t,new ArrayList<>(Arrays.asList(p)));}catch(Exception e){report(t.activity,e);}
@@ -85,7 +85,7 @@ public final class ResponseMultiSelection {
     private static void add(Menu menu,int id,String title,Runnable action){
         MenuItem item=menu.findItem(id);if(item==null)item=menu.add(0,id,ResponseMenuSettings.order(id,menu.size()),title);
         if(id==SELECT){
-            item.setIcon(android.R.drawable.checkbox_on_background);
+            item.setIcon(ResponseMenuSettings.selectionIcon(Haiagaru.applicationContextForExtension()));
             item.setVisible(ResponseMenuSettings.visible(id));
         }
         ACTIONS.put(item,action);item.setOnMenuItemClickListener(v->handle(v));

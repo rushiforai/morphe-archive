@@ -1,9 +1,10 @@
 # Tutto Enhancements for Ungoogled Maps
 
-A local extension for [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches) with two independent patches:
+A local extension for [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches) with three independent patches:
 
 - **Home and Work shortcuts**: native Home and Work chips beside Maps' category carousel. A shortcut opens directions to the destination saved in Local saved and, on Back, clears its temporary coordinate selection.
 - **Label search suggestions**: your Local saved places above Google's suggestions. While you type: matching Home, Work and labels, saved places (by name, or by note and category) and recent places. Nothing is added while the search box is empty, so Maps' own Recent list stays in view. Tap one to open the place; in the directions editor, it sets only the start or stop you are editing.
+- **Hide sponsored results** (stopgap): removes the "Sponsored" cards that bearinmind 2.10.4's Hide ads and clutter still lets through at the top of search results (often with a "Visit Site" ad). Their map pin stays. Untick it once bearinmind hides these itself.
 
 This repository is also a **Morphe patch source named Tutto Enhancements**. Its MPP adds these patches alongside bearinmind's patches in one patching run. The repository preserves both compiled bundles, upstream source, our source, and an offline PC build process.
 
@@ -58,6 +59,8 @@ See [Recovery and Morphe workflow](docs/RECOVERY.md) for archive contents, fresh
 - Preserves ordinary search and active navigation; adds no network client.
 
 Label search suggestions reads Local saved (Home, Work, labels, saved lists) and, when "Remember places I look at" is on, recent places, and draws a block above the native suggestion list while the search box has focus. Matching ignores case, accents and extra spaces; exact matches come first, then prefixes, word starts and substrings, then notes and categories (two letters or more), at most four rows, only while typing. A tapped saved or recent place is submitted through the search box like a label: `SavedStore.labelled` is patched to answer with the place just tapped, so bearinmind's own label handling opens it or sets the directions stop. If a landscape keyboard leaves too little room, dismiss it to see the rows. It adds no network client, but the native search field still runs Google's ordinary autocomplete: text typed there may be sent to Google.
+
+Hide sponsored results: the results screen draws the search response's unified rows, and a sponsored listing is a row of oneof case 10 (Maps' ad list reads that case for its ad logging; the case number is read from that code at patch time). bearinmind's rows getter filter (`uaDropAds`) drops only case 5, so the patch adds `tuttoDropSponsored` after it, following the same Hide sponsored content switch. Checked on the emulator: the cards for costco, restaurants, gas station, hotel and pizza all disappear. The listing's square pin on the map is not affected: it isn't built from the rows, the response's ad lists or a Java placemark (all tested), so Maps' native map engine apparently draws it from data of its own.
 
 The `v1.0.0` tag preserves the original Home/Work-only checkpoint; 1.4.0 and later ship the same `HomeWorkShortcuts.java`. Tags `v1.1.0` to `v1.3.1` hold the markers and labels that bearinmind's patch now replaces.
 

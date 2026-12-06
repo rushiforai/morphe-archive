@@ -262,6 +262,7 @@ final class SettingsNavigation extends BaseAdapter {
         aliases.put(Settings.HIDE_HEADER_BUTTONS.key, L10n.t("Toolbar icons"));
         // Every black surface answers to the same words, so a build without one still finds the others.
         aliases.put(Settings.BLACK_BOTTOM_BAR.key, L10n.t("AMOLED dark theme"));
+        aliases.put(Settings.BLACK_GESTURE_STRIP.key, L10n.t("AMOLED dark theme"));
         aliases.put(Settings.BLACK_COMMENTS.key, L10n.t("AMOLED dark theme"));
         aliases.put(Settings.BLACK_PIN_MENU.key, L10n.t("AMOLED dark theme"));
         aliases.put(Settings.BLACK_SAVE_SHEET.key, L10n.t("AMOLED dark theme"));

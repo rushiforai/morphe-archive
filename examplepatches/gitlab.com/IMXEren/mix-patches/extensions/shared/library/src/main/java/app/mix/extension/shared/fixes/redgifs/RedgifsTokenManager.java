@@ -7,20 +7,19 @@
 
 package app.mix.extension.shared.fixes.redgifs;
 
-import static app.mix.extension.shared.requests.Route.Method.GET;
-
 import androidx.annotation.GuardedBy;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
-import app.mix.extension.shared.requests.Requester;
+import okhttp3.Interceptor;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 
 /**
@@ -54,28 +53,37 @@ public class RedgifsTokenManager {
     }
 
     public static final String REDGIFS_API_HOST = "https://api.redgifs.com";
-    private static final String GET_TEMPORARY_TOKEN = REDGIFS_API_HOST + "/v2/auth/temporary";
+    public static final String TEMPORARY_TOKEN_PATH = "/v2/auth/temporary";
+    private static final String GET_TEMPORARY_TOKEN = REDGIFS_API_HOST + TEMPORARY_TOKEN_PATH;
     @GuardedBy("itself")
     private static final Map<String, RedgifsToken> tokenMap = new HashMap<>();
 
-    private static String getToken(String userAgent) throws IOException, JSONException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(GET_TEMPORARY_TOKEN).openConnection();
-        connection.setFixedLengthStreamingMode(0);
-        connection.setRequestMethod(GET.name());
-        connection.setRequestProperty("User-Agent", userAgent);
-        connection.setRequestProperty("Content-Type", "application/json");
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setUseCaches(false);
-
-        JSONObject responseObject = Requester.parseJSONObject(connection);
-        return responseObject.getString("token");
+    /**
+     * Redgifs ties a token to the public IP that requested it, and a carrier NAT can give each
+     * connection a different one. Requesting it through the caller's chain reuses the pooled
+     * connection that the following API request will use.
+     */
+    private static String getToken(Interceptor.Chain chain, String userAgent) throws IOException, JSONException {
+        Request request = new Request.Builder()
+                .url(GET_TEMPORARY_TOKEN)
+                .header("User-Agent", userAgent)
+                .header("Accept", "application/json")
+                .build();
+        try (Response response = chain.proceed(request)) {
+            ResponseBody body = response.body();
+            if (!response.isSuccessful() || body == null) {
+                throw new IOException("Redgifs token HTTP " + response.code());
+            }
+            return new JSONObject(body.string()).getString("token");
+        }
     }
 
-    public static RedgifsToken refreshToken(String userAgent) throws IOException, JSONException {
-        return refreshToken(userAgent, false);
+    public static RedgifsToken refreshToken(Interceptor.Chain chain, String userAgent)
+            throws IOException, JSONException {
+        return refreshToken(chain, userAgent, false);
     }
 
-    public static RedgifsToken refreshToken(String userAgent, boolean forceRefresh)
+    public static RedgifsToken refreshToken(Interceptor.Chain chain, String userAgent, boolean forceRefresh)
             throws IOException, JSONException {
         synchronized (tokenMap) {
             // Reference: https://github.com/JeffreyCA/Apollo-ImprovedCustomApi/pull/67
@@ -86,7 +94,7 @@ public class RedgifsTokenManager {
 
             // Copy user agent from original request if present because Redgifs verifies
             // that the user agent in subsequent requests matches the one in the OAuth token.
-            String accessToken = getToken(userAgent);
+            String accessToken = getToken(chain, userAgent);
             long refreshTime = System.currentTimeMillis() / 1000;
             token = new RedgifsToken(accessToken, refreshTime);
             tokenMap.put(userAgent, token);

@@ -11,6 +11,10 @@ public final class AudioQualityFeatures {
         return false;
     }
 
+    public static boolean automaticBinaural() {
+        return false;
+    }
+
     public static boolean playbackQualitySwitch() {
         return false;
     }

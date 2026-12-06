@@ -35,12 +35,12 @@ class PatchCategoriesTest {
     /**
      * One name per group, and no more than fits on a phone screen without scrolling. The names are
      * the Hush family's, and Notifications and Posts match the HushTumblr settings pages that hold
-     * their switches. Only the groups a shipped patch uses are here: the family's other one
-     * (Downloads) comes back with the first Tumblr patch filed under it, since the last test refuses
-     * a heading Manager would never show.
+     * their switches. Only the groups a shipped patch uses are here, since the last test refuses a
+     * heading Manager would never show. Downloads came back with Share video links, which saves
+     * videos, when Posts filled up.
      */
     private val taxonomy = setOf(
-        "Settings", "Ads", "Feed", "Posts", "Interface", "Navigation", "Privacy", "Notifications", "Updates",
+        "Settings", "Ads", "Feed", "Posts", "Interface", "Navigation", "Privacy", "Notifications", "Updates", "Downloads",
     )
 
     /**

@@ -448,7 +448,12 @@ public class DownloadHistoryPreferenceTest {
         Intent downloads = Shadows.shadowOf(controller.get()).getNextStartedActivity();
         assertEquals(DownloadManager.ACTION_VIEW_DOWNLOADS, downloads.getAction());
         assertTrue(history.isShowing());
-        click(chooseJob(history, 0).getListView(), 0);
+        SettingsDialog settings = new SettingsDialog();
+        settings.show(controller.get().getFragmentManager(), SettingsEntry.DIALOG_TAG);
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        AlertDialog choice = chooseJob(history, 0);
+        click(choice.getListView(), 0);
         ShadowLooper.idleMainLooper();
         Intent pin = Shadows.shadowOf(controller.get()).getNextStartedActivity();
         assertEquals(Intent.ACTION_VIEW, pin.getAction());
@@ -457,7 +462,12 @@ public class DownloadHistoryPreferenceTest {
         assertTrue(pin.hasCategory(Intent.CATEGORY_BROWSABLE));
         assertNull(pin.getClipData());
         assertEquals(0, pin.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
-        assertUsable(history);
+        // #48: Pinterest shows the pin in the activity these screens sit over, so they all close for it.
+        assertFalse(choice.isShowing());
+        assertFalse(history.isShowing());
+        controller.get().getFragmentManager().executePendingTransactions();
+        assertNull(controller.get().getFragmentManager().findFragmentByTag(SettingsEntry.DIALOG_TAG));
+        assertFalse(settings.isAdded());
     }
 
     @Test public void dismissedScreensIgnoreLateChooserCallbacksAndCanBeOpenedAgain() throws Exception {

@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -21,13 +22,18 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
-private const val AD_ID_PERMISSION = "com.google.android.gms.permission.AD_ID"
+private val TRACKING_PERMISSIONS = setOf(
+    "com.google.android.gms.permission.AD_ID",
+    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
+    "android.permission.ACCESS_ADSERVICES_AD_ID",
+    "android.permission.AD_SERVICES_CONFIG",
+)
 
 @Suppress("unused")
 val disableTelemetryPatch = patch(
     name = "Disable telemetry and tracking",
-    description = "Disables NewRelic, Permutive, AppsFlyer attribution, Conviva/PAL player telemetry, " +
-        "advertising ID collection, and strips the AD_ID manifest permission.",
+    description = "Disables NewRelic, Permutive, AppsFlyer attribution, Segment analytics, " +
+        "Conviva/PAL player telemetry, advertising ID collection, and strips advertising permissions.",
     default = true,
 ) {
     category("Privacy")
@@ -109,6 +115,10 @@ val disableTelemetryPatch = patch(
 
         disableConvivaInMethod(ConvivaConfigInitFingerprint.method)
         disableConvivaInMethod(ConvivaAssetConfigFingerprint.method)
+        ConvivaConfigEnabledFingerprint.method.returnEarly(false)
+        OpenMeasurementConfigEnabledFingerprint.method.returnEarly(false)
+        LuraAnalyticsConfigEnabledFingerprint.method.returnEarly(false)
+        LuraAnalyticsDiagnosticsEnabledFingerprint.method.returnEarly(false)
 
         val adsIdHelperClass = mutableClassDefBy(FireOsAdvertisingIdCollectorFingerprint.classDef.type)
         val voidContextMethods = adsIdHelperClass.methods.filter {
@@ -121,13 +131,16 @@ val disableTelemetryPatch = patch(
         }
         voidContextMethods.forEach { it.returnEarly() }
 
+        SegmentProcessEventFingerprint.method.returnEarly()
+        SegmentSetEnabledFingerprint.method.addInstruction(0, "const/4 p1, 0x0")
+
         document("AndroidManifest.xml").use { xml ->
             val manifest = xml.documentElement
             val permissions = manifest.getElementsByTagName("uses-permission")
             val toRemove = mutableListOf<Element>()
             for (i in 0 until permissions.length) {
                 val elem = permissions.item(i) as? Element ?: continue
-                if (elem.getAttribute("android:name") == AD_ID_PERMISSION) {
+                if (elem.getAttribute("android:name") in TRACKING_PERMISSIONS) {
                     toRemove += elem
                 }
             }

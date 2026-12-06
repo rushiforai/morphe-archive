@@ -212,6 +212,112 @@ public class KeepAliveTest {
         assertEquals(1, applied[0]);
     }
 
+    /**
+     * Issue #123: Android 12 and newer refuse a foreground start while Telegram is in the background
+     * (a restart after Android stopped it, a start from Telegram's own broadcast), so the service ran
+     * as a plain one, Android stopped it again, and messages waited until Telegram was opened. Opening
+     * Telegram while its process was still around started nothing, so they kept waiting. The next time
+     * a Telegram screen comes to the front, Telegram's own start is asked for once more.
+     */
+    @Test public void aStartRefusedInTheBackgroundIsAskedAgainWhenTelegramComesToTheFront() {
+        int[] applied = {0};
+        OwnConnection.apply = () -> applied[0]++;
+        KeepAlive.telegramShown(application);
+        assertEquals("nothing was refused, so nothing is asked", 0, applied[0]);
+
+        Starts starts = new Starts(application);
+        starts.refuseForeground = true;
+        KeepAlive.start(starts, new Intent(application, Held.class));
+        assertTrue(KeepAlive.waitingForTelegram());
+        KeepAlive.telegramShown(application);
+        assertEquals(1, applied[0]);
+        assertFalse(KeepAlive.waitingForTelegram());
+        KeepAlive.telegramShown(application);
+        assertEquals("asked once per refusal", 1, applied[0]);
+        assertTrue(String.join("\n", HookStatus.report()).contains(KeepAlive.ASKED_AGAIN));
+    }
+
+    @Test public void aRestartAndroidWontPutInFrontIsAskedAgainToo() {
+        int[] applied = {0};
+        OwnConnection.apply = () -> applied[0]++;
+        Held service = Robolectric.buildService(Held.class).create().get();
+        shadowOf(service).setThrowInStartForeground(new IllegalStateException("not allowed from the background"));
+        KeepAlive.started(service, null);
+        assertTrue(KeepAlive.waitingForTelegram());
+        KeepAlive.telegramShown(application);
+        assertEquals(1, applied[0]);
+    }
+
+    @Test public void nothingIsAskedAgainOnceItRunsInFrontOrWhileTheSwitchIsOffOrPaused() {
+        int[] applied = {0};
+        OwnConnection.apply = () -> applied[0]++;
+        Starts starts = new Starts(application);
+        starts.refuseForeground = true;
+        KeepAlive.start(starts, new Intent(application, Held.class));
+        Held service = Robolectric.buildService(Held.class).create().get();
+        KeepAlive.started(service, new Intent(application, Held.class).putExtra(KeepAlive.IN_FRONT, true));
+        assertFalse("a later start got it in front", KeepAlive.waitingForTelegram());
+        KeepAlive.telegramShown(application);
+        assertEquals(0, applied[0]);
+
+        KeepAlive.start(starts, new Intent(application, Held.class));
+        Settings.KEEP_ALIVE_RUNNING.save(false);
+        KeepAlive.telegramShown(application);
+        assertEquals("the switch is off", 0, applied[0]);
+        Settings.KEEP_ALIVE_RUNNING.save(true);
+        PauseForTests.pause(app.hushtelegram.extension.shared.settings.HushTelegramPause.Reason.SWITCH);
+        KeepAlive.telegramShown(application);
+        assertEquals("paused", 0, applied[0]);
+        PauseForTests.resume();
+        KeepAlive.telegramShown(application);
+        assertEquals(1, applied[0]);
+    }
+
+    /** Every Telegram screen that resumes reaches it, through the watcher the settings entry registers. */
+    @Test public void aResumedTelegramScreenAsksAgain() {
+        int[] applied = {0};
+        OwnConnection.apply = () -> applied[0]++;
+        Starts starts = new Starts(application);
+        starts.refuseForeground = true;
+        KeepAlive.start(starts, new Intent(application, Held.class));
+        try (org.robolectric.android.controller.ActivityController<android.app.Activity> screen =
+                     Robolectric.buildActivity(android.app.Activity.class).setup()) {
+            new app.hushtelegram.extension.telegram.settings.SettingsEntry.OpenWhenResumed().onActivityResumed(screen.get());
+        }
+        assertEquals(1, applied[0]);
+    }
+
+    /**
+     * The notification status says when Android kept the service from starting, even after Telegram
+     * came to the front and started it, since that's when the person reads it, and where that's changed.
+     */
+    @Test public void theStatusSaysAndroidKeptTheServiceFromStarting() {
+        PatchFamilyForTests.installed(PatchFamily.Capability.KEEP_ALIVE_RUNNING, PatchFamily.Capability.FIREBASE_LOCAL_STATUS);
+        OwnConnection.apply = () -> { };
+        String refused = "Android kept the Keep-Alive Service from starting while Telegram was in the background, so some "
+                + "messages may have waited until you opened Telegram.";
+        String battery = "Android may stop Telegram's own connection after you leave the app. To keep it running, let "
+                + "Telegram use the battery without limits. The button below opens that setting.";
+        String summary = FirebasePush.localStatus(application).summary();
+        assertFalse(summary, summary.contains(refused));
+        assertFalse(summary, summary.contains(battery));
+        assertTrue(String.join("\n", FirebasePush.localReportLines()).contains("keep-alive refused in the background: no"));
+        Starts starts = new Starts(application);
+        starts.refuseForeground = true;
+        KeepAlive.start(starts, new Intent(application, Held.class));
+        KeepAlive.telegramShown(application);
+        summary = FirebasePush.localStatus(application).summary();
+        // Robolectric's phone optimizes Telegram's battery, which is what lets Android refuse it.
+        assertTrue(summary, summary.contains(refused + "\n" + battery + "\n\n"));
+        assertTrue(String.join("\n", FirebasePush.localReportLines()).contains("keep-alive refused in the background: yes"));
+
+        android.os.PowerManager power = application.getSystemService(android.os.PowerManager.class);
+        shadowOf(power).setIgnoringBatteryOptimizations(application.getPackageName(), true);
+        summary = FirebasePush.localStatus(application).summary();
+        assertTrue(summary, summary.contains(refused));
+        assertFalse("nothing left to change on the phone", summary.contains(battery));
+    }
+
     @Test @Config(sdk = 34) public void android14AsksOnlyWhenTheManifestDeclaresRemoteMessaging() {
         ComponentName held = new ComponentName(application, Held.class);
         declare(0x1);

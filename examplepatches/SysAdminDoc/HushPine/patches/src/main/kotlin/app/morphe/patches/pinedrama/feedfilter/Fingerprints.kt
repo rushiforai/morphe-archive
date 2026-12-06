@@ -637,7 +637,7 @@ internal const val LYNX_SSR_INFO_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/search/
  * on 47.0.3, called by the results adapter's bind). The Short Drama block is bound here: TikTok
  * builds it from a streamed chunk's patches and slots it into the adapter, past the result list
  * [SearchResultRequestIdFingerprint] filters. Named by the real types among its ten parameters:
- * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.0.3
+ * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.0.4
  * added an eleventh, a boolean at the end.
  */
 internal object SearchLynxHolderBindFingerprint : Fingerprint(

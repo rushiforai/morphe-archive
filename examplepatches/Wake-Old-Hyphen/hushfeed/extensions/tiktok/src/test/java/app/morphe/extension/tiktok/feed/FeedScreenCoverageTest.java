@@ -404,6 +404,13 @@ public class FeedScreenCoverageTest {
         // The story viewer only.
         put("confirm_story_like", NONE, NONE, NONE);
         put("confirm_quick_repost", YES, UNCHECKED, NONE);
+        // Counted where TikTok sends the like or follow, whichever window it came from, a LIVE
+        // room's Follow included (#619).
+        put("count_likes_follows", YES, YES, YES);
+        put("daily_like_limit", YES, YES, YES);
+        put("daily_follow_limit", YES, YES, YES);
+        // The wait holds the heart, a double tap and Follow, which a LIVE room doesn't have.
+        put("like_follow_wait", YES, YES, NONE);
     }
 
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
@@ -548,14 +555,14 @@ public class FeedScreenCoverageTest {
         int cellId = 0x7f0a1c01;
         Map<String, Integer> ids = new LinkedHashMap<>();
         ids.put("desc", 0x7f0a1c02);
-        ids.put("48.0.4:oan", 0x7f0a1c03);
-        ids.put("48.0.4:lkv", 0x7f0a1c04);
-        ids.put("48.0.4:feu", 0x7f0a1c05);
+        ids.put("48.1.3:oaw", 0x7f0a1c03);
+        ids.put("48.1.3:llj", 0x7f0a1c04);
+        ids.put("48.1.3:ffk", 0x7f0a1c05);
         Map<BooleanSetting, String> switches = new LinkedHashMap<>();
         switches.put(Settings.HIDE_FEED_CAPTION, "desc");
-        switches.put(Settings.HIDE_FEED_MUSIC, "48.0.4:oan");
-        switches.put(Settings.HIDE_FEED_ACTION_BAR, "48.0.4:lkv");
-        switches.put(Settings.HIDE_FEED_SURVEYS, "48.0.4:feu");
+        switches.put(Settings.HIDE_FEED_MUSIC, "48.1.3:oaw");
+        switches.put(Settings.HIDE_FEED_ACTION_BAR, "48.1.3:llj");
+        switches.put(Settings.HIDE_FEED_SURVEYS, "48.1.3:ffk");
         for (BooleanSetting setting : switches.keySet()) {
             Coverage coverage = TABLE.get(setting.key);
             assertNotNull(setting.key, coverage);

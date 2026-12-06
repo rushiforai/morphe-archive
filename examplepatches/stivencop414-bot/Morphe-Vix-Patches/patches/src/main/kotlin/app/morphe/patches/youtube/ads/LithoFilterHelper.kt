@@ -8,9 +8,11 @@ import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.addCatchAllToMoveException
 import app.morphe.util.addInstructions
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
+import app.morphe.util.localRegisterCount
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -158,22 +160,37 @@ internal fun installLithoComponentFilter(
             },
         )
 
+        // A return can be the target of a branch, and code added before it with addInstructions() runs only
+        // on the path that falls through to it. The hook reads p1 to p3: if the method never writes them,
+        // they hold the parameters at every return, and the hook can take the label of the return.
+        val locals = m.localRegisterCount()
+        val hookParameterRegisters = (locals + 1)..(locals + 3)
+        val parametersKept = m.instructions.none { insn ->
+            if (!insn.opcode.setsRegister()) return@none false
+            val written = (insn as? OneRegisterInstruction)?.registerA ?: return@none false
+            written in hookParameterRegisters ||
+                (insn.opcode.setsWideRegister() && written + 1 in hookParameterRegisters)
+        }
+
         val retInsns = m.instructions.withIndex()
             .filter { (_, i) -> i.opcode == Opcode.RETURN_OBJECT }
             .asReversed()
         for ((retIdx, retInsn) in retInsns) {
             val reg = (retInsn as OneRegisterInstruction).registerA
-            val moveOrig = if (reg != 0) "move-object v0, v$reg\n" else ""
-            m.addInstructions(
-                retIdx,
-                """
-                    ${moveOrig}move-object/from16 v1, p1
-                    move-object/from16 v2, p2
-                    move-object/from16 v3, p3
-                    invoke-static { v0, v1, v2, v3 }, ${cls.type}->$helperMethodName($componentRetType$hmmType$ctxType$elType)$componentRetType
-                    move-result-object v$reg
-                """.trimIndent(),
-            )
+            // move-object/from16 also reads registers above v15, which a later app version can use here.
+            val moveOrig = if (reg != 0) "move-object/from16 v0, v$reg\n" else ""
+            val hook = """
+                ${moveOrig}move-object/from16 v1, p1
+                move-object/from16 v2, p2
+                move-object/from16 v3, p3
+                invoke-static { v0, v1, v2, v3 }, ${cls.type}->$helperMethodName($componentRetType$hmmType$ctxType$elType)$componentRetType
+                move-result-object v$reg
+            """.trimIndent()
+            if (parametersKept) {
+                m.addInstructionsAtControlFlowLabel(retIdx, hook)
+            } else {
+                m.addInstructions(retIdx, hook)
+            }
         }
     }
 }

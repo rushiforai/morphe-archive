@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -114,6 +115,70 @@ public final class HiddenMessages {
         });
         MessageMenu.feedback(context, L10n.t(context, "Hidden on this phone."));
         HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "message hidden");
+    }
+
+    /** The selection bar button's number, next to Select between's, Screenshot's and Select all's (#129). */
+    static final int SELECTION_ITEM = 0x48544d23;
+
+    /**
+     * Whether a chat's selection bar gets Hide for me: its own switch and Hide for me's are on, and
+     * this build has both the bar's hooks and the hidden list's.
+     */
+    static boolean inSelection() {
+        return MessageMenu.on(Settings.SELECTION_HIDE) && MessageMenu.on(Settings.MESSAGE_MENU_HIDE)
+                && PatchFamily.Capability.SELECTION_HIDE.installed();
+    }
+
+    /**
+     * The selection bar's Hide for me (#129): every selected message that can be hidden goes on the
+     * same list Hide for me keeps and leaves the open chat, and the chat leaves selection the way its
+     * back arrow does. Asked by Select between's click hook.
+     *
+     * @return what Telegram's own handler should see
+     */
+    static int hideSelected(Object chat) {
+        Context context = Utils.getContext();
+        try {
+            if (!inSelection()) return SelectBetween.TAKEN;
+            long owner = 0;
+            List<String> keys = new ArrayList<>();
+            // A group that moved to a supergroup selects on both sides, each its own chat to the deleted notice.
+            Map<Long, Object> firstIn = new LinkedHashMap<>();
+            Map<Long, ArrayList<Integer>> idsIn = new HashMap<>();
+            for (Object message : SelectBetween.selectedMessages(chat)) {
+                if (!hideable(message)) continue;
+                long self = MessageMenu.selfId(MessageMenu.account(message));
+                if (self == 0 || owner != 0 && self != owner) continue;
+                owner = self;
+                long dialog = MessageMenu.dialog(message);
+                int id = MessageMenu.id(message);
+                keys.add(key(dialog, id));
+                if (!firstIn.containsKey(dialog)) firstIn.put(dialog, message);
+                ArrayList<Integer> ids = idsIn.get(dialog);
+                if (ids == null) idsIn.put(dialog, ids = new ArrayList<>());
+                ids.add(id);
+            }
+            if (keys.isEmpty() || !remember(owner, keys)) {
+                MessageMenu.feedback(context, L10n.t(context, "Couldn't complete that action. Try again."));
+                return SelectBetween.TAKEN;
+            }
+            Utils.runOnMainThread(() -> {
+                for (Map.Entry<Long, Object> each : firstIn.entrySet()) {
+                    try {
+                        vanish(each.getValue(), idsIn.get(each.getKey()));
+                    } catch (Throwable failure) {
+                        HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "hidden message removal", failure);
+                    }
+                }
+            });
+            MessageMenu.feedback(context, L10n.t(context, "Hidden on this phone."));
+            HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "selected messages hidden");
+            return SelectionScreenshot.BACK;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "hiding selected messages", failure);
+            MessageMenu.feedback(context, L10n.t(context, "Couldn't complete that action. Try again."));
+            return SelectBetween.TAKEN;
+        }
     }
 
     /**

@@ -5,7 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 
 private const val CLOUD_CLASS = "Lcom/newstargames/newstarsoccer/c_Cloud;"
 
@@ -36,10 +37,10 @@ val disableCloudOverridesPatch = patch(
     description = "Freezes the in-game Cloud/DLC/Cohort override system so remote updates and cached DLC files can never overwrite local patched assets or TweakValues, and speeds up startup.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         // 1. Curto-circuita a máquina de estados de c_Cloud sem fazer rede nem ler cohorts offline.
         val setupInternal = CloudSetupInternalFingerprint.method

@@ -71,7 +71,7 @@ private fun blockCleartextTraffic(doc: Document) {
 private val gboardOfflineManifestResourcePatch = resourcePatch(
     name = "Go Offline (Setup)",
     description = "Removes network permissions.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 
@@ -98,7 +98,7 @@ private val gboardOfflineManifestResourcePatch = resourcePatch(
 val gboardOfflineOnlyPatch: BytecodePatch = bytecodePatch(
     name = null,
     description = "Fully disconnects Gboard. Download dictionaries first.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
     dependsOn(gboardOfflineManifestResourcePatch)
@@ -296,3 +296,4 @@ val gboardOfflineOnlyPatch: BytecodePatch = bytecodePatch(
         }
     }
 }
+

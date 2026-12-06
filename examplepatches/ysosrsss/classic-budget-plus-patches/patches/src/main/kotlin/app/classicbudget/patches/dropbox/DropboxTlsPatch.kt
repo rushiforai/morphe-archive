@@ -3,15 +3,9 @@ package app.classicbudget.patches.dropbox
 import app.classicbudget.patches.shared.Constants.COMPATIBILITY_YNAB_CLASSIC
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /** Dropbox SDK SSL config: trust manager built from the bundled, outdated "/trusted-certs.raw". */
 internal object BundledTrustManagerFingerprint : Fingerprint(
@@ -33,12 +27,13 @@ internal object SocketSetupFingerprint : Fingerprint(
 @Suppress("unused")
 val dropboxTlsPatch = bytecodePatch(
     name = "Dropbox: modern TLS",
-    description = "Lets the app connect to Dropbox on current Android: TLS 1.2 only, the phone's own " +
+    description = "Lets the app connect to Dropbox on current Android: TLS 1.3 or 1.2, the phone's own " +
         "certificate store instead of the outdated bundled one, and the phone's default cipher suites. " +
         "Without it the Dropbox login and sync fail.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // 1. System trust store: the SDK's own a(KeyStore) helper with a null KeyStore = Android's default store.
@@ -55,26 +50,18 @@ val dropboxTlsPatch = bytecodePatch(
             )
         }
 
-        // 2. Default cipher suites: drop the SDK's forced (outdated) list.
-        SocketSetupFingerprint.let { it.method.removeInstruction(it.instructionMatches[0].index) }
-
-        // 3. TLS 1.2 only. The SDK takes the FIRST supported protocol it recognizes, and current Android
-        //    lists "TLSv1" first, so the socket would be limited to TLS 1.0 (refused by Dropbox).
-        //    Every protocol name the class uses becomes "TLSv1.2" (its static arrays and the comparisons).
-        val sslClass = SocketSetupFingerprint.originalClassDef.type
-        var replaced = 0
-        mutableClassDefBy(sslClass).methods.forEach { method ->
-            val impl = method.implementation ?: return@forEach
-            impl.instructions.toList().forEachIndexed { index, insn ->
-                if (insn.opcode != Opcode.CONST_STRING) return@forEachIndexed
-                val value = ((insn as ReferenceInstruction).reference as StringReference).string
-                if (value == "TLSv1.0" || value == "TLSv1") {
-                    val register = (insn as OneRegisterInstruction).registerA
-                    method.replaceInstruction(index, "const-string v$register, \"TLSv1.2\"")
-                    replaced++
-                }
-            }
-        }
-        if (replaced < 4) throw IllegalStateException("Dropbox TLS: expected protocol strings not found ($replaced)")
+        // 2. Protocols and cipher suites. The SDK enables exactly one protocol per socket (the first of
+        //    TLSv1.2/TLSv1.0/TLSv1 it finds; current Android lists TLSv1 first, refused by Dropbox) and
+        //    forces an outdated cipher list. The extension enables TLSv1.3 and TLSv1.2, each only if the
+        //    phone supports it, and leaves cipher suites at the phone's defaults. TLS 1.3 keeps Dropbox
+        //    working if it turns TLS 1.2 off; on Android < 10 the socket stays on TLS 1.2.
+        //    The original body after return-void is unreachable.
+        SocketSetupFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static { p0 }, Lapp/classicbudget/extension/DropboxTls;->enableProtocols(Ljavax/net/ssl/SSLSocket;)V
+                return-void
+            """,
+        )
     }
 }

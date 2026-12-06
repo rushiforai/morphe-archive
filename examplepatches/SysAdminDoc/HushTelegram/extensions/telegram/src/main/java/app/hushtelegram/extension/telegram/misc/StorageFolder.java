@@ -255,6 +255,29 @@ public final class StorageFolder {
     }
 
     /**
+     * Called with Plus Messenger's own answer wherever it decides to hide Use external main folder,
+     * Use Telegram data path and Move files now (#125, #7), non-zero for hide. Plus hides them in
+     * its Play build, which by its check is any APK whose version code ends in 0 or 7, and at startup
+     * the same answer turns its external folder preference off. With
+     * {@link Settings#PLUS_STORAGE_ROWS} on the answer is "show", so the rows, their search entries
+     * and Plus's own All files access request work the way they do in its beta. Off, or paused, Plus
+     * answers for itself.
+     */
+    public static boolean plusRowsHidden(int hidden) {
+        if (hidden == 0) return false;
+        HookStatus.invoked(FamilyNames.SAVE_DOWNLOADS);
+        try {
+            // Plus's startup check runs from LaunchActivity, after setContext, so this doesn't wait there.
+            if (!(Utils.awaitSettingsReady(startupWaitMillis) && Settings.PLUS_STORAGE_ROWS.get())) return true;
+            HookStatus.counted(FamilyNames.SAVE_DOWNLOADS, "Plus storage rows");
+            return false;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.SAVE_DOWNLOADS, "Plus storage rows", t);
+            return true;
+        }
+    }
+
+    /**
      * Whether Android lets Telegram reach every folder in its shared storage. It's the app op check
      * Environment.isExternalStorageManager() makes, read from AppOpsManager itself, since that one
      * first takes the phone's storage volume list and throws when the list comes back empty.

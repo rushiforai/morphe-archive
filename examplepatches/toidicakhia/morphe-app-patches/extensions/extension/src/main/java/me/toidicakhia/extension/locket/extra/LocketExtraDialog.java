@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +20,8 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -27,6 +30,9 @@ import android.widget.Toast;
 
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketUploadDebug;
+import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
+import me.toidicakhia.extension.locket.privacy.LocketScreenshotPrivacy;
 import me.toidicakhia.extension.locket.privacy.LocketTelemetry;
 import me.toidicakhia.extension.patchesmenu.SettingsRows;
 import me.toidicakhia.extension.patchesmenu.SettingsStyle;
@@ -53,6 +59,7 @@ public final class LocketExtraDialog extends Dialog {
     private final SettingsRows rows;
     private ScrollView contentScroll;
     private LinearLayout photoQualityRow;
+    private LinearLayout videoQualityRow;
 
     public LocketExtraDialog(Activity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar);
@@ -180,6 +187,10 @@ public final class LocketExtraDialog extends Dialog {
                                 + "Applies after restart.",
                         LocketSettings.isRecordVideoEnabled(),
                         enabled -> LocketSettings.setRecordVideo(activity, enabled));
+                videoQualityRow = rows.actionRow(camera, android.R.drawable.ic_media_play,
+                        "Video quality",
+                        videoQualityDescription(LocketSettings.getVideoBitrateKbps()),
+                        this::showVideoQualityDialog);
             }
             if (LocketSettings.isPhotoQualityPatchApplied()) {
                 photoQualityRow = rows.actionRow(camera, android.R.drawable.ic_menu_gallery,
@@ -200,9 +211,60 @@ public final class LocketExtraDialog extends Dialog {
             addSection(column, "Chat", chat);
         }
 
+        LinearLayout friends = rows.card();
+        rows.actionRow(friends, android.R.drawable.ic_menu_search, "Celeb finder",
+                "Find a public celebrity by @username and open their invite.",
+                this::showCelebFinder);
+        if (LocketSettings.isQrScannerPatchApplied()) {
+            rows.switchRow(friends, android.R.drawable.ic_menu_camera, "QR code scanner",
+                    "Enables the camera QR scanner and your profile QR sheet. " +
+                            "Applies after restart.",
+                    LocketSettings.isQrScannerEnabled(),
+                    enabled -> LocketSettings.setQrScannerEnabled(activity, enabled));
+        }
+        addSection(column, "Friends", friends);
+
+        if (LocketSettings.isUnlimitedCaptionsPatchApplied()) {
+            LinearLayout captions = rows.card();
+            rows.switchRow(captions, android.R.drawable.ic_menu_edit, "Unlimited captions",
+                    "Raises the Moment caption limit to 1000 characters / 100 lines. " +
+                            "Applies after restart.",
+                    LocketSettings.isUnlimitedCaptionsEnabled(),
+                    enabled -> LocketSettings.setUnlimitedCaptionsEnabled(activity, enabled));
+            addSection(column, "Captions", captions);
+        }
+
         if (LocketSettings.isHistoryAdsPatchApplied()
-                || LocketSettings.isTelemetryPatchApplied()) {
+                || LocketSettings.isTelemetryPatchApplied()
+                || LocketSettings.isGhostChatPatchApplied()
+                || LocketSettings.isGhostLocketsPatchApplied()
+                || LocketSettings.isScreenshotPrivacyPatchApplied()) {
             LinearLayout privacy = rows.card();
+            if (LocketSettings.isGhostChatPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_send,
+                        "Ghost mode for chat",
+                        "Stops the other person from seeing when you read their messages. " +
+                                "Applies after restart.",
+                        LocketSettings.isGhostChatEnabled(),
+                        enabled -> LocketSettings.setGhostChatEnabled(activity, enabled));
+            }
+            if (LocketSettings.isGhostLocketsPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_view,
+                        "Ghost mode for Lockets",
+                        "Stops the sender from seeing that you viewed their Locket. " +
+                                "Applies after restart.",
+                        LocketSettings.isGhostLocketsEnabled(),
+                        enabled -> LocketSettings.setGhostLocketsEnabled(activity, enabled));
+            }
+            if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
+                rows.switchRow(privacy, android.R.drawable.ic_menu_camera,
+                        "Screenshot privacy",
+                        "Allows screenshots and screen recording. Applies immediately.",
+                        LocketSettings.isScreenshotPrivacyEnabled(), enabled -> {
+                            LocketSettings.setScreenshotPrivacyEnabled(activity, enabled);
+                            LocketScreenshotPrivacy.apply(activity);
+                        });
+            }
             if (LocketSettings.isHistoryAdsPatchApplied()) {
                 rows.switchRow(privacy, android.R.drawable.ic_menu_recent_history,
                         "Disable History ads",
@@ -221,6 +283,19 @@ public final class LocketExtraDialog extends Dialog {
                         });
             }
             addSection(column, "Privacy", privacy);
+        }
+
+        if (LocketSettings.isUploadDebugPatchApplied()) {
+            LinearLayout debug = rows.card();
+            rows.switchRow(debug, android.R.drawable.ic_menu_info_details,
+                    "Upload size debug",
+                    "Shows the size of the file being uploaded as a toast and in logcat. " +
+                            "Applies immediately.",
+                    LocketSettings.isUploadDebugEnabled(),
+                    enabled -> LocketSettings.setUploadDebugEnabled(activity, enabled));
+            rows.infoRow(debug, android.R.drawable.ic_menu_save, "Last upload",
+                    LocketUploadDebug.getLastUpload());
+            addSection(column, "Debug", debug);
         }
 
         LinearLayout extra = rows.card();
@@ -259,8 +334,118 @@ public final class LocketExtraDialog extends Dialog {
         ));
     }
 
+    private void showCelebFinder() {
+        Dialog dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCanceledOnTouchOutside(true);
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(style.dp(24), style.dp(24), style.dp(24), style.dp(16));
+        content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
+
+        TextView title = style.text("Celeb finder", 22f, style.primaryText, style.mediumTypeface);
+        content.addView(title);
+
+        TextView hint = style.text(
+                "Enter a celebrity's Locket @username. Locket will open their public invite.",
+                14f,
+                style.secondaryText,
+                null
+        );
+        hint.setPadding(0, style.dp(6), 0, style.dp(16));
+        content.addView(hint);
+
+        EditText input = new EditText(activity);
+        input.setHint("@username");
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setTextColor(style.primaryText);
+        input.setHintTextColor(style.secondaryText);
+        input.setBackground(style.rounded(0x22FFFFFF, 12));
+        input.setPadding(style.dp(14), style.dp(12), style.dp(14), style.dp(12));
+        content.addView(input, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        TextView status = style.text("", 14f, style.secondaryText, null);
+        status.setPadding(0, style.dp(12), 0, 0);
+        content.addView(status);
+
+        Button search = new Button(activity);
+        search.setText("Search");
+        search.setAllCaps(false);
+        search.setTextColor(0xFF141414);
+        search.setBackgroundTintList(ColorStateList.valueOf(style.accent));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        searchParams.topMargin = style.dp(16);
+        content.addView(search, searchParams);
+
+        Button open = new Button(activity);
+        open.setText("Open invite");
+        open.setAllCaps(false);
+        open.setTextColor(0xFF141414);
+        open.setBackgroundTintList(ColorStateList.valueOf(style.accent));
+        open.setVisibility(View.GONE);
+        LinearLayout.LayoutParams openParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        openParams.topMargin = style.dp(8);
+        content.addView(open, openParams);
+
+        final String[] inviteUrl = new String[1];
+        search.setOnClickListener(view -> {
+            String username = input.getText().toString().trim();
+            status.setText("Looking up " + (username.startsWith("@") ? username : "@" + username) + "…");
+            open.setVisibility(View.GONE);
+            inviteUrl[0] = null;
+            LocketCelebFinder.search(username, result -> {
+                if (result.error != null) {
+                    status.setText(result.error);
+                    return;
+                }
+                if (!result.found) {
+                    status.setText("No public Locket page for @" + result.username + ".");
+                    return;
+                }
+                if (!result.celebrity) {
+                    status.setText("@" + result.username + " is not a public celebrity account.");
+                    return;
+                }
+                status.setText(result.name + " · @" + result.username);
+                inviteUrl[0] = result.inviteUrl;
+                open.setVisibility(View.VISIBLE);
+            });
+        });
+
+        open.setOnClickListener(view -> {
+            if (inviteUrl[0] == null) {
+                return;
+            }
+            try {
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(inviteUrl[0])));
+                dialog.dismiss();
+            } catch (ActivityNotFoundException ignored) {
+                status.setText("Couldn't open Locket's invite screen.");
+            }
+        });
+
+        dialog.setContentView(content);
+        styleDialog(dialog);
+        dialog.show();
+    }
+
     private static String photoQualityDescription(int percent) {
         return percent + "%. Full-photo quality; lower is smaller and faster.";
+    }
+
+    private static String videoQualityDescription(int kbps) {
+        return kbps + " kbps. Higher keeps more detail but uploads a larger file.";
     }
 
     private void addSection(LinearLayout column, String title, LinearLayout card) {
@@ -360,8 +545,49 @@ public final class LocketExtraDialog extends Dialog {
     }
 
     private void showPhotoQualityDialog() {
-        int current = LocketSettings.getPhotoQualityPercent();
+        showSliderDialog(
+                "JPEG quality",
+                LocketSettings.MIN_PHOTO_QUALITY,
+                LocketSettings.MAX_PHOTO_QUALITY,
+                1,
+                LocketSettings.getPhotoQualityPercent(),
+                "%",
+                "Lower quality makes full photos smaller and faster to save. "
+                        + "Higher quality keeps more detail. Applies when the camera opens next.",
+                percent -> {
+                    LocketSettings.setPhotoQualityPercent(activity, percent);
+                    rows.setDescription(photoQualityRow, photoQualityDescription(percent));
+                }
+        );
+    }
 
+    private void showVideoQualityDialog() {
+        showSliderDialog(
+                "Video quality",
+                LocketSettings.MIN_VIDEO_BITRATE_KBPS,
+                LocketSettings.MAX_VIDEO_BITRATE_KBPS,
+                LocketSettings.VIDEO_BITRATE_STEP_KBPS,
+                LocketSettings.getVideoBitrateKbps(),
+                " kbps",
+                LocketSettings.MIN_VIDEO_BITRATE_KBPS + " kbps is about 5.5 MB per 60 seconds "
+                        + "with audio; " + LocketSettings.MAX_VIDEO_BITRATE_KBPS
+                        + " kbps is about 10 MB. Applies to the next recording.",
+                kbps -> {
+                    LocketSettings.setVideoBitrateKbps(activity, kbps);
+                    rows.setDescription(videoQualityRow, videoQualityDescription(kbps));
+                }
+        );
+    }
+
+    private void showSliderDialog(
+            String titleText,
+            int min,
+            int max,
+            int step,
+            int current,
+            String suffix,
+            String hintText,
+            SliderCallback onSave) {
         Dialog qualityDialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
         qualityDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         qualityDialog.setCanceledOnTouchOutside(true);
@@ -376,12 +602,12 @@ public final class LocketExtraDialog extends Dialog {
         );
         content.setBackground(style.rounded(style.cardSurface, SettingsStyle.CARD_RADIUS_DP));
 
-        TextView title = style.text("JPEG quality", 20f, style.primaryText, style.mediumTypeface);
+        TextView title = style.text(titleText, 20f, style.primaryText, style.mediumTypeface);
         SettingsStyle.markHeading(title);
         content.addView(title);
 
         TextView value = style.text(
-                current + "%",
+                current + suffix,
                 32f,
                 style.accent,
                 style.mediumTypeface
@@ -392,12 +618,12 @@ public final class LocketExtraDialog extends Dialog {
         SeekBar seek = new SeekBar(activity);
         seek.setProgressTintList(ColorStateList.valueOf(style.accent));
         seek.setThumbTintList(ColorStateList.valueOf(style.accent));
-        seek.setMax(LocketSettings.MAX_PHOTO_QUALITY - LocketSettings.MIN_PHOTO_QUALITY);
-        seek.setProgress(current - LocketSettings.MIN_PHOTO_QUALITY);
+        seek.setMax((max - min) / step);
+        seek.setProgress((current - min) / step);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                value.setText((LocketSettings.MIN_PHOTO_QUALITY + progress) + "%");
+                value.setText((min + progress * step) + suffix);
             }
 
             @Override
@@ -413,13 +639,7 @@ public final class LocketExtraDialog extends Dialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT
         ));
 
-        TextView hint = style.text(
-                "Lower quality makes full photos smaller and faster to save. "
-                        + "Higher quality keeps more detail. Applies when the camera opens next.",
-                14f,
-                style.secondaryText,
-                null
-        );
+        TextView hint = style.text(hintText, 14f, style.secondaryText, null);
         hint.setPadding(0, style.dp(4), 0, style.dp(20));
         content.addView(hint);
 
@@ -437,9 +657,7 @@ public final class LocketExtraDialog extends Dialog {
         save.setPadding(style.dp(16), style.dp(12), style.dp(16), style.dp(12));
         save.setBackground(style.ripple(SettingsStyle.CARD_RADIUS_DP));
         save.setOnClickListener(view -> {
-            int percent = LocketSettings.MIN_PHOTO_QUALITY + seek.getProgress();
-            LocketSettings.setPhotoQualityPercent(activity, percent);
-            rows.setDescription(photoQualityRow, photoQualityDescription(percent));
+            onSave.save(min + seek.getProgress() * step);
             qualityDialog.dismiss();
         });
         actions.addView(save);
@@ -448,6 +666,10 @@ public final class LocketExtraDialog extends Dialog {
         qualityDialog.setContentView(content);
         styleDialog(qualityDialog);
         qualityDialog.show();
+    }
+
+    private interface SliderCallback {
+        void save(int value);
     }
 
     private void styleDialog(Dialog dialog) {

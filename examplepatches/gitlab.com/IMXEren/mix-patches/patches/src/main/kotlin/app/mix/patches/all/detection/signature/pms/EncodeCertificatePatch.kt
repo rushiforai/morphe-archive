@@ -6,7 +6,9 @@
 
 package app.mix.patches.all.detection.signature.pms
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.listApkEntries
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import java.io.File
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
@@ -16,16 +18,16 @@ import java.util.logging.Logger
 internal var signature: String? = null
     private set
 
-val encodeCertificatePatch = rawResourcePatch(
+val encodeCertificatePatch = patch(
     description = "Extracts and encodes the digital certificate/signature to Base64."
 ) {
     execute {
-        fun File.isCertificate(): Boolean {
-            return isFile && extension in setOf("RSA", "DSA", "EC")
-        }
-
-        val certificateFile = get("META-INF").listFiles()
-            ?.firstOrNull(File::isCertificate)
+        val certificateFile = listApkEntries("META-INF/")
+            .firstOrNull { path ->
+                val file = File(path)
+                file.parent == "META-INF" && file.extension in setOf("RSA", "DSA", "EC")
+            }
+            ?.let { resourceFile(it) }
 
         if (certificateFile == null) {
             return@execute Logger

@@ -562,6 +562,7 @@ class CloseupButtonsFixtureTest {
                     }
                     if (method.reads(CLOSEUP_COMMENTS_ID) || method.reads(CLOSEUP_VISIT_SITE_ID)) marks += classDef.type
                     if (method.reads(SHUFFLES_LABEL)) wanted += classDef.type
+                    if (method.reads(REMIXED_FROM_ID)) wanted += classDef.type
                 }
                 val reading = classDef.methods.filter { it.readsAnId() }
                 if (reading.isEmpty() || classDef.type in readers) continue
@@ -623,8 +624,10 @@ class CloseupButtonsFixtureTest {
     @Test
     fun `without the Made with Shuffles chip the other switches stay`() {
         val build = read(Fixtures.declaredBuilds().last())
+        // The chip and the Remixed from row are added by one class, so only the chip's label goes.
         val chip = shufflesChip(build)
-        val context = PatchContexts.of(ExtensionDex.classes() + build.classes.filterNot { it.type == chip.definingClass })
+        val context = PatchContexts.of(ExtensionDex.classes() + build.classes.map { owner ->
+            if (owner.type == chip.definingClass) withoutRead(owner, SHUFFLES_LABEL) else owner })
         val warnings = PatchLogCapture.warnings { hideCloseupButtonsPatch.execute(context) }
         assertEquals(listOf("Hide closeup buttons: nothing adds Made with Shuffles. Hide Made with Shuffles isn't in this build."), warnings)
         for ((flag, value) in listOf("closeupButtons" to 1, "closeupRemix" to 1, "closeupShuffles" to 0)) {
@@ -632,18 +635,80 @@ class CloseupButtonsFixtureTest {
         }
     }
 
+    /** A copy of [owner] whose reads of the R field [id] each load a 0 of the same size instead. */
+    private fun withoutRead(owner: ClassDef, id: String) = replace(owner, { it.reads(id) }) { instructions ->
+        instructions.map { if (it.reads(id)) ImmutableInstruction21s(Opcode.CONST_16, (it as OneRegisterInstruction).registerA, 0) else it }
+    }
+
+    /** The step that adds Remixed from under a remixed pin's picture: the one that reads the row's id. */
+    private fun remixedFromRow(build: Build): Method = build.classes.flatMap { it.methods }.single { it.reads(REMIXED_FROM_ID) }
+
+    @Test
+    fun `each declared original APK tests its own answer before it adds Remixed from to a pin`() {
+        for (build in Fixtures.declaredBuilds().map(::read)) {
+            val context = PatchContexts.of(ExtensionDex.classes() + build.classes)
+            val warnings = PatchLogCapture.warnings { hideCloseupButtonsPatch.execute(context) }
+            assertEquals("${build.name}: $warnings", emptyList<String>(), warnings)
+            assertEquals(build.name, 1, flag(context, "closeupRemixedFrom"))
+
+            val row = remixedFromRow(build)
+            val stock = row.implementation!!.instructions.toList()
+            val id = stock.indexOfFirst { it.reads(REMIXED_FROM_ID) }
+            val address = stock.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+            val test = (0 until id).first { at ->
+                stock[at].opcode == Opcode.IF_EQZ && address[at] + (stock[at] as OffsetInstruction).codeOffset > address[id]
+            }
+            val answer = (stock[test] as OneRegisterInstruction).registerA
+            val answered = (test - 1 downTo 0).first { at ->
+                stock[at].opcode.setsRegister() && (stock[at] as? OneRegisterInstruction)?.registerA == answer
+            }
+            assertEquals("${build.name}: the answer is the page's own yes or no", Opcode.CONST_4, stock[answered].opcode)
+            val landings = branchesTo(stock, test)
+            assertTrue("${build.name}: another path jumps onto the test", landings.isNotEmpty())
+
+            val body = patched(context, row)
+            assertEquals(build.name, REMIXED_FROM_HOOK, (body[test] as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: the hook reads the page's answer", listOf(answer), registers(body[test]))
+            assertEquals(build.name, Opcode.MOVE_RESULT, body[test + 1].opcode)
+            assertEquals(build.name, answer, (body[test + 1] as OneRegisterInstruction).registerA)
+            assertEquals(build.name, Opcode.IF_EQZ, body[test + 2].opcode)
+            assertEquals("${build.name}: the test reads the hook's answer", answer, (body[test + 2] as OneRegisterInstruction).registerA)
+            assertEquals("${build.name}: every path that reached the test goes through the hook", landings, branchesTo(body, test))
+            assertEquals("${build.name}: nothing jumps past the hook", emptyList<Int>(), branchesTo(body, test + 1) + branchesTo(body, test + 2))
+            assertEquals("${build.name}: the row's own steps follow", stock.opcodes(),
+                body.filterIndexed { at, _ -> at != test && at != test + 1 }.opcodes())
+        }
+    }
+
+    @Test
+    fun `without the Remixed from row the other switches stay`() {
+        val build = read(Fixtures.declaredBuilds().last())
+        // The row and the Made with Shuffles chip are added by one class, so only the row's id goes.
+        val row = remixedFromRow(build)
+        val context = PatchContexts.of(ExtensionDex.classes() + build.classes.map { owner ->
+            if (owner.type == row.definingClass) withoutRead(owner, REMIXED_FROM_ID) else owner })
+        val warnings = PatchLogCapture.warnings { hideCloseupButtonsPatch.execute(context) }
+        assertEquals(listOf("Hide closeup buttons: nothing adds Remixed from. Hide Remixed from isn't in this build."), warnings)
+        for ((flag, value) in listOf("closeupButtons" to 1, "closeupShuffles" to 1, "closeupRemixedFrom" to 0)) {
+            assertEquals(flag, value, flag(context, flag))
+        }
+    }
+
     private companion object {
+        const val REMIXED_FROM_ID = "collages_remix_attribution_button"
+        const val REMIXED_FROM_HOOK = "Lapp/hushpinterest/extension/pinterest/ui/CloseupButtons;->remixedFrom(I)I"
         const val SHUFFLES_LABEL = "shuffles_closeup_made_with_shuffles"
         const val SHUFFLES_HOOK = "Lapp/hushpinterest/extension/pinterest/ui/CloseupButtons;->shuffles(I)I"
         const val FIND_VIEW_CALL = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
         const val CAROUSEL = "Lcom/pinterest/ads/onetap/view/CloseupCarouselView;"
         const val ICON_BUTTON = "Lcom/pinterest/gestalt/iconbutton/GestaltIconButton;"
-        const val LENS_BUILDER = "Lju/d;"
+        // 14.46.0's R8 moved these to the root package (14.45.0: ju/d, lo1/n, eg1/r0, vf1/i, eg1/x0 and t00/b).
+        const val LENS_BUILDER = "Lmqx;"
         const val SET_ID_CALL = "Landroid/view/View;->setId(I)V"
-        const val REMIX_VIEW = "Llo1/n;"
-        const val ACTION_ROW = "Leg1/r0;"
-        const val COMMENT_VIEW = "Lvf1/i;"
-        val VISIT_ROWS = setOf("Leg1/x0;", "Lt00/b;")
+        const val REMIX_VIEW = "Luu9;"
+        const val ACTION_ROW = "Luwu;"
+        const val COMMENT_VIEW = "Ly5a;"
+        val VISIT_ROWS = setOf("Lmsw;", "Lxh00;")
         val OTHER_HOOKS = setOf(CLOSEUP_REMIX_HOOK, CLOSEUP_ACTION_BAR_HOOK, CLOSEUP_VISIT_SITE_HOOK)
     }
 }

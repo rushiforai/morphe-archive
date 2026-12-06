@@ -23,6 +23,7 @@ patches {
 // Separate configuration so gson is available at runtime for the
 // generatePatchesList task but never bundled into the APK.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+val crossfadeApks = providers.gradleProperty("crossfadeApks")
 
 // Resolve local composite build projects (smali, patcher) to jars for compilation,
 // same as the runtime classpath. Otherwise, both the classes directory and the jar
@@ -101,6 +102,19 @@ tasks {
     test {
         useJUnitPlatform()
         dependsOn(":extensions:youtube:generateReleaseProto", ":extensions:youtube:compileReleaseJavaWithJavac")
+        providers.gradleProperty("captionsApk").orNull?.let {
+            val apk = rootProject.file(it)
+            systemProperty("captionsApk", apk.absolutePath)
+            maxHeapSize = "4g"
+            maxParallelForks = 1
+            forkEvery = 1
+            inputs.file(apk).withPathSensitivity(PathSensitivity.NONE)
+        }
+        crossfadeApks.orNull?.let {
+            systemProperty("crossfadeApks", it)
+            // Patching a full YouTube Music APK does not fit in the default test heap.
+            maxHeapSize = "4g"
+        }
         // The Android-boundary tests load release bytecode in isolated class loaders.
         // Declare those actual classes as inputs so runtime changes invalidate cached results.
         inputs.dir(rootProject.file(
@@ -164,3 +178,19 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
+// libass-jni native libraries for the YouTube captions patch. Their license texts are in
+// LicensesDialog and their source is published with the libass-jni release.
+val libassJni: Configuration by configurations.creating { isTransitive = false }
+dependencies { libassJni(libs.libass.jni) { artifact { type = "aar" } } }
+
+val libassResources = tasks.register<Sync>("libassResources") {
+    val archives = libassJni
+    from({ archives.map { zipTree(it) } })
+    include("jni/*/*.so")
+    exclude("jni/x86/**")
+    eachFile { path = "nekocap-ass/lib/${path.removePrefix("jni/")}" }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir("generated/libass-jni"))
+}
+sourceSets.main { resources.srcDir(libassResources) }

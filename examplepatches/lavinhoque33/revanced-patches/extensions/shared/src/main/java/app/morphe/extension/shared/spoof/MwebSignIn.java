@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4764
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.extension.shared.spoof;
@@ -425,7 +427,7 @@ public final class MwebSignIn {
      * Removes the cookies sent to a url, without the cookies of other sites the app may have.
      * Cookies cannot be removed by domain, so each one is replaced with an expired cookie.
      */
-    private static void removeCookies(CookieManager cookieManager, String url) {
+    public static void removeCookies(CookieManager cookieManager, String url) {
         String cookies = cookieManager.getCookie(url);
         if (cookies == null) {
             return;

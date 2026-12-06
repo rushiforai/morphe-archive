@@ -70,15 +70,16 @@ final class XPostPreviewPosition {
     /** All display-only resizes share one anchor, including native thumbnail rebinds. */
     static void beforeListChange(View view) {
         if(!(view instanceof ViewGroup)||!view.isShown()||!enabled(view)||interacting(view)||ReadingPosition.nativeRestoring(view)||FilterPosition.changing(view))return;
-        Long opened=OPENED.get(view);
-        // Initial endpoint frames still belong to native unread restoration.
-        if(opened!=null&&android.os.SystemClock.uptimeMillis()-opened<1500
-                &&(!view.canScrollVertically(-1)||!view.canScrollVertically(1)))return;
         Anchor existing=PENDING.get(view);
         if(existing!=null){existing.changed();return;}
         try{
             Anchor anchor=new Anchor((ViewGroup)view);
             if(anchor.position<0||anchor.adapter==null)return;
+            Long opened=OPENED.get(view);
+            // Leave a provisional opening frame to ChMate until a real boundary is laid out.
+            if(opened!=null&&android.os.SystemClock.uptimeMillis()-opened<1500
+                    && !anchor.unread && !anchor.endMarker
+                    && (!view.canScrollVertically(-1)||!view.canScrollVertically(1)))return;
             PENDING.put(view,anchor);
             ReadingPosition.previewCaptured(view);
             view.getViewTreeObserver().addOnPreDrawListener(anchor);
@@ -104,7 +105,7 @@ final class XPostPreviewPosition {
         final ViewGroup list;
         final Object adapter;
         final int count, position, top, responseNumber;
-        final boolean bottom;
+        final boolean bottom, unread, endMarker;
         final int width,height,viewportTop,viewportBottom;
         final long started=android.os.SystemClock.uptimeMillis();
         long quietUntil,deadline;
@@ -120,16 +121,37 @@ final class XPostPreviewPosition {
             bottom = list.canScrollVertically(-1) && !list.canScrollVertically(1);
             View first=null;
             for(int i=0;i<list.getChildCount();i++)if(list.getChildAt(i).getBottom()>viewportTop){first=list.getChildAt(i);break;}
-            position = first == null ? -1 : list instanceof ListView
-                    ? ((ListView) list).getPositionForView(first)
-                    : (Integer) call(list, "getChildAdapterPosition", new Class<?>[]{View.class}, first);
-            top = first == null ? 0 : first.getTop() - list.getPaddingTop();
+            View last = list.getChildCount() == 0 ? null : list.getChildAt(list.getChildCount()-1);
+            endMarker = last != null && index(last)==count-1 && Math.abs(last.getBottom()-viewportBottom)<=2
+                    && marker(last,count-1,"おわり");
+            View boundary = bottom || endMarker ? null : unreadMarker();
+            unread = boundary != null;
+            View target = unread ? boundary : first;
+            position = target == null ? -1 : index(target);
+            top = unread ? viewportTop-list.getPaddingTop()
+                    : first == null ? 0 : first.getTop() - list.getPaddingTop();
             int response=-1;
             if(position>=0)try{
                 Method item=list instanceof ListView?adapter.getClass().getMethod("getItem",int.class):FilterPosition.findItem(adapter);
                 item.setAccessible(true);response=ReadingPosition.number(ReadingPosition.response(item.invoke(adapter,position)));
             }catch(Exception ignored){}
             responseNumber=response;
+        }
+        private View unreadMarker() throws Exception {
+            boolean untouched = !hasUserInteraction(list);
+            for (int i=0;i<list.getChildCount();i++) {
+                View row = list.getChildAt(i);
+                if (row.getTop()>=viewportBottom) break;
+                if (row.getBottom()<=viewportTop) continue;
+                // A marker farther down is only a destination during untouched restoration.
+                if ((untouched || Math.abs(row.getTop()-viewportTop)<=2)
+                        && marker(row,index(row),"ここまで読んだ")) return row;
+            }
+            return null;
+        }
+        private boolean marker(View row,int index,String label)throws Exception {
+            if(index<0||index>=count||!ReadingPosition.markerText(row,label))return false;
+            return responseAt(index)<=0;
         }
         int count() throws Exception {
             return (Integer) call(adapter, list instanceof ListView ? "getCount" : "getItemCount", new Class<?>[0]);
@@ -174,7 +196,7 @@ final class XPostPreviewPosition {
                         ||(responseNumber>0&&responseAt(position)!=responseNumber)){close();return true;}
                 View first=child(position);
                 int target = position, offset = top;
-                if (bottom && currentCount > 0) {
+                if ((bottom || endMarker) && currentCount > 0) {
                     View last=child(currentCount-1);
                     target = currentCount - 1;
                     if(last==null){if(++corrections>8){close();return true;}scroll(target,0);return false;}

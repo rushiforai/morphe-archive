@@ -198,9 +198,14 @@ public final class SavedPicture {
 
     /** Draws [bitmap] over [bounds], scaled to fill them and cropped in the middle. */
     static void drawFilling(Canvas canvas, Bitmap bitmap, Rect bounds, Paint paint) {
+        drawFilling(canvas, bitmap, bounds, paint, 1f);
+    }
+
+    /** Draws [bitmap] over [bounds], scaled to fill them, then [zoom] times larger, cropped in the middle. */
+    static void drawFilling(Canvas canvas, Bitmap bitmap, Rect bounds, Paint paint, float zoom) {
         int width = bounds.width(), height = bounds.height();
         if (width <= 0 || height <= 0) return;
-        float scale = Math.max(width / (float) bitmap.getWidth(), height / (float) bitmap.getHeight());
+        float scale = Math.max(width / (float) bitmap.getWidth(), height / (float) bitmap.getHeight()) * Math.max(1f, zoom);
         int shownWidth = Math.min(bitmap.getWidth(), Math.round(width / scale));
         int shownHeight = Math.min(bitmap.getHeight(), Math.round(height / scale));
         int left = (bitmap.getWidth() - shownWidth) / 2, top = (bitmap.getHeight() - shownHeight) / 2;

@@ -51,8 +51,9 @@ public class ShoppingTest {
         model.sponsored = true;
         assertTrue(Shopping.isShopping(model));
         model.sponsored = false;
+        // Featured board metadata is a board's cover, subtitle and creator tag, not a shop (#60).
         model.featured = new Object();
-        assertTrue(Shopping.isShopping(model));
+        assertFalse(Shopping.isShopping(model));
         model.featured = null;
         model.story = Kind.SHOPPING_SPOTLIGHT;
         assertTrue(Shopping.isShopping(model));

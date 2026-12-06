@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+// Own package and outer class, so these messages never meet the menu messages of the YouTube queue
+// (app.morphe.extension.youtube.innertube.queue), which use the same field numbers for other renderers.
+package app.morphe.extension.music.innertube.playermenu;
+
+option optimize_for = LITE_RUNTIME;
+option java_package = "app.morphe.extension.music.innertube";
+option java_outer_classname = "PlayerMenuOuterClass";
+
+// An item of the player menu of YouTube Music, the menu that opens from the three dots while a song or video plays.
+// Only the fields that are read or changed are declared, all other fields are kept as unknown fields.
+message PlayerMenuItem {
+    // The items that the app adds to the player menu, such as Quality.
+    optional PlayerMenuServiceItem serviceItem = 66441108;
+    optional PlayerMenuNavigationItem navigationItem = 66441155;
+}
+
+message PlayerMenuServiceItem {
+    optional PlayerMenuIcon icon = 2;
+}
+
+message PlayerMenuNavigationItem {
+    optional PlayerMenuText text = 1;
+    optional PlayerMenuIcon icon = 2;
+    // Not a field of the app, the app keeps it as an unknown field.
+    // Marks the video effect item that the patch adds to the player menu.
+    optional bool videoEffect = 536870908;
+}
+
+message PlayerMenuText {
+    repeated PlayerMenuTextRun runs = 1;
+}
+
+message PlayerMenuTextRun {
+    optional string text = 1;
+}
+
+message PlayerMenuIcon {
+    optional int32 iconType = 1;
+}

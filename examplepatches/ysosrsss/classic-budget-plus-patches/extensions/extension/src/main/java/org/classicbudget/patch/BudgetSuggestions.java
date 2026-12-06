@@ -32,9 +32,7 @@ final class BudgetSuggestions {
         List<Option> options = new ArrayList<>();
         options.add(new Option(tr("Budgeted last month", "Budżet z poprzedniego miesiąca"), previousAmount));
         options.add(new Option(tr("Outflows last month", "Wypływy z poprzedniego miesiąca"), spent(db, previous, previous, category)));
-        Calendar now = Calendar.getInstance();
-        String current = BudgetStore.monthKey(now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1);
-        String last = month.compareTo(current) > 0 ? current : BudgetStore.shift(current, -1);
+        String last = historyEnd(month);
         Set<String> months = activeMonths(db, BudgetStore.shift(last, -11), last);
         int shortHistory = depth(months, last, 3);
         int longHistory = depth(months, last, 12);
@@ -46,9 +44,23 @@ final class BudgetSuggestions {
     }
 
     private static Option average(SQLiteDatabase db, int count, String last, String category) {
-        long amount = spent(db, BudgetStore.shift(last, 1 - count), last, category);
         return new Option(tr("Average outflows · months ", "Średnie wypływy · miesiące ") + count,
-            Math.round((double) amount / count));
+            averageOutflow(db, last, count, category));
+    }
+
+    static String historyEnd(String month) {
+        String current = ReportData.thisMonth();
+        return month.compareTo(current) > 0 ? current : BudgetStore.shift(current, -1);
+    }
+
+    static int historyDepth(SQLiteDatabase db, String last, int limit) {
+        return depth(activeMonths(db, BudgetStore.shift(last, 1 - limit), last), last, limit);
+    }
+
+    static long averageOutflow(SQLiteDatabase db, String last, int count, String category) {
+        if (count == 0) return 0;
+        long amount = spent(db, BudgetStore.shift(last, 1 - count), last, category);
+        return Math.round((double) amount / count);
     }
 
     private static int depth(Set<String> months, String end, int limit) {
@@ -98,7 +110,7 @@ final class BudgetSuggestions {
             + " CASE WHEN NOT EXISTS (SELECT 1 FROM scheduledTxnTable x WHERE x.parentId=s._id AND x.deleted=0)"
             + " AND s.categoryId=? AND s.amount<0 THEN -s.amount ELSE 0 END"
             + " + COALESCE((SELECT SUM(-c.amount) FROM scheduledTxnTable c WHERE c.parentId=s._id AND c.deleted=0"
-            + " AND c.categoryId=? AND c.amount<0),0)"
+            + " AND c.categoryId=? AND c.amount<0),0),s.memo"
             + " FROM scheduledTxnTable s WHERE s.deleted=0 AND s.parentId IS NULL";
         long sum = 0;
         try (Cursor cursor = db.rawQuery(sql, new String[]{category, category})) {
@@ -108,7 +120,15 @@ final class BudgetSuggestions {
                 if (perOccurrence == 0 || date == null || date.length() < 10) continue;
                 Calendar day = ReportData.day(date);
                 int initialDay = day.get(Calendar.DAY_OF_MONTH);
-                for (int step = 0; day != null && day.before(end) && step < 100000; step++) {
+                // Plus end date in the memo (ScheduleEnd): nothing after it is suggested.
+                String last = ScheduleEnd.parse(cursor.getString(4));
+                Calendar stop = end;
+                if (last != null) {
+                    Calendar afterLast = ReportData.day(last);
+                    afterLast.add(Calendar.DAY_OF_MONTH, 1);
+                    if (afterLast.before(end)) stop = afterLast;
+                }
+                for (int step = 0; day != null && day.before(stop) && step < 100000; step++) {
                     if (!day.before(first)) sum += perOccurrence;
                     day = ReportData.next(day, cursor.getString(1), cursor.getInt(2), initialDay);
                 }

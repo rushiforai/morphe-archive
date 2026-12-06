@@ -37,6 +37,11 @@ final class HeaderColumn extends LinearLayout {
     private boolean dragging;
     /** The top is all the way up, and stays up when it grows or shrinks. */
     private boolean collapsed;
+    /**
+     * The child right over the list that stays in view under the bar once the rest of the top has
+     * scrolled away (a category page's chips), or null for none.
+     */
+    private View sticky;
 
     HeaderColumn(Context context) {
         super(context);
@@ -57,6 +62,29 @@ final class HeaderColumn extends LinearLayout {
         }
     }
 
+    /**
+     * Keeps [child], the last child over the list, in view under the bar once everything above it
+     * has scrolled away. Null lets the whole top scroll away again.
+     */
+    void stick(View child) {
+        if (sticky == child) return;
+        sticky = child;
+        requestLayout();
+    }
+
+    /** How tall the child kept under the bar is, or 0 while there's none or it's gone. */
+    private int stickyHeight() {
+        if (sticky == null || sticky.getVisibility() == GONE || sticky.getParent() != this) return 0;
+        LayoutParams place = (LayoutParams) sticky.getLayoutParams();
+        return sticky.getMeasuredHeight() + place.topMargin + place.bottomMargin;
+    }
+
+    /** Whether the top has scrolled as far as it goes, so the child kept under the bar sits there. */
+    boolean stuck() {
+        int range = range();
+        return range > 0 && getScrollY() >= range;
+    }
+
     /** Where the pinned children end, in the column's own coordinates. */
     int pinnedBottom() {
         if (pinned == 0 || getChildCount() < pinned) return getPaddingTop();
@@ -67,7 +95,7 @@ final class HeaderColumn extends LinearLayout {
     /** How far the column scrolls: the height of everything between the bar and the list. */
     int range() {
         View list = list();
-        return list == null ? 0 : Math.max(0, list.getTop() - pinnedBottom());
+        return list == null ? 0 : Math.max(0, list.getTop() - pinnedBottom() - stickyHeight());
     }
 
     /** Scrolls the top [offset] px up under the bar, held to {@link #range()}. */
@@ -147,6 +175,7 @@ final class HeaderColumn extends LinearLayout {
                 LayoutParams place = (LayoutParams) child.getLayoutParams();
                 below -= child.getMeasuredHeight() + place.topMargin + place.bottomMargin;
             }
+            below -= stickyHeight();
             LayoutParams place = (LayoutParams) list.getLayoutParams();
             int width = getMeasuredWidth() - getPaddingLeft() - getPaddingRight() - place.leftMargin - place.rightMargin;
             list.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width), MeasureSpec.EXACTLY),

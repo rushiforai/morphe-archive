@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-12-06T03:48:34.345991Z",
+  "baseline": {
+    "app": "md.obsidian",
+    "versionName": "1.15.1",
+    "versionCode": 404,
+    "variant": "original-xapk-4-splits",
+    "limrun_instance": "android_usea_01m94q7q5dezf8xmmq48zbvkam",
+    "android_sdk": 35,
+    "abi": "x86_64",
+    "apk_type": "XAPK (4 splits)",
+    "total_size_bytes": 17714777,
+    "cold_start_ms": [748, 705, 719],
+    "cold_start_median_ms": 719,
+    "pss_kb": 113019,
+    "screenshot_bytes": 70687
+  },
+  "patched": {
+    "app": "md.obsidian",
+    "versionName": "1.15.1",
+    "versionCode": 404,
+    "variant": "patchlab-obsidian-advanced-45-default-patches",
+    "limrun_instance": "android_usea_01m94q7q5dezf8xmmq48zbvkam",
+    "android_sdk": 35,
+    "abi": "x86_64",
+    "mpp_sha256": "c93fe6c9cccf2cc397dd4507cba39f63cd406dc144b525ab9b125de852f21287",
+    "patched_apk_sha256": "ca563e8b07f9db6f4615f759db6c9dd3071aa3ab6d0cf95b89f79fdc5f0664d3",
+    "apk_type": "Merged Patched APK (45 default patches)",
+    "total_size_bytes": 13404880,
+    "cold_start_ms": [734, 717, 734],
+    "cold_start_median_ms": 734,
+    "warm_start_ms": [34, 32, 27],
+    "warm_start_median_ms": 32,
+    "pss_kb": 124853,
+    "screenshots": {
+      "launch": 70900,
+      "settings": 97323,
+      "ai_panel": 99676,
+      "quick_note": 59504
+    }
+  },
+  "deltas": {
+    "cold_start_median_delta_ms": 15,
+    "pss_delta_kb": 11834,
+    "apk_size_delta_bytes": -4309897
+  },
+  "synthetic_vault_rag_benchmarks": {
+    "medium": {
+      "notes": 1000,
+      "chunks": 3000,
+      "skippedSensitive": 0,
+      "elapsedMs": 75,
+      "searchMs": 11,
+      "hits": 8
+    },
+    "large": {
+      "notes": 10000,
+      "chunks": 30000,
+      "skippedSensitive": 0,
+      "elapsedMs": 490,
+      "searchMs": 47,
+      "hits": 8
+    }
+  }
+}

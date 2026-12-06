@@ -87,6 +87,7 @@ source,target
 "%1$s, %2$s, %3$s or %4$s","%1$s, %2$s, %3$s or %4$s"
 "%1$s, %2$s, %3$s, %4$s, %5$s","%1$s, %2$s, %3$s, %4$s, %5$s"
 "%1$s, about %2$s","%1$s, about %2$s"
+"%1$s, new","%1$s, new"
 "%1$s, selected","%1$s, selected"
 "%1$s, size unknown","%1$s, size unknown"
 %1$s. %2$s,%1$s. %2$s
@@ -132,6 +133,7 @@ AI-generated posts,AI-generated posts
 About %1$s of storage at this limit,About %1$s of storage at this limit
 About HushPine,About HushPine
 About overrides,About overrides
+About your PineDrama account,About your PineDrama account
 "Above moves the caption and the buttons up a little so the time fits over the right end of the bar. When something else is in the way, the time goes beside the bar.","Above moves the caption and the buttons up a little so the time fits over the right end of the bar. When something else is in the way, the time goes beside the bar."
 Above the bar,Above the bar
 Active,Active
@@ -318,6 +320,7 @@ Comments range,Comments range
 Compare gate reads with their previous values.,Compare gate reads with their previous values.
 Config,Config
 Config (Settings Manager),Config (Settings Manager)
+Content,Content
 Continue supported videos from where you stopped when you scroll back to them.,Continue supported videos from where you stopped when you scroll back to them.
 Controls,Controls
 Copy a quick report or save the full report as a file.,Copy a quick report or save the full report as a file.
@@ -476,6 +479,7 @@ Export diagnostic report,Export diagnostic report
 Export loaded values,Export loaded values
 Export may be incomplete. The recordings are kept.,Export may be incomplete. The recordings are kept.
 Export recording files,Export recording files
+Export settings,Export settings
 Exported %1$d comments and %2$d replies,Exported %1$d comments and %2$d replies
 Exported %1$d loaded values,Exported %1$d loaded values
 Exported 1 loaded value,Exported 1 loaded value
@@ -705,9 +709,11 @@ HushPine's downloader: %1$s,HushPine's downloader: %1$s
 "HushPine's switches are paused. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay.","HushPine's switches are paused. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay."
 "If that name is taken, Android adds a number to the new file.","If that name is taken, Android adds a number to the new file."
 "If that name is taken, HushPine adds a number to the new file.","If that name is taken, HushPine adds a number to the new file."
+If your account gets suspended,If your account gets suspended
 Import a font file,Import a font file
 Import finished,Import finished
 Import loaded values,Import loaded values
+Import settings,Import settings
 Import watch history,Import watch history
 Imported %1$d values,Imported %1$d values
 Imported %1$d values. The menu can undo it.,Imported %1$d values. The menu can undo it.
@@ -810,11 +816,11 @@ Log diagnostics,Log diagnostics
 Log diagnostics for 15 minutes,Log diagnostics for 15 minutes
 Logging diagnostics until %1$s,Logging diagnostics until %1$s
 Logging until %1$s. Tap to stop now.,Logging until %1$s. Tap to stop now.
-"Logging, hook status and reports","Logging, hook status and reports"
 "Logs for 15 minutes, then stops on its own. Restarting PineDrama doesn't move the end, and the switch above stays as you set it.","Logs for 15 minutes, then stops on its own. Restarting PineDrama doesn't move the end, and the switch above stays as you set it."
 Long press,Long press
 Long-press menu on every post,Long-press menu on every post
 Longest first,Longest first
+Look,Look
 Lowest,Lowest
 "MP3 (.mp3), plays anywhere","MP3 (.mp3), plays anywhere"
 MP3 didn't work. Saving PineDrama's own file.,MP3 didn't work. Saving PineDrama's own file.
@@ -837,6 +843,7 @@ Maximum video length,Maximum video length
 Maximum views per comment,Maximum views per comment
 Maximum views per like,Maximum views per like
 Media,Media
+Media and storage,Media and storage
 Media config (VE),Media config (VE)
 Media save,Media save
 Message,Message
@@ -944,6 +951,7 @@ Off. PineDrama can report views and typing.,Off. PineDrama can report views and 
 Offline videos,Offline videos
 Offline videos limit,Offline videos limit
 Oldest first,Oldest first
+On,On
 "On a one-photo post, Download video makes an MP4 with the post's sound and no PineDrama logo or end card. On a post with several photos, Download asks if you want the originals or one video.","On a one-photo post, Download video makes an MP4 with the post's sound and no PineDrama logo or end card. On a post with several photos, Download asks if you want the originals or one video."
 On mobile data,On mobile data
 On or off,On or off
@@ -973,6 +981,7 @@ Open external links directly,Open external links directly
 Open messages,Open messages
 Open profile website links in your system browser instead of PineDrama's in-app browser.,Open profile website links in your system browser instead of PineDrama's in-app browser.
 Open setting location,Open setting location
+"Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.","Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait."
 Open the comments at full height,Open the comments at full height
 Open the feed anyway,Open the feed anyway
 "Open the feed anyway, %1$d left today","Open the feed anyway, %1$d left today"
@@ -996,6 +1005,7 @@ Opus didn't work. Saving PineDrama's own file.,Opus didn't work. Saving PineDram
 Original order,Original order
 Original photos,Original photos
 Original sound,Original sound
+Original voices on dubbed copies,Original voices on dubbed copies
 Other,Other
 Other feed filters,Other feed filters
 Overridden,Overridden
@@ -1008,11 +1018,14 @@ Override this gate,Override this gate
 Overrides are disabled in the Feature Gate Lab.,Overrides are disabled in the Feature Gate Lab.
 Overrides disabled. Restart PineDrama to apply.,Overrides disabled. Restart PineDrama to apply.
 Overrides enabled. Restart PineDrama to apply.,Overrides enabled. Restart PineDrama to apply.
+Page reset to defaults,Page reset to defaults
 Paid partnerships,Paid partnerships
 Pass PineDrama's install checks,Pass PineDrama's install checks
 Pause,Pause
 Pause HushPine,Pause HushPine
 "Pause HushPine's switches after PineDrama restarts. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay.","Pause HushPine's switches after PineDrama restarts. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay."
+"Pause HushPine, logging, hook status and reports","Pause HushPine, logging, hook status and reports"
+Pause and diagnostics,Pause and diagnostics
 Paused,Paused
 Performance,Performance
 Photo,Photo
@@ -1030,6 +1043,7 @@ Pick videos to save from profile grids,Pick videos to save from profile grids
 "Picked %1$s. Save, then tap Pick all for more.","Picked %1$s. Save, then tap Pick all for more."
 Picked videos,Picked videos
 Picks the older H.264 video format when PineDrama also offers a newer one (HEVC or ByteVC2). It helps phones that stutter or run hot. Videos without an H.264 version still play.,Picks the older H.264 video format when PineDrama also offers a newer one (HEVC or ByteVC2). It helps phones that stutter or run hot. Videos without an H.264 version still play.
+"Picture: %1$s, %2$s, then %3$s","Picture: %1$s, %2$s, then %3$s"
 "PineDrama checks how it was signed and installed. This answers those checks the way the Play Store version would. Try it if follows or likes undo themselves after a refresh. It may not help, since PineDrama has other checks.","PineDrama checks how it was signed and installed. This answers those checks the way the Play Store version would. Try it if follows or likes undo themselves after a refresh. It may not help, since PineDrama has other checks."
 PineDrama closed during these saves,PineDrama closed during these saves
 "PineDrama closed three times within a minute of starting, so HushPine paused itself. Your settings stay as they are.","PineDrama closed three times within a minute of starting, so HushPine paused itself. Your settings stay as they are."
@@ -1119,6 +1133,7 @@ Putting the settings back to their defaults,Putting the settings back to their d
 Quality,Quality
 "Quality, files, sounds and hand-off","Quality, files, sounds and hand-off"
 "Quality, speed and auto-advance","Quality, speed and auto-advance"
+Read the warning from the top of these settings again,Read the warning from the top of these settings again
 Reading,Reading
 Reading the font file,Reading the font file
 Reading the seen-history file,Reading the seen-history file
@@ -1169,6 +1184,7 @@ Reset didn't finish. Some settings may still be changed. Use Undo to put them ba
 Reset override,Reset override
 Reset position,Reset position
 Reset settings,Reset settings
+Reset to defaults,Reset to defaults
 Restart PineDrama to apply %1$d changes,Restart PineDrama to apply %1$d changes
 Restart PineDrama to apply this,Restart PineDrama to apply this
 Restart PineDrama to apply this change,Restart PineDrama to apply this change
@@ -1356,6 +1372,8 @@ Show See translation,Show See translation
 "Show Thoughts on profiles and in your inbox, and the prompt to share one, for accounts PineDrama hasn't turned them on for. PineDrama's servers may still refuse to post one. Restart PineDrama to apply this.","Show Thoughts on profiles and in your inbox, and the prompt to share one, for accounts PineDrama hasn't turned them on for. PineDrama's servers may still refuse to post one. Restart PineDrama to apply this."
 Show a progress bar while a video saves.,Show a progress bar while a video saves.
 Show a video preview thumbnail while dragging the progress bar.,Show a video preview thumbnail while dragging the progress bar.
+Show all settings as a list,Show all settings as a list
+Show categories as a grid,Show categories as a grid
 Show commenters' handles,Show commenters' handles
 Show dates on profile grids,Show dates on profile grids
 Show download progress,Show download progress
@@ -1502,7 +1520,7 @@ Structured value observed,Structured value observed
 Subscriber-only posts,Subscriber-only posts
 Subtitle priority,Subtitle priority
 Subtitles,Subtitles
-Support HushPine,Support HushPine
+Support,Support
 Swap the website in shared links,Swap the website in shared links
 "Swipe up for the next episode and down for the previous one without leaving full screen. The next episode starts when one ends, instead of the same one looping.","Swipe up for the next episode and down for the previous one without leaving full screen. The next episode starts when one ends, instead of the same one looping."
 Swiping a message sideways no longer starts a reply to it. Taps and long presses work as before.,Swiping a message sideways no longer starts a reply to it. Taps and long presses work as before.
@@ -1516,6 +1534,7 @@ Tap again to follow,Tap again to follow
 Tap again to like,Tap again to like
 Tap again to repost,Tap again to repost
 Tap the tab you're on to go back to the top,Tap the tab you're on to go back to the top
+Tap to apply changes,Tap to apply changes
 "Tap to start, then scroll until the feed problem shows up and come back here to save it. The file has no captions or names, and videos and creators appear only as short codes. Read it before you share it.","Tap to start, then scroll until the feed problem shows up and come back here to save it. The file has no captions or names, and videos and creators appear only as short codes. Read it before you share it."
 "Tap, then go to the screen with what you want hidden. After %1$d seconds HushPine records how that screen is built, without any of its text, for the diagnostic report.","Tap, then go to the screen with what you want hidden. After %1$d seconds HushPine records how that screen is built, without any of its text, for the diagnostic report."
 Tapping a sticker someone sent you in a chat opens a box with Save media. Turn this off to skip it.,Tapping a sticker someone sent you in a chat opens a box with Save media. Turn this off to skip it.
@@ -1650,6 +1669,7 @@ This gate type isn't supported,This gate type isn't supported
 "This line opens a rule and doesn't finish it: %1$s. Write two phrases as ""a"" & ""b"" for both, or ""a"" !& ""b"" for the first without the second.","This line opens a rule and doesn't finish it: %1$s. Write two phrases as ""a"" & ""b"" for both, or ""a"" !& ""b"" for the first without the second."
 This list is too long to preview here. Saving still follows the usual limit.,This list is too long to preview here. Saving still follows the usual limit.
 This original sound isn't on YouTube Music,This original sound isn't on YouTube Music
+This page is already at its defaults,This page is already at its defaults
 "This phone has no file picker, so there's no way to choose a file here","This phone has no file picker, so there's no way to choose a file here"
 This preset isn't available for your installed PineDrama version.,This preset isn't available for your installed PineDrama version.
 This profile picture isn't available to save,This profile picture isn't available to save
@@ -1665,6 +1685,9 @@ This video has no sound of its own,This video has no sound of its own
 This video is already saved,This video is already saved
 This video's sound has no title to look for,This video's sound has no title to look for
 Three at once,Three at once
+TikTok can see this.,TikTok can see this.
+TikTok's help page for banned accounts,TikTok's help page for banned accounts
+"TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.","TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe."
 Timed logging stopped,Timed logging stopped
 Times you can open the feed anyway,Times you can open the feed anyway
 Today can't start over while Wait a day to loosen the budget is on. The day starts over at %1$s.,Today can't start over while Wait a day to loosen the budget is on. The day starts over at %1$s.
@@ -1783,6 +1806,7 @@ Watch history was imported for the account that chose the file. Switch back to s
 "WebP, exactly as PineDrama sent it","WebP, exactly as PineDrama sent it"
 What PineDrama gets,What PineDrama gets
 What gets sent each day.,What gets sent each day.
+What to do,What to do
 What's new,What's new
 "When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, HushPine opens it once in the background to find the full video link and copies that instead. PineDrama sees that visit, and it connects directly even when a proxy is on. Links you send to another app go out as they were.","When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, HushPine opens it once in the background to find the full video link and copies that instead. PineDrama sees that visit, and it connects directly even when a proxy is on. Links you send to another app go out as they were."
 "When PineDrama is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white.","When PineDrama is in dark mode, the list of collections you get by holding the Favorites button is dark too instead of white."
@@ -1799,6 +1823,7 @@ Where the time goes,Where the time goes
 "While you hold a video, slide left or right to step through the speed menu's speeds, and a bubble shows the one you're on. Your next hold starts there. Letting go goes back to normal. A pull-down lock keeps the speed you slid to.","While you hold a video, slide left or right to step through the speed menu's speeds, and a bubble shows the one you're on. Your next hold starts there. Letting go goes back to normal. A pull-down lock keeps the speed you slid to."
 Who to message,Who to message
 "Wipe PineDrama's data and give it a new Android ID and advertising ID on the next start, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. HushPine's settings stay.","Wipe PineDrama's data and give it a new Android ID and advertising ID on the next start, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. HushPine's settings stay."
+"With Force original dub on, a drama whose copy has the dub mixed into its sound plays the original voices from a second copy of the video. Uses more data, and can stutter on a slow connection.","With Force original dub on, a drama whose copy has the dub mixed into its sound plays the original voices from a second copy of the video. Uses more data, and can stutter on a slow connection."
 "Word rules only, not every feed filter:","Word rules only, not every feed filter:"
 "Words, countries and languages","Words, countries and languages"
 Works only with YTDLnis (com.deniscerri.ytdl). Picks audio or video when the save button sends it a link.,Works only with YTDLnis (com.deniscerri.ytdl). Picks audio or video when the save button sends it a link.

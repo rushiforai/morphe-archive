@@ -106,10 +106,7 @@ public class TvWindowCallback implements Window.Callback {
                 return wrapped.dispatchKeyEvent(event);
             }
             int keyCode = event.getKeyCode();
-            if (keyCode != KeyEvent.KEYCODE_DPAD_UP
-                    && keyCode != KeyEvent.KEYCODE_DPAD_DOWN
-                    && keyCode != KeyEvent.KEYCODE_DPAD_LEFT
-                    && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN) {
                 return wrapped.dispatchKeyEvent(event);
             }
             View focus = decorView.findFocus();

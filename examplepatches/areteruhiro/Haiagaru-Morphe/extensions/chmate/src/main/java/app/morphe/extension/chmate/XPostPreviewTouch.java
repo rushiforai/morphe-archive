@@ -23,32 +23,40 @@ public final class XPostPreviewTouch {
     }
     static void open(View view, String url) {
         if (GigaFilePosting.openLink(view.getContext(),url)) return;
-            try {
-                Intent intent = browserIntent(url, Haiagaru.xPostPreviewBrowser());
-                if (Haiagaru.xPostPreviewBrowser()) {
-                    android.content.pm.PackageManager manager = view.getContext().getPackageManager();
-                    java.util.List<android.content.pm.ResolveInfo> browsers = manager.queryIntentServices(
-                            new Intent("android.support.customtabs.action.CustomTabsService"), 0);
-                    android.content.pm.ResolveInfo preferred = manager.resolveActivity(
-                            new Intent(Intent.ACTION_VIEW, Uri.parse("https://x.com/")),
-                            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
-                    String selected = null;
-                    for (android.content.pm.ResolveInfo browser : browsers) {
-                        if (browser.serviceInfo == null) continue;
-                        String name = browser.serviceInfo.packageName;
-                        if (selected == null) selected = name;
-                        if (preferred != null && preferred.activityInfo != null
-                                && name.equals(preferred.activityInfo.packageName)) { selected = name; break; }
-                    }
-                    if (selected != null) intent.setPackage(selected);
-                }
-                view.getContext().startActivity(intent);
-            } catch (android.content.ActivityNotFoundException error) {
-                try { view.getContext().startActivity(browserIntent(url, false)); }
-                catch (android.content.ActivityNotFoundException missing) {
-                    Toast.makeText(view.getContext(), "投稿を開けるアプリがありません", Toast.LENGTH_SHORT).show();
-                }
+        android.content.Context context = view.getContext();
+        if (Haiagaru.xPostPreviewBrowser() && openCustomTab(context, url)) return;
+        try {
+            context.startActivity(browserIntent(url, false));
+        } catch (android.content.ActivityNotFoundException missing) {
+            Toast.makeText(context, "投稿を開けるアプリがありません", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    static boolean openCustomTab(android.content.Context context, String url) {
+        Intent intent = browserIntent(url, true);
+        android.content.pm.PackageManager manager = context.getPackageManager();
+        java.util.List<android.content.pm.ResolveInfo> browsers = manager.queryIntentServices(
+                new Intent("android.support.customtabs.action.CustomTabsService"), 0);
+        android.content.pm.ResolveInfo preferred = manager.resolveActivity(
+                new Intent(Intent.ACTION_VIEW, Uri.parse(url)), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+        String selected = null;
+        for (android.content.pm.ResolveInfo browser : browsers) {
+            if (browser.serviceInfo == null) continue;
+            String name = browser.serviceInfo.packageName;
+            if (selected == null) selected = name;
+            if (preferred != null && preferred.activityInfo != null
+                    && name.equals(preferred.activityInfo.packageName)) {
+                selected = name;
+                break;
             }
+        }
+        if (selected == null) return false;
+        try {
+            context.startActivity(intent.setPackage(selected));
+            return true;
+        } catch (android.content.ActivityNotFoundException unavailable) {
+            return false;
+        }
     }
     static Intent browserIntent(String url, boolean internal) {
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));

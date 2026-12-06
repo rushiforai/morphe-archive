@@ -55,11 +55,17 @@ public final class DirectBoardShortcut {
         String value=label(context,id);return value==null?context.getText(id):value;
     }
 
+    private static BoardUrlPicker.Entry entry(String name,String url,boolean board) {
+        // Preserve explicit legacy board entries; all other URLs use the shared
+        // native board/thread parser before falling back to the in-app browser.
+        if(board&&!BoardUrlPicker.threadUrl(url))return BoardUrlPicker.manualEntry(name,url,true);
+        return BoardUrlPicker.manualEntry(name,url,false);
+    }
     static boolean validSaved(String value) {
         if (value.isEmpty()) return true;
         try {
             JSONObject row = new JSONObject(value);
-            BoardUrlPicker.manualEntry(row.getString("name"), row.getString("url"), true);
+            entry(row.getString("name"), row.getString("url"), row.optBoolean("board",true));
             return true;
         } catch (Exception invalid) { return false; }
     }
@@ -68,26 +74,26 @@ public final class DirectBoardShortcut {
     static BoardUrlPicker.Entry target(Context context, int slot) {
         try {
             JSONObject row = new JSONObject(FeatureSwitches.prefs(context).getString(key(slot), ""));
-            return BoardUrlPicker.manualEntry(row.getString("name"), row.getString("url"), true);
+            return entry(row.getString("name"), row.getString("url"), row.optBoolean("board",true));
         } catch (Exception unset) { return null; }
     }
 
     static void save(Context context, String name, String url) throws Exception { save(context,0,name,url); }
     static void save(Context context, int slot, String name, String url) throws Exception {
-        BoardUrlPicker.Entry selected = BoardUrlPicker.manualEntry(name, url, true);
-        selected=BoardUrlPicker.manualEntry(displayName(selected),selected.url,true);
+        BoardUrlPicker.Entry selected = entry(name, url, false);
+        selected=entry(displayName(selected),selected.url,selected.board);
         List<BoardUrlPicker.Entry> entries = new ArrayList<>(BoardUrlPicker.custom(context));
         boolean registered = false;
         for (BoardUrlPicker.Entry entry : entries) if (entry.url.equals(selected.url)) registered = true;
         if (!registered) { entries.add(selected); BoardUrlPicker.store(context, entries); }
-        String value = new JSONObject().put("name", selected.name).put("url", selected.url).toString();
+        String value = new JSONObject().put("name", selected.name).put("url", selected.url).put("board",selected.board).toString();
         FeatureSwitches.prefs(context).edit().putString(key(slot), value).apply();
     }
 
     static Intent destination(Context context) { return destination(context,0); }
     static Intent destination(Context context, int slot) {
         BoardUrlPicker.Entry selected = target(context,slot);
-        return selected == null ? null : BoardUrlPicker.destination(context, selected.url, false);
+        return selected == null ? null : BoardUrlPicker.destination(context, selected.url, !selected.board);
     }
 
     public static void open(Activity activity) { open(activity,0); }
@@ -96,7 +102,7 @@ public final class DirectBoardShortcut {
         Intent intent = destination(activity,slot);
         if (intent == null) { configure(activity,slot); return; }
         try { activity.startActivity(intent); }
-        catch (Exception unavailable) { Toast.makeText(activity, "登録した板を開けませんでした", Toast.LENGTH_LONG).show(); }
+        catch (Exception unavailable) { Toast.makeText(activity, "登録したURLを開けませんでした", Toast.LENGTH_LONG).show(); }
     }
 
     static void addSettings(LinearLayout root, Activity activity) {
@@ -105,7 +111,7 @@ public final class DirectBoardShortcut {
         configure.setOnClickListener(view -> configure(activity));
         root.addView(configure);
         TextView help = new TextView(activity);
-        help.setText("最大8個のボタンに別々の移動先を登録できます。移動先を一度登録し、ChMateのツールバーカスタマイズで「登録板へ直接移動」を配置してください。HOME・スレ内のどちらでも、一覧や確認画面を挟まず1タップでその板を開きます。未設定時だけ移動先の設定を開きます。ボタンの表示／非表示と位置はChMate標準のツールバー設定で変更できます。移動先の設定だけでは通信しません。各番号のアイコンは「ツールバーのアイコン画像」から個別に変更できます。");
+        help.setText("最大8個のボタンに別々の移動先を登録できます。移動先を一度登録し、ChMateのツールバーカスタマイズで「登録板へ直接移動」を配置してください。HOME・スレ内のどちらでも、一覧や確認画面を挟まず1タップで板・スレ・Webサイトを開きます。未設定時だけ移動先の設定を開きます。ボタンの表示／非表示と位置はChMate標準のツールバー設定で変更できます。移動先の設定だけでは通信しません。各番号のアイコンは「ツールバーのアイコン画像」から個別に変更できます。");
         root.addView(help);
     }
 
@@ -118,12 +124,12 @@ public final class DirectBoardShortcut {
     static void configure(Activity activity, int slot) {
         if (activity == null || activity.isFinishing()) return;
         List<BoardUrlPicker.Entry> boards = new ArrayList<>();
-        for (BoardUrlPicker.Entry entry : BoardUrlPicker.custom(activity)) if (entry.board) boards.add(entry);
+        boards.addAll(BoardUrlPicker.custom(activity));
         String[] names = new String[boards.size() + 1];
         for (int index = 0; index < boards.size(); index++) names[index] = boards.get(index).name;
-        names[boards.size()] = "板名・板URLを入力して登録…";
+        names[boards.size()] = "名前・板／スレ／WebサイトURLを入力…";
         BoardUrlPicker.Entry selected = target(activity,slot);
-        new HaiagaruDialog.Builder(activity).setTitle(selected == null ? "直接開く板を登録" : "直接開く板：" + selected.name)
+        new HaiagaruDialog.Builder(activity).setTitle(selected == null ? "直接開くURLを登録" : "直接開くURL：" + selected.name)
             .setItems(names, (dialog, index) -> {
                 if (index == boards.size()) { edit(activity,slot); return; }
                 BoardUrlPicker.Entry entry = boards.get(index);
@@ -136,11 +142,11 @@ public final class DirectBoardShortcut {
     private static void edit(Activity activity, int slot) {
         LinearLayout form = new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL);
         int padding = Math.round(16 * activity.getResources().getDisplayMetrics().density); form.setPadding(padding, padding, padding, padding);
-        EditText name = new EditText(activity); name.setSingleLine(true); name.setHint("板名（省略可）"); form.addView(name);
-        EditText url = new EditText(activity); url.setSingleLine(true); url.setHint("https://…/ 板のトップURL"); url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI); form.addView(url);
+        EditText name = new EditText(activity); name.setSingleLine(true); name.setHint("表示名（省略可）"); form.addView(name);
+        EditText url = new EditText(activity); url.setSingleLine(true); url.setHint("板・スレ・Webサイトの http(s) URL"); url.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI); form.addView(url);
         BoardUrlPicker.Entry selected = target(activity,slot);
         if (selected != null) { name.setText(selected.name); url.setText(selected.url); }
-        HaiagaruDialog dialog = new HaiagaruDialog.Builder(activity).setTitle("直接開く板を登録").setView(form)
+        HaiagaruDialog dialog = new HaiagaruDialog.Builder(activity).setTitle("直接開くURLを登録").setView(form)
             .setPositiveButton("登録", null).setNegativeButton("キャンセル", null).show();
         dialog.getButton(-1).setOnClickListener(view -> {
             try { save(activity,slot, name.getText().toString(), url.getText().toString()); dialog.dismiss(); }

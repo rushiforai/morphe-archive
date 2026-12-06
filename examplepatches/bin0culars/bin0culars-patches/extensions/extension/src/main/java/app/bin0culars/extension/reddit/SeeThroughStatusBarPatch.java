@@ -271,6 +271,14 @@ public final class SeeThroughStatusBarPatch {
         return cachedStatusBarPx;
     }
 
+    static int feedTopInsetPx() {
+        try {
+            return on() ? statusBarPx() : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     private static long packFloats(float x, float y) {
         return ((long) Float.floatToRawIntBits(x) << 32)
                 | (Float.floatToRawIntBits(y) & 0xFFFFFFFFL);

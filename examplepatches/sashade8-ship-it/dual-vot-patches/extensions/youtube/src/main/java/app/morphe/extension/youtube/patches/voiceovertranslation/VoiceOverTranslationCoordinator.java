@@ -16,6 +16,7 @@ import app.morphe.extension.youtube.patches.PlayerVolumePatch;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.voiceovertranslation.yandex.YandexVoiceOverTranslationPatch;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.YandexVoTSettings;
 
 /**
  * Single owner of voice-over playback. Both engines may be enabled in Settings,
@@ -108,7 +109,7 @@ public final class VoiceOverTranslationCoordinator {
 
     public static void toggleYandex() {
         Utils.verifyOnMainThread();
-        if (!Settings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+        if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
 
         if (activeEngine == Engine.YANDEX) {
             deactivateYandex();

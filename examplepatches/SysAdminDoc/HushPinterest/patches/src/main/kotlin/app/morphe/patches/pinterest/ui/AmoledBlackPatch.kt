@@ -122,9 +122,10 @@ val amoledBlackPatch = bytecodePatch(
     name = PATCH,
     description = "Paints the bottom bar pure black in dark mode, so it matches Pinterest's black pages on OLED " +
         "screens. The comments sheet, a pin's menu, the Save to sheet that lists your boards, the other menus " +
-        "and sheets, the buttons over boards and profiles, Pinterest's pop-up messages and its gray buttons can go black too, " +
-        "each with its own switch. " +
-        "Light mode stays as it is. Starts off. Turn them on in HushPinterest settings > Interface.",
+        "and sheets, the buttons over boards and profiles, Pinterest's pop-up messages, its gray buttons and the strip " +
+        "behind the gesture bar can go black too, each with its own switch. " +
+        "Light mode stays as it is. Another switch lets pages show through behind the gesture bar, the way Pinterest " +
+        "already does for some accounts. Starts off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Theme")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -142,11 +143,12 @@ val amoledBlackPatch = bytecodePatch(
         requireStatusMethod("blackSearchGuides")
         requireStatusMethod("blackSettingsCard")
         requireStatusMethod("blackSearchBubbles")
+        requireStatusMethod("transparentGestureBar")
         var sheets = false
         var boards = false
         val surfaces = listOf("bottom bar", "comments screen", "pin menu", "Save to sheet", "sheets", "menus",
             "pin details", "board tool bar", "profile filters", "board header", "toasts", "button styling", "search guides",
-            "settings card", "search bubbles")
+            "settings card", "search bubbles", "gesture bar")
         handleTargets(PATCH, "surfaces", surfaces) { surface ->
             try {
                 when (surface) {
@@ -224,6 +226,16 @@ val amoledBlackPatch = bytecodePatch(
                     "bottom bar" -> {
                         paintBottomBar()
                         enableCapability("blackBottomBar")
+                    }
+                    "gesture bar" -> {
+                        // Pinterest's own see-through navigation (#56): the experiment lookup asks the
+                        // extension first, the same one ask the experiment patches share, and its switch
+                        // answers "enabled". Pinterest then lays its pages out under the gesture bar and
+                        // raises the bottom bar clear of it. Here, not as a dependency, so a lookup that
+                        // changes costs this surface alone.
+                        requireExperiment(PATCH, TRANSPARENT_NAV_EXPERIMENT)
+                        askExtensionFirstForExperiments()
+                        enableCapability("transparentGestureBar")
                     }
                     "comments screen" -> {
                         handOver(commentsScreen(), surface, COMMENTS_HOOK)

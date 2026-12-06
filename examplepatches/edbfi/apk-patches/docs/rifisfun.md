@@ -1,6 +1,6 @@
 # rif is fun
 
-Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Morphe and Reseam. To install them, see [Morphe Manager](../README.md#morphe-manager), [Morphe CLI](../README.md#morphe-cli) or [Reseam preview](../README.md#reseam-preview).
+Patches for rif is fun, package `com.andrewshu.android.reddit`, for use with Morphe and Reseam. To install them, see [Morphe Manager](install/morphe.md#morphe-manager), [Morphe CLI](install/morphe.md#morphe-cli) or [Reseam preview](install/reseam.md).
 
 ## App versions
 

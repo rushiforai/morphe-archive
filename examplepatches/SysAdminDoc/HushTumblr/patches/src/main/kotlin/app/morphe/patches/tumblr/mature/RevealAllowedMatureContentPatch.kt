@@ -50,7 +50,7 @@ internal const val MATURE_SERVICE_CAPTURE = "$MATURE->service(Ljava/lang/Object;
 internal const val MATURE_RECEIVED = "$MATURE->received(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val MATURE_USER = "Lcom/tumblr/UserInfo;"
 internal const val MATURE_AGE = "Lcom/tumblr/rumblr/model/AgeVerification;"
-internal const val MATURE_GATE = "Lgi4;"
+internal const val MATURE_GATE = "Lkl4;"
 internal const val MATURE_REPOSITORY = "Lcom/tumblr/communitylabel/data/settings/a;"
 internal const val MATURE_NATIVE_SERVICE = "Lcom/tumblr/communitylabel/data/settings/CommunityLabelService;"
 internal const val MATURE_PERMISSION = "Lcom/tumblr/communitylabel/data/settings/CommunityLabelUserConfigResponse;"
@@ -60,8 +60,8 @@ internal const val MATURE_REQUESTER = "$EXTENSION_PACKAGE/mature/NativeMatureSer
 internal const val MATURE_CONTINUATION = "$EXTENSION_PACKAGE/mature/NativeMatureContinuation;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val BOOLEAN = "Ljava/lang/Boolean;"
-private const val COROUTINE = "Lhz5;"
-private const val COROUTINE_CONTEXT = "Lea6;"
+private const val COROUTINE = "Lc36;"
+private const val COROUTINE_CONTEXT = "Lzd6;"
 
 @Suppress("unused")
 val revealAllowedMatureContentPatch = bytecodePatch(
@@ -91,7 +91,7 @@ internal data class MatureRevealPlan(
 /** Raw nullable responses, JSON presence and every native ABI are proven before any changes. */
 internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
     listOf(MATURE_COVER, MATURE_AGE_PARSED, MATURE_PERMISSION_PARSED, MATURE_SERVICE_CAPTURE, MATURE_RECEIVED).forEach { requireExtensionHook(PATCH, it) }
-    val cover = matureMethod(MATURE_GATE, "k", listOf("Lf3g;"), "Z")
+    val cover = matureMethod(MATURE_GATE, "k", listOf("Lgcg;"), "Z")
     val body = cover.instructionList()
     requireShape(PATCH, cover.implementation!!.registerCount == 4 && cover.implementation!!.tryBlocks.isEmpty()
         && body.map { it.opcode } == listOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT,
@@ -100,35 +100,35 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
             Opcode.RETURN, Opcode.INVOKE_DIRECT, Opcode.MOVE_RESULT, Opcode.RETURN, Opcode.RETURN)
         && listOf(12 to 2, 13 to 1, 16 to 2, 17 to 1).all { (index, register) ->
             (body[index] as OneRegisterInstruction).registerA == register
-        } && body[1].methodRef()?.toString() == "$MATURE_GATE->l(Lf3g;)Z"
-        && body[5].methodRef()?.toString() == "$MATURE_GATE->f(Lf3g;)Z"
-        && listOf(8, 14).all { body[it].methodRef()?.toString() == "$MATURE_GATE->j(Lf3g;)Z" },
+        } && body[1].methodRef()?.toString() == "$MATURE_GATE->l(Lgcg;)Z"
+        && body[5].methodRef()?.toString() == "$MATURE_GATE->f(Lgcg;)Z"
+        && listOf(8, 14).all { body[it].methodRef()?.toString() == "$MATURE_GATE->j(Lgcg;)Z" },
         "the native content-label cover result changed")
-    val nsfw = matureMethod("Ldgn;", "b", listOf("Lf3g;", MATURE_GATE), "Lfjn;").instructionList()
-    requireShape(PATCH, nsfw.indexOfFirst { it.methodRef()?.toString() == "Lze1;->W0()Z" } in 0..8
-        && nsfw.indexOfFirst { it.methodRef()?.toString() == "$MATURE_GATE->k(Lf3g;)Z" } == 10,
+    val nsfw = matureMethod("Lbqn;", "b", listOf("Lgcg;", MATURE_GATE), "Ldtn;").instructionList()
+    requireShape(PATCH, nsfw.indexOfFirst { it.methodRef()?.toString() == "Laf1;->Y0()Z" } in 0..8
+        && nsfw.indexOfFirst { it.methodRef()?.toString() == "$MATURE_GATE->k(Lgcg;)Z" } == 10,
         "the separate native NSFW restriction no longer precedes content-label covers")
 
     val fresh = matureMethod(MATURE_USER, "<init>", listOf("Lcom/tumblr/rumblr/response/UserInfoResponse;"), "V").instructionList()
-    requireShape(PATCH, fresh.size == 127 && listOf(44 to "$MATURE_USER->l:Z", 96 to "$MATURE_USER->C:I",
-        125 to "$MATURE_USER->J:$MATURE_AGE").all { (index, field) -> fresh[index].fieldRef()?.toString() == field }
-        && fresh[42].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getCanModifySafeMode()Z"
-        && fresh[87].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getAge()Ljava/lang/Integer;"
-        && fresh[123].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getAgeVerification()$MATURE_AGE",
+    requireShape(PATCH, fresh.size == 130 && listOf(47 to "$MATURE_USER->m:Z", 99 to "$MATURE_USER->D:I",
+        128 to "$MATURE_USER->K:$MATURE_AGE").all { (index, field) -> fresh[index].fieldRef()?.toString() == field }
+        && fresh[45].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getCanModifySafeMode()Z"
+        && fresh[90].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getAge()Ljava/lang/Integer;"
+        && fresh[126].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getAgeVerification()$MATURE_AGE",
         "the fresh native age and eligibility fields changed")
     val nativeUser = classDefByOrNull("Lcom/tumblr/rumblr/model/UserInfo;")
     val defaults = nativeUser?.methods?.filter { it.name == "<init>" && AccessFlags.SYNTHETIC.isSet(it.accessFlags) }
         .orEmpty().only(PATCH, "native account defaults").instructionList()
-    requireShape(PATCH, defaults.size == 224 && defaults[3].opcode == Opcode.CONST_4
+    requireShape(PATCH, defaults.size == 229 && defaults[3].opcode == Opcode.CONST_4
         && (defaults[3] as NarrowLiteralInstruction).narrowLiteral == 0
         && (defaults[23] as? NarrowLiteralInstruction)?.narrowLiteral == 0x400
         && defaults[25].opcode == Opcode.MOVE && (defaults[25] as TwoRegisterInstruction).let {
             it.registerA == 15 && it.registerB == 3
-        } && defaults[222].opcode == Opcode.INVOKE_DIRECT_RANGE
-        && (defaults[222] as RegisterRangeInstruction).startRegister == 4,
+        } && defaults[227].opcode == Opcode.INVOKE_DIRECT_RANGE
+        && (defaults[227] as RegisterRangeInstruction).startRegister == 4,
         "a missing can_modify_safe_mode value no longer defaults to restricted")
 
-    val ageParser = matureMethod(MATURE_AGE.removeSuffix(";") + "JsonAdapter;", "fromJson", listOf("Lkcb;"), OBJECT)
+    val ageParser = matureMethod(MATURE_AGE.removeSuffix(";") + "JsonAdapter;", "fromJson", listOf("Lqhb;"), OBJECT)
     val parsed = ageParser.instructionList()
     val nativeBlock = matureJsonGetter(MATURE_AGE, "block_app", "Z")
     requireShape(PATCH, nativeBlock == "$MATURE_AGE->getBlockApp()Z" && parsed.size == 97
@@ -138,13 +138,13 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
         && parsed[65].opcode == Opcode.AND_INT_LIT8 && (parsed[65] as NarrowLiteralInstruction).narrowLiteral == -2
         && (parsed[65] as TwoRegisterInstruction).let { it.registerA == 9 && it.registerB == 9 }
         && parsed[77].methodRef()?.toString() == "$MATURE_AGE-><init>(ZLjava/lang/String;Ljava/lang/String;Lcom/tumblr/rumblr/model/AgeGroup;)V"
-        && parsed[81].methodRef()?.toString() == "$MATURE_AGE-><init>(ZLjava/lang/String;Ljava/lang/String;Lcom/tumblr/rumblr/model/AgeGroup;ILc47;)V"
+        && parsed[81].methodRef()?.toString() == "$MATURE_AGE-><init>(ZLjava/lang/String;Ljava/lang/String;Lcom/tumblr/rumblr/model/AgeGroup;ILw77;)V"
         && (parsed[81] as RegisterRangeInstruction).let { it.startRegister == 4 && it.registerCount == 7 }
         && listOf(78 to 14, 82 to 4, 96 to 2).all { (index, register) ->
             parsed[index].opcode == Opcode.RETURN_OBJECT && (parsed[index] as OneRegisterInstruction).registerA == register
         }, "the age_verification JSON presence mask or successful constructor paths changed")
 
-    val permissionParser = matureMethod(MATURE_PERMISSION.removeSuffix(";") + "JsonAdapter;", "fromJson", listOf("Lkcb;"), OBJECT)
+    val permissionParser = matureMethod(MATURE_PERMISSION.removeSuffix(";") + "JsonAdapter;", "fromJson", listOf("Lqhb;"), OBJECT)
     val permissionBody = permissionParser.instructionList()
     requireShape(PATCH, permissionBody.size == 110 && permissionParser.implementation!!.registerCount == 15
         && permissionParser.implementation!!.tryBlocks.isEmpty()
@@ -161,7 +161,7 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
             && (permissionBody[index] as OneRegisterInstruction).registerA == register },
         "the native permission JSON presence masks or successful constructor paths changed")
 
-    val repository = matureMethod(MATURE_REPOSITORY, "<init>", listOf("Ltj7;", MATURE_NATIVE_SERVICE), "V")
+    val repository = matureMethod(MATURE_REPOSITORY, "<init>", listOf("Ltn7;", MATURE_NATIVE_SERVICE), "V")
     val made = repository.instructionList()
     requireShape(PATCH, made.size == 14 && made.last().opcode == Opcode.RETURN_VOID
         && repository.implementation!!.registerCount == 9 && repository.implementation!!.tryBlocks.isEmpty()
@@ -178,12 +178,12 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
     requireShape(PATCH, continuation != null && AccessFlags.INTERFACE.isSet(continuation.accessFlags)
         && continuation.methods.any { it.name == "getContext" && it.hasShape(emptyList(), COROUTINE_CONTEXT) }
         && continuation.methods.any { it.name == "resumeWith" && it.hasShape(listOf(OBJECT), "V") }
-        && COROUTINE_CONTEXT in classDefByOrNull("Ll88;")?.interfaces.orEmpty()
-        && matureMethod("Ll88;", "toString", emptyList(), "Ljava/lang/String;").instructionList().first().stringRef() == "EmptyCoroutineContext"
-        && classDefByOrNull("Ll88;")?.fields?.any { it.name == "a" && it.type == "Ll88;" && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        && COROUTINE_CONTEXT in classDefByOrNull("Llc8;")?.interfaces.orEmpty()
+        && matureMethod("Llc8;", "toString", emptyList(), "Ljava/lang/String;").instructionList().first().stringRef() == "EmptyCoroutineContext"
+        && classDefByOrNull("Llc8;")?.fields?.any { it.name == "a" && it.type == "Llc8;" && AccessFlags.PUBLIC.isSet(it.accessFlags)
             && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.FINAL.isSet(it.accessFlags) } == true
-        && classDefByOrNull("Ld7b;")?.superclass == "Lf7b;"
-        && matureMethod("Lf7b;", "g", emptyList(), OBJECT).instructionList().first().fieldRef()?.toString() == "Lva6;->COROUTINE_SUSPENDED:Lva6;",
+        && classDefByOrNull("Ljcb;")?.superclass == "Llcb;"
+        && matureMethod("Llcb;", "g", emptyList(), OBJECT).instructionList().first().fieldRef()?.toString() == "Lqe6;->COROUTINE_SUSPENDED:Lqe6;",
         "the native continuation context or suspension marker changed")
     val fetch = matureMethod(MATURE_REQUESTER, "hushFetchMaturePermission", listOf(OBJECT), "V")
     requireShape(PATCH, classDefByOrNull(MATURE_REQUESTER)?.fields?.any { it.name == "service" && it.type == OBJECT
@@ -196,9 +196,9 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
     matureMethod(MATURE_CONTINUATION, "<init>", listOf(OBJECT), "V")
     val bridges = listOf(
         matureBridge(MATURE_USER, "HushMatureAccount", listOf(
-            "hushAge" to ("I" to "iget v0, p0, $MATURE_USER->C:I\nreturn v0"),
-            "hushCanModifySafeMode" to ("Z" to "iget-boolean v0, p0, $MATURE_USER->l:Z\nreturn v0"),
-            "hushAgeVerification" to (OBJECT to "iget-object v0, p0, $MATURE_USER->J:$MATURE_AGE\nreturn-object v0"),
+            "hushAge" to ("I" to "iget v0, p0, $MATURE_USER->D:I\nreturn v0"),
+            "hushCanModifySafeMode" to ("Z" to "iget-boolean v0, p0, $MATURE_USER->m:Z\nreturn v0"),
+            "hushAgeVerification" to (OBJECT to "iget-object v0, p0, $MATURE_USER->K:$MATURE_AGE\nreturn-object v0"),
         )),
         matureBridge(MATURE_AGE, "HushAgeVerification", listOf("hushBlockApp" to ("Z" to
             "invoke-virtual { p0 }, $nativeBlock\nmove-result v0\nreturn v0"))),
@@ -215,7 +215,7 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
     matureMethod(MATURE_API_RESPONSE, "getMetaData", emptyList(), MATURE_METADATA)
     matureMethod(MATURE_METADATA, "getStatus", emptyList(), "I")
     val context = matureNewMethod(MATURE_CONTINUATION, "getContext", COROUTINE_CONTEXT,
-        "sget-object v0, Ll88;->a:Ll88;\nreturn-object v0")
+        "sget-object v0, Llc8;->a:Llc8;\nreturn-object v0")
     return MatureRevealPlan(mutableOf(cover), mutableOf(ageParser), mutableOf(permissionParser), mutableOf(repository), bridges, mutableOf(fetch), context)
 }
 
@@ -239,7 +239,7 @@ internal fun BytecodePatchContext.applyMatureReveal(plan: MatureRevealPlan) {
             invoke-direct { v1, p1 }, $MATURE_CONTINUATION-><init>($OBJECT)V
             invoke-interface { v0, v1 }, $MATURE_NATIVE_SERVICE->getCommunityLabelUserConfig($COROUTINE)$OBJECT
             move-result-object v2
-            invoke-static { }, Ld7b;->g()$OBJECT
+            invoke-static { }, Ljcb;->g()$OBJECT
             move-result-object v3
             if-eq v2, v3, :suspended
             invoke-static { p1, v2 }, $MATURE_RECEIVED
@@ -292,7 +292,7 @@ private fun BytecodePatchContext.matureBridge(native: String, name: String, meth
         && api != null && AccessFlags.INTERFACE.isSet(api.accessFlags) && api.methods.count() == methods.size
         && methods.all { (method, result) -> api.methods.any { it.name == method && it.hasShape(emptyList(), result.first)
             && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.ABSTRACT.isSet(it.accessFlags) } }, "$name bridge changed or already exists")
-    if (native == MATURE_USER) requireShape(PATCH, listOf("C" to "I", "l" to "Z", "J" to MATURE_AGE).all { (field, type) ->
+    if (native == MATURE_USER) requireShape(PATCH, listOf("D" to "I", "m" to "Z", "K" to MATURE_AGE).all { (field, type) ->
         owner!!.fields.any { it.name == field && it.type == type && AccessFlags.PRIVATE.isSet(it.accessFlags) && AccessFlags.FINAL.isSet(it.accessFlags) }
     }, "the age and eligibility fields are not immutable")
     return MatureBridge(contract, methods.map { (method, result) -> matureNewMethod(native, method, result.first, result.second) })

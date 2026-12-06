@@ -35,7 +35,7 @@ public final class ScheduledActivity extends Activity {
     String frequencyName(String raw){String[] en={"Once","Daily","Weekly","Every 2 weeks","Twice a month","Every 4 weeks","Monthly","Every 2 months","Every 3 months","Every 4 months","Every 6 months","Yearly","Every 2 years"};String[] pl={"Jednorazowo","Codziennie","Co tydzień","Co 2 tygodnie","Dwa razy w miesiącu","Co 4 tygodnie","Co miesiąc","Co 2 miesiące","Co 3 miesiące","Co 4 miesiące","Co 6 miesięcy","Co rok","Co 2 lata"};int at=Arrays.asList(ScheduledStore.FREQUENCIES).indexOf(raw);return at<0?raw:tr(en[at],pl[at]);}
     public void onBackPressed(){if(editing)list();else super.onBackPressed();}
     EditText field(LinearLayout l,String label,String value,String desc){note(l,label);EditText e=new EditText(this);e.setSingleLine(true);e.setText(value);e.setContentDescription(desc);l.addView(e);return e;}
-    void problem(Throwable e){while(e.getCause()!=null)e=e.getCause();new AlertDialog.Builder(this).setMessage(e.getMessage()==null?e.getClass().getSimpleName():e.getMessage()).setPositiveButton("OK",null).show();}
+    void problem(Throwable e){while(e.getCause()!=null)e=e.getCause();new PlusTheme.Alert(this).setMessage(e.getMessage()==null?e.getClass().getSimpleName():e.getMessage()).setPositiveButton("OK",null).show();}
     static final int TEXT = 0xFF212121, MUTED = 0xFF6E6E6E, OUT = 0xFFC44030, IN = 0xFF2E7D32, LINE = 0xFFE0E4E7, ACCENT = 0xFF14424F;
 
     /** Small outlined action like Budgeting (076): 48dp touch height, smaller pill drawn. */
@@ -63,6 +63,9 @@ public final class ScheduledActivity extends Activity {
             startActivity(new android.content.Intent(this, ReportsActivity.class).putExtra("schedule-preview", true));
         });
         try{store=ScheduledStore.open(this);}catch(Exception e){note(l,e.getMessage());button(l,tr("Open budget","Otwórz budżet"),"schedule-open-budget",new View.OnClickListener(){public void onClick(View v){startActivity(new Intent().setClassName(getPackageName(),"com.youneedabudget.ynab.app.OverviewActivity"));finish();}});return;}
+        // Plus end dates: one occurrence left -> Once, after the end -> removed (ScheduleEnd).
+        List<String> ended=store.applyEndDates();
+        if(!ended.isEmpty())new PlusTheme.Alert(this).setTitle(tr("Schedule end dates","Daty końca zleceń")).setMessage(TextUtils.join("\n",ended)).setPositiveButton("OK",null).show();
         chip(actions,tr("+ Schedule","+ Zlecenie"),"schedule-add",new View.OnClickListener(){public void onClick(View v){edit(null,false);}});
         chip(actions,tr("+ Transfer","+ Przelew"),"schedule-add-transfer",new View.OnClickListener(){public void onClick(View v){edit(null,true);}});
         search=new EditText(this);search.setSingleLine(true);search.setHint(tr("Search payee, account, memo","Szukaj płatnika, konta, notatki"));search.setContentDescription("schedule-search");search.setTextSize(15);l.addView(search);
@@ -71,14 +74,14 @@ public final class ScheduledActivity extends Activity {
         rows("");
         TextView about=new TextView(this);about.setTextSize(11);about.setTextColor(MUTED);about.setPadding(0,px(16),0,0);
         about.setText((PlusEdition.TEST_ONLY?tr("TEST and COPY budgets only. ","Tylko budżety TEST i COPY. "):"")
-            +tr("Edits sync the schedule definition; they do not post a payment. With WebDAV/folder, the desktop app enters due occurrences. No end date yet. Single transfers can be edited; linked transfers and splits are read-only.","Edycja synchronizuje definicję zlecenia, nie księguje płatności. Przy WebDAV/folderze terminowe wystąpienia księguje aplikacja komputerowa. Na razie bez daty końcowej. Pojedyncze przelewy można edytować; powiązane przelewy i podziały są tylko do odczytu."));
+            +tr("Edits sync the schedule definition; they do not post a payment. With WebDAV/folder, the desktop app enters due occurrences. Optional end date: kept in the memo as [end YYYY-MM-DD]; the last occurrence becomes Once, then the schedule is removed when this screen opens. Single transfers can be edited; linked transfers and splits are read-only.","Edycja synchronizuje definicję zlecenia, nie księguje płatności. Przy WebDAV/folderze terminowe wystąpienia księguje aplikacja komputerowa. Opcjonalna data końca: zapisana w opisie jako [koniec RRRR-MM-DD]; ostatnie wystąpienie zmienia się na Jednorazowo, potem zlecenie jest usuwane przy otwarciu tego ekranu. Pojedyncze przelewy można edytować; powiązane przelewy i podziały są tylko do odczytu."));
         l.addView(about);
         l.setFocusableInTouchMode(true);l.requestFocus();
     }
 
     String money(long cents){java.text.NumberFormat f=java.text.NumberFormat.getNumberInstance(Locale.getDefault());f.setMinimumFractionDigits(2);f.setMaximumFractionDigits(2);return f.format(BigDecimal.valueOf(cents,2));}
 
-    String day(String iso){try{return new java.text.SimpleDateFormat("d MMM yyyy",Locale.getDefault()).format(ReportData.day(iso).getTime());}catch(Exception bad){return iso;}}
+    String day(String iso){try{return new java.text.SimpleDateFormat("d MMM yyyy",PlusLang.textLocale()).format(ReportData.day(iso).getTime());}catch(Exception bad){return iso;}}
 
     /** One compact row per schedule (076): payee and amount, then date, repeat and account; the whole row opens it. */
     void rows(String query){body.removeAllViews();try{int count=0;for(final ScheduledStore.Entry e:store.entries()){
@@ -97,7 +100,10 @@ public final class ScheduledActivity extends Activity {
         String second=day(e.date)+"  ·  "+frequencyName(e.frequency)+"  ·  "+e.accountName;
         // A simple transfer names its target in the title; only splits and linked transfers need this line.
         if(e.complex||(e.transfer&&e.targetAccountName==null))second+="\n"+structure(e)+(e.complex?tr(" · read-only"," · tylko odczyt"):"");
-        if(e.memo!=null&&!e.memo.isEmpty())second+="\n"+e.memo;
+        String plainMemo=ScheduleEnd.strip(e.memo);
+        if(!plainMemo.isEmpty())second+="\n"+plainMemo;
+        String end=ScheduleEnd.parse(e.memo);
+        if(end!=null)second+="\n"+endSummary(e.date,e.frequency,e.twiceDay,end);
         TextView meta=new TextView(this);meta.setText(second);meta.setTextSize(13);meta.setTextColor(MUTED);meta.setPadding(0,px(2),0,0);row.addView(meta);
         body.addView(row,new LinearLayout.LayoutParams(-1,-2));
         View divider=new View(this);divider.setBackgroundColor(LINE);body.addView(divider,new LinearLayout.LayoutParams(-1,Math.max(1,px(1)/2)));
@@ -107,7 +113,7 @@ public final class ScheduledActivity extends Activity {
         if(e.splitParts>0)text+=(text.isEmpty()?"":"\n")+tr("Category split: ","Podział kategorii: ")+e.splitParts+tr(" parts"," części");
         return text.isEmpty()?tr("Linked transfer","Powiązany przelew"):text;
     }
-    void details(ScheduledStore.Entry e){new AlertDialog.Builder(this).setTitle(tr("Schedule details","Szczegóły zlecenia"))
+    void details(ScheduledStore.Entry e){new PlusTheme.Alert(this).setTitle(tr("Schedule details","Szczegóły zlecenia"))
         .setMessage(e.date+" · "+frequencyName(e.frequency)+"\n"+e.accountName+"\n"+BigDecimal.valueOf(e.amount,2).toPlainString()+"\n\n"+structure(e)+"\n\n"+tr("Editing this structure is not supported yet. Its linked entries must be changed together. Edit it in the desktop app for now.","Edycja tej struktury nie jest jeszcze obsługiwana. Powiązane wpisy muszą zmieniać się razem. Na razie edytuj ją w aplikacji komputerowej."))
         .setPositiveButton(tr("Close","Zamknij"),null).show();}
     final class Pick {long id;String name;Button button;}
@@ -119,7 +125,7 @@ public final class ScheduledActivity extends Activity {
             final List<String[]> shown=new ArrayList<String[]>();final ArrayAdapter<String> adapter=new ArrayAdapter<String>(ScheduledActivity.this,android.R.layout.simple_list_item_1);list.setAdapter(adapter);
             final Runnable refresh=new Runnable(){public void run(){shown.clear();adapter.clear();for(String[] c:choices)if(SearchText.matches(c[1],filter.getText().toString())){shown.add(c);adapter.add(c[1]);}}};refresh.run();
             filter.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(Editable e){}});
-            final AlertDialog dialog=new AlertDialog.Builder(ScheduledActivity.this).setTitle(label).setView(box).setNegativeButton(tr("Cancel","Anuluj"),null).create();list.setOnItemClickListener(new AdapterView.OnItemClickListener(){public void onItemClick(AdapterView<?> a,View v,int at,long id){p.id=Long.parseLong(shown.get(at)[0]);p.name=shown.get(at)[1];p.button.setText(p.name+"  ▾");dialog.dismiss();}});dialog.show();
+            final AlertDialog dialog=new PlusTheme.Alert(ScheduledActivity.this).setTitle(label).setView(box).setNegativeButton(tr("Cancel","Anuluj"),null).create();list.setOnItemClickListener(new AdapterView.OnItemClickListener(){public void onItemClick(AdapterView<?> a,View v,int at,long id){p.id=Long.parseLong(shown.get(at)[0]);p.name=shown.get(at)[1];p.button.setText(p.name+"  ▾");dialog.dismiss();}});dialog.show();
         }});return p;
     }
     List<String[]> options(String sql){List<String[]> out=new ArrayList<String[]>();try(Cursor c=store.db.rawQuery(sql,null)){while(c.moveToNext())out.add(new String[]{c.getString(0),c.getString(1)});}return out;}
@@ -168,9 +174,13 @@ public final class ScheduledActivity extends Activity {
             category=choice(l,tr("Category","Kategoria"),"schedule-category",options("SELECT c._id,COALESCE(m.name||': ','')||c.name FROM categoryTable c LEFT JOIN masterCategoryTable m ON m._id=c.masterCategoryId WHERE c.deleted=0 AND (m.deleted=0 OR m._id IS NULL) AND c.guid!='Category/__Split__' ORDER BY m.sequence,c.sequence"),e.category);
         }
         final EditText amount=field(l,tr("Amount (negative = outflow)","Kwota (ujemna = wydatek)"),BigDecimal.valueOf(e.amount,2).toPlainString(),"schedule-amount");amount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
-        final EditText memo=field(l,tr("Memo","Opis"),e.memo==null?"":e.memo,"schedule-memo");
+        final EditText memo=field(l,tr("Memo","Opis"),ScheduleEnd.strip(e.memo),"schedule-memo");
+        final EditText endDate=endField(l,e,date,frequency);
         button(l,tr("Review and save","Sprawdź i zapisz"),"schedule-save",new View.OnClickListener(){public void onClick(View v){try{
-            e.date=date.getText().toString().trim();e.frequency=ScheduledStore.FREQUENCIES[frequency.getSelectedItemPosition()];e.memo=memo.getText().toString();e.amount=new BigDecimal(amount.getText().toString().trim().replace(',','.')).movePointRight(2).longValueExact();
+            e.date=date.getText().toString().trim();e.frequency=ScheduledStore.FREQUENCIES[frequency.getSelectedItemPosition()];String end=endDate.getText().toString().trim();
+            if(!end.isEmpty()&&!ScheduleEnd.valid(end))throw new Exception(tr("End date: use YYYY-MM-DD","Data końca: wpisz RRRR-MM-DD"));
+            if(!end.isEmpty()&&ScheduleEnd.remaining(e.date,e.frequency,e.twiceDay,end)<1)throw new Exception(tr("The end date is before the next date.","Data końca jest przed następną datą."));
+            e.memo=ScheduleEnd.with(memo.getText().toString(),end,PlusLang.polish());e.amount=new BigDecimal(amount.getText().toString().trim().replace(',','.')).movePointRight(2).longValueExact();
             String structure;
             if(newTransfer){
                 e.account=account.id;
@@ -185,13 +195,56 @@ public final class ScheduledActivity extends Activity {
                 e.category=category.id;
                 structure=account.name+" · "+payee.name+"\n"+category.name;
             }
-            new AlertDialog.Builder(ScheduledActivity.this).setTitle(tr("Save definition?","Zapisać definicję?"))
-                .setMessage(e.date+" · "+frequencyName(e.frequency)+"\n"+structure+"\n"+BigDecimal.valueOf(e.amount,2).toPlainString()+"\n"+e.memo)
+            new PlusTheme.Alert(ScheduledActivity.this).setTitle(tr("Save definition?","Zapisać definicję?"))
+                .setMessage(e.date+" · "+frequencyName(e.frequency)+"\n"+structure+"\n"+BigDecimal.valueOf(e.amount,2).toPlainString()+"\n"+ScheduleEnd.strip(e.memo)+(ScheduleEnd.parse(e.memo)==null?"\n"+tr("No end date","Bez daty końca"):"\n"+endSummary(e.date,e.frequency,e.twiceDay,ScheduleEnd.parse(e.memo))))
                 .setNegativeButton(tr("Cancel","Anuluj"),null).setPositiveButton(tr("Save","Zapisz"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{store.save(e,false);list();}catch(Exception error){problem(error);}}}).show();
         }catch(Exception error){problem(error);}}});
-        if(old!=null)button(l,tr("Remove schedule…","Usuń zlecenie…"),"schedule-remove",new View.OnClickListener(){public void onClick(View v){new AlertDialog.Builder(ScheduledActivity.this).setTitle(tr("Remove this definition?","Usunąć tę definicję?"))
+        if(old!=null)button(l,tr("Remove schedule…","Usuń zlecenie…"),"schedule-remove",new View.OnClickListener(){public void onClick(View v){new PlusTheme.Alert(ScheduledActivity.this).setTitle(tr("Remove this definition?","Usunąć tę definicję?"))
             .setMessage(tr("Existing posted transactions stay in the budget.","Już zaksięgowane transakcje pozostaną w budżecie."))
             .setNegativeButton(tr("Cancel","Anuluj"),null).setPositiveButton(tr("Remove","Usuń"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{store.save(e,true);list();}catch(Exception error){problem(error);}}}).show();}});
         button(l,tr("Cancel","Anuluj"),"schedule-cancel",new View.OnClickListener(){public void onClick(View v){list();}});l.setFocusableInTouchMode(true);l.requestFocus();
+    }
+
+    /** "Ends 15 Apr 2027 · last 15 Apr 2027 · 5 left" for the list, the editor and the confirmation. */
+    String endSummary(String date,String frequency,int twiceDay,String end){
+        int left=ScheduleEnd.remaining(date,frequency,twiceDay,end);
+        String last=ScheduleEnd.last(date,frequency,twiceDay,end);
+        String text=tr("Ends ","Koniec ")+day(end);
+        if(last!=null&&!last.equals(end))text+=tr(" · last "," · ostatnie ")+day(last);
+        if(left>=0)text+=" · "+(left==0?tr("ended","zakończone"):tr(left+" left","zostało "+left));
+        return text;
+    }
+
+    /** Optional end date: calendar, "No end" and a live summary under the field. */
+    EditText endField(LinearLayout l,final ScheduledStore.Entry e,final EditText date,final Spinner frequency){
+        note(l,tr("End date (optional)","Data końca (opcjonalnie)"));
+        LinearLayout row=new LinearLayout(this);l.addView(row);
+        final EditText end=new EditText(this);end.setSingleLine(true);end.setHint(tr("No end","Bez końca"));
+        String current=ScheduleEnd.parse(e.memo);end.setText(current==null?"":current);end.setContentDescription("schedule-end");
+        row.addView(end,new LinearLayout.LayoutParams(0,-2,1));
+        final TextView summary=new TextView(this);summary.setTextSize(13);summary.setTextColor(MUTED);summary.setContentDescription("schedule-end-summary");
+        final Runnable refresh=new Runnable(){public void run(){
+            String value=end.getText().toString().trim();
+            String next=date.getText().toString().trim();
+            String repeat=ScheduledStore.FREQUENCIES[Math.max(0,frequency.getSelectedItemPosition())];
+            if(value.isEmpty())summary.setText(tr("Repeats without an end.","Powtarza się bez końca."));
+            else if(!ScheduleEnd.valid(value))summary.setText(tr("Use YYYY-MM-DD","Wpisz RRRR-MM-DD"));
+            else if(!ScheduleEnd.valid(next))summary.setText("");
+            else summary.setText(endSummary(next,repeat,e.twiceDay,value));
+        }};
+        button(row,tr("Calendar","Kalendarz"),"schedule-end-calendar",new View.OnClickListener(){public void onClick(View v){
+            Calendar c;
+            try{c=ReportData.day(end.getText().toString());}catch(Exception invalid){c=Calendar.getInstance();}
+            new DatePickerDialog(ScheduledActivity.this,new DatePickerDialog.OnDateSetListener(){public void onDateSet(DatePicker picker,int year,int month,int dayOfMonth){
+                end.setText(String.format(Locale.ROOT,"%04d-%02d-%02d",year,month+1,dayOfMonth));
+            }},c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH)).show();
+        }});
+        button(row,tr("No end","Brak"),"schedule-end-none",new View.OnClickListener(){public void onClick(View v){end.setText("");}});
+        l.addView(summary);
+        TextWatcher watcher=new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int b,int c){refresh.run();}public void afterTextChanged(Editable x){}};
+        end.addTextChangedListener(watcher);date.addTextChangedListener(watcher);
+        frequency.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> p,View v,int i,long id){refresh.run();}public void onNothingSelected(AdapterView<?> p){}});
+        refresh.run();
+        return end;
     }
 }

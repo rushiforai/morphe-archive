@@ -64,6 +64,8 @@ internal const val TEXT_PIPELINE_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerTextPipeline;"
 internal const val DICTATION_STATS_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerDictationStats;"
+internal const val DICTATION_SOUNDS_TYPE =
+    "Ldev/abotmaker/ramblerenhancements/RamblerDictationSounds;"
 internal const val TOOLBAR_ACCESS_POINT_TYPE =
     "Ldev/abotmaker/ramblerenhancements/RamblerToolbarAccessPoint;"
 internal const val SPACEBAR_TRIGGER_TYPE =
@@ -207,7 +209,10 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             val pipelineTargets = RamblerDynamicResolver.resolveCommitPipelineTargets(this, spacing)
             state.commitPipelineTargets = pipelineTargets
             installCommitPipelineHook(pipelineTargets)
-            val lifecycleTargets = RamblerDynamicResolver.resolveVoiceLifecycleTargets(agentic.extensionClass)
+            val lifecycleTargets = RamblerDynamicResolver.resolveVoiceLifecycleTargets(
+                this,
+                agentic.extensionClass,
+            )
             state.voiceLifecycleTargets = lifecycleTargets
             installVoiceLifecycleStatsHooks(lifecycleTargets)
             val learnedTargets = RamblerDynamicResolver.resolveLearnedFixesTargets(
@@ -275,6 +280,109 @@ internal fun installVoiceLifecycleStatsHooks(targets: VoiceLifecycleTargets) {
         0,
         "invoke-static {}, $DICTATION_STATS_TYPE->onListeningStop()V",
     )
+
+    // Optional session-end hook (onVoiceStop): runs only on active sessions and flags auto-retry.
+    val onVoiceStop = targets.onVoiceStopMethod
+    val onVoiceStopInsns = onVoiceStop?.implementation?.instructions
+    if (onVoiceStop != null && onVoiceStopInsns != null) {
+        val voiceStopEdits = mutableListOf<Pair<Int, String>>()
+        val activeIdx = targets.onVoiceStopActiveStringIndex
+        if (activeIdx != null && activeIdx + 1 <= onVoiceStopInsns.size) {
+            voiceStopEdits += (activeIdx + 1) to "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceStop()V"
+        }
+        val autoRetryIdx = targets.onVoiceStopAutoRetryStringIndex
+        if (autoRetryIdx != null && autoRetryIdx + 1 <= onVoiceStopInsns.size) {
+            voiceStopEdits += (autoRetryIdx + 1) to "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorPendingRetry()V"
+        }
+        for ((insertIdx, smali) in voiceStopEdits.sortedByDescending { it.first }) {
+            onVoiceStop.addInstructions(insertIdx, smali)
+        }
+    }
+
+    // Optional error hook (onVoiceError): distinguishes real failures / empty results from
+    // inactive early returns and silent auto-retries, even when R8 merges return-void blocks.
+    val onVoiceError = targets.onVoiceErrorMethod
+    val onVoiceErrorInsns = onVoiceError?.implementation?.instructions
+    if (onVoiceError != null && onVoiceErrorInsns != null) {
+        val returnIndices = onVoiceErrorInsns.indices.filter {
+            onVoiceErrorInsns[it].opcode == Opcode.RETURN_VOID
+        }
+        if (returnIndices.isNotEmpty()) {
+            data class ErrorEdit(val index: Int, val replaceReturn: Boolean, val smali: String)
+            val edits = mutableListOf<ErrorEdit>()
+            edits += ErrorEdit(
+                0,
+                false,
+                "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorBegin()V",
+            )
+            val inactiveIdx = targets.onVoiceErrorInactiveStringIndex
+            if (inactiveIdx != null && inactiveIdx + 1 <= onVoiceErrorInsns.size) {
+                edits += ErrorEdit(
+                    inactiveIdx + 1,
+                    false,
+                    "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorInactive()V",
+                )
+            }
+            val pendingRetryIdx = targets.onVoiceErrorPendingRetryStringIndex
+            if (pendingRetryIdx != null && pendingRetryIdx + 1 <= onVoiceErrorInsns.size) {
+                edits += ErrorEdit(
+                    pendingRetryIdx + 1,
+                    false,
+                    "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorPendingRetry()V",
+                )
+            }
+            for (retIdx in returnIndices) {
+                edits += ErrorEdit(
+                    retIdx,
+                    true,
+                    "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceErrorFinished()V",
+                )
+            }
+            // When a string-insert (index = strIdx + 1) ties with a return-void at that exact
+            // index, replace the return-void first so the subsequent addInstructions(index, ...)
+            // lands strictly BEFORE onVoiceErrorFinished() and the return-void.
+            for (edit in edits.sortedWith(
+                compareByDescending<ErrorEdit> { it.index }.thenByDescending { it.replaceReturn },
+            )) {
+                if (edit.replaceReturn) {
+                    onVoiceError.replaceInstruction(edit.index, edit.smali)
+                    onVoiceError.addInstructions(edit.index + 1, "return-void")
+                } else {
+                    onVoiceError.addInstructions(edit.index, edit.smali)
+                }
+            }
+        }
+    }
+
+    // Optional abort hook (abortVoiceSession): fires only inside the active-session branch
+    // ("Aborting Jetson session.") so idle cleanup calls never emit a Cancel cue.
+    val abortMethod = targets.abortVoiceSessionMethod
+    val abortIdx = targets.abortVoiceSessionActiveStringIndex
+    val abortInsns = abortMethod?.implementation?.instructions
+    if (abortMethod != null && abortIdx != null && abortInsns != null && abortIdx + 1 <= abortInsns.size) {
+        abortMethod.addInstructions(
+            abortIdx + 1,
+            "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceAbort()V",
+        )
+    }
+
+    // Optional stock chime suppression (VoiceSoundManager.playSound(int)): returns early when
+    // custom Dictation Sounds are enabled so Gboard's built-in mic start/end beep doesn't overlap.
+    val soundPlayMethod = targets.voiceSoundManagerPlayMethod
+    val soundPlayImpl = soundPlayMethod?.implementation
+    if (soundPlayMethod != null && soundPlayImpl != null && soundPlayImpl.registerCount >= 3) {
+        soundPlayMethod.addInstructions(
+            0,
+            """
+            invoke-static {}, $DICTATION_SOUNDS_TYPE->shouldSuppressStockVoiceSound()Z
+            move-result v0
+            if-eqz v0, :rambler_allow_stock_sound
+            return-void
+            :rambler_allow_stock_sound
+            nop
+            """.trimIndent(),
+        )
+    }
 }
 
 internal fun installLearnedFixesHooks(targets: LearnedFixesTargets) {

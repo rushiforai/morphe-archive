@@ -18,6 +18,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
+import app.morphe.patches.pinterest.misc.extension.localRegisterCount
 import app.morphe.patches.pinterest.misc.extension.parameterRegister
 import app.morphe.patches.pinterest.misc.extension.parameterRegisterNumber
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -25,9 +26,12 @@ import app.morphe.patches.pinterest.misc.extension.requireParameterIntact
 import app.morphe.patches.pinterest.misc.extension.requireLocals
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.extension.requireStub
+import app.morphe.patches.pinterest.misc.extension.requireThisIntact
 import app.morphe.patches.pinterest.misc.extension.writeStub
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -162,6 +166,61 @@ private fun BytecodePatchContext.searchTabKeyboard(bar: MutableClass) {
     enableCapability("searchKeyboard")
 }
 
+internal const val GESTALT_INDICATOR = "Lcom/pinterest/gestalt/indicator/GestaltIndicator;"
+internal const val NAV_BADGE_HOOK = "$INTERFACE_CONTROLS->navigationBadge(Landroid/view/View;I)V"
+
+/**
+ * #48: Pinterest's indicator, the dot or count on a button such as Notifications, puts on each new
+ * state in one method that takes the old state and the new one, and calls setVisibility only when
+ * the visibility the state asks for changed. Right before that method's one return, the extension
+ * gets the view and the visibility its current state asks for, read through the indicator's state
+ * getter, so it can keep the Notifications dot hidden or tint it. Nothing about the count changes.
+ */
+internal fun BytecodePatchContext.navigationBadge() {
+    val what = "The Notifications dot"
+    val indicator = classDefByOrNull(GESTALT_INDICATOR) ?: throw PatchException("$what: this build has no $GESTALT_INDICATOR")
+    val owner = mutableClassDefBy(indicator.type)
+    val update = owner.methods.filter { method ->
+        val types = method.parameterTypes.map(CharSequence::toString)
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && types.size == 2 &&
+            types[0] == types[1] && types[0].startsWith("L") &&
+            method.calls().any { it.name == "setVisibility" && it.parameters() == listOf("I") }
+    }.one("$what: the indicator's state update")
+    val state = update.parameterTypes[0].toString()
+    val getter = owner.methods.filter {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == state
+    }.one("$what: the indicator's state getter")
+    val body = update.instructions()
+    // The visibility a state asks for: an object field of the state whose getVisibility() gives an int.
+    val visibility = body.indices.mapNotNull { at ->
+        val call = (body[at] as? ReferenceInstruction)?.reference as? MethodReference
+        val read = body.getOrNull(at - 1)
+        val field = (read as? ReferenceInstruction)?.reference as? FieldReference
+        if (call == null || field == null || body[at].opcode != Opcode.INVOKE_VIRTUAL || read?.opcode != Opcode.IGET_OBJECT ||
+            call.name != "getVisibility" || call.returnType != "I" || call.parameterTypes.isNotEmpty() ||
+            field.definingClass != state || field.type != call.definingClass
+        ) return@mapNotNull null
+        field.toString() to call.toString()
+    }.distinct().one("$what: the visibility a state asks for")
+    val returnAt = body.indices.filter { body[it].opcode == Opcode.RETURN_VOID }.one("$what: the state update's return")
+    update.requireThisIntact(what, listOf(returnAt))
+    val scratch = update.freeLocalsAt(what, returnAt, 1).single()
+    // The hook's call names this in four bits; the scratch is already a local no higher than v15.
+    if (update.localRegisterCount() > 15) {
+        throw PatchException("$what: the state update's this is past v15, which the short call forms can't name")
+    }
+    requireStatusMethod("navBadge")
+    update.addInstructionsAtControlFlowLabel(returnAt, """
+        invoke-virtual { p0 }, $GESTALT_INDICATOR->${getter.name}()$state
+        move-result-object v$scratch
+        iget-object v$scratch, v$scratch, ${visibility.first}
+        invoke-virtual { v$scratch }, ${visibility.second}
+        move-result v$scratch
+        invoke-static { p0, v$scratch }, $NAV_BADGE_HOOK
+    """)
+    enableCapability("navBadge")
+}
+
 /** Fold tabs visually without changing their indexes or the host's navigation models. */
 @Suppress("unused")
 val hideNavigationButtonsPatch = bytecodePatch(
@@ -169,7 +228,8 @@ val hideNavigationButtonsPatch = bytecodePatch(
     description = "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own " +
         "switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and " +
         "Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on " +
-        "Search open the keyboard. Starts off. Turn them on in HushPinterest settings > Interface.",
+        "Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot " +
+        "when it shows. Starts off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Navigation")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -248,6 +308,7 @@ val hideNavigationButtonsPatch = bytecodePatch(
             "invoke-static/range { v${greeting.row} .. v${greeting.row} }, $GREETING_HEADER_HOOK")
         optionalTarget("Hide navigation buttons", "Hide Home tabs") { hideHomeTabs() }
         optionalTarget("Hide navigation buttons", "Second Search tap") { searchTabKeyboard(navigation) }
+        optionalTarget("Hide navigation buttons", "Hide Notifications dot") { navigationBadge() }
         enableCapability("navigationButtons")
         enableStatus("hideNavigationButtons")
     }

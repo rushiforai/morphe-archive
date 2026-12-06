@@ -57,7 +57,7 @@ class CommentSheetHeightAnchorsTest {
             val result = instructions[modeIndex + 1]
             assertEquals("${apk.name}: the mode's answer is not moved next", Opcode.MOVE_RESULT, result.opcode)
             val register = (result as OneRegisterInstruction).registerA
-            // 48.0.3 loads two constants between the move and the test (const/4 v9 and v2 before
+            // 48.0.4 loads two constants between the move and the test (const/4 v9 and v2 before
             // `if-lez v0`). The hook goes in right after the move, so those only have to leave
             // the mode's register alone.
             val testIndex = (modeIndex + 2..instructions.lastIndex).first { instructions[it].opcode !in CONSTANT_LOADS }

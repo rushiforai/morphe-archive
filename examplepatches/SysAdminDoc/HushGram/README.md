@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
   <img src="https://img.shields.io/badge/Instagram-457.0.0.55.73-E1306C" alt="Instagram 457.0.0.55.73">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.1%2B-8A2BE2" alt="For Morphe Manager 2.10.1 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.10.2%2B-8A2BE2" alt="For Morphe Manager 2.10.2 or newer">
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@ This project has no connection to Meta or to the Morphe project. Neither endorse
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.10.1 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.10.2 or newer.
 2. Add HushGram as a patch source by opening [this link](https://morphe.software/add-source?github=SysAdminDoc%2FHushGram) on your phone. Or in Manager open **Sources**, tap **+**, choose **Remote** and enter `github.com/SysAdminDoc/HushGram`. Use HushGram as your only Instagram source, since mixing in another one can stop patching.
 3. Get Instagram 457.0.0.55.73 from APKMirror. Take [the bundle labelled (arm64-v8a) (480-640dpi) (Android 9.0+), build 386314341](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-457-0-0-55-73-release/). The (480dpi) one, build 386314297, works too. Older 32-bit phones take the armeabi-v7a bundle, build 386314340, and 64-bit emulators the x86_64 one, build 386314286 (see [Supported Instagram builds](#supported-instagram-builds)).
 4. Uninstall the Instagram you got from the Play Store. The patched app is signed with your own key, so Android won't install it over Meta's. Uninstalling signs you out, so have your password and two-factor codes ready. On a rooted phone, Manager's Root Mount can lay HushGram over the Play Store app instead, and you stay signed in.
@@ -68,7 +68,7 @@ Back it up right after your first patch. In Morphe Manager open **Settings → S
 
 ## Patches
 
-There are 215 patches for `com.instagram.android`, checked against Instagram 457.0.0.55.73. Manager's simple mode includes 210 of them, so you don't need Expert mode to get any feature below. A patch that comes in this way changes nothing until you turn its switch on in HushGram settings, and each description says where that switch is. A few start on: Hide ads, Sanitize sharing links, Open links in external browser, Remove build expired popup, Hide suggested posts, Hide suggested stories, Hide Meta AI's search and posts switches, Show if a profile follows you, Download any reel, Download any story, Keep the reel speed, Open reel links on that reel, Keep story buttons below the story and Back closes the comment photo. Story ring size and Default playback quality start on too, but they keep Instagram's own size and quality until you pick one. Tab bar layout has no switch at all and keeps the bar Instagram gives you until you pick another.
+There are 216 patches for `com.instagram.android`, checked against Instagram 457.0.0.55.73. Manager's simple mode includes 211 of them, so you don't need Expert mode to get any feature below. A patch that comes in this way changes nothing until you turn its switch on in HushGram settings, and each description says where that switch is. A few start on: Hide ads, Sanitize sharing links, Open links in external browser, Remove build expired popup, Hide suggested posts, Hide suggested stories, Hide Meta AI's search and posts switches, Show if a profile follows you, Download any reel, Download any story, Keep the reel speed, Open reel links on that reel, Keep story buttons below the story and Back closes the comment photo. Story ring size and Default playback quality start on too, but they keep Instagram's own size and quality until you pick one. Tab bar layout has no switch at all and keeps the bar Instagram gives you until you pick another.
 
 Five patches stay out of simple mode. Tick them in Manager's patch list (Expert mode, then **Choose patches**) if you want them:
 
@@ -188,7 +188,7 @@ In Expert mode the patches are grouped under Ads, Ghost mode, Privacy, Messages,
 | `HushGram settings` | Adds a HushGram settings page to Instagram. Open it by long-pressing the Instagram logo at the top of your feed or Instagram's icon, or from the top of Settings and activity. Turn features on or off there, pause HushGram and save diagnostics. Works as soon as you patch it in, with no switch. | Included |
 | `Install next to Instagram` | Installs this build as a second Instagram beside your normal one, with its own data and sign-in. Pick its package name and app name in the patch's options, and whether its icon gets a HushGram badge. Works as soon as you patch it in, with no switch. | Opt-in |
 | `iOS look for shared posts` | A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way the iPhone app draws it. Tapping the sticker still cycles its styles. Starts off. Turn it on in HushGram settings > Stories. | Included |
-| `Jump a profile's posts to a date` | Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, with older posts as you scroll. Pull down for the newest again. Starts off. Turn it on in HushGram settings > Profiles. Meta can see this one. | Included |
+| `Jump a profile's posts to a date` | Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, with older posts as you scroll. On the Reels tab it scrolls down to that day's reels. Pull down for the newest again. Starts off. Turn it on in HushGram settings > Profiles. Meta can see this one. | Included |
 | `Keep a seek bar on Reels` | Keeps a seek bar under every reel, short ones too, with the time played and the reel's length above it, like 0:10 / 0:55. Starts off. Turn it on in HushGram settings > Reels. | Included |
 | `Keep HDR on photo uploads` | Lets an Ultra HDR photo you post keep its HDR gain map on Android 14 and newer. Experimental. Starts off. Turn it on in HushGram settings > Playback. | Included |
 | `Keep HDR on video uploads` | Encodes an HDR video you post in HDR on Android 13 and newer, on phones where Instagram would make it SDR. Experimental. Starts off. Turn it on in HushGram settings > Playback. | Included |
@@ -235,6 +235,7 @@ In Expert mode the patches are grouped under Ads, Ghost mode, Privacy, Messages,
 | `Rounded post corners` | Rounds the corners of a post's photo, video and carousel pages in Home and Following, and of reels and stories if you like, at a small or large size. Profiles and Explore stay as Instagram draws them. Starts off. Turn it on in HushGram settings > Feed. | Included |
 | `Run without Play services` | Keeps Instagram from closing right after you sign in on a phone without Google Play services, such as one with microG. Works as soon as you patch it in, with no switch. | Included |
 | `Sanitize sharing links` | Removes tracking tags from the links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel, story or profile. On by default. Turn it off in HushGram settings > Ads and privacy. | Included |
+| `Save chat photos and videos` | Adds Save to the menu you get when you hold a photo or video in a chat. One sent to be viewed once or replayed never gets it. Starts off. Turn it on in HushGram settings > Downloads. | Included |
 | `Save comment photo` | Adds Save to the menu you get by pressing and holding a comment that has its own photo, GIF or sticker, saving the largest size Instagram sent. A GIF or sticker is saved as a .gif in Pictures/Instagram, taken from Instagram's own copy, not Giphy. If Instagram lists only an animated WebP or an MP4 for it, you get that file instead, and an MP4 goes in Movies/Instagram like a video. It can also add a GIF reply to a comment with a GIF, sending that same GIF back as your reply, or show a comment GIF's or sticker's name in that menu. A GIF it saved, picked again from your gallery in a comment, goes up animated instead of as a still. Favorite comment GIFs keeps GIFs you like in a list on your phone, to send again as a reply from any comment's menu. Starts off. Turn it on in HushGram settings > Comments. | Included |
 | `Save in the post menu` | Adds Save to the menu behind the three dots on posts in your feed, and switches that take the Save button, the Like button, the counts or the "Liked by" line off them. Starts off. Turn them on in HushGram settings > Feed. | Included |
 | `Save profile picture` | Adds Save profile picture, View profile picture, Copy username, Copy full name and Copy bio to the menu on someone's profile. View opens the picture full screen and lets you zoom. Starts off. Turn it on in HushGram settings > Downloads. | Included |
@@ -419,7 +420,7 @@ The diagnostic report stays on your phone until you copy or share it yourself.
 
 ## Building from source
 
-You need JDK 17 or newer and the Android SDK. The Morphe patcher comes from GitHub Packages, so you also need a GitHub token with `read:packages`. The build runs on Gradle 9.8.2, Android Gradle Plugin 9.1.0 and Kotlin 2.4.21, with Morphe patcher 2.8.1. Use Morphe Desktop 2.6.1 or newer for local patch checks.
+You need JDK 17 or newer and the Android SDK. The Morphe patcher comes from GitHub Packages, so you also need a GitHub token with `read:packages`. The build runs on Gradle 9.8.2, Android Gradle Plugin 9.1.0 and Kotlin 2.4.21, with Morphe patcher 2.8.2. Use Morphe Desktop 2.6.3 or newer for local patch checks.
 
 ```bash
 export GITHUB_ACTOR=<your GitHub user>

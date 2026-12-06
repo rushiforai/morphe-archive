@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.pinterest.misc.extension.isAppClass
 import app.morphe.patches.pinterest.ui.instructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -27,13 +28,16 @@ internal const val PIN_MENU = "Lcom/pinterest/feature/gridactions/modal/view/Pin
  */
 internal const val PIN_SHEET_LOCATION = "Lcom/pinterest/feature/GridActionsLocation\$PIN_OVERFLOW_MENU_MODAL_FRAGMENT;"
 
-/** The manifest-backed menu class keeps its name; its private pin field identifies the model. */
+/**
+ * The manifest-backed menu class keeps its name; its private pin field identifies the model
+ * (com/pinterest/api/model/uu in 14.45.0, the root package's ihw on 14.46.0).
+ */
 internal fun BytecodePatchContext.pinMenu(): MutableClass = mutableClassDefByOrNull(PIN_MENU)
     ?: throw PatchException("Pin actions: this build has no pin overflow menu controller")
 
 internal fun BytecodePatchContext.pinType(): String = (classDefByOrNull(PIN_MENU)
     ?: throw PatchException("Pin actions: this build has no pin overflow menu controller")).fields.singleOrNull {
-    it.name == "pin" && it.type.startsWith("Lcom/pinterest/api/model/")
+    it.name == "pin" && isAppClass(it.type)
 }?.type ?: throw PatchException("Pin actions: the overflow menu has no unique pin model field")
 
 internal fun Method.fields(): List<FieldReference> = implementation?.instructions?.mapNotNull {

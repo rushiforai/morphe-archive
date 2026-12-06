@@ -25,6 +25,29 @@ public final class SyncGate {
         }
     }
 
+    /**
+     * Plus end dates of scheduled transactions (ScheduleEnd), applied right before the original
+     * scheduler posts due occurrences on the phone: the last occurrence becomes Once and an ended
+     * schedule is removed, so the scheduler never posts past the end. Failures are only logged;
+     * the original scheduler then runs exactly as before.
+     */
+    public static void beforeScheduled(android.content.Context context, Object budget) {
+        try {
+            if (!scheduledAllowed() || context == null || budget == null) return;
+            java.util.List<String> changes = org.classicbudget.patch.ScheduledStore.beforeScheduler(context, budget);
+            if (!changes.isEmpty()) android.util.Log.i("ClassicBudgetPlus", "Schedule end dates: " + changes.size());
+        } catch (Throwable t) {
+            android.util.Log.w("ClassicBudgetPlus", "SyncGate.beforeScheduled", t);
+        }
+    }
+
+    /** Test every occurrence, including dates caught up within one call of the native scheduler. */
+    public static boolean scheduledDateAllowed(boolean due, a.a.a occurrence, Cursor schedule) {
+        if (!due) return false;
+        String end = org.classicbudget.patch.ScheduleEnd.parse(schedule.getString(5));
+        return end == null || occurrence.a(new a.a.a(end));
+    }
+
     /*
      * Balances after imports (13.11, real-budget copy on a folder backend): after transactions from
      * the desktop were imported, categoryTable.currentBal (shown by the original category lists)

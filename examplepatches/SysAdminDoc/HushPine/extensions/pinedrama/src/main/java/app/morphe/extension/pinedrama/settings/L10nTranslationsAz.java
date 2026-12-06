@@ -15,7 +15,7 @@ final class L10nTranslationsAz {
     }
 
     static Map<String, String> build() {
-        Map<String, String> table = new HashMap<>(3680);
+        Map<String, String> table = new HashMap<>(3730);
         fill0(table);
         fill1(table);
         fill2(table);
@@ -47,6 +47,7 @@ final class L10nTranslationsAz {
         fill28(table);
         fill29(table);
         fill30(table);
+        fill31(table);
         return table;
     }
 
@@ -230,6 +231,8 @@ final class L10nTranslationsAz {
                 "%1$s, %2$s, %3$s, %4$s, %5$s");
         table.put("%1$s, about %2$s",
                 "%1$s, təxminən %2$s");
+        table.put("%1$s, new",
+                "%1$s, yeni");
         table.put("%1$s, selected",
                 "%1$s, seçilib");
         table.put("%1$s, size unknown",
@@ -292,11 +295,11 @@ final class L10nTranslationsAz {
                 "Məcburi dəyər hansı hesabla daxil olmağınızdan asılı olmayaraq PineDrama-nın bu nüsxəsinə tətbiq olunur. Serverin etdiyi yoxlamanı keçə bilməz.");
         table.put("A good place to stop, if you want one.",
                 "İstəsəniz, dayanmaq üçün yaxşı məqamdır.");
-        table.put("A green square in the top corner while PineDrama has the camera open, and an orange diamond while it records sound. They go when the access ends.",
-                "PineDrama kameranı açdığı müddətdə yuxarı küncdə yaşıl kvadrat, səs yazdığı müddətdə isə narıncı romb görünür. Giriş bitdikdə yox olurlar.");
     }
 
     private static void fill2(Map<String, String> table) {
+        table.put("A green square in the top corner while PineDrama has the camera open, and an orange diamond while it records sound. They go when the access ends.",
+                "PineDrama kameranı açdığı müddətdə yuxarı küncdə yaşıl kvadrat, səs yazdığı müddətdə isə narıncı romb görünür. Giriş bitdikdə yox olurlar.");
         table.put("A message is already on its way",
                 "Mesaj artıq yoldadır");
         table.put("A port is a whole number from 1 to 65535",
@@ -323,6 +326,8 @@ final class L10nTranslationsAz {
                 "HushPine haqqında");
         table.put("About overrides",
                 "Əvəzləmələr haqqında");
+        table.put("About your PineDrama account",
+                "PineDrama hesabınız haqqında");
         table.put("Above moves the caption and the buttons up a little so the time fits over the right end of the bar. When something else is in the way, the time goes beside the bar.",
                 "Panelin üstündə seçimi açıqlamanı və düymələri bir az yuxarı qaldırır ki, vaxt panelin sağ ucunun üstünə sığsın. Başqa bir şey mane olanda vaxt panelin yanında görünür.");
         table.put("Above the bar",
@@ -413,13 +418,13 @@ final class L10nTranslationsAz {
                 "Həm də bloklama siyahısındadır, ona görə yenə gizlədilir: %1$s");
         table.put("Also replaces the saved region and country code PineDrama sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.",
                 "PineDrama-nın hər sorğu ilə göndərdiyi saxlanmış region və ölkə kodunu da əvəz edir. Daxil olmaq yenə də əsl regionunuzu göndərir. IP ünvanınız və hesabınızın öz qaydaları hələ də tətbiq olunur.");
+    }
+
+    private static void fill3(Map<String, String> table) {
         table.put("Also turns on PineDrama's own Auto scroll for videos opened from search. Restart PineDrama to apply this.",
                 "Axtarışdan açılan videolar üçün PineDrama-nın öz avtomatik sürüşdürməsini də aktivləşdirir. Tətbiq etmək üçün PineDrama-nı yenidən başladın.");
         table.put("Always open on Home",
                 "Həmişə Ana səhifədə aç");
-    }
-
-    private static void fill3(Map<String, String> table) {
         table.put("Always play the video's own audio, never an AI dub.",
                 "Həmişə videonun öz səsini oynadır, heç vaxt AI dublajını yox.");
         table.put("Always show publish date",
@@ -536,13 +541,13 @@ final class L10nTranslationsAz {
                 "Təklif olunan video bildirişlərini bloklayın");
         table.put("Block the advertising ID",
                 "Reklam ID-sini blokla");
+    }
+
+    private static void fill4(Map<String, String> table) {
         table.put("Block this commenter",
                 "Bu şərh yazanı bloklayın");
         table.put("Block this creator",
                 "Bu yaradıcını bloklayın");
-    }
-
-    private static void fill4(Map<String, String> table) {
         table.put("Block this sound",
                 "Bu səsi bloklayın");
         table.put("Blocked",
@@ -659,13 +664,13 @@ final class L10nTranslationsAz {
                 "Axtarışı təmizləyin");
         table.put("Cleared. Tap to undo before PineDrama closes.",
                 "Təmizləndi. PineDrama bağlanmazdan əvvəl geri qaytarmaq üçün toxunun.");
+    }
+
+    private static void fill5(Map<String, String> table) {
         table.put("Clearing",
                 "Təmizlənir");
         table.put("Clearing seen videos",
                 "İzlənmiş videolar təmizlənir");
-    }
-
-    private static void fill5(Map<String, String> table) {
         table.put("Clearing suggested accounts",
                 "Təklif olunan hesablar təmizlənir");
         table.put("Clearing, %1$d so far",
@@ -704,6 +709,8 @@ final class L10nTranslationsAz {
                 "Konfiqurasiya");
         table.put("Config (Settings Manager)",
                 "Konfiqurasiya (Ayar meneceri)");
+        table.put("Content",
+                "Məzmun");
         table.put("Continue supported videos from where you stopped when you scroll back to them.",
                 "Dəstəklənən videolara geri sürüşdürəndə onları dayandığınız yerdən davam etdirin.");
         table.put("Controls",
@@ -780,15 +787,15 @@ final class L10nTranslationsAz {
                 "Ayarları sıfırlamaq alınmadı. Yenidən cəhd edin.");
         table.put("Couldn't reset this override. Try again.",
                 "Bu əvəzləməni sıfırlamaq alınmadı. Yenidən cəhd edin.");
+    }
+
+    private static void fill6(Map<String, String> table) {
         table.put("Couldn't restart PineDrama. Close it and open it again.",
                 "PineDrama-nı yenidən başlatmaq alınmadı. Onu bağlayıb yenidən açın.");
         table.put("Couldn't restore seen history. Your saved history is unchanged.",
                 "İzlənmiş videolar bərpa edilə bilmədi. Saxlanmış tarixçəniz dəyişmədi.");
         table.put("Couldn't restore the settings. Try again.",
                 "Ayarları bərpa etmək alınmadı. Yenidən cəhd edin.");
-    }
-
-    private static void fill6(Map<String, String> table) {
         table.put("Couldn't save the change. Try again.",
                 "Dəyişikliyi saxlamaq alınmadı. Yenidən cəhd edin.");
         table.put("Couldn't save the feed capture. Try again.",
@@ -903,15 +910,15 @@ final class L10nTranslationsAz {
                 "Təfərrüatlar: %1$s");
         table.put("Device access",
                 "Cihaz girişi");
+    }
+
+    private static void fill7(Map<String, String> table) {
         table.put("Diagnostic data cleared. Tap again to put it back.",
                 "Diaqnostik məlumatlar təmizləndi. Geri qaytarmaq üçün yenidən toxunun.");
         table.put("Diagnostic data put back",
                 "Diaqnostik məlumatlar geri qaytarıldı");
         table.put("Diagnostic report copied to the clipboard",
                 "Diaqnostik hesabat mübadilə buferinə kopyalandı");
-    }
-
-    private static void fill7(Map<String, String> table) {
         table.put("Diagnostics",
                 "Diaqnostika");
         table.put("Didn't block %1$s. Try again in a moment.",
@@ -1026,15 +1033,17 @@ final class L10nTranslationsAz {
                 "İxrac natamam ola bilər. Qeydlər saxlanılır.");
         table.put("Export recording files",
                 "Qeyd fayllarını ixrac et");
+    }
+
+    private static void fill8(Map<String, String> table) {
+        table.put("Export settings",
+                "Ayarları ixrac edin");
         table.put("Exported %1$d comments and %2$d replies",
                 "%1$d şərh və %2$d cavab ixrac edildi");
         table.put("Exported %1$d loaded values",
                 "%1$d yüklənmiş dəyər ixrac edildi");
         table.put("Exported 1 loaded value",
                 "1 yüklənmiş dəyər ixrac edildi");
-    }
-
-    private static void fill8(Map<String, String> table) {
         table.put("Fade the feed out before the hold",
                 "Fasilədən əvvəl lenti sönükləşdirin");
         table.put("Fall back to the watermarked copy",
@@ -1147,6 +1156,9 @@ final class L10nTranslationsAz {
                 "Saxlanılmış videolar unudulur");
         table.put("Forgotten. Tap to put them back.",
                 "Unudulub. Geri qaytarmaq üçün toxunun.");
+    }
+
+    private static void fill9(Map<String, String> table) {
         table.put("Found %1$s in your chats.",
                 "Söhbətlərinizdə %1$s tapıldı.");
         table.put("Frame saved to %1$s",
@@ -1155,9 +1167,6 @@ final class L10nTranslationsAz {
                 "Dostlar");
         table.put("Friends won't see a green dot or Active now while you're in PineDrama. Needs Ghost mode on. Their status may stop updating for you, and your last status can linger.",
                 "Siz PineDrama-dasınızkən dostlar yaşıl nöqtə və ya Active now görməyəcək. Ghost mode açıq olmalıdır. Onların statusu sizdə yenilənməyə bilər, sizin son statusunuz isə bir müddət görünə bilər.");
-    }
-
-    private static void fill9(Map<String, String> table) {
         table.put("Full changelog",
                 "Bütün dəyişikliklər");
         table.put("Full comment sort options",
@@ -1270,6 +1279,9 @@ final class L10nTranslationsAz {
                 "Üzən tanıtımları gizlədin");
         table.put("Hide gaming LIVEs",
                 "Oyun LIVE-larını gizlədin");
+    }
+
+    private static void fill10(Map<String, String> table) {
         table.put("Hide inserted cards",
                 "Əlavə edilmiş kartları gizlədin");
         table.put("Hide message requests",
@@ -1278,9 +1290,6 @@ final class L10nTranslationsAz {
                 "Mesaj seriyalarını gizlədin");
         table.put("Hide mini dramas",
                 "Mini dramaları gizlədin");
-    }
-
-    private static void fill10(Map<String, String> table) {
         table.put("Hide new follower notifications",
                 "Yeni izləyici bildirişlərini gizlədin");
         table.put("Hide new followers",
@@ -1393,6 +1402,9 @@ final class L10nTranslationsAz {
                 "PineDrama göstərirsə, profilinizdəki mükafat düyməsini gizlədin.");
         table.put("Hide the rewards shortcut",
                 "Mükafat qısayolunu gizlədin");
+    }
+
+    private static void fill11(Map<String, String> table) {
         table.put("Hide the save button in the right column.",
                 "Sağ sütundakı saxla düyməsini gizlədin.");
         table.put("Hide the save button on the feed",
@@ -1401,9 +1413,6 @@ final class L10nTranslationsAz {
                 "Videoların altındakı axtarış çubuğunu gizlədin");
         table.put("Hide the search button on the feed",
                 "Lentdəki axtarış düyməsini gizlədin");
-    }
-
-    private static void fill11(Map<String, String> table) {
         table.put("Hide the streak button in a chat and the reminder message that goes with it.",
                 "Söhbətdəki seriya düyməsini və onunla gələn xatırlatma mesajını gizlədin.");
         table.put("Hide the suggested-search strip above the bottom tabs and let video details and side controls use its space. The top search button and comments stay unchanged.",
@@ -1496,12 +1505,16 @@ final class L10nTranslationsAz {
                 "Bu ad artıq varsa, Android yeni fayla nömrə əlavə edir.");
         table.put("If that name is taken, HushPine adds a number to the new file.",
                 "Bu ad artıq varsa, HushPine yeni fayla nömrə əlavə edir.");
+        table.put("If your account gets suspended",
+                "Hesabınız dayandırılarsa");
         table.put("Import a font file",
                 "Şrift faylını idxal edin");
         table.put("Import finished",
                 "İdxal tamamlandı");
         table.put("Import loaded values",
                 "Yüklənmiş dəyərləri idxal edin");
+        table.put("Import settings",
+                "Ayarları idxal edin");
         table.put("Import watch history",
                 "İzləmə tarixçəsini idxal et");
         table.put("Imported %1$d values",
@@ -1512,6 +1525,9 @@ final class L10nTranslationsAz {
                 "İdxal edilib: %1$s. Onu əvəz etmək üçün başqa fayl seçin.");
         table.put("Importing new history ended Undo for the earlier clear. You can clear the imported history.",
                 "Yeni tarixçənin idxalı əvvəlki təmizləməni geri qaytarmaq imkanını bitirdi. İdxal olunmuş tarixçəni təmizləyə bilərsiniz.");
+    }
+
+    private static void fill12(Map<String, String> table) {
         table.put("Importing watch history",
                 "İzləmə tarixçəsi idxal edilir");
         table.put("In a chat",
@@ -1524,9 +1540,6 @@ final class L10nTranslationsAz {
                 "Daxil edilən diaqnostika");
         table.put("Includes all diagnostic events.",
                 "Bütün diaqnostik hadisələri daxil edir.");
-    }
-
-    private static void fill12(Map<String, String> table) {
         table.put("Includes these events: %1$s",
                 "Bu hadisələri daxil edir: %1$s");
         table.put("Inserted cards",
@@ -1635,6 +1648,9 @@ final class L10nTranslationsAz {
                 "Düzüm qeyd edilmədi. Diaqnostikadan təkrarlayın.");
         table.put("Layout recorded. Export the report to send it.",
                 "Düzüm qeyd edildi. Göndərmək üçün hesabatı ixrac edin.");
+    }
+
+    private static void fill13(Map<String, String> table) {
         table.put("Least liked first",
                 "Əvvəlcə ən az bəyənilənlər");
         table.put("Least viewed first",
@@ -1647,9 +1663,6 @@ final class L10nTranslationsAz {
                 "PineDrama quraşdırmanı işə salanda maraq seçimini, dil və cins suallarını, izləmək üçün təklif olunan yaradıcıları, yuxarı sürüşdürmə təlimatını və PineDrama-nın bildiriş səhifəsini burax. Razılıq, yaş və giriş ekranları yenə də göstərilir.");
         table.put("Leave the sound out of the saved video. Save the sound as well still writes the sound file beside it if you want both.",
                 "Səsi saxlanılan videodan çıxarın. İkisini də istəyirsinizsə, Səsi də saxla yenə də səs faylını onun yanında yazır.");
-    }
-
-    private static void fill13(Map<String, String> table) {
         table.put("Leave when PineDrama says time is up",
                 "PineDrama vaxtın bitdiyini dedikdə çıxın");
         table.put("Length and views per like",
@@ -1712,8 +1725,6 @@ final class L10nTranslationsAz {
                 "Diaqnostika %1$s-dək qeyd edilir");
         table.put("Logging until %1$s. Tap to stop now.",
                 "%1$s-dək qeyd edilir. İndi dayandırmaq üçün toxunun.");
-        table.put("Logging, hook status and reports",
-                "Qeydiyyat, qoşulma statusu və hesabatlar");
         table.put("Logs for 15 minutes, then stops on its own. Restarting PineDrama doesn't move the end, and the switch above stays as you set it.",
                 "15 dəqiqə qeyd edir, sonra özü dayanır. PineDrama-nı yenidən başlatmaq bitmə vaxtını dəyişmir, yuxarıdakı açar isə sizin qoyduğunuz kimi qalır.");
         table.put("Long press",
@@ -1722,6 +1733,8 @@ final class L10nTranslationsAz {
                 "Hər paylaşımda uzun basma menyusu");
         table.put("Longest first",
                 "Əvvəlcə ən uzunlar");
+        table.put("Look",
+                "Görünüş");
         table.put("Lowest",
                 "Ən aşağı");
         table.put("MP3 (.mp3), plays anywhere",
@@ -1758,6 +1771,9 @@ final class L10nTranslationsAz {
                 "Maksimum");
         table.put("Maximum post age",
                 "Maksimum paylaşım yaşı");
+    }
+
+    private static void fill14(Map<String, String> table) {
         table.put("Maximum video length",
                 "Maksimum video uzunluğu");
         table.put("Maximum views per comment",
@@ -1766,13 +1782,12 @@ final class L10nTranslationsAz {
                 "Bəyənməyə düşən maksimum baxış");
         table.put("Media",
                 "Media");
+        table.put("Media and storage",
+                "Media və yaddaş");
         table.put("Media config (VE)",
                 "Media konfiqurasiyası (VE)");
         table.put("Media save",
                 "Media saxlama");
-    }
-
-    private static void fill14(Map<String, String> table) {
         table.put("Message",
                 "Mesaj");
         table.put("Message bubble colors, Inbox archive and sharing to more chats",
@@ -1879,6 +1894,9 @@ final class L10nTranslationsAz {
                 "Bu axtarışa uyğun gizlədilmiş yaradıcı yoxdur. Hamısını görmək üçün axtarışı təmizləyin.");
         table.put("No limit",
                 "Limit yoxdur");
+    }
+
+    private static void fill15(Map<String, String> table) {
         table.put("No link to send, so PineDrama saves it instead",
                 "Göndəriləcək keçid yoxdur, PineDrama saxlayır");
         table.put("No matching comments. Try a different word, or clear the search with the X in the box.",
@@ -1893,9 +1911,6 @@ final class L10nTranslationsAz {
                 "Orijinal fotolar yoxdur, ona görə PineDrama saxlayır");
         table.put("No preset selected. Choose a preset above.",
                 "Hazır ayar seçilməyib. Yuxarıdan hazır ayar seçin.");
-    }
-
-    private static void fill15(Map<String, String> table) {
         table.put("No profile shortcuts have been seen yet",
                 "Hələ heç bir profil qısayolu görünməyib");
         table.put("No recording yet. Start one, use a feature, then return here.",
@@ -1986,6 +2001,8 @@ final class L10nTranslationsAz {
                 "Oflayn videolar limiti");
         table.put("Oldest first",
                 "Əvvəlcə ən köhnələr");
+        table.put("On",
+                "Açıq");
         table.put("On a one-photo post, Download video makes an MP4 with the post's sound and no PineDrama logo or end card. On a post with several photos, Download asks if you want the originals or one video.",
                 "Tək fotolu yazıda Download video yazının səsi ilə, PineDrama loqosu və son kart olmadan MP4 hazırlayır. Bir neçə fotolu yazıda Download orijinalları, yoxsa tək video istədiyinizi soruşur.");
         table.put("On mobile data",
@@ -2000,6 +2017,9 @@ final class L10nTranslationsAz {
                 "Bir sahə yoxlanıldı və ona lazım olan hər şey burada var.");
         table.put("One at a time",
                 "Bir-bir");
+    }
+
+    private static void fill16(Map<String, String> table) {
         table.put("One language code, like en or es. Comments and captions PineDrama translates come out in this language instead of the app's. Leave it empty to keep PineDrama's choice.",
                 "Bir dil kodu, məsələn en və ya es. PineDrama-nın tərcümə etdiyi şərhlər və başlıqlar tətbiqin dili əvəzinə bu dildə çıxır. PineDrama-nın seçimini saxlamaq üçün boş buraxın.");
         table.put("One minute left",
@@ -2016,9 +2036,6 @@ final class L10nTranslationsAz {
                 "Biri artıq saxlanılmışdı");
         table.put("Only a watermarked copy existed. Saved to %1$s",
                 "Yalnız su nişanlı nüsxə vardı. Saxlandı: %1$s");
-    }
-
-    private static void fill16(Map<String, String> table) {
         table.put("Only bottom tabs PineDrama has loaded on this device are shown here. This doesn't force unavailable tabs to appear.",
                 "Burada yalnız PineDrama-nın bu cihazda yüklədiyi alt nişanlar göstərilir. Bu, əlçatan olmayan nişanları görünməyə məcbur etmir.");
         table.put("Only fields the Lab can check and copy safely are shown.",
@@ -2047,6 +2064,8 @@ final class L10nTranslationsAz {
                 "Profil veb sayt keçidlərini PineDrama-nın tətbiqdaxili brauzeri əvəzinə sistem brauzerinizdə açın.");
         table.put("Open setting location",
                 "Parametrin yerini aç");
+        table.put("Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.",
+                "PineDrama-da bloklama bildirişini açın və təklif edirsə, Appeal düyməsinə toxunun. PineDrama-nı TikTok hazırlayır və onun aşağıdakı kömək səhifəsi yoxlamanın necə getdiyini izah edir. Gözləyərkən HushPine-i durdurun.");
         table.put("Open the comments at full height",
                 "Şərhləri tam hündürlükdə açın");
         table.put("Open the feed anyway",
@@ -2093,6 +2112,8 @@ final class L10nTranslationsAz {
                 "Orijinal fotolar");
         table.put("Original sound",
                 "Orijinal səs");
+        table.put("Original voices on dubbed copies",
+                "Dublyajlı nüsxələrdə orijinal səslər");
         table.put("Other",
                 "Digər");
         table.put("Other feed filters",
@@ -2117,6 +2138,11 @@ final class L10nTranslationsAz {
                 "Əvəzləmələr söndürüldü. Yenidən başladın.");
         table.put("Overrides enabled. Restart PineDrama to apply.",
                 "Əvəzləmələr yandırıldı. Yenidən başladın.");
+        table.put("Page reset to defaults",
+                "Səhifə defolt ayarlara qaytarıldı");
+    }
+
+    private static void fill17(Map<String, String> table) {
         table.put("Paid partnerships",
                 "Ödənişli tərəfdaşlıqlar");
         table.put("Pass PineDrama's install checks",
@@ -2127,6 +2153,10 @@ final class L10nTranslationsAz {
                 "HushPine-i durdurun");
         table.put("Pause HushPine's switches after PineDrama restarts. Your settings stay saved. Changes made when you patched, like the app's name or icon, stay.",
                 "PineDrama yenidən başladıqdan sonra HushPine-in açarlarını dayandırın. Ayarlarınız saxlanılır. Yamaqlayanda edilən dəyişikliklər, məsələn tətbiqin adı və ya ikonu, qalır.");
+        table.put("Pause HushPine, logging, hook status and reports",
+                "HushPine-i durdurun, qeydiyyat, qoşulma statusu və hesabatlar");
+        table.put("Pause and diagnostics",
+                "Fasilə və diaqnostika");
         table.put("Paused",
                 "Dayandırılıb");
         table.put("Performance",
@@ -2139,9 +2169,6 @@ final class L10nTranslationsAz {
                 "Foto təyinatı");
         table.put("Photo filename",
                 "Foto fayl adı");
-    }
-
-    private static void fill17(Map<String, String> table) {
         table.put("Photos and stickers",
                 "Fotolar və stikerlər");
         table.put("Photos can't be saved to the folder in that file, so your photo folder was kept",
@@ -2164,6 +2191,8 @@ final class L10nTranslationsAz {
                 "Seçilmiş videolar");
         table.put("Picks the older H.264 video format when PineDrama also offers a newer one (HEVC or ByteVC2). It helps phones that stutter or run hot. Videos without an H.264 version still play.",
                 "PineDrama daha yeni format (HEVC və ya ByteVC2) də təklif etdikdə köhnə H.264 video formatını seçir. Donan və ya qızan telefonlara kömək edir. H.264 versiyası olmayan videolar yenə oynayır.");
+        table.put("Picture: %1$s, %2$s, then %3$s",
+                "Şəkil: %1$s, %2$s, sonra %3$s");
         table.put("PineDrama checks how it was signed and installed. This answers those checks the way the Play Store version would. Try it if follows or likes undo themselves after a refresh. It may not help, since PineDrama has other checks.",
                 "PineDrama onun necə imzalandığını və quraşdırıldığını yoxlayır. Bu, həmin yoxlamalara Play Store versiyasının cavab verdiyi kimi cavab verir. İzləmələr və ya bəyənmələr yenilənəndən sonra özü-özünə geri qayıdırsa, sınayın. PineDrama-nın başqa yoxlamaları da olduğu üçün kömək etməyə bilər.");
         table.put("PineDrama closed during these saves",
@@ -2234,6 +2263,9 @@ final class L10nTranslationsAz {
                 "Play Store");
         table.put("Play sounds PineDrama pulled",
                 "PineDrama-nın çıxardığı səsləri oynat");
+    }
+
+    private static void fill18(Map<String, String> table) {
         table.put("Play the Following feed newest post first. A newer post that loads later moves up to right after the video you're watching, and nothing you've already scrolled past moves. Ads and LIVEs keep their place.",
                 "İzlənilənlər lentini ən yeni paylaşımdan başlayaraq oynadın. Sonradan yüklənən daha yeni paylaşım izlədiyiniz videodan dərhal sonraya keçir, artıq keçdiyiniz heç nə yerini dəyişmir. Reklamlar və LIVE-lar yerində qalır.");
         table.put("Play the audio on videos PineDrama silenced because their sound was pulled for copyright or in your region. PineDrama may still say the sound isn't available.",
@@ -2262,9 +2294,6 @@ final class L10nTranslationsAz {
                 "H.264 videoya üstünlük ver");
         table.put("Preferred dubs",
                 "Üstün tutulan dublajlar");
-    }
-
-    private static void fill18(Map<String, String> table) {
         table.put("Preferred subtitles",
                 "Üstün tutulan altyazılar");
         table.put("Preset applied",
@@ -2345,6 +2374,8 @@ final class L10nTranslationsAz {
                 "Keyfiyyət, fayllar, səslər və ötürmə");
         table.put("Quality, speed and auto-advance",
                 "Keyfiyyət, sürət və avtomatik keçid");
+        table.put("Read the warning from the top of these settings again",
+                "Bu ayarların yuxarısındakı xəbərdarlığı yenidən oxu");
         table.put("Reading",
                 "Oxunuş");
         table.put("Reading the font file",
@@ -2355,6 +2386,9 @@ final class L10nTranslationsAz {
                 "İzləmə tarixçəsi oxunur");
         table.put("Recent searches",
                 "Son axtarışlar");
+    }
+
+    private static void fill19(Map<String, String> table) {
         table.put("Recently used",
                 "Son istifadə olunanlar");
         table.put("Record",
@@ -2385,9 +2419,6 @@ final class L10nTranslationsAz {
                 "PineDrama-nın cari dəyərləri yenilənir…");
         table.put("Region",
                 "Region");
-    }
-
-    private static void fill19(Map<String, String> table) {
         table.put("Remember the last speed",
                 "Son sürəti xatırlayın");
         table.put("Remembers up to %1$s videos you saved here. If the file is still there, you get Open or Save again instead of a second copy.",
@@ -2448,6 +2479,8 @@ final class L10nTranslationsAz {
                 "Mövqeyi sıfırlayın");
         table.put("Reset settings",
                 "Ayarları sıfırlayın");
+        table.put("Reset to defaults",
+                "Defolt ayarlara qaytarın");
         table.put("Restart PineDrama to apply %1$d changes",
                 "%1$d dəyişikliyi tətbiq etmək üçün PineDrama-nı yenidən başladın");
         table.put("Restart PineDrama to apply this",
@@ -2476,6 +2509,9 @@ final class L10nTranslationsAz {
                 "Sürüşdürdükdən sonra videoları davam etdirin");
         table.put("Retry",
                 "Yenidən cəhd edin");
+    }
+
+    private static void fill20(Map<String, String> table) {
         table.put("Return a copy with the fields below changed",
                 "Aşağıdakı sahələri dəyişdirilmiş nüsxəni qaytarın");
         table.put("Return after using a PineDrama feature to see every gate read during the recording.",
@@ -2508,9 +2544,6 @@ final class L10nTranslationsAz {
                 "Sınamaq üçün nümunə kateqoriya");
         table.put("Save",
                 "Saxla");
-    }
-
-    private static void fill20(Map<String, String> table) {
         table.put("Save a profile picture on a long press",
                 "Uzun basmaqla profil şəklini saxlayın");
         table.put("Save again",
@@ -2599,6 +2632,9 @@ final class L10nTranslationsAz {
                 "Fayla %1$s izlənmiş video saxlanıldı");
         table.put("Saved %1$s videos",
                 "%1$s video saxlanıldı");
+    }
+
+    private static void fill21(Map<String, String> table) {
         table.put("Saved 1 seen video to the file",
                 "Fayla 1 izlənmiş video saxlanıldı");
         table.put("Saved in %1$s with %2$s of %3$s subtitles",
@@ -2631,9 +2667,6 @@ final class L10nTranslationsAz {
                 "Eyni anda saxlamalar");
         table.put("Saves right now",
                 "Hazırkı saxlamalar");
-    }
-
-    private static void fill21(Map<String, String> table) {
         table.put("Saves the caption, creator, link and post date in a text file next to the video, or one file for a photo post's original photos. On Android 10 and later, they go in Download or Documents under the same folder name. Applies to saves made by HushPine.",
                 "Başlığı, yaradıcını, linki və paylaşım tarixini videonun yanında mətn faylında, foto paylaşımının orijinal fotoları üçün isə bir faylda saxlayır. Android 10 və daha yenisində onlar Download və ya Documents içində eyni qovluq adı ilə qalır. HushPine-in etdiyi saxlamalara aiddir.");
         table.put("Saves the details file in JSON format instead of plain text. Useful if another tool will read it.",
@@ -2722,6 +2755,9 @@ final class L10nTranslationsAz {
                 "Video hekayələrdə irəli-geri çəkmə zolağı");
         table.put("Seen",
                 "İzlənib");
+    }
+
+    private static void fill22(Map<String, String> table) {
         table.put("Seen this session",
                 "Bu sessiyada izlənib");
         table.put("Seen videos",
@@ -2754,9 +2790,6 @@ final class L10nTranslationsAz {
                 "PineDrama-nın lentini, axtarışını, şərhlərini və digər tətbiq trafikini aşağıdakı proksi vasitəsilə göndərir. Videolar və LIVE yayımlar yenə də birbaşa qoşulur. HushPine-in saxlamaları və qısa link yoxlamaları da öz ünvan yoxlamalarından sonra birbaşa qoşulur. Digər tətbiqlərə təsir etmir.");
         table.put("Sends one message a day to each person below at the time below, so your streaks keep going on days you don't open PineDrama.",
                 "Aşağıdakı hər kəsə aşağıdakı vaxtda gündə bir mesaj göndərir ki, PineDrama-nı açmadığınız günlərdə də seriyalarınız davam etsin.");
-    }
-
-    private static void fill22(Map<String, String> table) {
         table.put("Sends today's message right away. The daily one then waits for tomorrow.",
                 "Bugünkü mesajı dərhal göndərir. Gündəlik mesaj sonra sabaha gözləyir.");
         table.put("Sent to %1$d/%2$d chats. The rest still need a message.",
@@ -2831,6 +2864,10 @@ final class L10nTranslationsAz {
                 "Video saxlanılarkən irəliləyiş paneli göstərin.");
         table.put("Show a video preview thumbnail while dragging the progress bar.",
                 "İrəliləyiş panelini sürüşdürəndə video önizləmə şəkli göstərin.");
+        table.put("Show all settings as a list",
+                "Bütün ayarları siyahı şəklində göstərin");
+        table.put("Show categories as a grid",
+                "Kateqoriyaları şəbəkə şəklində göstərin");
         table.put("Show commenters' handles",
                 "Şərh yazanların istifadəçi adlarını göstərin");
         table.put("Show dates on profile grids",
@@ -2841,6 +2878,9 @@ final class L10nTranslationsAz {
                 "Hər şərh yazanın seçdiyi görünən ad əvəzinə @istifadəçi adını göstərin. Cavaba yazılan cavab, cavab verdiyi şəxsin öz şərhi yükləndikdən sonra onu da eyni şəkildə göstərir.");
         table.put("Show failures on screen",
                 "Xətaları ekranda göstərin");
+    }
+
+    private static void fill23(Map<String, String> table) {
         table.put("Show gates",
                 "Qapıları göstərin");
         table.put("Show how long each video runs under its view count on profile grids. Photo posts and videos PineDrama sent no length for show none.",
@@ -2877,9 +2917,6 @@ final class L10nTranslationsAz {
                 "İrəliləyiş paneli önizləmə şəklini göstərin");
         table.put("Show the search entry inside PineDrama's LIVE drawer, where available. This doesn't add a search box to video comments.",
                 "Mövcud olduqda axtarış girişini PineDrama-nın LIVE çəkməcəsində göstərin. Bu, video şərhlərinə axtarış qutusu əlavə etmir.");
-    }
-
-    private static void fill23(Map<String, String> table) {
         table.put("Show the switch",
                 "Açarı göstərin");
         table.put("Show the time beside the progress bar",
@@ -2964,6 +3001,9 @@ final class L10nTranslationsAz {
                 "Profil şəbəkələrində yüklənmiş videoları sıralayın");
         table.put("Sort this grid",
                 "Bu şəbəkəni sırala");
+    }
+
+    private static void fill24(Map<String, String> table) {
         table.put("Sorts a profile or Liked grid with pinned videos first. While an order is on, the grid keeps loading by itself up to 300 videos, so the order covers more than the first screen. A button in the grid's top corner changes the order right there.",
                 "Profil və ya bəyənilənlər şəbəkəsini sıralayır, sancılmış videolar əvvəldə qalır. Sıra seçiləndə şəbəkə 300 videoya qədər özü yüklənməyə davam edir, beləliklə sıra ilk ekrandan daha çoxunu əhatə edir. Şəbəkənin yuxarı küncündəki düymə sıranı elə oradaca dəyişir.");
         table.put("Sound",
@@ -3000,9 +3040,6 @@ final class L10nTranslationsAz {
                 "Günü bu vaxt başladın");
         table.put("Start today over",
                 "Bu günü yenidən başladın");
-    }
-
-    private static void fill24(Map<String, String> table) {
         table.put("Start typing",
                 "Yazmağa başlayın");
         table.put("Starts after %1$s other saves",
@@ -3087,6 +3124,9 @@ final class L10nTranslationsAz {
                 "Fayl tətbiqini gözləmək dayandırıldı. O, ehtiyat nüsxənin saxlanılıb-saxlanılmadığını hələ bildirməyib.");
         table.put("Stopped waiting for the file app. It hasn't said yet whether the export was saved.",
                 "Fayl tətbiqini gözləmək dayandırıldı. O, ixracın saxlanılıb-saxlanılmadığını hələ bildirməyib.");
+    }
+
+    private static void fill25(Map<String, String> table) {
         table.put("Stopped waiting for the file app. Nothing was changed.",
                 "Fayl tətbiqini gözləmək dayandırıldı. Heç nə dəyişdirilmədi.");
         table.put("Stopped waiting for the file app. Nothing was exported.",
@@ -3123,17 +3163,14 @@ final class L10nTranslationsAz {
                 "Seriya");
         table.put("Structured value observed",
                 "Strukturlu dəyər müşahidə edildi");
-    }
-
-    private static void fill25(Map<String, String> table) {
         table.put("Subscriber-only posts",
                 "Yalnız abunəçilər üçün paylaşımlar");
         table.put("Subtitle priority",
                 "Altyazı üstünlüyü");
         table.put("Subtitles",
                 "Altyazılar");
-        table.put("Support HushPine",
-                "HushPine-i dəstəkləyin");
+        table.put("Support",
+                "Dəstək");
         table.put("Swap the website in shared links",
                 "Paylaşılan linklərdə saytı dəyiş");
         table.put("Swipe up for the next episode and down for the previous one without leaving full screen. The next episode starts when one ends, instead of the same one looping.",
@@ -3160,6 +3197,8 @@ final class L10nTranslationsAz {
                 "Yenidən paylaşmaq üçün yenidən toxunun");
         table.put("Tap the tab you're on to go back to the top",
                 "Yuxarı qayıtmaq üçün olduğunuz taba toxunun");
+        table.put("Tap to apply changes",
+                "Dəyişiklikləri tətbiq etmək üçün toxunun");
         table.put("Tap to start, then scroll until the feed problem shows up and come back here to save it. The file has no captions or names, and videos and creators appear only as short codes. Read it before you share it.",
                 "Başlamaq üçün toxunun, sonra lentdəki problem görünənə qədər sürüşdürün və saxlamaq üçün bura qayıdın. Faylda başlıqlar və adlar olmur, videolar və yaradıcılar yalnız qısa kodlarla göstərilir. Paylaşmazdan əvvəl onu oxuyun.");
         table.put("Tap, then go to the screen with what you want hidden. After %1$d seconds HushPine records how that screen is built, without any of its text, for the diagnostic report.",
@@ -3208,6 +3247,9 @@ final class L10nTranslationsAz {
                 "Həmin qovluq adında Android-in icazə vermədiyi simvol var. Hərflər, rəqəmlər, boşluqlar və ya tire istifadə edin.");
         table.put("That is %1$d minutes today",
                 "Bu, bu gün %1$d dəqiqədir");
+    }
+
+    private static void fill26(Map<String, String> table) {
         table.put("That is %1$d videos today",
                 "Bu, bu gün %1$d videodur");
         table.put("That is one minute today",
@@ -3246,9 +3288,6 @@ final class L10nTranslationsAz {
                 "Həmin ayar dəyişikliyi alınmadı. Heç nə dəyişdirilmədi.");
         table.put("That sticker is in a format HushPine can't read",
                 "Həmin stiker HushPine-in oxuya bilmədiyi formatdadır");
-    }
-
-    private static void fill26(Map<String, String> table) {
         table.put("That watch-history file is damaged. Nothing was imported.",
                 "Bu izləmə tarixçəsi faylı zədələnib. Heç nə idxal edilmədi.");
         table.put("The Activity row of likes and comments on your posts leaves the Inbox. Notifications about them still arrive.",
@@ -3331,6 +3370,9 @@ final class L10nTranslationsAz {
                 "Son hesabat hələ saxlanılır");
         table.put("The message didn't go through. It tries again at %1$s.",
                 "Mesaj göndərilmədi. %1$s vaxtında yenidən cəhd edəcək.");
+    }
+
+    private static void fill27(Map<String, String> table) {
         table.put("The network proxy from that file is off. Check its address before you turn it on",
                 "Həmin fayldan gələn şəbəkə proksisi söndürülüb. Onu açmazdan əvvəl ünvanını yoxlayın");
         table.put("The override changes no fields. Edit the field values, or reset the override.",
@@ -3369,9 +3411,6 @@ final class L10nTranslationsAz {
                 "Server gözləməyimizi istədi. Daha sonra yenidən cəhd edin.");
         table.put("The setting couldn't finish updating. Its saved value is shown.",
                 "Ayar yenilənməni tamamlaya bilmədi. Onun saxlanılmış dəyəri göstərilir.");
-    }
-
-    private static void fill27(Map<String, String> table) {
         table.put("The settings backup was rejected. Nothing was altered.",
                 "Ayarların ehtiyat nüsxəsi rədd edildi. Heç nə dəyişdirilmədi.");
         table.put("The smallest value is above the largest",
@@ -3434,6 +3473,8 @@ final class L10nTranslationsAz {
                 "Bu siyahı burada önbaxış üçün çox uzundur. Saxlayanda adi limit keçərli qalır.");
         table.put("This original sound isn't on YouTube Music",
                 "Bu orijinal səs YouTube Music-də yoxdur");
+        table.put("This page is already at its defaults",
+                "Bu səhifə artıq defolt ayarlardadır");
         table.put("This phone has no file picker, so there's no way to choose a file here",
                 "Bu telefonda fayl seçicisi yoxdur, ona görə burada fayl seçmək mümkün deyil");
         table.put("This preset isn't available for your installed PineDrama version.",
@@ -3452,6 +3493,9 @@ final class L10nTranslationsAz {
                 "Bu dəyər tələb olunur");
         table.put("This video has no cover to save",
                 "Bu videoda saxlanılacaq örtük yoxdur");
+    }
+
+    private static void fill28(Map<String, String> table) {
         table.put("This video has no link to copy",
                 "Bu videoda kopyalanacaq keçid yoxdur");
         table.put("This video has no original sound to save",
@@ -3464,6 +3508,12 @@ final class L10nTranslationsAz {
                 "Bu videonun səsində axtarılacaq ad yoxdur");
         table.put("Three at once",
                 "Eyni anda üç");
+        table.put("TikTok can see this.",
+                "TikTok bunu görə bilər.");
+        table.put("TikTok's help page for banned accounts",
+                "TikTok-un bloklanmış hesablar üçün kömək səhifəsi");
+        table.put("TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.",
+                "TikTok, PineDrama-nın arxasında duran şirkət, öz tətbiqlərinin bu kimi dəyişdirilmiş versiyalarına icazə vermir. İndiyədək HushPine istifadə etdiyinə görə bloklanan PineDrama hesabı barədə heç bir bildiriş görməmişik. Qırmızı ! olan açarlar tətbiqin TikTok-a dediklərini dəyişir, ona görə də onlar açıq olanda TikTok bunu görə bilər. Ehtiyatlı olmaq istəyirsinizsə, onları söndürülmüş saxlayın.");
         table.put("Timed logging stopped",
                 "Vaxtlı qeyd dayandırıldı");
         table.put("Times you can open the feed anyway",
@@ -3492,9 +3542,6 @@ final class L10nTranslationsAz {
                 "Bu gün: %1$d video");
         table.put("Today: %1$d videos",
                 "Bu gün: %1$d video");
-    }
-
-    private static void fill28(Map<String, String> table) {
         table.put("Too late to put the saved videos back",
                 "Saxlanılmış videoları geri qaytarmaq üçün çox gecdir");
         table.put("Too many saves running. Try again soon.",
@@ -3569,6 +3616,9 @@ final class L10nTranslationsAz {
                 "Blokdan çıxarın");
         table.put("Unblock this commenter",
                 "Bu şərh yazanı blokdan çıxarın");
+    }
+
+    private static void fill29(Map<String, String> table) {
         table.put("Unblocked %1$s",
                 "%1$s blokdan çıxarıldı");
         table.put("Undid an interrupted change. Restart PineDrama to apply.",
@@ -3615,9 +3665,6 @@ final class L10nTranslationsAz {
                 "Bu hesabın PineDrama JSON ixracını seçin. Fayl ən çox %1$s MB və %2$s qeyd ola bilər. Saat qurşağı olmayan tarixlər üçün bu telefonun saat qurşağı istifadə edilir.");
         table.put("Use value",
                 "Dəyərdən istifadə edin");
-    }
-
-    private static void fill29(Map<String, String> table) {
         table.put("Use your own offline videos limit",
                 "Öz oflayn videolar limitinizdən istifadə edin");
         table.put("Use {creator}, {date} and {video_id} to build the name. Start with {creator}/ to put each creator in a folder. The file ending is added for you.",
@@ -3692,6 +3739,9 @@ final class L10nTranslationsAz {
                 "Fayl tətbiqinin son faylı buraxması gözlənilir. Buraxmasa, PineDrama-nı yenidən başladın.");
         table.put("Waiting to record. Go to the screen you want recorded.",
                 "Qeyd üçün gözlənilir. Qeyd etmək istədiyiniz ekrana keçin.");
+    }
+
+    private static void fill30(Map<String, String> table) {
         table.put("Waiting to save %1$s files",
                 "%1$s fayl saxlamaq gözlənilir");
         table.put("Waiting to save one file",
@@ -3706,6 +3756,8 @@ final class L10nTranslationsAz {
                 "PineDrama-nın aldığı");
         table.put("What gets sent each day.",
                 "Hər gün nə göndərilir.");
+        table.put("What to do",
+                "Nə etməli");
         table.put("What's new",
                 "Yeniliklər");
         table.put("When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, HushPine opens it once in the background to find the full video link and copies that instead. PineDrama sees that visit, and it connects directly even when a proxy is on. Links you send to another app go out as they were.",
@@ -3738,9 +3790,8 @@ final class L10nTranslationsAz {
                 "Kimə mesaj yazılsın");
         table.put("Wipe PineDrama's data and give it a new Android ID and advertising ID on the next start, so it sees a phone it hasn't met. You'll be signed out and lose your drafts. HushPine's settings stay.",
                 "PineDrama-nın məlumatlarını silir və növbəti açılışda ona yeni Android ID və reklam ID-si verir ki, tanımadığı telefon görsün. Hesabdan çıxış ediləcək və qaralamalarınız silinəcək. HushPine ayarları qalır.");
-    }
-
-    private static void fill30(Map<String, String> table) {
+        table.put("With Force original dub on, a drama whose copy has the dub mixed into its sound plays the original voices from a second copy of the video. Uses more data, and can stutter on a slow connection.",
+                "Orijinal səsi məcburi et açıq olanda, səsinə dublyaj qarışmış nüsxədən oynayan dram orijinal səsləri videonun ikinci nüsxəsindən oynadır. Daha çox data işlədir və yavaş bağlantıda ilişə bilər.");
         table.put("Word rules only, not every feed filter:",
                 "Yalnız söz qaydaları, lentdəki bütün filtrlər deyil:");
         table.put("Words, countries and languages",
@@ -3811,6 +3862,9 @@ final class L10nTranslationsAz {
                 "yığılıb");
         table.put("debug debugging logs logging",
                 "sazlama xəta axtarışı jurnallar loglar");
+    }
+
+    private static void fill31(Map<String, String> table) {
         table.put("expanded",
                 "açılıb");
         table.put("picture in picture PiP",

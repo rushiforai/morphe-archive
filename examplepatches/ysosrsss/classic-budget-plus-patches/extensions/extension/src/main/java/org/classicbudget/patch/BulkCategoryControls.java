@@ -78,7 +78,7 @@ final class BulkCategoryControls {
             public void afterTextChanged(Editable s) { }
         });
         filter.run();
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(tr("Change category", "Zmień kategorię"))
+        AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(tr("Change category", "Zmień kategorię"))
             .setView(body).setNegativeButton(tr("Cancel", "Anuluj"), null).create();
         picker.setOnItemClickListener((parent, view, position, id) -> {
             BulkCategory.Category category = visible.get(position);
@@ -104,7 +104,7 @@ final class BulkCategoryControls {
             + tr("Skipped: ", "Pominięte: ") + plan.excluded;
         if (plan.excluded > 0) message += "\n" + tr("This action skips splits, transfers, reconciled and tracking transactions, and special categories.",
             "Ta akcja pomija podziały, przelewy, wpisy uzgodnione i pozabudżetowe oraz kategorie specjalne.");
-        AlertDialog.Builder dialog = new AlertDialog.Builder(activity)
+        AlertDialog.Builder dialog = new PlusTheme.Alert(activity)
             .setTitle(tr("Review category change", "Sprawdź zmianę kategorii")).setMessage(message);
         if (plan.changes.isEmpty()) {
             dialog.setPositiveButton(tr("Close", "Zamknij"), null);
@@ -135,7 +135,7 @@ final class BulkCategoryControls {
             try {
                 result = operation.call();
             } catch (Exception error) {
-                result = () -> new AlertDialog.Builder(activity).setTitle(tr("Category change unavailable", "Zmiana kategorii niedostępna"))
+                result = () -> new PlusTheme.Alert(activity).setTitle(tr("Category change unavailable", "Zmiana kategorii niedostępna"))
                     .setMessage(tr("The budget may have changed. Refresh the results and select the transactions again.",
                         "Budżet mógł się zmienić. Odśwież wyniki i ponownie zaznacz transakcje."))
                     .setPositiveButton(tr("Refresh results", "Odśwież wyniki"), (dialog, which) ->

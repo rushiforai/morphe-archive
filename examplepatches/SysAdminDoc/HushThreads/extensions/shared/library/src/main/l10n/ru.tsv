@@ -194,6 +194,8 @@ Pure black dark mode	Полностью черная темная тема
 Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	Темная тема использует чистый черный цвет вместо темно-серого. Включите темную тему в Threads, чтобы ее увидеть. Перезапустите Threads, чтобы увидеть изменение.
 Hide the Instagram button	Скрывать кнопку Instagram
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Убирает кнопку Instagram вверху профилей, вашего и чужих. Перезапустите Threads, чтобы увидеть изменение.
+Hide the Create group button	Скрывать кнопку «Создать группу»
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Если выбрать двух или больше человек в меню «Поделиться», останется только «Отправить по отдельности», без «Создать группу». Группу по-прежнему можно создать в сообщениях.
 Hide ghost post bubbles	Скрывать пузыри исчезающих публикаций
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Убирает пузыри исчезающих публикаций с фото профиля, в профилях и в ряду вверху ленты. Перезапустите Threads, чтобы увидеть изменение.
 Full size profile pictures	Фото профиля в полном размере
@@ -295,7 +297,6 @@ Restore diagnostic data	Восстановить диагностические 
 Open HushThreads settings	Открыть настройки HushThreads
 Restart Threads to apply this change	Перезапустите Threads, чтобы применить изменение
 Restart Threads to apply %1$d changes	Перезапустите Threads, чтобы применить изменения (%1$d)
-Threads closes and reopens on this page.	Threads закроется и снова откроется на этой странице.
 Posts	Публикации
 Copy text when you hold a post	Копировать текст долгим нажатием на публикацию
 Copy text on long press	Копирование текста долгим нажатием
@@ -303,25 +304,10 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Копирование текста и точное время публикаций
 Show the date and time	Показывать дату и время
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Публикации и ответы показывают дату и время появления вместо «3 ч» или «2 д», в 12-часовом или 24-часовом формате телефона.
-Quick setups	Быстрые настройки
-Quiet	Без лишнего
-Hides ads and the cards that suggest accounts to follow.	Скрывает рекламу и карточки с рекомендациями аккаунтов.
-Stops most usage reports and takes tracking off the links you share. Threads isn't told about your screenshots either.	Останавливает большинство отчетов об использовании и убирает отслеживание из ссылок, которыми вы делитесь. Threads также не узнает о ваших скриншотах.
-Back to defaults	Вернуть значения по умолчанию
-Puts every feature switch back the way it started.	Возвращает все переключатели функций в исходное состояние.
-Changed %1$d setting	Изменена %1$d настройка
-Changed %1$d settings	Изменено %1$d настроек
-Changed %1$d settings|few	Изменено %1$d настройки
-Changed %1$d settings|many	Изменено %1$d настроек
 Report a problem	Сообщить о проблеме
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Открывает форму сообщения об ошибке на GitHub с уже заполненными версиями и настройками. Опишите, что произошло.
 Instagram won't open posts here	Instagram не открывает публикации здесь
 Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	Ваш Instagram подписан Meta и открывает публикации и профили Threads только в Threads с подписью Meta. При нажатии на них в Instagram появляется ошибка о том, что не удалось загрузить сайт. Публикации, открытые в самом Threads, работают как обычно. Пропатчите Instagram через HushGram тем же ключом, что и HushThreads, и он будет открывать их здесь.
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Включите набор переключателей одним нажатием или верните все переключатели в исходное состояние. Нажмите и удерживайте, чтобы скрыть эту строку.
-Quick setups on the home page	Быстрые настройки на главной странице
-Hidden. Tap to show it again.	Скрыто. Нажмите, чтобы показать снова.
-Shown. Tap to hide it.	Показано. Нажмите, чтобы скрыть.
-Quick setups hidden. Bring it back from Pause, backup and diagnostics.	Быстрые настройки скрыты. Вернуть их можно в разделе «Приостановка, резервное копирование и диагностика».
 Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Не сохранено: для сохранения на Android 9 приложению Threads нужно разрешение «Хранилище». Включите его в сведениях о приложении Threads в разделе «Разрешения», затем сохраните еще раз.
 Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Для сохранения на Android 9 приложению Threads нужно разрешение «Хранилище». Включите его в сведениях о приложении Threads в разделе «Разрешения», затем сохраните еще раз.
 Not saved: the download was too slow. Try a faster connection.	Не сохранено: слишком медленная загрузка. Попробуйте другую сеть.
@@ -340,13 +326,10 @@ A long press on the Threads logo at the top of the feed opens these settings. Of
 Stays on, since it's the only way left into these settings.	Остается включенным, потому что это последний оставшийся путь к этим настройкам.
 Show all settings as a list	Показать все настройки списком
 Show settings by category	Показать настройки по категориям
+Show categories as a grid	Показать категории сеткой
+Show categories as rows	Показать категории строками
 Expanded	Развернуто
 Collapsed	Свернуто
-Support	Поддержка
-Reports, restart and app information	Отчеты, перезапуск и сведения о приложении
-Help and restart	Помощь и перезапуск
-Support the project	Поддержать проект
-Restart Threads	Перезапустить Threads
 Version %1$s	Версия %1$s
 Build %1$s (modified)	Сборка %1$s (изменена)
 Build %1$s (source known)	Сборка %1$s (источник известен)
@@ -386,3 +369,40 @@ Font file saved. Restart Threads to see it.	Файл шрифта сохране
 Font file saved. Turn on Custom font to use it.	Файл шрифта сохранен. Включите «Свой шрифт», чтобы использовать его.
 That file is too large to be a font. Nothing was changed.	Файл слишком большой для шрифта. Ничего не изменено.
 That isn't a font file Android can use. Nothing was changed.	Это не файл шрифта, который может использовать Android. Ничего не изменено.
+Hide interest prompts	Скрывать вопросы об интересе
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Убирает карточки с вопросом, интересна ли вам публикация или подошли ли результаты поиска. За вас ничего не отвечается.
+Hide the Activity badge	Скрыть значок «Активность»
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Убирает красную точку или число с вкладки «Активность», чтобы новые ответы и отметки «Нравится» не показывали значок. У сообщений значок остаётся. Перезапустите Threads, чтобы увидеть изменение.
+Floating tab bar	Плавающая панель вкладок
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	Панель вкладок плавает над лентой в виде скруглённой полупрозрачной полосы, а открытая вкладка подсвечивается. Она уезжает, когда вы прокручиваете вниз, и возвращается при прокрутке вверх. Перезапустите Threads, чтобы увидеть изменение.
+# The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
+About your account	О вашем аккаунте
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threads не разрешает изменённые версии своего приложения. Пока мы не видели сообщений о блокировке аккаунтов Threads из-за этих патчей. Переключатели с красным ! меняют то, что приложение сообщает Meta, поэтому Meta видит, когда они включены. Оставьте их выключенными, если хотите сохранить это в тайне.
+Got it	Понятно
+Content	Контент
+Media and storage	Медиа и хранилище
+Look	Внешний вид
+App	Приложение
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	Вернуть значения по умолчанию
+This page is already at its defaults.	На этой странице уже значения по умолчанию.
+This page is back to its defaults.	На этой странице снова значения по умолчанию.
+Settings restored.	Настройки восстановлены.
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	Нажмите, чтобы применить изменения
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Meta может это видеть.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	Показать описание
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	Выкл.
+On	Вкл.
+Picture: %1$s, %2$s, then %3$s	Картинка: %1$s, %2$s, затем %3$s
+# The If your account gets suspended row near the bottom of the main page: its title and line, the four steps it opens in place, and the row that opens Threads' help page in a browser.
+If your account gets suspended	Если ваш аккаунт заблокируют
+What to do and how to appeal	Что делать и как подать апелляцию
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Откройте Threads или threads.com, войдите и следуйте шагам на экране блокировки. Там указано, сколько времени у вас есть на апелляцию.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Могут попросить видеоселфи или фото удостоверения личности. Это обычная проверка Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Не создавайте новый аккаунт, пока ждёте, и не слушайте тех, кто предлагает вернуть аккаунт за деньги.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Когда вернётесь в аккаунт, выключите переключатели с красным !, если не хотите рисковать снова.
+Open Threads' help page	Открыть справку Threads

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **37 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.0** (`main`) · **49 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -53,23 +53,34 @@
 | Patch | Details |
 |---|---|
 | **Avoid duplicate camera capture** | Only falls back to a full photo when the camera has no snapshot frame, so a failed snapshot save cannot start a second capture. |
+| **Bypass Play Integrity for username search** | When App Check is unavailable, resolves username search through Locket's public profile page and fetchUserV2 instead of the gated search callable. Search results still appear on modified builds; adding the friend still uses the normal App Check protected endpoint. |
 | **Bypass SSL pinning** | Trusts user certificates and disables pinning and hostname checks for TLS inspection. |
 | **Cap camera photo resolution** | Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins. |
 | **Default to back camera** | Starts the camera with the rear lens when Locket opens. A Locket Extra switch can start with the front camera instead. |
 | **Disable all telemetry** | Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on. |
 | **Disable History ads** | Forces Locket's History feed ads off. A Locket Extra switch can allow them again. |
 | **Enable unsend message** | Shows Undo Send for your own chat messages within Locket's 24-hour window. A Locket Extra switch can turn it off. Experimental: the server must accept the unsend. |
+| **Extra caption presets** | Adds decorative caption cards with emoji, gradient colours and text colours (Fit check, Coffee run, Weekend, Good vibes and more) to the caption picker. |
 | **Faster camera shutter** | Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality. |
 | **Faster photo fallback** | Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline. |
 | **Fix reactions in History** | Makes reactions on History moments register on the server. |
+| **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Applies after restart. |
+| **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Applies after restart. |
 | **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
-| **Microphone toggle** | Adds a mic button to Locket's camera view. Tap it to record the next video with or without sound. |
+| **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview. Tap it to record the next video with or without sound. |
 | **Non-blocking camera overrides** | Stops Locket's camera configuration from blocking the JavaScript thread. |
-| **Record video** | Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off. |
+| **QR code scanner** | Enables Locket's built-in QR scanner and profile QR share sheet. Scan a Locket invite QR from the camera to add that friend. Applies after restart. |
+| **Record video** | Shows Locket's video camera mode and records up to 60-second clips with audio without Locket Gold. A Locket Extra switch can turn it off and a slider sets the video bitrate. |
+| **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE, skips React Native modal protection and disables Sentry screenshot capture. Live switch. |
+| **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
+| **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
 | **Skip redundant video crop** | Copies a recorded video that already matches the crop size instead of re-encoding it with Media3 Transformer. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
+| **Unlimited captions** | Raises the Moment caption limits from 36 characters / 4 lines to 1000 characters / 100 lines. Applies after restart. |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
+| **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. |
+| **Upload videos from camera roll** | Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline. |
 
 ---
 

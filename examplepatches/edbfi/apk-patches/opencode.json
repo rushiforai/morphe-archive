@@ -3,7 +3,7 @@
   "mcp": {
     "rea": {
       "type": "local",
-      "command": ["sh", "-c", "exec sh \"$(git rev-parse --show-toplevel)/scripts/rea.sh\""],
+      "command": ["sh", "-c", "exec sh \"$(git rev-parse --show-toplevel)/scripts/dev/rea.sh\""],
       "enabled": true,
       "timeout": 450000
     }

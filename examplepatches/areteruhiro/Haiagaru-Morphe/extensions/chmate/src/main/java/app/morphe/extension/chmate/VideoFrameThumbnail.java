@@ -25,7 +25,7 @@ final class VideoFrameThumbnail {
         return MobileMediaPolicy.wifi();
     }
     static void request(String url) {
-        enqueue(url,false);
+        if(!MediaCacheMaintenance.nativeOnly())enqueue(url,false);
     }
     /** Reuse a user-downloaded video even when the streaming request previously failed. */
     static void requestLocal(String url,File source){

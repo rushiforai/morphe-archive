@@ -38,6 +38,17 @@ public class PlusSettingsActivity extends Activity {
             DeviceTakeover.chooseForNewDevice(this);
             return;
         }
+        // Opened when a letter recovery was refused: only the explanation dialog.
+        if ("refused".equals(getIntent().getStringExtra("takeover"))) {
+            setContentView(new LinearLayout(this));
+            DeviceTakeover.explainRefusal(this);
+            return;
+        }
+        if ("registrationNotice".equals(getIntent().getStringExtra("takeover"))) {
+            setContentView(new LinearLayout(this));
+            DeviceTakeover.explainRegistrationNotice(this);
+            return;
+        }
         prefs = getSharedPreferences(AccountSuggest.PREFS, 0);
         Bundle draft = getIntent().getBundleExtra(TransactionPayeeRule.DRAFT);
         if (rulesOnly() && draft != null) {
@@ -60,7 +71,8 @@ public class PlusSettingsActivity extends Activity {
         note(page, tr("Changes are saved at once; there is nothing to confirm. \"Restore defaults\" is at the bottom.", "Zmiany zapisują się od razu, nie trzeba niczego zatwierdzać. „Przywróć domyślne” jest na dole."));
         LinearLayout layout = section(page,"language","Language / Język",tr("Language of Plus screens","Język ekranów Plus"));
         RadioGroup lang = new RadioGroup(this);
-        String[][] langs = {{PlusLang.SYSTEM, tr("Phone language", "Język telefonu")}, {PlusLang.EN, "English"}, {PlusLang.PL, "Polski"}};
+        String[][] langs = {{PlusLang.SYSTEM, tr("Automatic (phone or budget)", "Automatycznie (telefon lub budżet)")},
+            {PlusLang.EN, "English"}, {PlusLang.PL, "Polski"}};
         for (final String[] l : langs) {
             RadioButton b = new RadioButton(this); b.setId(View.generateViewId()); b.setText(l[1]); b.setContentDescription("lang-" + l[0]);
             lang.addView(b); if (l[0].equals(PlusLang.choice())) b.setChecked(true);
@@ -100,6 +112,16 @@ public class PlusSettingsActivity extends Activity {
         shortcut(layout, tr("Diagnostics…", "Diagnostyka…"), "plus-diagnostics", "org.classicbudget.patch.DiagnosticsActivity");
         String places = tr("Payee places (GPS)…", "Miejsca płatników (GPS)…");
         shortcut(layout, places, places, "org.classicbudget.patch.PayeePlacesActivity");
+        if (BackendSelector.hasActivity(this, AlertProfilesActivity.class)) {
+            layout = section(page, "notification_profiles", tr("Notification profiles", "Profile powiadomień"),
+                tr("Recognition rules, accounts and payees", "Reguły rozpoznawania, konta i płatnicy"));
+            shortcut(layout,tr("Manage profiles…","Zarządzaj profilami…"),"plus-alert-profiles",AlertProfilesActivity.class.getName());
+        }
+        if (BackendSelector.hasActivity(this,EnableBankingActivity.class)) {
+            layout = section(page,"bank",tr("Bank connection","Połączenie z bankiem"),tr("Import and review","Pobieranie i przegląd"));
+            shortcut(layout,tr("Bank transactions…","Operacje z banku…"),"plus-enable-banking",EnableBankingActivity.class.getName());
+            shortcut(layout,tr("Notification inbox…","Do przejrzenia…"),"plus-notification-inbox",NotificationReviewActivity.class.getName());
+        }
         layout = section(page, "reports", tr("Reports", "Raporty"), tr("Optional reports in the report tabs", "Dodatkowe raporty na pasku"));
         reportVisibility(layout, "upcoming", tr("Show Upcoming", "Pokazuj Nadchodzące"));
         reportVisibility(layout, "person", tr("Show By device", "Pokazuj Według urządzenia"));
@@ -110,6 +132,10 @@ public class PlusSettingsActivity extends Activity {
         layout=section(page,"display",tr("Display","Wygląd"),tr("Theme, animations and balance messages","Motyw, animacje i komunikaty salda"));
         choice(layout, Display.DARK, tr("Dark theme", "Ciemny motyw"), Display.dark(this), new String[][]{
             {Display.SYSTEM, tr("Follow the phone", "Jak w telefonie")}, {Display.ON, tr("Always dark", "Zawsze ciemny")}, {Display.OFF, tr("Off (light)", "Wyłączony (jasny)")}});
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            choice(layout, PlusTheme.DARK_STYLE, tr("Dark theme style", "Styl ciemnego motywu"), PlusTheme.darkStyle(this),
+                new String[][]{{PlusTheme.GRAY, tr("Gray", "Szary")}, {PlusTheme.BLACK, tr("Black (OLED)", "Czarny (OLED)")}});
+        }
         note(layout, tr("Uses Android's built-in dark rendering (Android 10+, like Darq). \"Always dark\" and \"Off\" need Android 12+.", "Wbudowane ciemne renderowanie Androida (Android 10+, jak Darq). „Zawsze ciemny” i „Wyłączony” wymagają Androida 12+."));
         choice(layout, Display.MOTION, tr("Screen transitions", "Przejścia ekranów"), Display.animations(this) ? Display.ON : Display.OFF, new String[][]{
             {Display.OFF, tr("Off (no jump)", "Wyłączone (bez skoku)")}, {Display.ON, tr("Original animations", "Oryginalne animacje")}});
@@ -155,8 +181,12 @@ public class PlusSettingsActivity extends Activity {
         note(layout, tr("Untick accounts this phone should not suggest (e.g. your partner's). You can still pick them by hand.", "Odznacz konta, których ten telefon ma nie podpowiadać (np. konta partnera). Nadal można je wybrać ręcznie."));
         accounts(layout);
         layout=section(page,"devices",tr("Devices","Urządzenia"),tr("Names, my devices and account counts","Nazwy, moje urządzenia i liczniki kont"));
-        final LinearLayout deviceSection=layout;
         devices(layout);
+        layout = section(page, "backup", tr("Settings backup", "Kopia ustawień"), tr("Export or import a file", "Eksport lub import pliku"));
+        note(layout, tr("The file contains Plus preferences, including payee rules and local device names. Sync credentials, registrations and budget data stay on this phone.",
+            "Plik zawiera ustawienia Plus, w tym reguły płatników i lokalne nazwy urządzeń. Dane logowania, rejestracje i dane budżetu pozostają na telefonie."));
+        backupButton(layout, "plus-export-settings", tr("Export settings…", "Eksportuj ustawienia…"), PlusSettingsBackup.EXPORT);
+        backupButton(layout, "plus-import-settings", tr("Import settings…", "Importuj ustawienia…"), PlusSettingsBackup.IMPORT);
         layout=section(page,"reset",tr("Restore defaults","Przywróć domyślne"),tr("Reset local Plus preferences","Przywrócenie lokalnych ustawień Plus"));
         note(layout, tr("Language, display, alerts, account suggestions, my accounts and my devices go back to the original behaviour. Payee rules are kept.", "Język, wygląd, alerty, podpowiadanie kont, moje konta i moje urządzenia wracają do zachowania oryginału. Reguły płatników zostają."));
         Button reset = new Button(this); reset.setText(tr("Restore defaults…", "Przywróć domyślne…")); reset.setContentDescription("plus-reset");
@@ -164,9 +194,21 @@ public class PlusSettingsActivity extends Activity {
         // Keep the screen at the top: otherwise the text field takes focus and scrolls to the bottom.
         page.setFocusableInTouchMode(true); page.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS); page.requestFocus();
         final ScrollView scroll = new ScrollView(this); scroll.addView(page); setContentView(scroll);
-        if("devices".equals(getIntent().getStringExtra("section"))){
-            deviceSection.setVisibility(View.VISIBLE);
-            scroll.post(new Runnable(){public void run(){scroll.smoothScrollTo(0,Math.max(0,deviceSection.getTop()-80));}});
+    }
+
+    private void backupButton(LinearLayout layout, String description, String label, int request) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setContentDescription(description);
+        button.setOnClickListener(view -> PlusSettingsBackup.pick(this, request));
+        layout.addView(button);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode == RESULT_OK && data != null && data.getData() != null
+            && (requestCode == PlusSettingsBackup.EXPORT || requestCode == PlusSettingsBackup.IMPORT)) {
+            PlusSettingsBackup.fileSelected(this, requestCode, data.getData());
         }
     }
 
@@ -263,26 +305,32 @@ public class PlusSettingsActivity extends Activity {
     void header(LinearLayout layout, String text) { TextView t = new TextView(this); t.setText(text); t.setTextSize(19); t.setPadding(0, 28, 0, 6); layout.addView(t); }
     LinearLayout section(LinearLayout page,final String key,final String title,final String summary) {
         final SharedPreferences ui=getSharedPreferences("cb-plus-ui",0);
-        if(key.equals(getIntent().getStringExtra("section")))ui.edit().putBoolean("section_collapsed_"+key,false).apply();
+        final boolean requested = key.equals(getIntent().getStringExtra("section"));
+        final String preference = "section_collapsed_" + key;
+        final boolean[] collapsed = {!requested && ui.getBoolean(preference, true)};
         final LinearLayout body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);
         final Button heading=new Button(this);heading.setAllCaps(false);heading.setGravity(android.view.Gravity.LEFT|android.view.Gravity.CENTER_VERTICAL);
         heading.setContentDescription("settings-section:"+key);heading.setTextSize(17);
         int pad=(int)(12*getResources().getDisplayMetrics().density);heading.setPadding(pad,pad,pad,pad);
         final Runnable refresh=new Runnable(){public void run(){
-            boolean closed=ui.getBoolean("section_collapsed_"+key,false);
+            boolean closed=collapsed[0];
             String label=(closed?"▸ ":"▾ ")+title+"\n"+summary;
             android.text.SpannableString text=new android.text.SpannableString(label);
             text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),0,label.indexOf('\n'),0);
             text.setSpan(new android.text.style.RelativeSizeSpan(.78f),label.indexOf('\n')+1,label.length(),0);
             heading.setText(text);body.setVisibility(closed?View.GONE:View.VISIBLE);
         }};
-        heading.setOnClickListener(new View.OnClickListener(){public void onClick(View v){ui.edit().putBoolean("section_collapsed_"+key,!ui.getBoolean("section_collapsed_"+key,false)).apply();refresh.run();}});
+        heading.setOnClickListener(v -> {
+            collapsed[0] = !collapsed[0];
+            ui.edit().putBoolean(preference, collapsed[0]).apply();
+            refresh.run();
+        });
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(-1, -2);
         headingParams.setMarginStart(-Math.round(10 * getResources().getDisplayMetrics().density));
         page.addView(heading, headingParams);
         page.addView(body);
         refresh.run();
-        if (key.equals(getIntent().getStringExtra("section"))) body.post(() -> {
+        if (requested) body.post(() -> {
             if (page.getParent() instanceof ScrollView) ((ScrollView) page.getParent()).smoothScrollTo(0, Math.max(0, heading.getTop()));
         });
         return body;
@@ -293,6 +341,7 @@ public class PlusSettingsActivity extends Activity {
         Button b=new Button(this);b.setAllCaps(false);b.setText(title);b.setContentDescription(desc);
         b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startActivity(intent);}});section.addView(b);
     }
+
     void note(LinearLayout layout, String text) { TextView t = new TextView(this); t.setText(text); layout.addView(t); }
 
     void modes(LinearLayout layout, final String key, String title, String[] labels) {
@@ -440,7 +489,7 @@ public class PlusSettingsActivity extends Activity {
         final RadioButton isButton = is;
         String title = old == null ? tr("New payee rule", "Nowa reguła płatnika") : tr("Edit payee rule", "Edytuj regułę płatnika");
         String confirm = draft != null && old != null ? tr("Replace rule", "Zastąp regułę") : "OK";
-        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this).setTitle(title).setView(f)
+        android.app.AlertDialog dialog = new PlusTheme.Alert(this).setTitle(title).setView(f)
             .setPositiveButton(confirm, null).setNegativeButton(tr("Cancel", "Anuluj"), null).create();
         if (draft != null) dialog.setOnDismissListener(d -> finish());
         dialog.setOnShowListener(d -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -480,7 +529,7 @@ public class PlusSettingsActivity extends Activity {
     }
 
     void confirmReset() {
-        new android.app.AlertDialog.Builder(this).setTitle(tr("Restore defaults?", "Przywrócić domyślne?"))
+        new PlusTheme.Alert(this).setTitle(tr("Restore defaults?", "Przywrócić domyślne?"))
             .setMessage(tr("Payee rules are kept.", "Reguły płatników zostają."))
             .setPositiveButton(tr("Restore", "Przywróć"), new android.content.DialogInterface.OnClickListener() {
                 public void onClick(android.content.DialogInterface d, int w) {
@@ -709,7 +758,7 @@ public class PlusSettingsActivity extends Activity {
         name.setText((label==null?tr("Name device","Nazwij urządzenie"):label)+" ("+device+")");name.setContentDescription("device-name:"+device);layout.addView(name);
         name.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
             final EditText input=new EditText(PlusSettingsActivity.this);input.setSingleLine(true);input.setHint(tr("Device name","Nazwa urządzenia"));input.setText(DeviceNames.all(PlusSettingsActivity.this).get(device));input.setContentDescription("device-name-input");
-            new android.app.AlertDialog.Builder(PlusSettingsActivity.this).setTitle(tr("Device ","Urządzenie ")+device).setView(input)
+            new PlusTheme.Alert(PlusSettingsActivity.this).setTitle(tr("Device ","Urządzenie ")+device).setView(input)
                 .setPositiveButton(tr("Save","Zapisz"),new android.content.DialogInterface.OnClickListener(){public void onClick(android.content.DialogInterface d,int which){DeviceNames.set(PlusSettingsActivity.this,device,input.getText().toString());String label=DeviceNames.all(PlusSettingsActivity.this).get(device);name.setText((label==null?tr("Name device","Nazwij urządzenie"):label)+" ("+device+")");}})
                 .setNegativeButton(tr("Cancel","Anuluj"),null).show();
         }});

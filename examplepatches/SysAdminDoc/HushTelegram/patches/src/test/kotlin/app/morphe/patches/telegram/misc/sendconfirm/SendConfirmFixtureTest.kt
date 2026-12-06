@@ -125,14 +125,40 @@ class SendConfirmFixtureTest {
         return body.any { it.call()?.let { c -> c.origReturnType == "V" && c.origParameterTypes == callParameters } == true }
     }
 
+    /** Every class the patch reads in [build]. */
+    private fun hostsOf(build: java.io.File): List<ImmutableClassDef> {
+        val found = FixtureDex.classesWhere(build, { true }) { wanted(it) }
+        // The interfaces they implement hold the round video recorder's, which the pause is called through.
+        // The screen a voice chat is joined from, which the join's stub casts to.
+        val screens = found.flatMap { it.methods }.filter(::isJoin).map { it.origParameterTypes[5] }
+        return (FixtureDex.classes(build, fixed + screens + found.flatMap { it.interfaces }).values + found).distinctBy { it.type }.map(ImmutableClassDef::of)
+    }
+
+    @Test fun `a build whose record button lost its draw keeps every question and the voice only switch`() {
+        val build = Fixtures.declaredBuilds().first()
+        val name = build.name
+        val stock = hostsOf(build)
+        // The record button's frame: the class whose touch handler the questions gate.
+        val frame = PatchContexts.of(ExtensionDex.classes() + stock).resolveSendConfirm().videoTouch.definingClass
+        val hosts = stock.map { host ->
+            if (host.type != frame) host else ImmutableClassDef(host.type, host.accessFlags, host.superclass, host.interfaces, host.sourceFile,
+                host.annotations, host.fields, host.methods.filter { it.name != "dispatchDraw" })
+        }
+        val context = PatchContexts.of(ExtensionDex.classes() + hosts)
+        assertEquals(name, listOf("Ask before sending a sticker: the record button's draw is missing or ambiguous. " +
+            "The patch goes on without Hide the record button."), PatchLogCapture.warnings { sendConfirmPatch.execute(context) })
+        val touch = context.tgMutableClassDefBy(frame).methods.single { it.name == "onTouchEvent" }
+        assertTrue("$name: the touch handler doesn't ask", touch.controlBody().none { it.controlRef() == "$RECORD_BUTTON->hidden(Ljava/lang/Object;)Z" })
+        for ((method, value) in listOf("askBeforeSending" to 1L, "hideRecordButton" to 0L, "recordVoiceOnly" to 1L, "recordRoundOnly" to 1L)) {
+            val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == method }.controlBody()
+            assertEquals("$name $method", value, (status.first() as WideLiteralInstruction).wideLiteral)
+        }
+    }
+
     @Test fun `each question stands in front of its method and each call goes through the extension`() {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
-            val found = FixtureDex.classesWhere(build, { true }) { wanted(it) }
-            // The interfaces they implement hold the round video recorder's, which the pause is called through.
-            // The screen a voice chat is joined from, which the join's stub casts to.
-            val screens = found.flatMap { it.methods }.filter(::isJoin).map { it.origParameterTypes[5] }
-            val hosts = (FixtureDex.classes(build, fixed + screens + found.flatMap { it.interfaces }).values + found).distinctBy { it.type }.map(ImmutableClassDef::of)
+            val hosts = hostsOf(build)
             val joinBefore = ImmutableMethod.of(hosts.flatMap { it.methods }.single(::isJoin))
             val context = PatchContexts.of(ExtensionDex.classes() + hosts)
             val site = context.resolveSendConfirm()
@@ -300,7 +326,16 @@ class SendConfirmFixtureTest {
                 assertEquals("$key: Send goes on to the call", setOf(at + 3, at + 5), touchFlow.normal[at + 2].toSet())
                 assertTrue("$key: only the instruction before falls into it", touchFlow.normal.withIndex().none { (from, to) -> from != at - 1 && at in to })
             }
-            val touchHooked = taps.flatMap { it until it + 5 }.toSet()
+            // Hide the record button asks first thing, ahead of the questions, and answers the touch as not taken.
+            assertEquals("$name: the record button's own question first", listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_EQZ,
+                Opcode.CONST_4, Opcode.RETURN), touchGated.take(5).map { it.opcode })
+            assertEquals("$name: asked with the button", listOf(touchTop - 2), touchGated[0].namedRegisters())
+            assertEquals("$name: Hide the record button's question", "$RECORD_BUTTON->hidden(Ljava/lang/Object;)Z", touchGated[0].controlRef())
+            assertEquals("$name: no goes on to Telegram's own touch", setOf(3, 5), touchFlow.normal[2].toSet())
+            // Record round video messages only's answer after each read of the chat's voice message record.
+            val voiceReads = touchGated.indices.filter { touchGated[it].controlRef() == "$RECORD_BUTTON->voice(I)I" }
+            assertTrue("$name: the record button reads whether the chat takes voice messages", voiceReads.isNotEmpty())
+            val touchHooked = taps.flatMap { it until it + 5 }.toSet() + (0 until 5) + voiceReads.flatMap { listOf(it, it + 1) }
             assertEquals("$name: the record button's touch as it was", kept(touchBefore.controlBody()),
                 kept(touchGated.filterIndexed { i, _ -> i !in touchHooked }))
 
@@ -441,7 +476,7 @@ class SendConfirmFixtureTest {
                 assertEquals("$name $n", listOf(Opcode.CHECK_CAST, opcode), read.take(2).map { it.opcode })
                 assertEquals("$name $n: the chat's own field", field, read[1].controlRef())
             }
-            for (method in listOf("askBeforeSending", "askBeforeText", "askBeforeJoin")) {
+            for (method in listOf("askBeforeSending", "askBeforeText", "askBeforeJoin", "hideRecordButton", "recordVoiceOnly", "recordRoundOnly")) {
                 val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == method }.controlBody()
                 assertEquals("$name $method", 1L, (status.first() as WideLiteralInstruction).wideLiteral)
             }

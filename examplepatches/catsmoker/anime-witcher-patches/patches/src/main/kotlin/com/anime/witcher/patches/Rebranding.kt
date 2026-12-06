@@ -1,8 +1,8 @@
 package com.anime.witcher.patches
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
@@ -11,25 +11,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
-/**
- * Bytecode portion of rebranding — Telegram + About-screen credit.
- *
- * These strings live in dex, so they can only be changed by a bytecode patch. The
- * patch is wired as a dependency of [rebrandingPatch]: it only runs when that patch is
- * enabled, so a stock build stays completely untouched. Not recommended on its own:
- * it must always run together with [rebrandingPatch].
- *
- * - Points every Telegram contact link in the app to the handle configured by
- *   [rebrandingTelegramHandleOption] (default `CATSM0KER`) by replacing the original
- *   support username "animewitcher_support".
- * - Credits the builder inside the in-app About screen: appends a styled
- *   "✦ <credit> ✦" line (default "Patched by Catsmoker") under the version text.
- */
+/** Rebrands the app identity, launcher icons, Telegram links and About screen. */
 @Suppress("unused")
-val rebrandingBytecodePatch = bytecodePatch(
-    name = "Rebranding: Telegram & About",
-    description = "Part of Rebranding: points Telegram links to the configured handle (default https://t.me/CATSM0KER) and adds a credit line to the About screen. Original APK: https://www.animewitcher.com/",
-    default = false,
+val rebrandingPatch = resourcePatch(
+    name = "Rebranding",
+    description = "Renames the app to Anime Witcher +, changes its package ID, badges the icon, and updates the Telegram links and About credit.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_ANIME_WITCHER)
 
@@ -41,6 +28,15 @@ val rebrandingBytecodePatch = bytecodePatch(
         required = false,
     )
 
+    val keepGoogleSignInOption = booleanOption(
+        key = "keepGoogleSignIn",
+        default = false,
+        title = "Keep Google sign-in button",
+        description = "Leave the Google card visible. Only useful after this build's signing " +
+            "certificate SHA-1 is registered in the app's Firebase project.",
+        required = false,
+    )
+
     val aboutCreditOption = stringOption(
         key = "aboutCredit",
         default = "Patched by Catsmoker",
@@ -49,75 +45,52 @@ val rebrandingBytecodePatch = bytecodePatch(
         required = false,
     )
 
-    execute {
-        val safeHandle = telegramHandleOption.value
-            ?.takeIf { handle -> handle.matches(Regex("^[A-Za-z0-9_]+$")) }
-            ?: "CATSM0KER"
-        val safeCredit = (aboutCreditOption.value?.takeIf { it.isNotBlank() } ?: "Patched by Catsmoker")
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
+    dependsOn(bytecodePatch {
+        extendWith("extensions/extension.mpe")
 
-        val replacements = mapOf(
-            "animewitcher_support" to safeHandle,
-            "https://t.me/animewitcher_support?text=" to "https://t.me/$safeHandle?text=",
-            "اصدار التطبيق : 1.4.9" to "اصدار التطبيق : 1.4.9\\n\\n\u2726 $safeCredit \u2726",
-        )
+        execute {
+            // A re-signed APK cannot get Google credentials (the certificate is not registered
+            // in the app's Firebase project), so hide the Google card and point at the working
+            // options instead of failing silently.
+            val signInCreate = SocialSignInOnCreateFingerprint.method
+            if (keepGoogleSignInOption.value != true) signInCreate.addInstructions(
+                signInCreate.implementation!!.instructions.count() - 1,
+                "invoke-static {v2}, Lcom/anime/witcher/GoogleSignInNotice;->install(Landroid/app/Activity;)V"
+            )
 
-        classDefForEach { classDef ->
-            val mutableClass = mutableClassDefBy(classDef)
-            mutableClass.methods.forEach methodLoop@{ method ->
-                val implementation = method.implementation ?: return@methodLoop
+            val safeHandle = telegramHandleOption.value
+                ?.takeIf { it.matches(Regex("^[A-Za-z0-9_]+$")) } ?: "CATSM0KER"
+            val credit = aboutCreditOption.value?.takeIf { it.isNotBlank() } ?: "Patched by Catsmoker"
+            val aboutVersion = "اصدار التطبيق : $ANIME_WITCHER_VERSION"
+            val replacements = mapOf(
+                "animewitcher_support" to safeHandle,
+                "https://t.me/animewitcher_support?text=" to "https://t.me/$safeHandle?text=",
+                aboutVersion to "$aboutVersion\n\n\u2726 $credit \u2726",
+            )
 
-                val matches = implementation.instructions.withIndex().mapNotNull { (index, instruction) ->
-                    val reference = (instruction as? ReferenceInstruction)?.reference as? StringReference
-                    val oldValue = (reference as? StringReference)?.string
-                    val newValue = oldValue?.let { old -> replacements[old] }
-                    if (newValue == null) {
-                        return@mapNotNull null
+            classDefForEach { classDef ->
+                if (classDef.methods.none { method ->
+                    method.implementation?.instructions?.any { instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference as? StringReference
+                        reference?.string in replacements
+                    } == true
+                }) return@classDefForEach
+
+                mutableClassDefBy(classDef).methods.forEach methodLoop@{ method ->
+                    val implementation = method.implementation ?: return@methodLoop
+                    val matches = implementation.instructions.withIndex().mapNotNull { (index, instruction) ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference as? StringReference
+                        val replacement = replacements[reference?.string] ?: return@mapNotNull null
+                        val register = (instruction as OneRegisterInstruction).registerA
+                        val escaped = replacement.replace("\\", "\\\\").replace("\"", "\\\"")
+                            .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+                        index to "const-string v$register, \"$escaped\""
                     }
-                    val register = (instruction as? OneRegisterInstruction)?.registerA
-                    if (register == null) {
-                        return@mapNotNull null
-                    }
-                    index to (register to newValue)
-                }
-
-                matches.asReversed().forEach { (index, registerAndValue) ->
-                    method.removeInstruction(index)
-                    method.addInstruction(
-                        index,
-                        "const-string v${registerAndValue.first}, \"${registerAndValue.second}\""
-                    )
+                    matches.forEach { (index, instruction) -> method.replaceInstruction(index, instruction) }
                 }
             }
         }
-    }
-}
-
-/**
- * Rebrands the modded build into its own "Anime Witcher +" entry. Recommended.
- * When enabled it does all of:
- *
- * - Changes the install/launcher package ("application id") to
- *   `app.catsmoker.anime.witcher` so the mod is its own app entry. Every manifest
- *   component that references a class by a relative `.Name` is rewritten to its
- *   absolute `com.anime.witcher.Name` form, because relative names resolve against
- *   the (new) package while the classes themselves stay put.
- * - Renames the visible app label to "Anime Witcher +".
- * - Adds a small red "+" badge to the launcher icon (adaptive foreground +
- *   legacy icons, all densities). The `android:banner` points at the same mipmap,
- *   so the TV banner picks up the badge automatically.
- * - Pulls in [rebrandingBytecodePatch] (the Telegram + About-screen credit), which
- *   can only exist as a bytecode patch because those strings live in dex.
- */
-@Suppress("unused")
-val rebrandingPatch = resourcePatch(
-    name = "Rebranding",
-    description = "Renames the app to 'Anime Witcher +', changes the package id to app.catsmoker.anime.witcher, badges the icon with a red +, points Telegram links to https://t.me/CATSM0KER and credits the About screen. Original APK: https://www.animewitcher.com/",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_ANIME_WITCHER)
-    dependsOn(rebrandingBytecodePatch)
+    })
 
     execute {
         document("AndroidManifest.xml").use { document ->

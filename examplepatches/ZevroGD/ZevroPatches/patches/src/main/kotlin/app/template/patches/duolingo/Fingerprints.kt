@@ -331,3 +331,37 @@ internal object GoalsSchemaResponseDecodingConstructorFingerprint : Fingerprint(
 )
 
 // endregion
+
+// region Lesson end buttons
+
+private object SessionEndCtaConfigToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    strings = listOf("DelaySessionEndCtaConfig(shouldShowCtaAnimation="),
+)
+
+/**
+ * `k3b.<init>(delayLength, duration, shouldShowCtaAnimation, primary, secondary, share)`: the config of the
+ * fade-in of a lesson end screen's buttons (`DelaySessionEndCtaConfig`). Every config goes through this
+ * constructor, so the registers are `p1:p2` (delay), `p3:p4` (duration) and `p5` to `p8` (the four flags).
+ */
+internal object SessionEndCtaConfigConstructorFingerprint : Fingerprint(
+    classFingerprint = SessionEndCtaConfigToStringFingerprint,
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("J", "J", "Z", "Z", "Z", "Z"),
+)
+
+/**
+ * `hl3.u(view, durationMs)`: builds the 0 to 1 alpha fade of one lesson end button. `hl3.t` calls it once per button,
+ * and the Add Friend Quest card calls it for its button. `p1:p2` is the duration.
+ */
+internal object SessionEndButtonFadeFingerprint : Fingerprint(
+    definingClass = "Lhl3;",
+    name = "u",
+    isStatic = true,
+    returnType = "Landroid/animation/ObjectAnimator;",
+    parameters = listOf("Landroid/view/View;", "J"),
+)
+
+// endregion

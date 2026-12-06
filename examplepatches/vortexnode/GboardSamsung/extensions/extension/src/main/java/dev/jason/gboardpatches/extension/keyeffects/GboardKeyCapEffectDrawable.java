@@ -1,16 +1,18 @@
 package dev.jason.gboardpatches.extension.keyeffects;
 
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -21,13 +23,14 @@ import java.lang.ref.WeakReference;
  * keycap background view) so all 6 Keys Cafe Key Color effects render ON the keycap and UNDER
  * the crisp key label, while moving in 100% lockstep with Key Motion transforms!
  */
-public final class GboardKeyCapEffectDrawable extends Drawable {
+public final class GboardKeyCapEffectDrawable extends DrawableWrapper {
     private static final long DURATION_MS = 460L;
 
-    private final Drawable delegate;
     private final WeakReference<View> keyViewRef;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF keyRect = new RectF();
+    private final Rect tempOutlineRect = new Rect();
+    private final Outline tempOutline = new Outline();
     private final Path clipPath = new Path();
 
     private boolean active = false;
@@ -40,13 +43,13 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
     private boolean hasInnerBackground = false;
 
     public GboardKeyCapEffectDrawable(Drawable delegate, View keyView, boolean hasInnerBackground) {
-        this.delegate = delegate;
+        super(delegate);
         this.keyViewRef = new WeakReference<>(keyView);
         this.hasInnerBackground = hasInnerBackground;
     }
 
     public Drawable getDelegate() {
-        return delegate;
+        return getDrawable();
     }
 
     public void trigger(int mode, int c1, int c2, int intensity) {
@@ -65,33 +68,9 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
     }
 
     @Override
-    protected void onBoundsChange(Rect bounds) {
-        super.onBoundsChange(bounds);
-        if (delegate != null) {
-            delegate.setBounds(bounds);
-        }
-    }
-
-    @Override
-    public boolean isStateful() {
-        return delegate != null && delegate.isStateful();
-    }
-
-    @Override
-    protected boolean onStateChange(int[] state) {
-        if (delegate != null) {
-            return delegate.setState(state);
-        }
-        return super.onStateChange(state);
-    }
-
-    @Override
     public void draw(Canvas canvas) {
         Rect b = getBounds();
-        if (delegate != null) {
-            delegate.setBounds(b);
-            delegate.draw(canvas);
-        }
+        super.draw(canvas);
         if (!active) {
             return;
         }
@@ -105,8 +84,8 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
 
         View view = keyViewRef.get();
         float density = view != null ? view.getResources().getDisplayMetrics().density : 3f;
-        computeKeycapRect(b, view, density, keyRect);
-        float radius = Math.min(keyRect.height() * 0.24f, 8.5f * density);
+        float radius = resolveKeycapGeometry(getDrawable(), b, view, density,
+                hasInnerBackground, tempOutline, tempOutlineRect, keyRect);
 
         drawKeyColorEffect(canvas, paint, clipPath, keyRect, radius,
                 mode, c1, c2, p, alphaScale, seed, density);
@@ -114,7 +93,89 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
         requestNextFrame();
     }
 
-    private void computeKeycapRect(Rect b, View view, float density, RectF out) {
+    /**
+     * Resolves the live visual keycap rectangle and corner radius directly from Gboard's underlying
+     * keycap drawable (supporting InsetDrawable, GradientDrawable, StateListDrawable, square keys,
+     * rounded keys, pill/circle action keys, and dynamically resized keyboards).
+     */
+    static float resolveKeycapGeometry(
+            Drawable delegate,
+            Rect outerBounds,
+            View view,
+            float density,
+            boolean hasInnerBackground,
+            Outline outline,
+            Rect outlineRect,
+            RectF outRect) {
+        if (delegate != null && outerBounds != null && !outerBounds.isEmpty()) {
+            try {
+                outline.setEmpty();
+                delegate.getOutline(outline);
+                outlineRect.setEmpty();
+                if (outline.getRect(outlineRect) && !outlineRect.isEmpty()) {
+                    outRect.set(outlineRect);
+                    float maxR = Math.min(outRect.width(), outRect.height()) * 0.5f;
+                    float r = outline.getRadius();
+                    if (Float.isFinite(r) && r >= 0f) {
+                        return Math.min(r, maxR);
+                    }
+                    return Math.min(outRect.height() * 0.24f, 8.5f * density);
+                }
+            } catch (Throwable ignored) {
+                // Fall back to direct drawable unwrapping.
+            }
+
+            Drawable unwrapped = unwrapKeycapDrawable(delegate);
+            if (unwrapped instanceof GradientDrawable gd) {
+                Rect inner = gd.getBounds();
+                if (inner != null && !inner.isEmpty()) {
+                    outRect.set(inner);
+                } else {
+                    computeKeycapRect(outerBounds, view, density, hasInnerBackground, outRect);
+                }
+                float maxR = Math.min(outRect.width(), outRect.height()) * 0.5f;
+                float[] radii = gd.getCornerRadii();
+                if (radii != null && radii.length >= 2 && Float.isFinite(radii[0]) && radii[0] >= 0f) {
+                    return Math.min(radii[0], maxR);
+                }
+                float r = gd.getCornerRadius();
+                if (Float.isFinite(r) && r >= 0f) {
+                    return Math.min(r, maxR);
+                }
+                return Math.min(outRect.height() * 0.24f, 8.5f * density);
+            }
+        }
+        computeKeycapRect(outerBounds, view, density, hasInnerBackground, outRect);
+        return Math.min(outRect.height() * 0.24f, 8.5f * density);
+    }
+
+    private static Drawable unwrapKeycapDrawable(Drawable drawable) {
+        Drawable current = drawable;
+        for (int depth = 0; depth < 16 && current != null; depth++) {
+            if (current instanceof DrawableWrapper wrapper) {
+                Drawable inner = wrapper.getDrawable();
+                if (inner == null || inner == current) break;
+                current = inner;
+                continue;
+            }
+            if (current instanceof LayerDrawable layer && layer.getNumberOfLayers() > 0) {
+                Drawable first = layer.getDrawable(0);
+                if (first == null || first == current) break;
+                current = first;
+                continue;
+            }
+            Drawable active = current.getCurrent();
+            if (active != null && active != current) {
+                current = active;
+                continue;
+            }
+            break;
+        }
+        return current;
+    }
+
+    private static void computeKeycapRect(
+            Rect b, View view, float density, boolean hasInnerBackground, RectF out) {
         float l = b.left;
         float t = b.top;
         float r = b.right;
@@ -151,21 +212,7 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
         }
     }
 
-    @Override
-    public void setAlpha(int alpha) {
-        if (delegate != null) delegate.setAlpha(alpha);
-    }
 
-    @Override
-    public void setColorFilter(ColorFilter colorFilter) {
-        if (delegate != null) delegate.setColorFilter(colorFilter);
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public int getOpacity() {
-        return delegate != null ? delegate.getOpacity() : PixelFormat.TRANSLUCENT;
-    }
 
     /**
      * Shared renderer for all 6 Keys Cafe Key Color effects.
@@ -286,8 +333,8 @@ public final class GboardKeyCapEffectDrawable extends Drawable {
                         rect.right - inset, rect.bottom - inset);
                 paint.setStrokeWidth(Math.max(1.5f, 2.2f * density));
                 paint.setColor(withAlpha(c1, clampAlpha(245 * fade * alphaScale)));
-                canvas.drawRoundRect(inner, Math.max(2f, radius - inset),
-                        Math.max(2f, radius - inset), paint);
+                float innerRadius = radius <= 0.5f ? 0f : Math.max(0f, radius - inset);
+                canvas.drawRoundRect(inner, innerRadius, innerRadius, paint);
                 paint.setStyle(Paint.Style.FILL);
                 break;
             }

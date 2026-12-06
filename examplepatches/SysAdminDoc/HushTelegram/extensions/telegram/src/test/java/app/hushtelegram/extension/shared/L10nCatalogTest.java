@@ -69,6 +69,8 @@ public class L10nCatalogTest {
 
     private static final Pattern L10N_CALL = Pattern.compile("\\bL10n\\s*\\.\\s*(?:t|f|quantity)\\s*\\(");
 
+    private static final Pattern QUANTITY_CALL = Pattern.compile("\\bL10n\\s*\\.\\s*quantity\\s*\\(");
+
     private static final Pattern PLACEHOLDER = Pattern.compile("%(?:\\d+\\$)?[a-zA-Z]");
 
     @Test
@@ -106,6 +108,7 @@ public class L10nCatalogTest {
     public void everyTableCarriesExactlyTheEnglishTheCodeShows() throws IOException {
         Set<String> used = keysInCode();
         assertTrue("the scan found too few strings to mean anything: " + used.size(), used.size() > 80);
+        Set<String> counted = countedOtherForms();
         for (String language : L10nTranslations.LANGUAGES) {
             Set<String> carried = new TreeSet<>(L10nTranslations.of(language).keySet());
             Set<String> missing = new TreeSet<>(used);
@@ -113,8 +116,40 @@ public class L10nCatalogTest {
             assertEquals(language + " has no row for what the code shows: " + missing, Collections.emptySet(), missing);
             Set<String> stale = new TreeSet<>(carried);
             stale.removeAll(used);
+            // A count's form English lacks, Russian's few or many, shows through L10n.quantity as a
+            // |category row of its other form.
+            Set<String> forms = extraForms(language);
+            stale.removeIf(key -> isExtraForm(key, counted, forms));
             assertEquals(language + " carries rows nothing shows any more: " + stale, Collections.emptySet(), stale);
         }
+    }
+
+    /**
+     * A language with more count forms than English carries each of them for every count, or a
+     * count in that form reads with the other form's ending: Russian "5 дня" for 5 days.
+     */
+    @Test
+    public void everyCountCarriesEachFormItsLanguageHas() throws IOException {
+        Set<String> counted = countedOtherForms();
+        assertTrue("the scan found too few counts to mean anything: " + counted.size(), counted.size() > 20);
+        for (String language : L10nTranslations.LANGUAGES) {
+            Map<String, String> table = L10nTranslations.of(language);
+            Set<String> lacking = new TreeSet<>();
+            for (String other : counted) {
+                for (String form : extraForms(language)) {
+                    if (!table.containsKey(other + "|" + form)) lacking.add(other + "|" + form);
+                }
+            }
+            assertEquals(language + " lacks a form its counts take: " + lacking, Collections.emptySet(), lacking);
+        }
+        // CLDR's whole-number forms past one and other: few (2-4) and many (5-20) in Russian, none in German.
+        assertEquals(new TreeSet<>(Arrays.asList("few", "many")), extraForms("ru"));
+        assertEquals(Collections.emptySet(), extraForms("de"));
+        assertTrue(counted.contains("%1$d days"));
+        assertTrue(isExtraForm("%1$d days|few", counted, extraForms("ru")));
+        assertFalse("Russian has no dual", isExtraForm("%1$d days|two", counted, extraForms("ru")));
+        assertFalse("not a count", isExtraForm("Hide ads|few", counted, extraForms("ru")));
+        assertFalse("German has no few", isExtraForm("%1$d days|few", counted, extraForms("de")));
     }
 
     @Test
@@ -236,6 +271,42 @@ public class L10nCatalogTest {
         }
         keys.add("Stays in while paused");
         return keys;
+    }
+
+    /** The other form of every count the code hands to L10n.quantity, the second text after the one form. */
+    static Set<String> countedOtherForms() throws IOException {
+        Set<String> others = new TreeSet<>();
+        for (Path file : sources()) {
+            String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            byte[] kind = classify(text);
+            Matcher call = QUANTITY_CALL.matcher(text);
+            while (call.find()) {
+                if (kind[call.start()] != CODE) continue;
+                int open = call.end() - 1;
+                int close = closing(text, kind, open);
+                assertTrue(file + ": an L10n call with no closing bracket", close > 0);
+                List<String> literals = literalsIn(text, kind, open + 1, close, null);
+                assertTrue(file + ": a count without its one and other forms", literals.size() >= 2);
+                others.add(literals.get(1));
+            }
+        }
+        return others;
+    }
+
+    /** The forms a language's whole counts take past one and other, as CLDR names them. */
+    static Set<String> extraForms(String language) {
+        android.icu.text.PluralRules rules = android.icu.text.PluralRules.forLocale(L10n.tableLocale(language));
+        Set<String> forms = new TreeSet<>();
+        for (int count = 0; count <= 1000; count++) forms.add(rules.select(count));
+        forms.remove("one");
+        forms.remove("other");
+        return forms;
+    }
+
+    /** A {@code |category} row of a count's other form, in a form the language has. */
+    static boolean isExtraForm(String key, Set<String> counted, Set<String> forms) {
+        int bar = key.lastIndexOf('|');
+        return bar > 0 && counted.contains(key.substring(0, bar)) && forms.contains(key.substring(bar + 1));
     }
 
     /** Reports each prose literal inside a showing call and outside any L10n call; answers the calls read. */

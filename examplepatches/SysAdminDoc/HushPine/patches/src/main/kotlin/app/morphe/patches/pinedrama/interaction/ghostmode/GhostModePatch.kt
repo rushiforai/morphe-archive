@@ -148,7 +148,8 @@ val ghostModePatch = bytecodePatch(
     name = "Ghost mode",
     description = "Stops PineDrama telling people you viewed their story or profile, or that " +
         "you're typing. What PineDrama already recorded stays. A separate switch hides your online " +
-        "status. Starts off. Turn it on in HushPine settings > Privacy.",
+        "status. Starts off. Turn it on in HushPine settings > Privacy. " +
+        "TikTok, which makes PineDrama, can see both switches.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, sharedExtensionPatch)

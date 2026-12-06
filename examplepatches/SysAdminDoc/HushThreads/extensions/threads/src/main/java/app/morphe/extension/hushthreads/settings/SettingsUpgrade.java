@@ -61,14 +61,14 @@ public final class SettingsUpgrade {
     static final String RECEIPT = "hushthreads_settings_receipt";
     /** The receipt shape this build writes and reads. Any other is read as no receipt. */
     static final int SCHEMA = 1;
-    /** Far more than a receipt needs: one naming every family is under 1.5 KB. */
-    static final int MAX_BYTES = 4096;
+    /** Far more than a receipt needs: one naming every family and switch of 0.0.19 is about 2 KB. */
+    static final int MAX_BYTES = 8192;
 
     static final String SCHEMA_NAME = "schema";
     static final String FAMILIES_NAME = "families";
     static final String DEFAULTS_NAME = "defaults";
 
-    private static final SettingsJson.Limits LIMITS = new SettingsJson.Limits(3, 128, 64, 64, MAX_BYTES);
+    private static final SettingsJson.Limits LIMITS = new SettingsJson.Limits(3, 256, 64, 64, MAX_BYTES);
 
     /**
      * Whether this process kept every earlier default it had to, so the receipt naming them may

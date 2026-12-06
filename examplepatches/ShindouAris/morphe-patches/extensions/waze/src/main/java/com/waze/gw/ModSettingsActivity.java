@@ -3311,8 +3311,8 @@ public class ModSettingsActivity extends Activity {
         addSection(root, I18n.tr("settings.alert_sounds"));
         addAudioMixChoice(root);
         addChoice(root, I18n.tr("settings.boost_the_navigation_voice_volume"), "voice_boost_db",
-                new int[]{0, 3, 6, 9, 12},
-                new String[]{I18n.tr("settings.off"), "+3 dB", "+6 dB", "+9 dB", "+12 dB"}, 0,
+                new int[]{0, 3, 6, 9, 12, 20},
+                new String[]{I18n.tr("settings.off"), "+3 dB", "+6 dB", "+9 dB", "+12 dB", "+20 dB"}, 0,
                 new Runnable() {
                     @Override public void run() { VoiceBoost.refresh(); }
                 });

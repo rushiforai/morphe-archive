@@ -6,6 +6,7 @@ package io.github.ryuuseiakira.locket.patches.locket.settings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.all.misc.fix.spoofsignature.spoofSignaturePatch
@@ -13,10 +14,14 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_SETTINGS
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
+import io.github.ryuuseiakira.locket.patches.shared.LOCKET_BRIDGE_DISPATCHER_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_ENTRY_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_RUNTIME_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LOCKET_PATCHES_SETTINGS_CLASS
 import io.github.ryuuseiakira.locket.patches.shared.LocketBundleSession
+import io.github.ryuuseiakira.locket.patches.shared.MAIN_ACTIVITY_CLASS
+import io.github.ryuuseiakira.locket.patches.shared.VOLUME_BUTTON_MODULE_CLASS
+import io.github.ryuuseiakira.locket.patches.shared.ensureMainActivityTouchHooked
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.indexAfterSuperCall
@@ -113,6 +118,39 @@ val locketSettingsMenuPatch = patch(
             returnIndex,
             "invoke-static {$regName}, $LOCKET_PATCHES_RUNTIME_CLASS->addConfigConstants(Ljava/util/Map;)V",
         )
+
+        // Tagged JS->Native bridge over VolumeButtonModule (0 local registers required on both methods).
+        val volumeModuleClass = mutableClassDefBy(VOLUME_BUTTON_MODULE_CLASS)
+        val addListenerMethod = volumeModuleClass.methods.firstOrNull { method ->
+            method.name == "addListener" &&
+                method.returnType == "V" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                method.implementation != null
+        } ?: throw PatchException(
+            "Could not locate addListener(String)V on $VOLUME_BUTTON_MODULE_CLASS.",
+        )
+        addListenerMethod.addInstructions(
+            0,
+            "invoke-static {p0, p1}, $LOCKET_BRIDGE_DISPATCHER_CLASS->onAddListener(Ljava/lang/Object;Ljava/lang/String;)V",
+        )
+
+        val consumeEventsMethod = volumeModuleClass.methods.firstOrNull { method ->
+            method.name == "consumeEvents" &&
+                method.returnType == "V" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0].toString() == "Z" &&
+                method.implementation != null
+        } ?: throw PatchException(
+            "Could not locate consumeEvents(Z)V on $VOLUME_BUTTON_MODULE_CLASS.",
+        )
+        consumeEventsMethod.addInstructions(
+            0,
+            "invoke-static {p0, p1}, $LOCKET_BRIDGE_DISPATCHER_CLASS->onConsumeEvents(Ljava/lang/Object;Z)V",
+        )
+
+        // Passive MainActivity.dispatchTouchEvent observer for avatar long-press + grid quick toggle.
+        ensureMainActivityTouchHooked(mutableClassDefBy(MAIN_ACTIVITY_CLASS))
 
         queueBundleMutations(
             "Settings menu",

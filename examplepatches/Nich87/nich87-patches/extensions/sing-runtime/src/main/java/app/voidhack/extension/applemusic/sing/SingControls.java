@@ -50,16 +50,33 @@ public final class SingControls {
         if (!(root instanceof ViewGroup container)) return;
         Context context = root.getContext();
         if (root.findViewWithTag(BUTTON_TAG) != null) return;
-        int layout = resource(context, "layout", "voidhack_sing_slot");
         int icon = resource(context, "drawable", "ic_nowplaying_vocal");
         View controls = root.findViewById(resource(context, "id", "controls"));
-        if (layout == 0 || icon == 0 || controls == null) return;
+        if (controls == null) controls = root.findViewById(resource(context, "id", "player_controls"));
+        if (icon == 0 || controls == null || controls.getVisibility() == View.GONE) return;
 
-        FrameLayout slot = (FrameLayout) LayoutInflater.from(context).inflate(layout, container, false);
+        int slotId = resource(context, "id", "voidhack_sing_slot");
+        View existing = slotId != 0 ? root.findViewById(slotId) : null;
+        FrameLayout slot;
+        boolean addToContainer;
+        if (existing instanceof FrameLayout existingSlot) {
+            slot = existingSlot;
+            addToContainer = false;
+        } else {
+            int layout = resource(context, "layout", "voidhack_sing_slot");
+            if (layout == 0) return;
+            slot = (FrameLayout) LayoutInflater.from(context).inflate(layout, container, false);
+            addToContainer = true;
+        }
         View nativeVocal = root.findViewById(resource(context, "id", "vocal_ctrl"));
         View loading = root.findViewById(resource(context, "id", "loading_progress"));
-        slot.setTag(new Control(slot, controls, nativeVocal, loading, icon, playerControls));
-        container.addView(slot);
+        Control control = new Control(slot, controls, nativeVocal, loading, icon, playerControls);
+        slot.setTag(control);
+        if (addToContainer) {
+            container.addView(slot);
+        } else if (slot.isAttachedToWindow()) {
+            control.onViewAttachedToWindow(slot);
+        }
     }
 
     public static boolean isMixerOpen(View root) {

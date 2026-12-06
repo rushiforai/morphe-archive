@@ -44,10 +44,16 @@ final class BackdropSampler {
 
     /** Samples the strip of height {@code stripHeight} above {@code pillInAnchor}, rate limited. */
     void maybeSample(Rect pillInAnchor, int stripHeight) {
+        if (SystemClock.uptimeMillis() - lastRequest < INTERVAL_MS) return;
+        sampleNow(pillInAnchor, stripHeight);
+    }
+
+    /** Samples now. False if it couldn't yet: a copy is still in flight. */
+    boolean sampleNow(Rect pillInAnchor, int stripHeight) {
         long now = SystemClock.uptimeMillis();
-        if (inFlight || now - lastRequest < INTERVAL_MS) return;
+        if (inFlight) return false;
         Window window = windowOf(anchor.getContext());
-        if (window == null || !anchor.isAttachedToWindow()) return;
+        if (window == null || !anchor.isAttachedToWindow()) return true;
 
         anchor.getLocationInWindow(location);
         int top = location[1] + pillInAnchor.top - stripHeight;
@@ -55,7 +61,7 @@ final class BackdropSampler {
         Rect src = this.src;
         src.set(location[0] + pillInAnchor.left, Math.max(0, top),
                 location[0] + pillInAnchor.right, location[1] + pillInAnchor.top);
-        if (src.isEmpty()) return;
+        if (src.isEmpty()) return true;
 
         lastRequest = now;
         inFlight = true;
@@ -67,6 +73,7 @@ final class BackdropSampler {
         } catch (Throwable t) {
             inFlight = false;
         }
+        return true;
     }
 
     private float averageLuminance() {

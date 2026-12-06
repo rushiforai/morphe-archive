@@ -111,6 +111,7 @@ public final class SettingsBackup {
     static final List<BooleanSetting> ALLOWLIST = Collections.unmodifiableList(Arrays.asList(
             Settings.HIDE_ADS,
             Settings.HIDE_STORIES,
+            Settings.STORIES_JOINED_ONLY,
             Settings.HIDE_RECOMMENDATIONS,
             Settings.HIDE_KEYBOARD_FEATURED,
             Settings.HIDE_COMMERCE,
@@ -138,6 +139,7 @@ public final class SettingsBackup {
             Settings.FORWARD_DATES,
             Settings.SPECIAL_CONTACTS,
             Settings.LOCAL_NAMES,
+            Settings.COPY_PROFILE_NAME,
             Settings.DISABLE_DOUBLE_TAP_REACTIONS,
             Settings.HIDE_REACTION_ROWS,
             Settings.HIDE_REACTION_PICKER,
@@ -196,6 +198,7 @@ public final class SettingsBackup {
             Settings.SELECT_BETWEEN,
             Settings.SELECTION_SCREENSHOT,
             Settings.SELECT_ALL,
+            Settings.SELECTION_HIDE,
             Settings.SILENCE_NON_CONTACTS,
             Settings.REACTION_ALERTS,
             Settings.REACTION_SOUND,
@@ -246,6 +249,7 @@ public final class SettingsBackup {
             Settings.SAVE_TIMED_MEDIA,
             Settings.SAVE_SECRET_CHATS,
             Settings.STORAGE_FOLDER,
+            Settings.PLUS_STORAGE_ROWS,
             Settings.FILE_ICONS,
             Settings.KNOWN_FILES,
             Settings.ASK_BEFORE_GIF,
@@ -254,6 +258,9 @@ public final class SettingsBackup {
             Settings.ASK_BEFORE_MESSAGE,
             Settings.ASK_BEFORE_CALL,
             Settings.ASK_BEFORE_JOIN,
+            Settings.HIDE_RECORD_BUTTON,
+            Settings.RECORD_VOICE_ONLY,
+            Settings.RECORD_ROUND_ONLY,
             Settings.MESSAGE_MENU_COPY_PHOTO,
             Settings.MESSAGE_MENU_DETAILS,
             Settings.MESSAGE_MENU_QUICK_FORWARD,
@@ -302,6 +309,7 @@ public final class SettingsBackup {
             Settings.GALLERY_CAMERA_ON_TAP,
             Settings.OPEN_EXTERNAL_LINKS,
             Settings.MINI_APP_LOCATION_OFF,
+            Settings.SKIP_LINK_CONFIRM,
             Settings.STRIP_LINK_TRACKING,
             Settings.SKIP_AUTOLOGIN,
             Settings.STRIP_LINK_COPY_PASTE,
@@ -333,11 +341,13 @@ public final class SettingsBackup {
     /**
      * The numbers a file carries, each one of a few choices: the sticker size, how many days call
      * recordings stay, the chat list's avatar size, how much the picture behind the lists is
-     * dimmed, how many days kept deleted messages stay and the sticker panel's size. A build from
-     * before them counts the name as unknown and leaves it out.
+     * dimmed, how many days kept deleted messages stay, the sticker panel's size and the chat list
+     * banner's opacity and picture zoom. A build from before them counts the name as unknown and
+     * leaves it out.
      */
     static final List<IntegerSetting> NUMBERS = Arrays.asList(Settings.STICKER_SIZE, Settings.RECORD_CALLS_KEEP_DAYS,
-            Settings.CHAT_LIST_AVATAR_SIZE, Settings.LIST_BACKGROUND_DIM, Settings.KEEP_DELETED_DAYS, Settings.STICKER_PANEL_SIZE);
+            Settings.CHAT_LIST_AVATAR_SIZE, Settings.LIST_BACKGROUND_DIM, Settings.KEEP_DELETED_DAYS, Settings.STICKER_PANEL_SIZE,
+            Settings.CHAT_LIST_BANNER_OPACITY, Settings.CHAT_LIST_BANNER_ZOOM);
 
     /**
      * The short texts a file carries as they're saved: the emoji beside the chat list's title, the
@@ -865,6 +875,8 @@ public final class SettingsBackup {
         if (setting == Settings.CHAT_LIST_AVATAR_SIZE) return ChatListAvatar.percent(value) == value;
         if (setting == Settings.LIST_BACKGROUND_DIM) return ListBackground.dimOffered(value);
         if (setting == Settings.STICKER_PANEL_SIZE) return StickerPanel.choice(value) == value;
+        if (setting == Settings.CHAT_LIST_BANNER_OPACITY) return ChatListBanner.opacityOffered(value);
+        if (setting == Settings.CHAT_LIST_BANNER_ZOOM) return ChatListBanner.zoomOffered(value);
         return setting == Settings.STICKER_SIZE && StickerSize.percent(value) == value;
     }
 

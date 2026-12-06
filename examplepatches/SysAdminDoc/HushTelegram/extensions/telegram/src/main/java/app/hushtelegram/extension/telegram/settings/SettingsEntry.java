@@ -52,6 +52,7 @@ import app.hushtelegram.extension.telegram.misc.BlackTheme;
 import app.hushtelegram.extension.telegram.misc.DuressWipe;
 import app.hushtelegram.extension.telegram.misc.FreeProxies;
 import app.hushtelegram.extension.telegram.misc.GhostButton;
+import app.hushtelegram.extension.telegram.misc.KeepAlive;
 import app.hushtelegram.extension.telegram.misc.ReadsButton;
 import app.hushtelegram.extension.telegram.misc.UnifiedPush;
 import app.hushtelegram.extension.telegram.misc.V2RayProxies;
@@ -121,7 +122,8 @@ public final class SettingsEntry {
      * Injected before each return of the application's {@code onCreate}, after Telegram's own
      * startup. Any process but Telegram's main one (13.2.2's isolated widget process returns before
      * that startup) does nothing here. Watches every Telegram activity, so a pending open lands on whichever one resumes
-     * next: signed out, the launcher hands straight over to the login screen. Also where the
+     * next: signed out, the launcher hands straight over to the login screen. The same watcher asks
+     * for the Keep-Alive Service once more when Android refused it in the background (#123). Also where the
      * release check, when it's on, asks at most once a day, on a worker, where free proxies are
      * looked for every six hours when that's on, where a UnifiedPush sign-up is renewed, and where the start after a duress passcode clears Telegram's saved log-ins once more. A start that the settings screen's restart row asked for opens the
      * screen again, on the page it was on.
@@ -560,6 +562,8 @@ public final class SettingsEntry {
         public void onActivityResumed(Activity activity) {
             resumed = new WeakReference<>(activity);
             front = new WeakReference<>(activity);
+            // Android allows a foreground start again while a Telegram screen is in front.
+            KeepAlive.telegramShown(activity.getApplicationContext());
             if (openPending) openWhenSettled(activity);
             relabelIfStale(activity);
         }

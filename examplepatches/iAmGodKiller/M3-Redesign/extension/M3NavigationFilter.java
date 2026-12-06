@@ -2,7 +2,6 @@ package app.morphe.extension.music.patches.miniplayer;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -17,6 +16,7 @@ import android.graphics.Rect;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableWrapper;
@@ -32,10 +32,11 @@ import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.TwoStatePreference;
 import android.text.TextUtils;
-import android.util.Pair;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.SurfaceView;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -75,6 +76,7 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
@@ -82,54 +84,57 @@ import app.morphe.extension.shared.ui.Dim;
 @SuppressWarnings({"unused", "deprecation"})
 public final class M3NavigationFilter {
 
-    // Exportable Morphe Settings (OFF by default)
+    // Exportable Morphe Settings (OFF by default) with proper parent Availability for Morphe v2.5.0
     public static final BooleanSetting ENABLED =
-            new BooleanSetting("morphe_music_m3_navigation_enabled", false);
+            new BooleanSetting("morphe_music_m3_navigation_enabled", false, true);
     public static final BooleanSetting SHOW_ALBUM_ART =
-            new BooleanSetting("morphe_music_m3_navigation_show_album_art", true);
+            new BooleanSetting("morphe_music_m3_navigation_show_album_art", true, true, Setting.parent(ENABLED));
     public static final BooleanSetting SHOW_WAVE_SEEKBAR =
-            new BooleanSetting("morphe_music_m3_navigation_show_wave_seekbar", true);
+            new BooleanSetting("morphe_music_m3_navigation_show_wave_seekbar", true, true, Setting.parent(ENABLED));
     public static final BooleanSetting DYNAMIC_COLOR =
-            new BooleanSetting("morphe_music_m3_navigation_dynamic_color", true);
+            new BooleanSetting("morphe_music_m3_navigation_dynamic_color", true, true, Setting.parent(ENABLED));
     // Album-art-driven ambient backdrop on the expanded Now Playing screen
     public static final BooleanSetting AMBIENT_MODE =
-            new BooleanSetting("morphe_music_m3_navigation_ambient_mode", true);
+            new BooleanSetting("morphe_music_m3_navigation_ambient_mode", true, false, Setting.parent(ENABLED));
     public static final BooleanSetting ROTATE_SEARCH =
-            new BooleanSetting("morphe_music_m3_navigation_rotate_search", true);
+            new BooleanSetting("morphe_music_m3_navigation_rotate_search", true, true, Setting.parent(ENABLED));
     public static final BooleanSetting INVERT_SEARCH =
-            new BooleanSetting("morphe_music_m3_navigation_invert_search", true);
+            new BooleanSetting("morphe_music_m3_navigation_invert_search", true, true, Setting.parent(ENABLED));
     public static final BooleanSetting REPLACE_LIB_ACTION =
-            new BooleanSetting("morphe_music_m3_navigation_replace_lib_action", true);
+            new BooleanSetting("morphe_music_m3_navigation_replace_lib_action", true, true, Setting.parent(ENABLED));
     public static final BooleanSetting HIDE_PLAYLIST_FAB =
-            new BooleanSetting("morphe_music_m3_navigation_hide_playlist_fab", true);
+            new BooleanSetting("morphe_music_m3_navigation_hide_playlist_fab", true, true, Setting.parent(ENABLED));
     public static final BooleanSetting WIDE_SPLIT_LAYOUT =
-            new BooleanSetting("morphe_music_m3_navigation_wide_split_layout", true);
+            new BooleanSetting("morphe_music_m3_navigation_wide_split_layout", true, true, Setting.parent(ENABLED));
 
     public static final StringSetting AUTO_HIDE_MODE =
-            new StringSetting("morphe_music_m3_navigation_auto_hide_mode", "BOTH");
+            new StringSetting("morphe_music_m3_navigation_auto_hide_mode", "BOTH", true, Setting.parent(ENABLED));
 
     public static final IntegerSetting BAR_HEIGHT_DP =
-            new IntegerSetting("morphe_music_m3_navigation_bar_height_dp", 58);
+            new IntegerSetting("morphe_music_m3_navigation_bar_height_dp", 58, true, Setting.parent(ENABLED));
     public static final IntegerSetting MAX_WIDE_WIDTH_DP =
-            new IntegerSetting("morphe_music_m3_navigation_max_wide_width_dp", 365);
+            new IntegerSetting("morphe_music_m3_navigation_max_wide_width_dp", 365, true, Setting.parent(ENABLED));
     public static final IntegerSetting BAR_OPACITY_PCT =
-            new IntegerSetting("morphe_music_m3_navigation_bar_opacity_pct", 45);
+            new IntegerSetting("morphe_music_m3_navigation_bar_opacity_pct", 45, false, Setting.parent(ENABLED));
     public static final IntegerSetting SEARCH_OPACITY_PCT =
-            new IntegerSetting("morphe_music_m3_navigation_search_opacity_pct", 70);
+            new IntegerSetting("morphe_music_m3_navigation_search_opacity_pct", 70, false, Setting.parent(ENABLED));
     public static final IntegerSetting SEARCH_SCALE_PCT =
-            new IntegerSetting("morphe_music_m3_navigation_search_scale_pct", 135);
+            new IntegerSetting("morphe_music_m3_navigation_search_scale_pct", 135, true, Setting.parent(ENABLED));
     public static final IntegerSetting SEARCH_LOBE_PERMILLE =
-            new IntegerSetting("morphe_music_m3_navigation_search_lobe_permille", 30);
+            new IntegerSetting("morphe_music_m3_navigation_search_lobe_permille", 30, true, Setting.parent(ENABLED));
     public static final IntegerSetting SEARCH_ROTATION_SEC =
-            new IntegerSetting("morphe_music_m3_navigation_search_rotation_sec", 50);
+            new IntegerSetting("morphe_music_m3_navigation_search_rotation_sec", 50, true,
+                    Setting.parentsAll(ENABLED, ROTATE_SEARCH));
     public static final IntegerSetting BLUR_RADIUS_DP =
-            new IntegerSetting("morphe_music_m3_navigation_blur_radius_dp", 40);
+            new IntegerSetting("morphe_music_m3_navigation_blur_radius_dp", 40, false, Setting.parent(ENABLED));
     public static final IntegerSetting SEARCH_BLUR_RADIUS_DP =
-            new IntegerSetting("morphe_music_m3_navigation_search_blur_radius_dp", 40);
+            new IntegerSetting("morphe_music_m3_navigation_search_blur_radius_dp", 40, false, Setting.parent(ENABLED));
     public static final IntegerSetting AMBIENT_INTENSITY_PCT =
-            new IntegerSetting("morphe_music_m3_navigation_ambient_intensity_pct", 65);
+            new IntegerSetting("morphe_music_m3_navigation_ambient_intensity_pct", 65, false,
+                    Setting.parentsAll(ENABLED, AMBIENT_MODE));
     public static final IntegerSetting MINI_ART_RADIUS_DP =
-            new IntegerSetting("morphe_music_m3_navigation_mini_art_radius_dp", 8);
+            new IntegerSetting("morphe_music_m3_navigation_mini_art_radius_dp", 8, false,
+                    Setting.parentsAll(ENABLED, SHOW_ALBUM_ART));
 
     // Fallback track when no previously played song is stored
     static final String DEFAULT_FALLBACK_TITLE = "Ek Pal Ka Jeena";
@@ -239,8 +244,11 @@ public final class M3NavigationFilter {
     private static final Rect tmpMiniClipRect = new Rect();
 
     private static WeakReference<ViewGroup> pivotBarRef = new WeakReference<>(null);
+    private static WeakReference<View> playerPageRef = new WeakReference<>(null);
     static WeakReference<View> homeTabRef = new WeakReference<>(null);
     static WeakReference<View> searchTabRef = new WeakReference<>(null);
+    static WeakReference<View> explicitSearchTabRef = new WeakReference<>(null);
+    private static WeakReference<View> nativeToolbarSearchBtnRef = new WeakReference<>(null);
     static WeakReference<View> libraryTabRef = new WeakReference<>(null);
     static WeakReference<View> activeLibraryActionFabRef = new WeakReference<>(null);
 
@@ -300,6 +308,32 @@ public final class M3NavigationFilter {
     private static int lastParsedTotalSec = -1;
     private static long lastElapsedTickTimeMs = 0L;
 
+    static final int BLUR_DOWNSCALE = 6;
+    private static final long BLUR_ACTIVE_INTERVAL_MS = 50L;
+    private static final long BLUR_IDLE_REFRESH_MS = 800L;
+    private static final long SCROLL_SETTLE_MS = 280L;
+    private static final long FAB_SCAN_INTERVAL_MS = 320L;
+    private static final long RESIDUE_SCAN_INTERVAL_MS = 500L;
+    private static final long SWIPE_CLEAN_INTERVAL_MS = 320L;
+    private static final long COLOR_WALK_INTERVAL_MS = 400L;
+    private static final long PIVOT_SCAN_INTERVAL_MS = 400L;
+    private static final long PROGRESS_BAR_SCAN_INTERVAL_MS = 500L;
+    private static final long LIST_PAD_SCAN_INTERVAL_MS = 240L;
+    private static final Typeface MEDIUM_TYPEFACE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+
+    private static final Set<View> hookedDecorViews =
+            Collections.newSetFromMap(new WeakHashMap<>());
+    private static WeakReference<TextView> styledTitleTvRef = new WeakReference<>(null);
+    private static WeakReference<TextView> styledSubtitleTvRef = new WeakReference<>(null);
+    private static WeakReference<ImageView> lastTintedPlayBtnRef = new WeakReference<>(null);
+    private static int lastPlayBtnTintColor = 0;
+    private static WeakReference<ProgressBar> cachedProgressBarRef = new WeakReference<>(null);
+    private static WeakReference<Drawable> cachedLibActionIconRef = new WeakReference<>(null);
+    private static int lastPlayerOutlineL = Integer.MIN_VALUE, lastPlayerOutlineR, lastPlayerOutlineB;
+    private static float lastPlayerOutlineCorner = -1f;
+    private static int lastArtOutlineL = Integer.MIN_VALUE, lastArtOutlineT, lastArtOutlineR, lastArtOutlineB;
+    private static float lastArtOutlineCorner = -1f;
+
     static WeakReference<M3NavigationViews.M3NavCapsulesView> overlayViewRef = new WeakReference<>(null);
     @Nullable private static RenderNode sharedBackdropSourceNode = null;
     @Nullable static RenderNode sharedBackdropBlurNode = null;
@@ -307,7 +341,22 @@ public final class M3NavigationFilter {
     private static int lastConfiguredBlurDp = -1;
     private static int lastConfiguredSearchBlurDp = -1;
     static int sharedBlurTopY = 0;
+    private static boolean backdropBlurDirty = true;
+    private static long lastBlurRecordMs = 0L;
+    private static float lastBlurCollapseRatio = -1f;
+    private static float lastBlurScrollHide = -1f;
+    private static int lastBlurTopEdgePx = -1;
+    private static long lastFabScanMs = 0L;
+    private static boolean lastFabScanLibSelected = false;
+    private static long lastResidueScanMs = 0L;
+    private static long lastSwipeCleanMs = 0L;
+    private static long lastColorHierarchyScanMs = 0L;
+    private static long lastPivotScanMs = 0L;
+    private static long lastProgressBarScanMs = 0L;
+    private static long lastListPadScanMs = 0L;
+    @Nullable private static Runnable pendingListPadTask = null;
 
+    static long lastScrollActivityMs = 0L;
     static boolean isScrollHidden = false;
     private static float scrollHideProgress = 0f;
     private static ValueAnimator activeScrollAnimator;
@@ -377,6 +426,7 @@ public final class M3NavigationFilter {
         prefAmbientIntensityPct = AMBIENT_INTENSITY_PCT.get();
         prefMiniArtRadiusDp = MINI_ART_RADIUS_DP.get();
 
+        backdropBlurDirty = true;
         M3NavigationViews.M3NavCapsulesView liveOverlay = overlayViewRef.get();
         if (liveOverlay != null) {
             liveOverlay.invalidate();
@@ -452,9 +502,23 @@ public final class M3NavigationFilter {
                     Settings.MINIPLAYER_PREVIOUS_BUTTON,
                     Settings.CHANGE_MINIPLAYER_COLOR,
                     Settings.CHANGE_NAVIGATION_BAR_COLOR,
+                    getOptionalSetting("MINIPLAYER_GLASS"),
+                    getOptionalSetting("MINIPLAYER_GLASS_OPACITY"),
+                    getOptionalSetting("MINIPLAYER_GLASS_BLUR"),
+                    getOptionalSetting("MINIPLAYER_GLASS_RIM"),
+                    getOptionalSetting("MINIPLAYER_GLASS_LIGHT"),
+                    getOptionalSetting("MINIPLAYER_GLASS_ALBUM_TINT"),
+                    getOptionalSetting("MINIPLAYER_GLASS_SPINNING_ARTWORK"),
+                    getOptionalSetting("MINIPLAYER_GLASS_HIDE_PROGRESS_BAR"),
+                    getOptionalSetting("MINIPLAYER_GLASS_CORNER_RADIUS"),
+                    getOptionalSetting("MINIPLAYER_GLASS_ARTWORK_PADDING"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_OPACITY"),
+                    getOptionalSetting("NAVIGATION_BAR_GLASS_BLUR"),
+                    getOptionalSetting("NAVIGATION_BAR_GLASS_RIM"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_LIGHT"),
+                    getOptionalSetting("NAVIGATION_BAR_GLASS_ALBUM_TINT"),
+                    getOptionalSetting("NAVIGATION_BAR_GLASS_HIDE_INDICATOR"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_HEIGHT"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_WIDTH"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_BUTTON_SPACING"),
@@ -540,6 +604,7 @@ public final class M3NavigationFilter {
     private static void enforceOfficialHarmonySettings(@Nullable Context rawContext, boolean createBackupIfNeeded) {
         try {
             BooleanSetting glassNavSetting = getOptionalBooleanSetting("NAVIGATION_BAR_GLASS");
+            BooleanSetting glassMiniSetting = getOptionalBooleanSetting("MINIPLAYER_GLASS");
             Context ctx = resolveAppContext(rawContext);
             if (createBackupIfNeeded && ctx != null) {
                 SharedPreferences sp = ctx.getSharedPreferences(PREFS_HARMONY_BACKUP, Context.MODE_PRIVATE);
@@ -560,10 +625,16 @@ public final class M3NavigationFilter {
                     if (glassNavSetting != null) {
                         editor.putBoolean(glassNavSetting.key, glassNavSetting.get());
                     }
+                    if (glassMiniSetting != null) {
+                        editor.putBoolean(glassMiniSetting.key, glassMiniSetting.get());
+                    }
                     editor.apply();
                 }
             }
 
+            // Disable Morphe v2.5.0 Glass Miniplayer & Glass Nav Bar first so they never double-blur or fight M3
+            saveIfDifferent(glassMiniSetting, false);
+            saveIfDifferent(glassNavSetting, false);
             // Use official MiniplayerPreviousNextButtonsPatch to hide Next & Previous buttons
             saveIfDifferent(Settings.MINIPLAYER_NEXT_BUTTON, false);
             saveIfDifferent(Settings.MINIPLAYER_PREVIOUS_BUTTON, false);
@@ -571,7 +642,6 @@ public final class M3NavigationFilter {
             saveIfDifferent(Settings.CHANGE_MINIPLAYER_COLOR, prefDynamicColor);
             saveIfDifferent(Settings.CHANGE_NAVIGATION_BAR_COLOR, false);
             // Disable conflicting official navigation bar modes
-            saveIfDifferent(glassNavSetting, false);
             saveIfDifferent(Settings.HIDE_NAVIGATION_BAR, false);
             saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_HOME_BUTTON, false);
             saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_LIBRARY_BUTTON, false);
@@ -593,6 +663,7 @@ public final class M3NavigationFilter {
                     Settings.MINIPLAYER_PREVIOUS_BUTTON,
                     Settings.CHANGE_MINIPLAYER_COLOR,
                     Settings.CHANGE_NAVIGATION_BAR_COLOR,
+                    getOptionalBooleanSetting("MINIPLAYER_GLASS"),
                     getOptionalBooleanSetting("NAVIGATION_BAR_GLASS"),
                     Settings.HIDE_NAVIGATION_BAR,
                     Settings.HIDE_NAVIGATION_BAR_HOME_BUTTON,
@@ -648,24 +719,26 @@ public final class M3NavigationFilter {
     }
 
     static void promptRestart(Context rawContext) {
+        try {
+            // Use Morphe v2.5.0's native deferred restart flow inside Settings so changing multiple
+            // options does not spam a blocking dialog on every tap, and prompts once on exit.
+            if (AbstractPreferenceFragment.instance.get() != null) {
+                AbstractPreferenceFragment.setRestartNeeded();
+                return;
+            }
+        } catch (Throwable ignored) {}
+
         Activity activity = resolveActivity(rawContext);
         if (activity == null) activity = Utils.getActivity();
         final Context context = (activity != null) ? activity : rawContext;
         if (context == null) return;
 
-        Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                context,
-                "Restart required",
-                "Restart the app for this change to take effect.",
-                null,
-                "Restart",
-                () -> restartApp(context),
-                () -> {},
-                null,
-                null,
-                true
-        );
-        dialogPair.first.show();
+        new CustomDialog.Builder(context)
+                .setTitle("Restart required")
+                .setMessage("Restart the app for this change to take effect.")
+                .setOkButton("Restart", () -> restartApp(context))
+                .setCancelButton()
+                .show();
     }
 
     private static void restartApp(Context context) {
@@ -735,11 +808,40 @@ public final class M3NavigationFilter {
                         return;
                     }
                     if (!prefEnabled || Settings.HIDE_NAVIGATION_BAR.get()) return;
+                    long now = SystemClock.uptimeMillis();
+                    boolean scrolling = (now - lastScrollActivityMs) < SCROLL_SETTLE_MS;
+                    if (scrolling || (now - lastListPadScanMs) < LIST_PAD_SCAN_INTERVAL_MS) {
+                        scheduleDeferredListPadding(content, group);
+                        return;
+                    }
+                    lastListPadScanMs = now;
                     final int room = isKeyboardShown(content) ? 0 : getContentRoom(content);
                     updateListPaddingRecursive(group, group, room, 0);
                 } catch (Exception ignored) {}
             }
         });
+    }
+
+    private static void scheduleDeferredListPadding(View content, ViewGroup group) {
+        if (pendingListPadTask != null) {
+            content.removeCallbacks(pendingListPadTask);
+        }
+        pendingListPadTask = () -> {
+            pendingListPadTask = null;
+            try {
+                if (currentBrowseContentRef.get() != content || !content.isAttachedToWindow()) return;
+                if (!prefEnabled || Settings.HIDE_NAVIGATION_BAR.get()) return;
+                long now = SystemClock.uptimeMillis();
+                if ((now - lastScrollActivityMs) < SCROLL_SETTLE_MS) {
+                    scheduleDeferredListPadding(content, group);
+                    return;
+                }
+                lastListPadScanMs = now;
+                final int room = isKeyboardShown(content) ? 0 : getContentRoom(content);
+                updateListPaddingRecursive(group, group, room, 0);
+            } catch (Exception ignored) {}
+        };
+        content.postDelayed(pendingListPadTask, 200L);
     }
 
     private static boolean isRecyclerView(View view) {
@@ -873,15 +975,27 @@ public final class M3NavigationFilter {
             window.setCallback(new M3NavigationViews.PassiveScrollCallback(currentCallback));
         }
 
+        if (!hookedDecorViews.add(decorView)) {
+            return;
+        }
+
+        decorView.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            if (prefEnabled && !isRecordingBlur) {
+                lastScrollActivityMs = SystemClock.uptimeMillis();
+                backdropBlurDirty = true;
+            }
+        });
+
         decorView.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             try {
                 if (!prefEnabled || isRecordingBlur) return;
-                M3NavigationViews.M3NavCapsulesView ov = overlayViewRef.get();
-                if (ov != null && ov.getVisibility() == View.VISIBLE && ov.isMinimizedState) {
-                    ViewGroup stockMini = stockMiniplayerRef.get();
-                    ViewGroup wwl = (stockMini != null) ? resolveWatchWhileLayout(stockMini) : null;
-                    View browseContent = (stockMini != null) ? getBrowseContentView(wwl, stockMini) : null;
-                    captureAndSuppressNativeFabs(decorView, browseContent, ov);
+                backdropBlurDirty = true;
+                // Never defeat scan throttles during Home launch scroll flings when shelves lazily hydrate!
+                if ((SystemClock.uptimeMillis() - lastScrollActivityMs) >= SCROLL_SETTLE_MS) {
+                    lastFabScanMs = 0L;
+                    lastResidueScanMs = 0L;
+                    lastSwipeCleanMs = 0L;
+                    lastPivotScanMs = 0L;
                 }
             } catch (Throwable ignored) {}
         });
@@ -955,7 +1069,14 @@ public final class M3NavigationFilter {
 
     @Nullable
     private static View getPlayerPageView(View decorView) {
-        return (PLAYER_PAGE_ID != 0) ? decorView.findViewById(PLAYER_PAGE_ID) : null;
+        View cached = playerPageRef.get();
+        if (cached != null && cached.isAttachedToWindow()) return cached;
+        if (PLAYER_PAGE_ID == 0) return null;
+        View found = decorView.findViewById(PLAYER_PAGE_ID);
+        if (found != null) {
+            playerPageRef = new WeakReference<>(found);
+        }
+        return found;
     }
 
     private static void ensureLastTrackLoaded(@Nullable Context context) {
@@ -1104,6 +1225,11 @@ public final class M3NavigationFilter {
                 }
             } catch (Throwable ignored) {}
         }
+        long now = SystemClock.uptimeMillis();
+        if (hasValidDynamicColor && (now - lastColorHierarchyScanMs) < COLOR_WALK_INTERVAL_MS) {
+            return cachedNowPlayingColor;
+        }
+        lastColorHierarchyScanMs = now;
         View playerPage = getPlayerPageView(decorView);
         if (playerPage != null) {
             int bgColor = extractBackgroundColorFromHierarchy(playerPage, 0);
@@ -1290,6 +1416,10 @@ public final class M3NavigationFilter {
             newTrackStartTimeMs = SystemClock.uptimeMillis();
             lastParsedElapsedSec = -1;
             lastParsedTotalSec = -1;
+            lastResidueScanMs = 0L;
+            lastSwipeCleanMs = 0L;
+            lastColorHierarchyScanMs = 0L;
+            lastProgressBarScanMs = 0L;
         }
 
         // Dynamic album color when active, or saved last-track tonal color when showing fallback
@@ -1389,9 +1519,10 @@ public final class M3NavigationFilter {
         float searchScrollShiftY = searchScrollP * searchHideDistance;
         float searchScrollAlpha = Math.max(0f, 1f - (searchScrollP * 1.15f));
 
-        // Record frosted glass backdrop blur once per frame when nav bar and/or Search button is visible
+        // Record frosted glass backdrop blur only when dirty/scrolling (4x downsampled, <=30fps while scrolling)
         boolean needBarBlur = prefBlurRadiusDp > 0 && barScrollAlpha > 0.02f;
         boolean needSearchBlur = prefSearchBlurRadiusDp > 0 && searchScrollAlpha > 0.02f;
+        boolean blurUpdatedThisFrame = false;
         if ((needBarBlur || needSearchBlur) && collapseRatio > 0.72f && browseContent != null && browseContent.isShown()) {
             float blurTopEdge;
             if (needBarBlur && needSearchBlur) {
@@ -1401,7 +1532,9 @@ public final class M3NavigationFilter {
             } else {
                 blurTopEdge = searchT + searchScrollShiftY;
             }
-            recordSharedBackdropBlur(overlay, browseContent, blurTopEdge, needBarBlur, needSearchBlur);
+            blurUpdatedThisFrame = recordSharedBackdropBlur(
+                    overlay, browseContent, blurTopEdge, needBarBlur, needSearchBlur, collapseRatio
+            );
         }
 
         boolean isPlaying = !showFallbackMini && isMusicCurrentlyPlaying(overlay.getContext());
@@ -1412,7 +1545,7 @@ public final class M3NavigationFilter {
                     decorView, playerPage, stockMini, overlayW, overlayH,
                     miniL, miniR, rowTop, pillH, barScrollShiftY, collapseRatio,
                     overlay.currentContainerColor, overlay.currentContentColor,
-                    trackProgress, isPlaying, showFallbackMini
+                    trackProgress, isPlaying, showFallbackMini, blurUpdatedThisFrame
             );
         }
 
@@ -1421,7 +1554,9 @@ public final class M3NavigationFilter {
                 ? Math.max(0f, Math.min(1f, (collapseRatio - 0.72f) / 0.28f))
                 : 1f;
         if (navReveal <= 0.01f) {
-            overlay.setVisibility(View.GONE);
+            if (overlay.getVisibility() != View.GONE) {
+                overlay.setVisibility(View.GONE);
+            }
             restoreAllNativeFabs();
             return;
         }
@@ -1431,12 +1566,39 @@ public final class M3NavigationFilter {
         View libTab = libraryTabRef.get();
         boolean isLibSelected = libTab != null && libTab.isSelected();
 
-        View libraryActionFab = isMinimized ? captureAndSuppressNativeFabs(decorView, browseContent, overlay) : null;
+        View libraryActionFab;
+        Drawable libActionIcon;
+        if (isMinimized) {
+            long nowMs = SystemClock.uptimeMillis();
+            boolean scrollingNow = (nowMs - lastScrollActivityMs) < SCROLL_SETTLE_MS;
+            if (isLibSelected != lastFabScanLibSelected
+                    || (!scrollingNow && (nowMs - lastFabScanMs) >= FAB_SCAN_INTERVAL_MS)) {
+                lastFabScanMs = nowMs;
+                lastFabScanLibSelected = isLibSelected;
+                libraryActionFab = captureAndSuppressNativeFabs(decorView, browseContent, overlay);
+                libActionIcon = (prefReplaceLibAction && isLibSelected && libraryActionFab != null)
+                        ? extractFabIconDrawable(libraryActionFab) : null;
+                cachedLibActionIconRef = new WeakReference<>(libActionIcon);
+            } else {
+                libraryActionFab = activeLibraryActionFabRef.get();
+                if (libraryActionFab != null && !isFabLogicallyActive(libraryActionFab)) {
+                    libraryActionFab = null;
+                }
+                libActionIcon = (prefReplaceLibAction && isLibSelected && libraryActionFab != null)
+                        ? cachedLibActionIconRef.get() : null;
+            }
+        } else {
+            libraryActionFab = null;
+            libActionIcon = null;
+        }
         boolean useLibraryActionInRightSlot = prefReplaceLibAction && isLibSelected && libraryActionFab != null;
-        Drawable libActionIcon = useLibraryActionInRightSlot ? extractFabIconDrawable(libraryActionFab) : null;
 
-        overlay.setVisibility(View.VISIBLE);
-        overlay.setAlpha(1f);
+        if (overlay.getVisibility() != View.VISIBLE) {
+            overlay.setVisibility(View.VISIBLE);
+        }
+        if (overlay.getAlpha() != 1f) {
+            overlay.setAlpha(1f);
+        }
         overlay.updateState(
                 homeIconDrawableRef.get(),
                 searchIconDrawableRef.get(),
@@ -1455,7 +1617,8 @@ public final class M3NavigationFilter {
                 libL, rowTop + barScrollShiftY, libR, rowBottom + barScrollShiftY,
                 searchL, searchT + searchScrollShiftY, searchR, searchB + searchScrollShiftY,
                 barScrollAlpha * navReveal,
-                searchScrollAlpha * navReveal
+                searchScrollAlpha * navReveal,
+                blurUpdatedThisFrame
         );
     }
 
@@ -1475,19 +1638,23 @@ public final class M3NavigationFilter {
             int contentColor,
             float trackProgress,
             boolean isPlaying,
-            boolean isPlayerParkedEmpty
+            boolean isPlayerParkedEmpty,
+            boolean blurUpdatedThisFrame
     ) {
         nativeMiniStyled = true;
 
         // Keep an empty parked player_page hidden so the fallback capsule draws cleanly
         if (isPlayerParkedEmpty) {
-            playerPage.setAlpha(0f);
-            playerPage.setTranslationY(0f);
+            if (playerPage.getAlpha() != 0f) playerPage.setAlpha(0f);
+            if (playerPage.getTranslationY() != 0f) playerPage.setTranslationY(0f);
         } else {
-            playerPage.setAlpha(1f);
+            if (playerPage.getAlpha() != 1f) playerPage.setAlpha(1f);
             float baseTop = (restingCollapsedTop > 0f) ? restingCollapsedTop : playerPage.getTop();
             float baseDeltaY = rowTop - baseTop;
-            playerPage.setTranslationY((baseDeltaY + barScrollShiftY) * collapseRatio);
+            float targetTy = (baseDeltaY + barScrollShiftY) * collapseRatio;
+            if (Math.abs(playerPage.getTranslationY() - targetTy) > 0.25f) {
+                playerPage.setTranslationY(targetTy);
+            }
         }
 
         // 1. Smoothly clip player_page from [miniL, 0, miniR, pillH] (8dp corners) -> full screen (0dp corners)
@@ -1497,15 +1664,27 @@ public final class M3NavigationFilter {
             int cr = Math.round(lerp(overlayW, miniR, collapseRatio));
             int cb = Math.round(lerp(fullPageH, pillH, collapseRatio));
             float corner = lerp(0f, dpToPx(INNER_CORNER_DP), collapseRatio);
-            playerOutlineProvider.set(cl, 0, cr, cb, corner);
-            if (playerPage.getOutlineProvider() != playerOutlineProvider) {
-                playerPage.setOutlineProvider(playerOutlineProvider);
-            }
-            if (!playerPage.getClipToOutline()) {
+            boolean outlineChanged = cl != lastPlayerOutlineL || cr != lastPlayerOutlineR
+                    || cb != lastPlayerOutlineB || Math.abs(corner - lastPlayerOutlineCorner) > 0.1f;
+            boolean providerChanged = playerPage.getOutlineProvider() != playerOutlineProvider;
+            if (outlineChanged || providerChanged) {
+                lastPlayerOutlineL = cl;
+                lastPlayerOutlineR = cr;
+                lastPlayerOutlineB = cb;
+                lastPlayerOutlineCorner = corner;
+                playerOutlineProvider.set(cl, 0, cr, cb, corner);
+                if (providerChanged) {
+                    playerPage.setOutlineProvider(playerOutlineProvider);
+                }
+                if (!playerPage.getClipToOutline()) {
+                    playerPage.setClipToOutline(true);
+                }
+                playerPage.invalidateOutline();
+            } else if (!playerPage.getClipToOutline()) {
                 playerPage.setClipToOutline(true);
             }
-            playerPage.invalidateOutline();
         } else if (playerPage.getClipToOutline()) {
+            lastPlayerOutlineL = Integer.MIN_VALUE;
             playerPage.setClipToOutline(false);
             playerPage.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         }
@@ -1515,7 +1694,9 @@ public final class M3NavigationFilter {
         Drawable bg = playerPage.getBackground();
         if (bg != null) {
             int targetBgAlpha = Math.round(lerp(255f, 0f, collapseRatio));
-            bg.mutate().setAlpha(targetBgAlpha);
+            if (bg.getAlpha() != targetBgAlpha) {
+                bg.mutate().setAlpha(targetBgAlpha);
+            }
         }
 
         // 3. Insert MiniBlurBackdropView at index 0 of player_page (BEHIND album art & mini_player)
@@ -1538,10 +1719,10 @@ public final class M3NavigationFilter {
                 blurView.requestLayout();
             }
             if (collapseRatio > 0.01f && !isPlayerParkedEmpty) {
-                blurView.setVisibility(View.VISIBLE);
-                blurView.setAlpha(collapseRatio);
-                blurView.updateTint(withAlpha(containerColor, barFillAlpha));
-            } else {
+                if (blurView.getVisibility() != View.VISIBLE) blurView.setVisibility(View.VISIBLE);
+                if (Math.abs(blurView.getAlpha() - collapseRatio) > 0.005f) blurView.setAlpha(collapseRatio);
+                blurView.updateTint(withAlpha(containerColor, barFillAlpha), blurUpdatedThisFrame);
+            } else if (blurView.getVisibility() != View.GONE) {
                 blurView.setVisibility(View.GONE);
             }
         }
@@ -1553,8 +1734,8 @@ public final class M3NavigationFilter {
         M3NowPlayingAmbientController.updateNowPlayingAmbient(
                 decorView, playerPage, artContainer, overlayW, overlayH, collapseRatio, isPlayerParkedEmpty, cachedNowPlayingColor);
 
-        // 4. Reliably hide ALL native miniplayer progress bars / scrims / dividers (without touching Now Playing's time_bar)
-        hideNativeMiniplayerProgressResidue(playerPage, overlayW, pillH);
+        // 4. Reliably hide ALL native miniplayer progress bars / scrims / dividers (throttled tree walk + O(k) fast path)
+        hideNativeMiniplayerProgressResidue(playerPage, overlayW, pillH, collapseRatio);
 
         // 5. Restyle native @id/mini_player geometry, buttons, title, and injected wave seekbar
         int pillHPx = Math.round(pillH);
@@ -1583,7 +1764,10 @@ public final class M3NavigationFilter {
         boolean showArtNow = prefShowAlbumArt || collapseRatio < 0.5f;
         View spacer = (MINI_SPACER_ID != 0) ? stockMini.findViewById(MINI_SPACER_ID) : null;
         if (spacer != null) {
-            spacer.setVisibility(showArtNow ? View.VISIBLE : View.GONE);
+            int wantSpacerVis = showArtNow ? View.VISIBLE : View.GONE;
+            if (spacer.getVisibility() != wantSpacerVis) {
+                spacer.setVisibility(wantSpacerVis);
+            }
             if (spacer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams slp) {
                 int rightGap = Math.round(dpToPx(10f));
                 if (slp.width != artSize || slp.height != artSize
@@ -1599,7 +1783,11 @@ public final class M3NavigationFilter {
 
         ImageView playBtn = stockPlayPauseRef.get();
         if (playBtn != null) {
-            playBtn.setImageTintList(ColorStateList.valueOf(contentColor));
+            if (lastTintedPlayBtnRef.get() != playBtn || lastPlayBtnTintColor != contentColor) {
+                lastTintedPlayBtnRef = new WeakReference<>(playBtn);
+                lastPlayBtnTintColor = contentColor;
+                playBtn.setImageTintList(ColorStateList.valueOf(contentColor));
+            }
             int btnW = Math.round(dpToPx(44f));
             if (playBtn.getLayoutParams() instanceof ViewGroup.MarginLayoutParams plp) {
                 int endM = Math.round(dpToPx(4f));
@@ -1614,16 +1802,22 @@ public final class M3NavigationFilter {
 
         TextView titleTv = stockTitleRef.get();
         if (titleTv != null) {
-            titleTv.setTextColor(contentColor);
-            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-            titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            titleTv.setSingleLine(true);
-            titleTv.setMaxLines(1);
-            titleTv.setIncludeFontPadding(false);
-            titleTv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-            if (titleTv.getEllipsize() != TextUtils.TruncateAt.MARQUEE) {
-                titleTv.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-                titleTv.setMarqueeRepeatLimit(-1);
+            if (titleTv.getCurrentTextColor() != contentColor) {
+                titleTv.setTextColor(contentColor);
+            }
+            // Apply layout-triggering TextView properties ONLY ONCE per TextView instance (prevents 120Hz requestLayout storm!)
+            if (styledTitleTvRef.get() != titleTv) {
+                styledTitleTvRef = new WeakReference<>(titleTv);
+                titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                titleTv.setTypeface(MEDIUM_TYPEFACE);
+                titleTv.setSingleLine(true);
+                titleTv.setMaxLines(1);
+                titleTv.setIncludeFontPadding(false);
+                titleTv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                if (titleTv.getEllipsize() != TextUtils.TruncateAt.MARQUEE) {
+                    titleTv.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+                    titleTv.setMarqueeRepeatLimit(-1);
+                }
             }
             if (!titleTv.isSelected()) {
                 titleTv.setSelected(true);
@@ -1646,15 +1840,23 @@ public final class M3NavigationFilter {
             if (subtitle != null) {
                 if (subtitle.getVisibility() != subVis) subtitle.setVisibility(subVis);
                 if (!prefShowWaveSeekbar && subtitle instanceof TextView stv) {
-                    stv.setTextColor(withAlpha(contentColor, 190));
-                    stv.setSingleLine(true);
-                    stv.setMaxLines(1);
-                    stv.setEllipsize(TextUtils.TruncateAt.END);
+                    int subColor = withAlpha(contentColor, 190);
+                    if (stv.getCurrentTextColor() != subColor) {
+                        stv.setTextColor(subColor);
+                    }
+                    if (styledSubtitleTvRef.get() != stv) {
+                        styledSubtitleTvRef = new WeakReference<>(stv);
+                        stv.setSingleLine(true);
+                        stv.setMaxLines(1);
+                        stv.setEllipsize(TextUtils.TruncateAt.END);
+                    }
                 }
             }
 
             if (titleTv.getParent() instanceof LinearLayout textCol) {
-                textCol.setGravity(Gravity.CENTER_VERTICAL);
+                if (textCol.getGravity() != Gravity.CENTER_VERTICAL) {
+                    textCol.setGravity(Gravity.CENTER_VERTICAL);
+                }
                 ViewGroup.LayoutParams clp = textCol.getLayoutParams();
                 if (clp != null && clp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
                     clp.height = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -1688,7 +1890,7 @@ public final class M3NavigationFilter {
         // 5b. Clean right-side swipe residue gradient / controls backdrop & hide all swipe-item singer names
         if (collapseRatio > 0.05f && !isPlayerParkedEmpty) {
             cleanMiniplayerSwipeArtifacts(
-                    playerPage, stockMini, artContainer, playBtn, titleTv, pillH, contentColor
+                    playerPage, stockMini, artContainer, playBtn, titleTv, pillH, contentColor, collapseRatio
             );
         } else {
             restoreMiniSwipeVisualArtifacts();
@@ -1802,12 +2004,12 @@ public final class M3NavigationFilter {
                     appliedTy = lerp(rawTy, targetMinTy, blend);
                 }
 
-                artContainer.setPivotX(0f);
-                artContainer.setPivotY(0f);
-                artContainer.setScaleX(appliedScale);
-                artContainer.setScaleY(appliedScale);
-                artContainer.setTranslationX(appliedTx);
-                artContainer.setTranslationY(appliedTy);
+                if (artContainer.getPivotX() != 0f) artContainer.setPivotX(0f);
+                if (artContainer.getPivotY() != 0f) artContainer.setPivotY(0f);
+                if (Math.abs(artContainer.getScaleX() - appliedScale) > 1e-4f) artContainer.setScaleX(appliedScale);
+                if (Math.abs(artContainer.getScaleY() - appliedScale) > 1e-4f) artContainer.setScaleY(appliedScale);
+                if (Math.abs(artContainer.getTranslationX() - appliedTx) > 0.1f) artContainer.setTranslationX(appliedTx);
+                if (Math.abs(artContainer.getTranslationY() - appliedTy) > 0.1f) artContainer.setTranslationY(appliedTy);
                 lastSetArtScale = appliedScale;
                 lastSetArtTx = appliedTx;
                 lastSetArtTy = appliedTy;
@@ -1828,22 +2030,36 @@ public final class M3NavigationFilter {
 
     private static void applyMiniArtOutline(View artContainer, int l, int t, int r, int b, float localCornerPx) {
         ViewOutlineProvider current = artContainer.getOutlineProvider();
-        if (current != artOutlineProvider) {
+        boolean providerChanged = (current != artOutlineProvider);
+        if (providerChanged) {
             origArtOutlineTargetRef = new WeakReference<>(artContainer);
             origArtOutlineProvider = current;
             origArtClipToOutline = artContainer.getClipToOutline();
             artContainer.setOutlineProvider(artOutlineProvider);
         }
-        artOutlineProvider.set(l, t, r, b, localCornerPx);
-        if (!artContainer.getClipToOutline()) {
+        boolean boundsChanged = l != lastArtOutlineL || t != lastArtOutlineT
+                || r != lastArtOutlineR || b != lastArtOutlineB
+                || Math.abs(localCornerPx - lastArtOutlineCorner) > 0.1f;
+        if (providerChanged || boundsChanged) {
+            lastArtOutlineL = l;
+            lastArtOutlineT = t;
+            lastArtOutlineR = r;
+            lastArtOutlineB = b;
+            lastArtOutlineCorner = localCornerPx;
+            artOutlineProvider.set(l, t, r, b, localCornerPx);
+            if (!artContainer.getClipToOutline()) {
+                artContainer.setClipToOutline(true);
+            }
+            artContainer.invalidateOutline();
+        } else if (!artContainer.getClipToOutline()) {
             artContainer.setClipToOutline(true);
         }
-        artContainer.invalidateOutline();
     }
 
     // Restores YouTube Music's original Now Playing album-art outline provider and clipping state.
     private static void restoreArtOutline(@Nullable View artContainer) {
         if (artContainer == null) return;
+        lastArtOutlineL = Integer.MIN_VALUE;
         if (artContainer.getOutlineProvider() == artOutlineProvider) {
             if (origArtOutlineTargetRef.get() == artContainer && origArtOutlineProvider != null) {
                 artContainer.setOutlineProvider(origArtOutlineProvider);
@@ -1874,7 +2090,22 @@ public final class M3NavigationFilter {
         return new int[]{l, t, l + w, t + h};
     }
 
-    private static void hideNativeMiniplayerProgressResidue(View playerPage, int overlayW, float pillH) {
+    private static void hideNativeMiniplayerProgressResidue(View playerPage, int overlayW, float pillH, float collapseRatio) {
+        // Fast O(k) re-enforcement on already-tracked native progress bars
+        for (View bar : hiddenNativeBars) {
+            if (bar != null) {
+                suppressNativeBarView(bar);
+            }
+        }
+        long now = SystemClock.uptimeMillis();
+        boolean transitioning = collapseRatio > 0.01f && collapseRatio < 0.99f;
+        boolean scrollingNow = (now - lastScrollActivityMs) < SCROLL_SETTLE_MS;
+        if (!transitioning && !hiddenNativeBars.isEmpty()
+                && (scrollingNow || (now - lastResidueScanMs) < RESIDUE_SCAN_INTERVAL_MS)) {
+            return;
+        }
+        lastResidueScanMs = now;
+
         int maxBandY = Math.round(pillH + dpToPx(28f));
 
         // 1. Direct known resource IDs inside player_page
@@ -1977,10 +2208,12 @@ public final class M3NavigationFilter {
     }
 
     private static void suppressNativeBarView(View v) {
-        v.setAlpha(0f);
-        v.setScaleY(0f);
-        v.setClipBounds(EMPTY_CLIP);
-        v.setTranslationY(10000f);
+        if (v.getAlpha() != 0f) v.setAlpha(0f);
+        if (v.getScaleY() != 0f) v.setScaleY(0f);
+        if (v.getTranslationY() != 10000f) v.setTranslationY(10000f);
+        if (!v.getClipBounds(tmpMiniClipRect) || !tmpMiniClipRect.isEmpty()) {
+            v.setClipBounds(EMPTY_CLIP);
+        }
         hiddenNativeBars.add(v);
     }
 
@@ -2057,8 +2290,25 @@ public final class M3NavigationFilter {
             @Nullable ImageView playBtn,
             @Nullable TextView primaryTitleTv,
             float pillH,
-            int contentColor
+            int contentColor,
+            float collapseRatio
     ) {
+        // Fast O(k) re-enforcement on tracked subtitles & overlays every frame
+        if (prefShowWaveSeekbar && !hiddenMiniSubtitles.isEmpty()) {
+            for (View prevSub : hiddenMiniSubtitles) {
+                if (prevSub != null && prevSub.getVisibility() != View.GONE) {
+                    prevSub.setVisibility(View.GONE);
+                }
+            }
+        }
+        long now = SystemClock.uptimeMillis();
+        boolean transitioning = collapseRatio > 0.05f && collapseRatio < 0.99f;
+        boolean scrollingNow = (now - lastScrollActivityMs) < SCROLL_SETTLE_MS;
+        if (!transitioning && (scrollingNow || (now - lastSwipeCleanMs) < SWIPE_CLEAN_INTERVAL_MS)) {
+            return;
+        }
+        lastSwipeCleanMs = now;
+
         int maxBandY = Math.round(pillH + dpToPx(20f));
         boolean hasPlayBounds = false;
         int playScreenL = 0;
@@ -2591,7 +2841,7 @@ public final class M3NavigationFilter {
 
     private static void applyFrostedBlurEffect(RenderNode node, int radiusDp) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        float px = Math.max(1f, dpToPx(radiusDp));
+        float px = Math.max(1f, dpToPx(radiusDp) / (float) BLUR_DOWNSCALE);
         node.setRenderEffect(RenderEffect.createChainEffect(
                 RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(FROSTED_BLUR_MATRIX)),
                 RenderEffect.createBlurEffect(px, px, Shader.TileMode.CLAMP)
@@ -2607,46 +2857,86 @@ public final class M3NavigationFilter {
         return searchBackdropBlurNode;
     }
 
-    private static void recordSharedBackdropBlur(
+    private static boolean recordSharedBackdropBlur(
             View anchorView,
             View browseContent,
             float topEdge,
             boolean needBarBlur,
-            boolean needSearchBlur
+            boolean needSearchBlur,
+            float collapseRatio
     ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        if (!needBarBlur && !needSearchBlur) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
+        if (!needBarBlur && !needSearchBlur) return false;
 
         boolean useSharedForSearch = prefBlurRadiusDp > 0 && prefSearchBlurRadiusDp == prefBlurRadiusDp;
         boolean recordBarNode = useSharedForSearch || needBarBlur;
         boolean recordSearchNode = !useSharedForSearch && needSearchBlur;
 
+        boolean configChanged = false;
         if (recordBarNode) {
             if (sharedBackdropBlurNode == null) {
                 sharedBackdropBlurNode = new RenderNode("MorpheM3NavigationBlur");
+                configChanged = true;
             }
             if (prefBlurRadiusDp != lastConfiguredBlurDp) {
                 lastConfiguredBlurDp = prefBlurRadiusDp;
                 applyFrostedBlurEffect(sharedBackdropBlurNode, prefBlurRadiusDp);
+                configChanged = true;
             }
         }
         if (recordSearchNode) {
             if (searchBackdropBlurNode == null) {
                 searchBackdropBlurNode = new RenderNode("MorpheM3SearchBlur");
+                configChanged = true;
             }
             if (prefSearchBlurRadiusDp != lastConfiguredSearchBlurDp) {
                 lastConfiguredSearchBlurDp = prefSearchBlurRadiusDp;
                 applyFrostedBlurEffect(searchBackdropBlurNode, prefSearchBlurRadiusDp);
+                configChanged = true;
             }
         }
 
         int w = anchorView.getWidth();
         int h = anchorView.getHeight();
-        if (w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0) return false;
 
-        sharedBlurTopY = Math.max(0, Math.round(topEdge - Dim.dp(16)));
-        int blurH = h - sharedBlurTopY;
-        if (blurH <= 0) return;
+        int nextTopY = Math.max(0, Math.round(topEdge - Dim.dp(16)));
+        int blurH = h - nextTopY;
+        if (blurH <= 0) return false;
+
+        boolean geometryChanged = Math.abs(collapseRatio - lastBlurCollapseRatio) > 0.002f
+                || Math.abs(scrollHideProgress - lastBlurScrollHide) > 0.002f
+                || Math.abs(nextTopY - lastBlurTopEdgePx) > 2;
+        boolean missingDisplayList = (recordBarNode && (sharedBackdropBlurNode == null || !sharedBackdropBlurNode.hasDisplayList()))
+                || (recordSearchNode && (searchBackdropBlurNode == null || !searchBackdropBlurNode.hasDisplayList()));
+
+        long now = SystemClock.uptimeMillis();
+        long elapsed = now - lastBlurRecordMs;
+        boolean needRecord;
+        if (configChanged || missingDisplayList) {
+            needRecord = true;
+        } else if (backdropBlurDirty || geometryChanged) {
+            // While actively scrolling/animating, cap blur re-recording to ~30fps so scroll frames stay locked at 120Hz
+            needRecord = elapsed >= BLUR_ACTIVE_INTERVAL_MS;
+        } else {
+            // Stationary page: reuse cached GPU RenderNode (only periodic refresh for subtle animations/video)
+            needRecord = elapsed >= BLUR_IDLE_REFRESH_MS;
+        }
+
+        if (!needRecord) {
+            return false;
+        }
+
+        sharedBlurTopY = nextTopY;
+        lastBlurTopEdgePx = nextTopY;
+        lastBlurCollapseRatio = collapseRatio;
+        lastBlurScrollHide = scrollHideProgress;
+        lastBlurRecordMs = now;
+        backdropBlurDirty = false;
+
+        int scaledW = Math.max(1, (w + BLUR_DOWNSCALE - 1) / BLUR_DOWNSCALE);
+        int scaledH = Math.max(1, (blurH + BLUR_DOWNSCALE - 1) / BLUR_DOWNSCALE);
+        float invScale = 1f / (float) BLUR_DOWNSCALE;
 
         anchorView.getLocationOnScreen(tmpLoc);
         browseContent.getLocationOnScreen(tmpLoc2);
@@ -2657,32 +2947,30 @@ public final class M3NavigationFilter {
         isRecordingBlur = true;
         try {
             if (recordBarNode && recordSearchNode) {
-                // Record browseContent ONCE into an unblurred source RenderNode, then draw it into
-                // each independently blurred node so nav bar and Search can use different blur radii
-                // without traversing the view hierarchy twice.
                 if (sharedBackdropSourceNode == null) {
                     sharedBackdropSourceNode = new RenderNode("MorpheM3BackdropSource");
                 }
-                sharedBackdropSourceNode.setPosition(0, 0, w, blurH);
-                RecordingCanvas srcCanvas = sharedBackdropSourceNode.beginRecording(w, blurH);
+                sharedBackdropSourceNode.setPosition(0, 0, scaledW, scaledH);
+                RecordingCanvas srcCanvas = sharedBackdropSourceNode.beginRecording(scaledW, scaledH);
                 try {
                     srcCanvas.drawColor(pageBg);
+                    srcCanvas.scale(invScale, invScale);
                     srcCanvas.translate(-dx, -dy);
                     browseContent.draw(srcCanvas);
                 } finally {
                     sharedBackdropSourceNode.endRecording();
                 }
 
-                sharedBackdropBlurNode.setPosition(0, 0, w, blurH);
-                RecordingCanvas barCanvas = sharedBackdropBlurNode.beginRecording(w, blurH);
+                sharedBackdropBlurNode.setPosition(0, 0, scaledW, scaledH);
+                RecordingCanvas barCanvas = sharedBackdropBlurNode.beginRecording(scaledW, scaledH);
                 try {
                     barCanvas.drawRenderNode(sharedBackdropSourceNode);
                 } finally {
                     sharedBackdropBlurNode.endRecording();
                 }
 
-                searchBackdropBlurNode.setPosition(0, 0, w, blurH);
-                RecordingCanvas searchCanvas = searchBackdropBlurNode.beginRecording(w, blurH);
+                searchBackdropBlurNode.setPosition(0, 0, scaledW, scaledH);
+                RecordingCanvas searchCanvas = searchBackdropBlurNode.beginRecording(scaledW, scaledH);
                 try {
                     searchCanvas.drawRenderNode(sharedBackdropSourceNode);
                 } finally {
@@ -2690,70 +2978,90 @@ public final class M3NavigationFilter {
                 }
             } else {
                 RenderNode targetNode = recordBarNode ? sharedBackdropBlurNode : searchBackdropBlurNode;
-                targetNode.setPosition(0, 0, w, blurH);
-                RecordingCanvas rc = targetNode.beginRecording(w, blurH);
+                targetNode.setPosition(0, 0, scaledW, scaledH);
+                RecordingCanvas rc = targetNode.beginRecording(scaledW, scaledH);
                 try {
                     rc.drawColor(pageBg);
+                    rc.scale(invScale, invScale);
                     rc.translate(-dx, -dy);
                     browseContent.draw(rc);
                 } finally {
                     targetNode.endRecording();
                 }
             }
+            return true;
         } catch (Throwable ignored) {
+            return false;
         } finally {
             isRecordingBlur = false;
         }
     }
 
     private static float resolvePlaybackProgress(View decorView, ViewGroup stockMini, boolean isPlaying) {
-        View playerPage = getPlayerPageView(decorView);
-        ViewGroup searchRoot = (playerPage instanceof ViewGroup vg) ? vg : stockMini;
         float rawProgress = -1f;
 
-        List<ProgressBar> bars = new ArrayList<>();
-        collectProgressBars(searchRoot, bars, 0, 10);
-        for (ProgressBar pb : bars) {
-            if (!pb.isIndeterminate() && pb.getMax() > 0) {
-                float r = (float) pb.getProgress() / (float) pb.getMax();
-                if (r > 0f && r <= 1f) {
-                    rawProgress = r;
-                    break;
-                } else if (rawProgress < 0f) {
-                    rawProgress = r;
-                }
-            }
-        }
+        // Fast O(1) path via cached ProgressBar reference (avoids walking player_page 120 times/sec!)
+        ProgressBar cachedPb = cachedProgressBarRef.get();
+        if (cachedPb != null && cachedPb.isAttachedToWindow() && !cachedPb.isIndeterminate() && cachedPb.getMax() > 0) {
+            rawProgress = (float) cachedPb.getProgress() / (float) cachedPb.getMax();
+        } else {
+            long now = SystemClock.uptimeMillis();
+            if ((now - lastProgressBarScanMs) >= PROGRESS_BAR_SCAN_INTERVAL_MS) {
+                lastProgressBarScanMs = now;
+                View playerPage = getPlayerPageView(decorView);
+                ViewGroup searchRoot = (playerPage instanceof ViewGroup vg) ? vg : stockMini;
 
-        if (rawProgress <= 0.001f && playerPage instanceof ViewGroup ppVg) {
-            List<TextView> texts = new ArrayList<>();
-            collectViews(ppVg, null, texts, 0, 10);
-            int firstSec = -1;
-            int secondSec = -1;
-            for (TextView tv : texts) {
-                CharSequence cs = tv.getText();
-                if (cs == null || cs.length() < 4 || cs.length() > 8) continue;
-                String s = cs.toString().trim();
-                if (TIME_TEXT_PATTERN.matcher(s).matches()) {
-                    int sec = parseTimeSeconds(s);
-                    if (sec >= 0) {
-                        if (firstSec < 0) firstSec = sec;
-                        else if (sec >= firstSec && sec > 0) {
-                            secondSec = sec;
+                List<ProgressBar> bars = new ArrayList<>();
+                collectProgressBars(searchRoot, bars, 0, 10);
+                for (ProgressBar pb : bars) {
+                    if (!pb.isIndeterminate() && pb.getMax() > 0) {
+                        float r = (float) pb.getProgress() / (float) pb.getMax();
+                        if (r > 0f && r <= 1f) {
+                            rawProgress = r;
+                            cachedProgressBarRef = new WeakReference<>(pb);
                             break;
+                        } else if (rawProgress < 0f) {
+                            rawProgress = r;
+                            cachedProgressBarRef = new WeakReference<>(pb);
                         }
                     }
                 }
-            }
-            if (firstSec >= 0 && secondSec > 0) {
-                long now = SystemClock.uptimeMillis();
-                if (firstSec != lastParsedElapsedSec || secondSec != lastParsedTotalSec) {
-                    lastParsedElapsedSec = firstSec;
-                    lastParsedTotalSec = secondSec;
-                    lastElapsedTickTimeMs = now;
+
+                if (rawProgress <= 0.001f && playerPage instanceof ViewGroup ppVg) {
+                    List<TextView> texts = new ArrayList<>();
+                    collectViews(ppVg, null, texts, 0, 10);
+                    int firstSec = -1;
+                    int secondSec = -1;
+                    for (TextView tv : texts) {
+                        CharSequence cs = tv.getText();
+                        if (cs == null || cs.length() < 4 || cs.length() > 8) continue;
+                        String s = cs.toString().trim();
+                        if (TIME_TEXT_PATTERN.matcher(s).matches()) {
+                            int sec = parseTimeSeconds(s);
+                            if (sec >= 0) {
+                                if (firstSec < 0) firstSec = sec;
+                                else if (sec >= firstSec && sec > 0) {
+                                    secondSec = sec;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (firstSec >= 0 && secondSec > 0) {
+                        if (firstSec != lastParsedElapsedSec || secondSec != lastParsedTotalSec) {
+                            lastParsedElapsedSec = firstSec;
+                            lastParsedTotalSec = secondSec;
+                            lastElapsedTickTimeMs = now;
+                        }
+                        float subSec = isPlaying ? Math.min(1f, (now - lastElapsedTickTimeMs) / 1000f) : 0f;
+                        rawProgress = Math.max(0f, Math.min(1f, (firstSec + subSec) / (float) secondSec));
+                    }
                 }
+            } else if (lastParsedElapsedSec >= 0 && lastParsedTotalSec > 0) {
                 float subSec = isPlaying ? Math.min(1f, (now - lastElapsedTickTimeMs) / 1000f) : 0f;
-                rawProgress = Math.max(0f, Math.min(1f, (firstSec + subSec) / (float) secondSec));
+                rawProgress = Math.max(0f, Math.min(1f, (lastParsedElapsedSec + subSec) / (float) lastParsedTotalSec));
+            } else {
+                return cachedTrackProgress;
             }
         }
 
@@ -2853,9 +3161,11 @@ public final class M3NavigationFilter {
     }
 
     private static void suppressNativeFabView(View fab) {
-        fab.setAlpha(0f);
-        fab.setClipBounds(EMPTY_CLIP);
-        fab.setTranslationX(10000f);
+        if (fab.getAlpha() != 0f) fab.setAlpha(0f);
+        if (fab.getTranslationX() != 10000f) fab.setTranslationX(10000f);
+        if (!fab.getClipBounds(tmpMiniClipRect) || !tmpMiniClipRect.isEmpty()) {
+            fab.setClipBounds(EMPTY_CLIP);
+        }
         hiddenNativeFabs.add(fab);
     }
 
@@ -2949,53 +3259,157 @@ public final class M3NavigationFilter {
             if (found instanceof ViewGroup vg) {
                 pivotBar = vg;
                 pivotBarRef = new WeakReference<>(pivotBar);
+                lastPivotScanMs = 0L;
             }
         }
         if (pivotBar == null) return;
 
         if (!patchActive) {
-            pivotBar.setAlpha(1f);
-            pivotBar.setClipBounds(null);
-            pivotBar.setTranslationX(0f);
+            if (pivotBar.getAlpha() != 1f) pivotBar.setAlpha(1f);
+            if (pivotBar.getClipBounds() != null) pivotBar.setClipBounds(null);
+            if (pivotBar.getTranslationX() != 0f) pivotBar.setTranslationX(0f);
             return;
         }
 
-        if (pivotBar.getChildCount() > 0 && pivotBar.getChildAt(0) instanceof ViewGroup tabs) {
-            int count = tabs.getChildCount();
-            View homeTab = null, searchTab = null, libraryTab = null;
-            for (int i = 0; i < count; i++) {
-                View tab = tabs.getChildAt(i);
-                if (tab == null) continue;
-                String tag = getTabTextOrDesc(tab);
-                if (homeTab == null && (tag.contains("home") || i == 0)) homeTab = tab;
-                else if (searchTab == null && (tag.contains("search") || tag.contains("explore"))) searchTab = tab;
-                else if (libraryTab == null && (tag.contains("library") || tag.contains("bookmark"))) libraryTab = tab;
-            }
-            if (homeTab == null && count >= 1) homeTab = tabs.getChildAt(0);
-            if (searchTab == null && count >= 2) searchTab = tabs.getChildAt(Math.min((count >= 4) ? 2 : 1, count - 1));
-            if (libraryTab == null && count >= 3) libraryTab = tabs.getChildAt(Math.min((count == 5) ? 3 : (count - 1), count - 1));
+        long now = SystemClock.uptimeMillis();
+        boolean refsMissing = homeTabRef.get() == null || !homeTabRef.get().isAttachedToWindow()
+                || searchTabRef.get() == null || !searchTabRef.get().isAttachedToWindow()
+                || libraryTabRef.get() == null || !libraryTabRef.get().isAttachedToWindow();
+        boolean scrollingNow = (now - lastScrollActivityMs) < SCROLL_SETTLE_MS;
+        if (refsMissing || (!scrollingNow && (now - lastPivotScanMs) >= PIVOT_SCAN_INTERVAL_MS)) {
+            lastPivotScanMs = now;
+            if (pivotBar.getChildCount() > 0 && pivotBar.getChildAt(0) instanceof ViewGroup tabs) {
+                int count = tabs.getChildCount();
+                View homeTab = null, explicitSearchTab = null, exploreTab = null, libraryTab = null;
+                for (int i = 0; i < count; i++) {
+                    View tab = tabs.getChildAt(i);
+                    if (tab == null) continue;
+                    String tag = getTabTextOrDesc(tab);
+                    if (homeTab == null && (tag.contains("home") || i == 0)) homeTab = tab;
+                    else if (explicitSearchTab == null && tag.contains("search")) explicitSearchTab = tab;
+                    else if (exploreTab == null && tag.contains("explore")) exploreTab = tab;
+                    else if (libraryTab == null && (tag.contains("library") || tag.contains("bookmark"))) libraryTab = tab;
+                }
+                View searchTab = (explicitSearchTab != null) ? explicitSearchTab : exploreTab;
+                if (homeTab == null && count >= 1) homeTab = tabs.getChildAt(0);
+                if (searchTab == null && count >= 2) searchTab = tabs.getChildAt(Math.min((count >= 4) ? 2 : 1, count - 1));
+                if (libraryTab == null && count >= 3) libraryTab = tabs.getChildAt(Math.min((count == 5) ? 3 : (count - 1), count - 1));
 
-            if (homeTab != null) {
-                homeTabRef = new WeakReference<>(homeTab);
-                Drawable d = extractTabIconDrawable(homeTab);
-                if (d != null) homeIconDrawableRef = new WeakReference<>(d);
-            }
-            if (searchTab != null) {
-                searchTabRef = new WeakReference<>(searchTab);
-                Drawable d = extractTabIconDrawable(searchTab);
-                if (d != null) searchIconDrawableRef = new WeakReference<>(d);
-            }
-            if (libraryTab != null) {
-                libraryTabRef = new WeakReference<>(libraryTab);
-                Drawable d = extractTabIconDrawable(libraryTab);
-                if (d != null) libraryIconDrawableRef = new WeakReference<>(d);
+                explicitSearchTabRef = new WeakReference<>(explicitSearchTab);
+
+                if (homeTab != null) {
+                    homeTabRef = new WeakReference<>(homeTab);
+                    Drawable d = extractTabIconDrawable(homeTab);
+                    if (d != null) homeIconDrawableRef = new WeakReference<>(d);
+                }
+                if (searchTab != null) {
+                    searchTabRef = new WeakReference<>(searchTab);
+                    Drawable d = null;
+                    if (explicitSearchTab != null) {
+                        d = extractTabIconDrawable(explicitSearchTab);
+                    } else {
+                        View toolbarSearchBtn = findNativeToolbarSearchButton(decorView);
+                        if (toolbarSearchBtn != null) {
+                            d = extractTabIconDrawable(toolbarSearchBtn);
+                        }
+                    }
+                    if (d == null) d = extractTabIconDrawable(searchTab);
+                    if (d != null) searchIconDrawableRef = new WeakReference<>(d);
+                }
+                if (libraryTab != null) {
+                    libraryTabRef = new WeakReference<>(libraryTab);
+                    Drawable d = extractTabIconDrawable(libraryTab);
+                    if (d != null) libraryIconDrawableRef = new WeakReference<>(d);
+                }
             }
         }
 
-        pivotBar.setBackgroundColor(Color.TRANSPARENT);
-        pivotBar.setAlpha(0f);
-        pivotBar.setClipBounds(EMPTY_CLIP);
-        pivotBar.setTranslationX(10000f);
+        // Never call setBackgroundColor(Color.TRANSPARENT) every frame — that allocates a ColorDrawable & triggers requestLayout()!
+        if (pivotBar.getBackground() != null) {
+            pivotBar.setBackground(null);
+        }
+        if (pivotBar.getAlpha() != 0f) pivotBar.setAlpha(0f);
+        if (!pivotBar.getClipBounds(tmpMiniClipRect) || !tmpMiniClipRect.isEmpty()) {
+            pivotBar.setClipBounds(EMPTY_CLIP);
+        }
+        if (pivotBar.getTranslationX() != 10000f) pivotBar.setTranslationX(10000f);
+    }
+
+    /**
+     * Fires YouTube Music's own native Search button click so tapping the wavy Cookie Search button
+     * always uses the app's native Search transition and path.
+     */
+    static void triggerNativeSearchClick(@Nullable View rootView) {
+        // 1. Prefer an explicit native Search tab in pivot_bar when present (YT Music v9.x)
+        View explicitSearchTab = explicitSearchTabRef.get();
+        if (explicitSearchTab != null && explicitSearchTab.isAttachedToWindow()) {
+            explicitSearchTab.performClick();
+            return;
+        }
+        // 2. Otherwise trigger YouTube Music's own top-toolbar Search button directly
+        View toolbarSearchBtn = (rootView != null) ? findNativeToolbarSearchButton(rootView) : nativeToolbarSearchBtnRef.get();
+        if (toolbarSearchBtn != null && toolbarSearchBtn.isAttachedToWindow()) {
+            toolbarSearchBtn.performClick();
+            return;
+        }
+        // 3. Final fallback to pivot_bar Explore/Search tab
+        View fallbackTab = searchTabRef.get();
+        if (fallbackTab != null && fallbackTab.isAttachedToWindow()) {
+            fallbackTab.performClick();
+        }
+    }
+
+    @Nullable
+    private static View findNativeToolbarSearchButton(@Nullable View root) {
+        View cached = nativeToolbarSearchBtnRef.get();
+        if (cached != null && cached.isAttachedToWindow() && cached.isShown() && cached.isClickable()) {
+            return cached;
+        }
+        if (root == null) return null;
+        int maxTopY = Math.round(Resources.getSystem().getDisplayMetrics().heightPixels * 0.22f);
+        View found = findToolbarSearchButtonRecursive(root, maxTopY, 0);
+        if (found != null) {
+            nativeToolbarSearchBtnRef = new WeakReference<>(found);
+        }
+        return found;
+    }
+
+    @Nullable
+    private static View findToolbarSearchButtonRecursive(View view, int maxTopY, int depth) {
+        if (view == null || depth > 14 || view.getVisibility() != View.VISIBLE) return null;
+        int id = view.getId();
+        if (id != View.NO_ID && (id == PLAYER_PAGE_ID || id == PIVOT_BAR_ID)) return null;
+        if (view instanceof M3NavigationViews.M3NavCapsulesView) return null;
+        String clsName = view.getClass().getName();
+        if (clsName.contains("RecyclerView") || clsName.contains("ListView")) return null;
+
+        if (view.isClickable() && view.isShown() && view.getWidth() > 0 && view.getHeight() > 0) {
+            String resName = getSafeResEntryName(view);
+            CharSequence cd = view.getContentDescription();
+            String desc = (cd != null) ? cd.toString().trim().toLowerCase() : "";
+            boolean isExcluded = resName.contains("voice") || resName.contains("clear") || resName.contains("close")
+                    || resName.contains("edit") || desc.contains("voice") || desc.contains("clear")
+                    || desc.contains("close") || desc.contains("song");
+            boolean isSearchId = !isExcluded && (resName.equals("action_search_button")
+                    || resName.equals("search_button")
+                    || resName.equals("menu_search")
+                    || resName.equals("action_search")
+                    || resName.equals("search_icon"));
+            boolean isSearchDesc = !isExcluded && (desc.equals("search") || desc.startsWith("search "));
+            if ((isSearchId || isSearchDesc) && !(view instanceof android.widget.EditText)) {
+                view.getLocationOnScreen(tmpLoc2);
+                if (tmpLoc2[1] >= 0 && tmpLoc2[1] <= maxTopY) {
+                    return view;
+                }
+            }
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View found = findToolbarSearchButtonRecursive(vg.getChildAt(i), maxTopY, depth + 1);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static String getTabTextOrDesc(View tab) {

@@ -58,7 +58,9 @@ public final class RamblerLearnedFixes {
     /** A correction must be seen this many times before it is learned. Never lower this. */
     public static final int MINIMUM_COUNT = 2;
 
-    private static final int MAX_DIFF_CELLS = 250_000;
+    private static final int MAX_LEVENSHTEIN_LEN = 128;
+    private static final int MAX_DIFF_TOKENS = 128;
+    private static final int MAX_DIFF_CELLS = MAX_DIFF_TOKENS * MAX_DIFF_TOKENS;
     private static final String JOINERS = "-_/\\@#&+=~*.";
     private static final Set<String> I_FORMS = Collections.unmodifiableSet(
             new HashSet<String>(Arrays.asList("i", "i'm", "i'll", "i've", "i'd")));
@@ -198,8 +200,19 @@ public final class RamblerLearnedFixes {
     }
 
     private static final Object STORE_LOCK = new Object();
+    private static SharedPreferences cachedActivePrefs;
+    private static String cachedRecordsRaw;
+    private static String cachedDisabledRaw;
+    private static List<FixRecord> cachedActiveFixes;
 
     private RamblerLearnedFixes() {
+    }
+
+    private static void invalidateActiveCacheLocked() {
+        cachedActivePrefs = null;
+        cachedRecordsRaw = null;
+        cachedDisabledRaw = null;
+        cachedActiveFixes = null;
     }
 
     // ---- Tokenization & normalization ----
@@ -300,25 +313,45 @@ public final class RamblerLearnedFixes {
         if (b == null || b.isEmpty()) {
             return a.length();
         }
-        int m = b.length();
+        int origLenA = a.length();
+        int origLenB = b.length();
+        int lenA = Math.min(origLenA, MAX_LEVENSHTEIN_LEN);
+        int lenB = Math.min(origLenB, MAX_LEVENSHTEIN_LEN);
+        int lengthOverflow = Math.max(0, Math.abs(origLenA - origLenB) - Math.abs(lenA - lenB));
+
+        // Keep the shorter string across columns so rolling rows stay <= 129 ints.
+        String rowStr = a;
+        String colStr = b;
+        int n = lenA;
+        int m = lenB;
+        if (m > n) {
+            rowStr = b;
+            colStr = a;
+            int tmp = n;
+            n = m;
+            m = tmp;
+        }
+
         int[] prev = new int[m + 1];
+        int[] curr = new int[m + 1];
         for (int j = 0; j <= m; j++) {
             prev[j] = j;
         }
-        for (int i = 1; i <= a.length(); i++) {
-            int[] row = new int[m + 1];
-            row[0] = i;
-            char ca = a.charAt(i - 1);
+        for (int i = 1; i <= n; i++) {
+            curr[0] = i;
+            char ca = rowStr.charAt(i - 1);
             for (int j = 1; j <= m; j++) {
-                int cost = (ca == b.charAt(j - 1)) ? 0 : 1;
+                int cost = (ca == colStr.charAt(j - 1)) ? 0 : 1;
                 int del = prev[j] + 1;
-                int ins = row[j - 1] + 1;
+                int ins = curr[j - 1] + 1;
                 int sub = prev[j - 1] + cost;
-                row[j] = Math.min(Math.min(del, ins), sub);
+                curr[j] = Math.min(Math.min(del, ins), sub);
             }
-            prev = row;
+            int[] swap = prev;
+            prev = curr;
+            curr = swap;
         }
-        return prev[m];
+        return prev[m] + lengthOverflow;
     }
 
     public static String fixId(String heard, String meant) {
@@ -347,7 +380,10 @@ public final class RamblerLearnedFixes {
         }
         int n = a.size();
         int m = b.size();
-        if (n == 0 || m == 0 || (long) n * (long) m > MAX_DIFF_CELLS) {
+        if (n == 0 || m == 0
+                || n > MAX_DIFF_TOKENS
+                || m > MAX_DIFF_TOKENS
+                || (long) n * (long) m > MAX_DIFF_CELLS) {
             return Collections.singletonList(
                     new WordHunk(prefix, prefix + n, prefix, prefix + m));
         }
@@ -861,7 +897,7 @@ public final class RamblerLearnedFixes {
         if (context == null) {
             return Collections.emptyList();
         }
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return Collections.emptyList();
         }
@@ -874,15 +910,17 @@ public final class RamblerLearnedFixes {
         if (context == null) {
             return false;
         }
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return false;
         }
         synchronized (STORE_LOCK) {
             try {
-                return prefs.edit()
+                boolean ok = prefs.edit()
                         .putString(PREF_KEY_LEARNED_FIXES_JSON, serializeRecordsJson(records))
                         .commit();
+                invalidateActiveCacheLocked();
+                return ok;
             } catch (Throwable err) {
                 logWarningSafely("Failed to persist learned fixes", err);
                 return false;
@@ -894,7 +932,7 @@ public final class RamblerLearnedFixes {
         if (context == null) {
             return Collections.emptySet();
         }
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return Collections.emptySet();
         }
@@ -908,17 +946,19 @@ public final class RamblerLearnedFixes {
         if (context == null) {
             return false;
         }
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return false;
         }
         synchronized (STORE_LOCK) {
             try {
-                return prefs.edit()
+                boolean ok = prefs.edit()
                         .putString(
                                 PREF_KEY_LEARNED_FIXES_DISABLED_JSON,
                                 serializeDisabledIdsJson(disabledIds))
                         .commit();
+                invalidateActiveCacheLocked();
+                return ok;
             } catch (Throwable err) {
                 logWarningSafely("Failed to persist disabled fixes", err);
                 return false;
@@ -927,10 +967,36 @@ public final class RamblerLearnedFixes {
     }
 
     public static List<FixRecord> readActiveFixes(Context context) {
+        if (context == null) {
+            return Collections.emptyList();
+        }
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+        if (prefs == null) {
+            return Collections.emptyList();
+        }
         synchronized (STORE_LOCK) {
-            List<FixRecord> records = readRecords(context);
-            Set<String> disabled = readDisabledIds(context);
-            return active(learned(records), disabled);
+            String recRaw = prefs.getString(PREF_KEY_LEARNED_FIXES_JSON, "");
+            String disRaw = prefs.getString(PREF_KEY_LEARNED_FIXES_DISABLED_JSON, "");
+            if (recRaw == null) {
+                recRaw = "";
+            }
+            if (disRaw == null) {
+                disRaw = "";
+            }
+            if (cachedActiveFixes != null
+                    && cachedActivePrefs == prefs
+                    && recRaw.equals(cachedRecordsRaw)
+                    && disRaw.equals(cachedDisabledRaw)) {
+                return cachedActiveFixes;
+            }
+            List<FixRecord> records = parseRecordsJson(recRaw);
+            Set<String> disabled = parseDisabledIdsJson(disRaw);
+            List<FixRecord> computed = Collections.unmodifiableList(active(learned(records), disabled));
+            cachedActivePrefs = prefs;
+            cachedRecordsRaw = recRaw;
+            cachedDisabledRaw = disRaw;
+            cachedActiveFixes = computed;
+            return computed;
         }
     }
 

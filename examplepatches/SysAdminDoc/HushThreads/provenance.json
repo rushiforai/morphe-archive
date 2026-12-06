@@ -367,6 +367,50 @@
     },
     {
       "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/share/CreateGroupButton.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/share/**"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide the Create group button: the share sheet's bottom bar asks the extension for its Create group flag right where Threads checks it, after the send button tagged post_share_sheet_send_button is drawn, and the check Threads already has skips the button while the switch is on. Found by reading 457. The idea comes from HushGram's share sheet group buttons; no code was taken from it."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/feed/InterestPrompts.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/feed/interest/HideInterestPromptsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide interest prompts: the Compose function that draws the interest card under a post (SeeMoreSeeLessRow, found by its compiled note) asks the extension first thing whether to draw and returns before drawing when the answer is no. Found by reading 457. Asked for in #34."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/tabs/ActivityBadge.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/tabs/**"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Hide the Activity badge: every bottom bar tab item's badge getter hands its answer and the item to the extension right before it returns, and the extension answers Threads' own \"no badge\" for the tab whose id names activity_feed_tab while the switch is on. Found by reading 457. Asked for in #33; HushGram got the same ask for Instagram's heart."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/tabs/FloatingTabBar.java",
+        "patches/src/main/kotlin/app/morphe/patches/threads/tabs/FloatingTabBarPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Floating tab bar: the tabs screen asks the extension for Threads' own flag that lays the bottom bar over the screen and hides it while you scroll, and the overlaid bar's edge to edge color and modifier, and each tab's modifier, go through the extension, which draws a rounded pill and a highlight behind the selected tab through stubs that call Threads' own padding, graphics layer, background and TdsShape.full. Found by reading 457. Asked for in #30; HushGram's GlassTabBar is View-based, so no code was taken from it."
+    },
+    {
+      "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/feed/SwipeToSearch.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/feed/swipesearch/DisableSwipeToSearchPatch.kt"
       ],
@@ -574,12 +618,13 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "commit": "a788c516a7170ae992e37de564e7e0b99e087495",
       "via": [
+        "https://github.com/SysAdminDoc/HushGram",
         "https://github.com/SysAdminDoc/hushfeed",
         "https://github.com/andrewliang25/morphe-patches",
         "https://github.com/SapitoSucio/FroggoMorphePatches"
       ],
       "license": "GPL-3.0-only",
-      "changes": "Ported Hushfacebook 814acd23's overview disclosure for omitted default patches into the existing Threads settings pages. No Facebook pages, editable rows or feature families were copied. Added packaged bundle identity from Hushfacebook a788c516 while retaining these earlier Threads adaptations. The restart row, its count and the way the list keeps its place around it follow HushPinterest 44fb9338, with Threads' names. The Subheading row, the room under the list and its link to the header column that folds over it follow Hushfacebook 837bac40e."
+      "changes": "Ported Hushfacebook 814acd23's overview disclosure for omitted default patches into the existing Threads settings pages. No Facebook pages, editable rows or feature families were copied. Added packaged bundle identity from Hushfacebook a788c516 while retaining these earlier Threads adaptations. The count of changes waiting on a restart follows HushPinterest 44fb9338, with Threads' names. The risk notice, the ? that keeps a switch's description in a sheet with its Off and On pictures, and the red \"Meta can see this.\" lines follow HushGram's HushgramPreferenceFragment.java at 5641a2ae. Quick setups are gone. The Subheading row, the room under the list and its link to the header column that folds over it follow Hushfacebook 837bac40e."
     },
     {
       "paths": [
@@ -595,12 +640,13 @@
       "upstream": "https://github.com/SysAdminDoc/Hushfacebook",
       "commit": "837bac40e866547bd2a2147c8eecf366aa0dddbe",
       "via": [
+        "https://github.com/SysAdminDoc/HushGram",
         "https://github.com/SysAdminDoc/hushfeed",
         "https://github.com/andrewliang25/morphe-patches",
         "https://github.com/SapitoSucio/FroggoMorphePatches"
       ],
       "license": "GPL-3.0-only",
-      "changes": "Hushfacebook's settings screen at 837bac40e, with Threads' names: the header that folds away over the list, the shimmering title, the search card with its list or category toggle, the toolbar's Pause button, sections that fold open on the one page, Support with Report a problem, Restart Threads and the Ko-fi link, the build line at the bottom, and Hushfacebook's colours and choice cards. HushThreads' own sections, Quick setups, the missing default patches line, the restart row with its live status, the long press and the Android 9 and 10 guards are kept from the earlier Threads screen."
+      "changes": "Hushfacebook's settings screen at 837bac40e, with Threads' names: the header that folds away over the list, the shimmering title, the search card, the toolbar's Pause button, the build line at the bottom, and Hushfacebook's colours and choice cards. The pages now follow HushGram's HushgramPreferenceFragment.java and SettingsDialog.java at 5641a2ae: category cards grouped under Privacy, Content, Media and storage, Look and App, a category page per section with its hero tile, chips and Reset to defaults with Undo, the list view toggle, Report a problem, If your account gets suspended opening in place and Support last, the green Tap to apply changes bar, and the 52 by 32 dp pill switch. HushThreads' own sections, the missing default patches line, the live restart status, the long press and the Android 9 and 10 guards are kept from the earlier Threads screen."
     },
     {
       "paths": [
@@ -613,7 +659,7 @@
         "https://github.com/SysAdminDoc/HushGram"
       ],
       "license": "GPL-3.0-only",
-      "changes": "HushGram's settings header as Hushfacebook carries it at 837bac40e: the centred logo, the name in a gradient title and the version line, in the column that folds away over the list. Here the logo is HushThreads' own from the drawable SettingsLogo.kt adds, and the version line names Threads."
+      "changes": "HushGram's settings header as Hushfacebook carries it at 837bac40e: the name in a gradient title and the version line, in the column that folds away over the list, now with a 44 dp logo beside the name as HushGram draws it at 5641a2ae. Here the logo is HushThreads' own from the drawable SettingsLogo.kt adds, and the version line names Threads."
     },
     {
       "paths": [
@@ -776,13 +822,11 @@
         "https://github.com/SysAdminDoc/hushfeed"
       ],
       "license": "GPL-3.0-only",
-      "changes": "HushPinterest's restart marker and its count of the changes a restart applies, moved from app.hushpinterest.extension.shared to app.morphe.extension.shared with HushThreads' pause class. The restart row that uses it is drawn by SettingsNavigation, and SettingsEntry reads the marker when Threads starts."
+      "changes": "HushPinterest's restart marker and its count of the changes a restart applies, moved from app.hushpinterest.extension.shared to app.morphe.extension.shared with HushThreads' pause class. The green Tap to apply changes bar that uses it is drawn by SettingsDialog, and SettingsEntry reads the marker when Threads starts."
     },
     {
       "paths": [
-        "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/QuickSetups.java",
         "extensions/shared/library/src/main/java/app/morphe/extension/shared/settings/preference/ReportProblem.java",
-        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/QuickSetupKeys.java",
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/ReportProblemForm.java"
       ],
       "origin": "ported",
@@ -792,7 +836,36 @@
         "https://github.com/SysAdminDoc/hushfeed"
       ],
       "license": "GPL-3.0-only",
-      "changes": "HushPinterest's Quick setups and Report a problem, moved from app.hushpinterest.extension to app.morphe.extension. QuickSetupKeys picks Threads' switches (Quiet: ads and suggested accounts; Privacy: usage reports, link tracking and screenshots), ReportProblemForm names HushThreads' repository and its bug form's field ids, and the no-browser message reuses the Ko-fi row's wording with the issues address. SettingsNavigation draws both rows on the home page and the fragment shows the choices with HushThreads' ChoiceCards."
+      "changes": "HushPinterest's Report a problem, moved from app.hushpinterest.extension to app.morphe.extension. ReportProblemForm names HushThreads' repository and its bug form's field ids, and the no-browser message reuses the Ko-fi row's wording with the issues address. SettingsNavigation draws the row on the main page and the fragment shows the choices with HushThreads' ChoiceCards."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/CategoryGrid.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/CategoryStrip.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/CategoryTiles.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/DescriptionInfo.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/HelpSheet.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/MetaSees.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/PageHero.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "5641a2aeaae11d76075392148a5f43b5ac610783",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "HushGram's category chips, category tiles, the main page's grid of category cards, page hero, the ? behind a switch's description, the sheet it opens and the red \"Meta can see this.\" line, moved from app.hushgram.extension.instagram to app.morphe.extension.hushthreads with Threads' names, its five groups and the four switches that change what Threads tells Meta. The grid's cards open the category pages and carry the colored category tiles."
+    },
+    {
+      "paths": [
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/PicturePair.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/SettingPictures.java",
+        "extensions/threads/src/main/java/app/morphe/extension/hushthreads/settings/Sketches.java"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "The Off and On pictures in a switch's help sheet: a sketch of Threads drawn twice, without the change and with it, for each switch that changes how Threads looks."
     },
     {
       "paths": [

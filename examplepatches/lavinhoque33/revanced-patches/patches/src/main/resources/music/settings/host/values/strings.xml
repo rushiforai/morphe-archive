@@ -2,7 +2,7 @@
 <resources>
     <string name="morphe_glass_menus_screen_title">Glass menus</string>
     <string name="morphe_glass_menus_title">Enable glass menus</string>
-    <string name="morphe_glass_menus_summary">Show frosted menus on Android 12+ devices with window blur support.</string>
+    <string name="morphe_glass_menus_summary">Show frosted menus on Android 12+ devices. The system blurs the picture behind a menu in real time when window blur is on, and the app blurs a copy of it when window blur is off. With Battery saver on, menus keep a plain, readable tint without blur.</string>
     <string name="morphe_glass_menus_opacity_title">Glass opacity</string>
     <string name="morphe_glass_menus_blur_title">Background blur</string>
     <string name="morphe_glass_menus_dim_title">Dim behind the menu</string>
@@ -189,7 +189,7 @@ To keep it working during background playback, set the battery usage of YouTube 
 Logging out also removes the authorization from the authorized apps of your Discord account"</string>
     <!-- %s is the error, such as 'HTTP 400'. -->
     <string name="morphe_music_discord_rpc_account_login_failed">Could not log in to Discord: %s</string>
-    <string name="morphe_music_discord_rpc_account_no_browser">Could not log in to Discord, no web browser is installed</string>
+    <string name="morphe_music_discord_rpc_account_login_unavailable">Could not open the Discord login page. Android System WebView may be missing or turned off</string>
     <string name="morphe_music_discord_rpc_account_revoke_failed">Logged out, but Discord could not be reached to remove the authorization. You can remove it in Discord under Authorized Apps</string>
     <string name="morphe_music_discord_rpc_account_summary_discord_app">The Discord app on this device shows the track. Tap to log in and use your own account instead</string>
     <!-- %s is the Discord user name. -->
@@ -1666,4 +1666,33 @@ Side effect (Block request):
     <string name="morphe_smart_shuffle_dismiss">Dismiss</string>
     <string name="morphe_smart_shuffle_on">Smart Shuffle on. Long press to turn off.</string>
     <string name="morphe_smart_shuffle_off">Smart Shuffle off. Long press to turn on.</string>
+    <string name="morphe_video_effect_title">Video effect</string>
+    <string name="morphe_video_effect_entry_none">Off</string>
+    <string name="morphe_video_effects_custom_empty">No video effects. Tap Add effect to make one.</string>
+    <string name="morphe_video_effects_custom_add">Add effect</string>
+    <string name="morphe_video_effects_custom_close">Close</string>
+    <string name="morphe_video_effects_custom_delete">Delete</string>
+    <string name="morphe_video_effects_custom_restore">Restore defaults</string>
+    <string name="morphe_video_effects_custom_add_title">New effect</string>
+    <string name="morphe_video_effects_custom_edit_title">Edit effect</string>
+    <string name="morphe_video_effects_custom_name_empty">Enter a name for the effect</string>
+    <string name="morphe_video_effects_custom_name_exists">An effect with this name already exists</string>
+    <string name="morphe_video_effects_custom_error_title">Effect has an error</string>
+    <string name="morphe_video_effects_custom_error_message">"Videos are shown without the effect until the code is fixed. Give this error to the AI that wrote the code:
+
+%s"</string>
+    <string name="morphe_video_effects_custom_cut_off_message">"The code ends inside a function or comment, so it was probably cut off while it was copied or pasted. Pasted text can be cut off at %d characters.
+
+Ask the AI for shorter code, or paste the code in parts."</string>
+    <string name="morphe_video_effects_custom_copy_error">Copy error</string>
+    <string name="morphe_video_effects_custom_save_anyway">Save anyway</string>
+    <string name="morphe_video_effects_custom_delete_title">Delete effect?</string>
+    <string name="morphe_video_effects_custom_delete_message">%s will be deleted.</string>
+    <string name="morphe_name">Name</string>
+    <string name="morphe_copy_code">Copy code</string>
+    <string name="morphe_video_effects_custom_editor_title">Edit video effects</string>
+    <string name="morphe_video_effects_custom_editor_summary">Change, rename, delete or add video effects. Effects are shader code, so an AI chatbot can write new ones</string>
+    <string name="morphe_music_video_effect_menu_title">Show Video effect menu</string>
+    <string name="morphe_music_video_effect_menu_summary">Adds Video effect to the player menu while a video plays</string>
+    <string name="morphe_music_video_effect_next_video">The effect shows from the next video</string>
 </resources>

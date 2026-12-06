@@ -18,7 +18,11 @@ import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 
-/** Reads the commercial labels Pinterest ships with pins, stories and featured boards. */
+/**
+ * Reads the commercial labels Pinterest ships with pins, stories and boards. A board's featured
+ * details (cover, subtitle, creator tag) aren't one: Pinterest features your own boards on your
+ * profile with them, and a paid featured board is Hide ads' to take (#60).
+ */
 public final class Shopping {
     private Shopping() {}
 
@@ -46,6 +50,33 @@ public final class Shopping {
         }
     }
 
+    /** What the list filter names a pin tagged Paid link, which Hide shopping counts apart (#6). */
+    static final String PAID_LINK = "Paid link pin";
+
+    /** Whether Hide Paid link pins is on and the settings can be read; never throws. */
+    static boolean paidLinksActive() {
+        try {
+            return Utils.settingsReady() && Settings.HIDE_PAID_LINKS.get();
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HIDE_SHOPPING, "switch read", t);
+            return false;
+        }
+    }
+
+    /**
+     * True when [item] is a pin Pinterest tags Paid link (#6): one with an affiliate link, or one whose
+     * story data says it holds affiliate products. Pinterest draws the tag from exactly these two
+     * (PaidLinkFixtureTest), and a creator's own disclosure text only changes what the tag says.
+     */
+    static boolean hasPaidLink(Object item) {
+        if (item == null) return false;
+        Map<String, Field> fields = ModelFields.of(item.getClass());
+        if (!PinWords.isPin(fields)) return false;
+        if (ModelFields.hasText(fields, item, "affiliate_link")) return true;
+        Object story = ModelFields.read(fields, item, "story_pin_data");
+        return story != null && ModelFields.isTrue(ModelFields.of(story.getClass()), story, "has_affiliate_products");
+    }
+
     static boolean isShopping(Object item) {
         if (item == null) return false;
         Map<String, Field> fields = ModelFields.of(item.getClass());
@@ -54,8 +85,6 @@ public final class Shopping {
         // A retailer's product pin that opens as a product page, drawn with the shop's name and a tag.
         // Pinterest's own pin checks set it beside is_promoted; ordinary pins never carry it (#6).
         if (ModelFields.isTrue(fields, item, "is_eligible_for_pdp")) return true;
-        // A board only carries this metadata when it is a featured placement.
-        if (ModelFields.isSet(fields, item, "featured_board_metadata")) return true;
         Object story = ModelFields.read(fields, item, "story_type");
         String name = story instanceof Enum ? ((Enum<?>) story).name()
                 : story instanceof String ? (String) story : null;

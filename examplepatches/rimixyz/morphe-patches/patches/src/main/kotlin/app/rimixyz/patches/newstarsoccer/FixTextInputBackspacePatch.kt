@@ -2,7 +2,8 @@ package app.rimixyz.patches.newstarsoccer
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 
 /**
  * Corrige a impossibilidade de apagar caracteres ao digitar o nome em uma nova carreira.
@@ -27,10 +28,10 @@ val fixTextInputBackspacePatch = patch(
     description = "Fixes backspace when typing names in the game by using the in-game keyboard, which has a working delete button.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         // (I)Z estático: v0/v1 livres, v2 é o parâmetro e pode ser reutilizado como retorno.
         RequiresMyKeyboardFingerprint.method.addInstructions(

@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 
 object SnapTranslateConstants {
     val COMPATIBILITY_SNAP_TRANSLATE = Compatibility(
-        name = "Snap Translate",
+        name = "Tap Translate Screen - EZ Screen Translator",
         packageName = "com.tap_to_translate.snap_translate",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x4285F4,

@@ -64,14 +64,14 @@
     <string name="morphe_hide_keyword_content_channel_title">Hide channel page videos by keywords</string>
     <string name="morphe_hide_keyword_content_use_and_operator_title">Use \'AND\' (\'&amp;\') operator</string>
     <string name="morphe_hide_keyword_content_use_and_operator_summary">Combine multiple keywords on a single line with \'&amp;\' so a video is matched only when all parts are present</string>
-    <string name="morphe_hide_keyword_content_use_regex_title">Use regular expressions (Regex)</string>
-    <string name="morphe_hide_keyword_content_use_regex_summary">Support full regular expressions using /pattern/, regex:pattern, or regex operators</string>
+    <string name="morphe_hide_keyword_content_use_regex_title">Use regular expressions</string>
+    <string name="morphe_hide_keyword_content_use_regex_summary">Supports regular expressions using /pattern/, regex:pattern, or directly</string>
     <string name="morphe_hide_keyword_content_case_sensitive_title">Case-sensitive matching</string>
-    <string name="morphe_hide_keyword_content_case_sensitive_summary">When disabled (default), keywords match regardless of uppercase or lowercase letters</string>
-    <string name="morphe_hide_keyword_content_debug_title">Debug mode (dim instead of hiding)</string>
-    <string name="morphe_hide_keyword_content_debug_summary">Dims matched videos and comments instead of hiding them and displays the exact rule that triggered the match</string>
-    <string name="morphe_hide_keyword_content_check_subtitles_title">Check video subtitles for keywords</string>
-    <string name="morphe_hide_keyword_content_check_subtitles_summary">Finds filtered words in the opened video\'s subtitles and shows them natively in the description without hiding the video</string>
+    <string name="morphe_hide_keyword_content_case_sensitive_summary">When disabled, keywords are matched without case sensitivity</string>
+    <string name="morphe_hide_keyword_content_debug_title">Debug mode</string>
+    <string name="morphe_hide_keyword_content_debug_summary">Dims matched videos and comments instead of hiding them and shows the matched keyword</string>
+    <string name="morphe_hide_keyword_content_check_subtitles_title">Check video subtitles by keywords</string>
+    <string name="morphe_hide_keyword_content_check_subtitles_summary">Searches video subtitles for keywords and shows matched fragments with timestamps in the description</string>
     <string name="morphe_hide_keyword_subtitles_inline">In subtitles: %s</string>
     <string name="morphe_hide_keyword_subtitles_header">Matches in subtitles</string>
     <string name="morphe_hide_keyword_content_subtitles_language_title">Subtitle scan language</string>
@@ -79,6 +79,12 @@
     <string name="morphe_hide_keyword_subtitles_lang_app">App language</string>
     <string name="morphe_hide_keyword_subtitles_lang_ru">Russian</string>
     <string name="morphe_hide_keyword_subtitles_lang_en">English</string>
+    <string name="morphe_hide_keyword_content_hide_ai_title">Hide AI-labeled videos</string>
+    <string name="morphe_hide_keyword_content_hide_ai_summary">Hides and skips videos with AI label</string>
+    <string name="morphe_hide_keyword_content_shorts_pause_subtitles_title">Pause Shorts on subtitle keyword match</string>
+    <string name="morphe_hide_keyword_content_shorts_pause_subtitles_summary">Pauses Shorts playback and shows matched keywords</string>
+    <string name="morphe_hide_keyword_content_shorts_skip_title_title">Skip Shorts by keywords</string>
+    <string name="morphe_hide_keyword_content_shorts_skip_title_summary">Skips Shorts when keywords match the title or channel</string>
     <string name="morphe_hide_keyword_debug_badge">[Matched: "%1$s" in %2$s]</string>
     <string name="morphe_hide_keyword_log_title">Filter match log</string>
     <string name="morphe_hide_keyword_log_summary">Entries: %s</string>
@@ -91,5 +97,8 @@
     <string name="morphe_hide_keyword_content_about_whole_words_summary">Surrounding a keyword/phrase with double-quotes prevents partial matches inside other words.&lt;br&gt;&lt;br&gt;For example, &lt;b&gt;\"ai\"&lt;/b&gt; hides &lt;b&gt;How does AI work?&lt;/b&gt; but will not hide &lt;b&gt;What does fair use mean?&lt;/b&gt;&lt;br&gt;&lt;br&gt;Use &lt;b&gt;&amp;amp;&lt;/b&gt; on a single line (e.g., &lt;b&gt;\"ai\" &amp;amp; \"news\"&lt;/b&gt;) to require both keywords to match.</string>
     <string name="morphe_hide_keyword_content_about_regex_title">Regular expressions &amp; Debug mode</string>
     <string name="morphe_hide_keyword_content_about_regex_summary">Write regex rules wrapped in slashes &lt;b&gt;/pattern/&lt;/b&gt; (add &lt;b&gt;/c&lt;/b&gt; for case-sensitive, e.g. &lt;b&gt;/\\bAI\\b/c&lt;/b&gt;), prefixed with &lt;b&gt;regex:&lt;/b&gt;, or directly using regex syntax when Regex is enabled.&lt;br&gt;&lt;br&gt;Enable &lt;b&gt;Debug mode&lt;/b&gt; to dim matched cards and see which rule triggered on each video.</string>
+    <string name="morphe_hide_keyword_content_log_retention_title">Match log retention</string>
+    <string name="morphe_hide_keyword_log_retention_session">Current session only</string>
+    <string name="morphe_hide_keyword_log_retention_always">Keep always</string>
     <string name="morphe_hide_keyword_toast_invalid_regex">Invalid regex pattern: %s</string>
 </resources>

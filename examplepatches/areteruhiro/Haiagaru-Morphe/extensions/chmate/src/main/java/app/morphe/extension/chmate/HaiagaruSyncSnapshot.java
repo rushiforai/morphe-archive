@@ -50,9 +50,74 @@ final class HaiagaruSyncSnapshot {
     private static final int MAX_BOOKMARKS = 200_000;
     private static final String HAIAGARU_PREFS =
             "io.github.areteruhiro.chmate.haiagaru.ui-config";
-    private static final String[] EXTRA_SETTINGS = {"haiagaru_thread_commands", "haiagaru_replace_str",
-            "haiagaru.programmable-ng", "haiagaru_eddi_search", "haiagaru_upload_history",LocalAutoBackup.PREFS,
-            BackupOptionSettings.LOCAL,BackupOptionSettings.MEGA,SharedNgReporterBlocks.PREFS,HomeThreadOrder.PREFS,DisplayNames.PREFS,SiteBoardGateway.PREFS};
+    private static final String RESPONSE_ACTIONS = "haiagaru_response_actions";
+    private static final String RESPONSE_TOOLBAR = "resMenuDialog";
+    private static final String[] UI_STORES = {
+            HAIAGARU_PREFS, RESPONSE_ACTIONS, RESPONSE_TOOLBAR, ToolbarIcons.PREFS,
+            ThreadListThumbnailSettings.PREFS, RegisteredImageNg.PREFS, PosterHighlight.PREFS,
+            "haiagaru.hidden-id-ng", "haiagaru.local-image-archive", "haiagaru.thread-archive-order",
+            "haiagaru_upload_hosts", "haiagaru_imgur_web", "haiagaru.cached-wacchoi-search", SharedNg.PREFS,
+            "haiagaru_crash_reporting", "haiagaru.personal-ng-submissions", "haiagaru_reading_auth",
+            "haiagaru.external-board-auth", ExternalBoardEditor.PREFS,
+            "haiagaru_thread_commands", StringReplacement.PREFS, ProgrammableNgController.PREFS,
+            "haiagaru_eddi_search", SharedNgReporterBlocks.PREFS, HomeThreadOrder.PREFS,
+            DisplayNames.PREFS, SiteBoardGateway.PREFS
+    };
+    private static final String[] EXTRA_SETTINGS = {
+            "haiagaru_upload_history", LocalAutoBackup.PREFS, BackupOptionSettings.LOCAL, BackupOptionSettings.MEGA
+    };
+
+    private static boolean uiStore(String name) {
+        return java.util.Arrays.asList(UI_STORES).contains(name);
+    }
+
+    private static boolean settingKey(String name, String key) {
+        switch (name) {
+            case HAIAGARU_PREFS:
+                // These keys are feature switches, even though their names refer to authentication.
+                return authenticationSwitch(key) || safePreferenceKey(key);
+            case RESPONSE_TOOLBAR: return "toolbarSettings".equals(key);
+            case "haiagaru_upload_hosts":
+                return "imageHost".equals(key) || "videoHost".equals(key) || "imgboxAdult".equals(key);
+            case "haiagaru_imgur_web":
+                return "enabled".equals(key) || ImgurWebUpload.SHOW_UPLOADS_MENU.equals(key)
+                        || "nativeUploadHistory".equals(key) || "uploadThreadHistory".equals(key);
+            case "haiagaru_crash_reporting": return "consent_at".equals(key);
+            case "haiagaru.personal-ng-submissions":
+                return "consent".equals(key) || "type.ID".equals(key) || "type.NAME".equals(key)
+                        || "type.WORD".equals(key) || "type.REPORTER".equals(key);
+            case "haiagaru_reading_auth": return "agent".equals(key);
+            case "haiagaru.external-board-auth": return key.startsWith("enabled:") || key.startsWith("url:");
+            case SharedNg.PREFS:
+                return "enabled".equals(key) || "showAboon".equals(key) || "threshold".equals(key)
+                        || "exceptions".equals(key) || "excludedBoards".equals(key)
+                        || SharedNgLocalEdits.KEY.equals(key)
+                        || key.startsWith("kind.") && java.util.Arrays.asList(SharedNgIndex.KINDS).contains(key.substring(5));
+            case RegisteredImageNg.PREFS:
+                return RegisteredImageNg.ENABLE.equals(key) || RegisteredImageNg.COUNT.equals(key)
+                        || RegisteredImageNg.LEVEL.equals(key);
+            case SiteBoardGateway.PREFS: return SiteBoardGateway.backupSetting(key);
+            default: return safePreferenceKey(key);
+        }
+    }
+
+    private static boolean authenticationSwitch(String key) {
+        return BoardCookies.KEY.equals(key) || ExpertSettings.BOARD_COOKIES.equals(key)
+                || ExpertSettings.COOKIE_AUTH_UI.equals(key) || ThreadTitleActions.SHOW_AUTH.equals(key)
+                || "showExternalBoardAuthMenu".equals(key) || "removeMonaKey".equals(key);
+    }
+
+    private static boolean mayRestoreSetting(String name, String key, JSONObject typed) {
+        if ((HAIAGARU_PREFS.equals(name) && authenticationSwitch(key))
+                || "haiagaru_imgur_web".equals(name)
+                || (SiteBoardGateway.PREFS.equals(name) && key.startsWith("cookies:")))
+            return "boolean".equals(typed.optString("type")) && typed.opt("value") instanceof Boolean;
+        if ("haiagaru_crash_reporting".equals(name))
+            return "long".equals(typed.optString("type")) && typed.optLong("value", -1) == 0;
+        if ("haiagaru.personal-ng-submissions".equals(name) && "consent".equals(key))
+            return "boolean".equals(typed.optString("type")) && Boolean.FALSE.equals(typed.opt("value"));
+        return true;
+    }
 
     private HaiagaruSyncSnapshot() {}
 
@@ -81,13 +146,14 @@ final class HaiagaruSyncSnapshot {
             int added = 0, changed = 0;
             for (Iterator<String> names = files.keys(); names.hasNext();) {
                 String name = names.next();
+                if (!settingsName(name, remote.optString("sourcePackage"))) continue;
                 String target = name.equals(remote.optString("sourcePackage") + "_preferences")
                         ? context.getPackageName() + "_preferences" : name;
                 JSONObject values = files.getJSONObject(name);
                 Map<String, ?> existing = context.getSharedPreferences(target, Context.MODE_PRIVATE).getAll();
                 for (Iterator<String> keys = values.keys(); keys.hasNext();) {
                     String key = keys.next();
-                    if (!safePreferenceKey(key)) continue;
+                    if (!settingKey(name, key)) continue;
                     if (!existing.containsKey(key)) added++;
                     else if (!merge && !values.getJSONObject(key).toString().equals(
                             String.valueOf(encodePreference(existing.get(key))))) changed++;
@@ -541,7 +607,7 @@ final class HaiagaruSyncSnapshot {
         JSONObject files = new JSONObject().put(ProgrammableNgController.PREFS, allowed);
         // Scripts are opaque user text: never rewrite package names inside them.
         if (merge) mergeMissingSettings(context, files, "");
-        else restoreSettings(context, files, "");
+        else restoreSettings(context, files, "", false);
     }
 
     private static JSONObject captureSettings(Context context) throws Exception {
@@ -549,24 +615,31 @@ final class HaiagaruSyncSnapshot {
         java.util.List<String> names = new java.util.ArrayList<>();
         names.add(context.getPackageName() + "_preferences"); names.add(HAIAGARU_PREFS);
         java.util.Collections.addAll(names, EXTRA_SETTINGS);
+        for (String name : UI_STORES) if (!HAIAGARU_PREFS.equals(name)) names.add(name);
         for (String name : names) {
             JSONObject values = new JSONObject();
             for (Map.Entry<String, ?> entry : context.getSharedPreferences(
                     name, Context.MODE_PRIVATE).getAll().entrySet()) {
-                if (!safePreferenceKey(entry.getKey())) continue;
-                if(name.equals(SiteBoardGateway.PREFS)&&!SiteBoardGateway.backupSetting(entry.getKey()))continue;
+                if (!settingKey(name, entry.getKey())) continue;
                 if(name.equals(LocalAutoBackup.PREFS)&&!LocalAutoBackup.backupSetting(entry.getKey()))continue;
                 if(BackupOptionSettings.store(name)&&!BackupOptionSettings.key(name,entry.getKey()))continue;
                 JSONObject typed = encodePreference(entry.getValue());
-                if (typed != null) values.put(entry.getKey(), typed);
+                if (typed != null && mayRestoreSetting(name, entry.getKey(), typed))
+                    values.put(entry.getKey(), typed);
             }
-            if (values.length() > 0) files.put(name, values);
+            // Empty stores are meaningful: all their settings use built-in defaults.
+            if (uiStore(name) || values.length() > 0) files.put(name, values);
         }
         return files;
     }
 
     private static void restoreSettings(Context context, JSONObject files, String sourcePackage)
             throws Exception {
+        restoreSettings(context, files, sourcePackage, true);
+    }
+
+    private static void restoreSettings(Context context, JSONObject files, String sourcePackage,
+            boolean overwriteMissing) throws Exception {
         if (files == null) throw new IOException("設定データがありません");
         for (Iterator<String> names = files.keys(); names.hasNext();) {
             String name = names.next();
@@ -582,22 +655,17 @@ final class HaiagaruSyncSnapshot {
             if(BackupOptionSettings.store(name)){BackupOptionSettings.restore(context,name,values,false);continue;}
             SharedPreferences target = context.getSharedPreferences(targetName, Context.MODE_PRIVATE);
             SharedPreferences.Editor editor = target.edit();
-            if (HAIAGARU_PREFS.equals(name)||SiteBoardGateway.PREFS.equals(name)) {
-                // A full UI-settings restore must also reset options absent from
-                // older snapshots. Otherwise restoring B then A keeps B's extra
-                // features enabled permanently, even after restarting ChMate.
-                // Preserve the device's first-open prompt and excluded secrets.
+            if (overwriteMissing && uiStore(name)) {
                 for (String key : target.getAll().keySet()) {
-                    if (safePreferenceKey(key) && (!SiteBoardGateway.PREFS.equals(name)||SiteBoardGateway.backupSetting(key)) && !values.has(key)
-                            && !MinimalSetup.PROMPT.equals(key)) editor.remove(key);
+                    if (settingKey(name, key) && !values.has(key) && !MinimalSetup.PROMPT.equals(key)
+                            && !"consent".equals(key) && !"consent_at".equals(key)) editor.remove(key);
                 }
             }
             for (Iterator<String> keys = values.keys(); keys.hasNext();) {
                 String key = keys.next();
-                if (!safePreferenceKey(key)) continue;
-                if(name.equals(SiteBoardGateway.PREFS)&&!SiteBoardGateway.backupSetting(key))continue;
+                if (!settingKey(name, key)) continue;
                 JSONObject value = values.optJSONObject(key);
-                if (value == null) continue;
+                if (value == null || !mayRestoreSetting(name, key, value)) continue;
                 switch (value.optString("type")) {
                     case "boolean": editor.putBoolean(key, value.getBoolean("value")); break;
                     case "int": editor.putInt(key, value.getInt("value")); break;
@@ -620,6 +688,14 @@ final class HaiagaruSyncSnapshot {
                         break;
                     default: break;
                 }
+            }
+            if (HAIAGARU_PREFS.equals(name)) {
+                // Explicit choices in older archives predate some migration flags.
+                if (values.has("chtoio")) editor.putBoolean("chtoioDefaultOnMigrationV1", true);
+                if (values.has(QuickFilterOptions.TRANSPARENT)) editor.putBoolean("bottomFilterOpaqueMigrationV1", true);
+                if (values.has(BackgroundPostingUi.ENABLED)) editor.putBoolean("backgroundPostingOptInMigrationV1", true);
+                if (values.has("popularReplyDirect")) editor.putBoolean("popularReplyDirectOffV1", true);
+                if (values.has(SiteCardExclusions.KEY)) editor.putBoolean("youtubeOembedCardsMigrationV1", true);
             }
             if (!editor.commit()) throw new IOException("設定の復元に失敗しました: " + targetName);
         }
@@ -646,10 +722,9 @@ final class HaiagaruSyncSnapshot {
             boolean changed = false;
             for (Iterator<String> keys = values.keys(); keys.hasNext();) {
                 String key = keys.next();
-                if (!safePreferenceKey(key) || preferences.contains(key)) continue;
-                if(name.equals(SiteBoardGateway.PREFS)&&!SiteBoardGateway.backupSetting(key))continue;
+                if (!settingKey(name, key) || preferences.contains(key)) continue;
                 JSONObject value = values.optJSONObject(key);
-                if (value == null) continue;
+                if (value == null || !mayRestoreSetting(name, key, value)) continue;
                 switch (value.optString("type")) {
                     case "boolean": editor.putBoolean(key, value.getBoolean("value")); changed = true; break;
                     case "int": editor.putInt(key, value.getInt("value")); changed = true; break;
@@ -771,7 +846,7 @@ final class HaiagaruSyncSnapshot {
 
     private static boolean settingsName(String name, String sourcePackage) {
         return name.equals(sourcePackage + "_preferences") || name.equals(HAIAGARU_PREFS)
-                || java.util.Arrays.asList(EXTRA_SETTINGS).contains(name);
+                || uiStore(name) || java.util.Arrays.asList(EXTRA_SETTINGS).contains(name);
     }
 
     private static boolean safePreferenceKey(String key) {

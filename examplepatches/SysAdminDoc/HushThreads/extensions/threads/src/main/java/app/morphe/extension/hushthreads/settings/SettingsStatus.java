@@ -29,6 +29,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean hideInterestPrompts() {
+        return false;
+    }
+
     public static boolean returnRefresh() {
         return false;
     }
@@ -87,6 +91,18 @@ public final class SettingsStatus {
     }
 
     public static boolean hideInstagramButton() {
+        return false;
+    }
+
+    public static boolean hideCreateGroupButton() {
+        return false;
+    }
+
+    public static boolean hideActivityBadge() {
+        return false;
+    }
+
+    public static boolean floatingTabBar() {
         return false;
     }
 

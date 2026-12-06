@@ -38,6 +38,9 @@ import app.hushpinterest.extension.shared.settings.Setting;
  * Pick a save sound (#41): opens Android's file picker for a sound, and Custom save sound plays it
  * when a pin is saved. Once one is picked, a tap offers another sound or Pinterest's own again.
  *
+ * <p>Pick a board save sound (#48) is the same row for the sound a save into a board you choose
+ * plays. Until one is picked, the save sound plays there, so a tap offers that one back.
+ *
  * <p>The picker answers through the page's onActivityResult, like Pick a download folder. The
  * picker hands over a lasting grant to read the file, which is kept so the sound still plays after
  * Pinterest restarts, and given back when the file is replaced or forgotten.
@@ -45,6 +48,7 @@ import app.hushpinterest.extension.shared.settings.Setting;
 @SuppressWarnings("deprecation") // Framework preferences are what the shared settings page builds on.
 public final class SaveSoundPreference extends Preference {
     static final int PICK = 7315;
+    static final int BOARD_PICK = 7316;
 
     /** The rows on the page right now, so a picked sound shows at once. */
     private static final List<WeakReference<SaveSoundPreference>> ROWS = new CopyOnWriteArrayList<>();
@@ -52,19 +56,27 @@ public final class SaveSoundPreference extends Preference {
     @Nullable private static SharedPreferences observedStore;
     private static final SharedPreferences.OnSharedPreferenceChangeListener LISTENER = (store, key) -> {
         if (key == null || key.equals(SaveSound.PICKED.key) || key.equals(SaveSound.NAME.key)
+                || key.equals(SaveSound.BOARD.file.key) || key.equals(SaveSound.BOARD.name.key)
                 || key.equals(Settings.CUSTOM_SAVE_SOUND.key)) {
             Utils.runOnMainThread(SaveSoundPreference::refreshRows);
         }
     };
 
     private final HushPinterestPreferenceFragment page;
+    private final boolean board;
 
     SaveSoundPreference(HushPinterestPreferenceFragment page, Context context) {
+        this(page, context, false);
+    }
+
+    /** The row for the board save sound when {@code board} is true, the save sound's otherwise. */
+    SaveSoundPreference(HushPinterestPreferenceFragment page, Context context, boolean board) {
         super(HushPinterestPreferenceFragment.themed(context));
         this.page = page;
-        setKey("action_save_sound");
+        this.board = board;
+        setKey(board ? "action_board_save_sound" : "action_save_sound");
         setPersistent(false);
-        setTitle(L10n.t(context, "Pick a save sound"));
+        setTitle(L10n.t(context, board ? "Pick a board save sound" : "Pick a save sound"));
         setOnPreferenceClickListener(preference -> {
             tapped();
             return true;
@@ -74,7 +86,7 @@ public final class SaveSoundPreference extends Preference {
     }
 
     @Override public CharSequence getSummary() {
-        return summary();
+        return board ? boardSummary() : summary();
     }
 
     @Override protected void onBindView(View view) {
@@ -98,19 +110,40 @@ public final class SaveSoundPreference extends Preference {
                 : L10n.f("Saving a pin plays %s. Tap to pick another sound or use Pinterest's again.", name);
     }
 
+    /** What the board sound's row says: none yet and the save sound playing, the one in use, or one waiting for its switch. */
+    static String boardSummary() {
+        if (SaveSound.BOARD.picked() == null) {
+            return L10n.t("Plays when you save a pin into a board you choose, instead of the sound above. With none "
+                    + "picked, the sound above plays there.");
+        }
+        String name = SaveSound.BOARD.name();
+        if (!Settings.CUSTOM_SAVE_SOUND.savedValue()) {
+            return name == null ? L10n.t("A sound is picked, but Custom save sound is off, so Pinterest's sound plays.")
+                    : L10n.f("%s is picked, but Custom save sound is off, so Pinterest's sound plays.", name);
+        }
+        return name == null ? L10n.t("Saving a pin into a board plays the sound you picked. Tap to pick another sound "
+                + "or use the sound above again.")
+                : L10n.f("Saving a pin into a board plays %s. Tap to pick another sound or use the sound above again.", name);
+    }
+
+    private SaveSound.Slot slot() {
+        return board ? SaveSound.BOARD : SaveSound.MAIN;
+    }
+
     private void tapped() {
-        if (SaveSound.picked() == null) {
-            pick(page);
+        if (slot().picked() == null) {
+            pick(page, board);
             return;
         }
         try {
             AlertDialog dialog = new AlertDialog.Builder(HushPinterestPreferenceFragment.themed(getContext()))
                     .setTitle(getTitle())
                     .setAdapter(new ChoiceCards(ScreenColors.DEFAULT,
-                            new CharSequence[]{L10n.t("Pick another sound"), L10n.t("Use Pinterest's sound again")},
+                            new CharSequence[]{L10n.t("Pick another sound"),
+                                    board ? L10n.t("Use the sound above again") : L10n.t("Use Pinterest's sound again")},
                             new CharSequence[]{"", ""}, new boolean[]{true, false}), (shown, which) -> {
-                        if (which == 0) pick(page);
-                        else forget(appContext(page));
+                        if (which == 0) pick(page, board);
+                        else forget(appContext(page), board);
                     })
                     .setNegativeButton(L10n.t("Cancel"), null)
                     .create();
@@ -121,18 +154,23 @@ public final class SaveSoundPreference extends Preference {
             dialog.show();
         } catch (RuntimeException failure) {
             Logger.printInfo(() -> "Could not show the sound choices: " + failure.getClass().getSimpleName());
-            pick(page);
+            pick(page, board);
         }
     }
 
-    /** Opens Android's file picker for a sound file. */
+    /** Opens Android's file picker for the save sound. */
     static void pick(HushPinterestPreferenceFragment page) {
+        pick(page, false);
+    }
+
+    /** Opens Android's file picker for a sound file, the board sound's when {@code board} is true. */
+    static void pick(HushPinterestPreferenceFragment page, boolean board) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("audio/*");
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try {
-            page.startActivityForResult(intent, PICK);
+            page.startActivityForResult(intent, board ? BOARD_PICK : PICK);
         } catch (ActivityNotFoundException missing) {
             Logger.printInfo(() -> "No file picker");
             Utils.showToastLong(L10n.t("This phone has no file picker, so a file can't be chosen."));
@@ -148,7 +186,9 @@ public final class SaveSoundPreference extends Preference {
      * @return whether the request was this row's.
      */
     static boolean onResult(HushPinterestPreferenceFragment page, int request, int result, @Nullable Intent data) {
-        if (request != PICK) return false;
+        if (request != PICK && request != BOARD_PICK) return false;
+        boolean board = request == BOARD_PICK;
+        SaveSound.Slot slot = board ? SaveSound.BOARD : SaveSound.MAIN;
         Uri sound = result == Activity.RESULT_OK && data != null ? data.getData() : null;
         if (sound == null) return true; // Cancelled: nothing changes.
         Context context = appContext(page);
@@ -161,29 +201,41 @@ public final class SaveSoundPreference extends Preference {
             Utils.showToastLong(L10n.t("That app can't share the sound. Pick one saved on the phone."));
             return true;
         }
-        Uri before = SaveSound.picked();
-        if (before != null && !before.equals(sound)) giveBack(resolver, before);
+        Uri before = slot.picked();
+        if (before != null && !before.equals(sound) && !before.equals(other(slot).picked())) giveBack(resolver, before);
         String name = displayName(resolver, sound);
-        SaveSound.NAME.save(name == null ? "" : name);
-        SaveSound.PICKED.save(sound.toString());
+        slot.name.save(name == null ? "" : name);
+        slot.file.save(sound.toString());
         // The sound just picked is the one people expect to hear, so its switch comes on with it.
         if (!Settings.CUSTOM_SAVE_SOUND.savedValue()) {
             Settings.CUSTOM_SAVE_SOUND.save(true);
             page.refreshSwitches();
         }
         refreshRows();
-        Utils.showToastLong(name == null ? L10n.t("Saving a pin will play the sound you picked.")
-                : L10n.f("Saving a pin will play %s.", name));
+        if (board) {
+            Utils.showToastLong(name == null ? L10n.t("Saving into a board will play the sound you picked.")
+                    : L10n.f("Saving into a board will play %s.", name));
+        } else {
+            Utils.showToastLong(name == null ? L10n.t("Saving a pin will play the sound you picked.")
+                    : L10n.f("Saving a pin will play %s.", name));
+        }
         return true;
     }
 
-    private static void forget(Context context) {
-        Uri before = SaveSound.picked();
-        if (before != null) giveBack(context.getContentResolver(), before);
-        SaveSound.PICKED.save("");
-        SaveSound.NAME.save("");
+    private static void forget(Context context, boolean board) {
+        SaveSound.Slot slot = board ? SaveSound.BOARD : SaveSound.MAIN;
+        Uri before = slot.picked();
+        // The same file can be picked for both sounds, and the grant to read it is one.
+        if (before != null && !before.equals(other(slot).picked())) giveBack(context.getContentResolver(), before);
+        slot.file.save("");
+        slot.name.save("");
         refreshRows();
-        Utils.showToastLong(L10n.t("Saving a pin will play Pinterest's sound again."));
+        Utils.showToastLong(board ? L10n.t("Board saves will play the sound above again.")
+                : L10n.t("Saving a pin will play Pinterest's sound again."));
+    }
+
+    private static SaveSound.Slot other(SaveSound.Slot slot) {
+        return slot == SaveSound.BOARD ? SaveSound.MAIN : SaveSound.BOARD;
     }
 
     /** Hands back the lasting grant for a sound that's no longer used, so it doesn't pile up. */

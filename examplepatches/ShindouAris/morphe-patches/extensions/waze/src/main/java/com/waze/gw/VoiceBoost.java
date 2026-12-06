@@ -1,11 +1,10 @@
 package com.waze.gw;
 
+import android.media.audiofx.AudioEffect;
 import android.media.audiofx.LoudnessEnhancer;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-
-import java.lang.reflect.Method;
 
 /**
  * Tweaks of Waze's navigation voice. Waze plays every prompt (recorded voices and synthesized TTS) through one
@@ -35,11 +34,14 @@ public final class VoiceBoost {
 
     /** Called once when Waze builds its prompt player, on the thread that built it. */
     public static synchronized void attach(Object exoPlayer) {
+        release();
         player = exoPlayer;
+        session = 0;
+        originalAttributes = null;
+        attributesChanged = false;
         try {
             Class<?> exo = Class.forName(EXO);
-            Object id = exo.getMethod("getAudioSessionId").invoke(exoPlayer);
-            session = id instanceof Integer ? ((Integer) id).intValue() : 0;
+            session = (Integer) exo.getMethod("getAudioSessionId").invoke(exoPlayer);
             originalAttributes = exo.getMethod("getAudioAttributes").invoke(exoPlayer);
         } catch (Throwable t) {
             Log.w(TAG, "cannot read the prompt player", t);
@@ -47,25 +49,49 @@ public final class VoiceBoost {
         refresh();
     }
 
+    /** Media3 can assign the audio session after the player is built or change it when audio output is recreated. */
+    public static synchronized void onAudioSessionChanged(Object exoPlayer, int sessionId) {
+        if (player != exoPlayer || session == sessionId) return;
+        session = sessionId;
+        applyGain();
+    }
+
     /** Applies the current settings; safe to call at any time (settings change, player rebuilt). */
     public static synchronized void refresh() {
-        applyGain();
-        applyStream();
+        if (player == null) return;
+        Object target = player;
+        try {
+            onPlayerThread(target, () -> {
+                synchronized (VoiceBoost.class) {
+                    if (player != target) return;
+                    applyGain();
+                    applyStream();
+                }
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "cannot refresh prompt audio", t);
+        }
     }
 
     private static void applyGain() {
         try {
-            int gainDb = Gateway.modEnabled() ? Math.max(0, Math.min(12, Gateway.prefInt(PREF_GAIN, 0))) : 0;
-            if (gainDb == 0 && enhancer == null) return;
-            if (session <= 0) return;
+            int gainDb = Gateway.modEnabled() ? Math.max(0, Math.min(20, Gateway.prefInt(PREF_GAIN, 0))) : 0;
+            if (gainDb == 0 || session <= 0) {
+                release();
+                return;
+            }
             if (enhancer != null && enhancerSession != session) release();
             if (enhancer == null) {
-                if (gainDb == 0) return;
                 enhancer = new LoudnessEnhancer(session);
                 enhancerSession = session;
             }
             enhancer.setTargetGain(gainDb * 100);
-            enhancer.setEnabled(gainDb > 0);
+            int status = enhancer.setEnabled(true);
+            if (status != AudioEffect.SUCCESS) {
+                Log.w(TAG, "cannot enable voice boost (session " + session + ", status " + status + ")");
+                release();
+                return;
+            }
             Log.i(TAG, "voice boost " + gainDb + " dB (session " + session + ")");
         } catch (Throwable t) {
             Log.w(TAG, "voice boost failed", t);
@@ -75,24 +101,14 @@ public final class VoiceBoost {
 
     private static void applyStream() {
         try {
-            final boolean music = Gateway.modEnabled() && Gateway.prefInt(PREF_STREAM, 0) == 1;
-            if (player == null || (!music && !attributesChanged)) return;
-            final Object attributes = music ? musicAttributes() : originalAttributes;
+            boolean music = Gateway.modEnabled() && Gateway.prefInt(PREF_STREAM, 0) == 1;
+            if (music == attributesChanged) return;
+            Object attributes = music ? musicAttributes() : originalAttributes;
             if (attributes == null) return;
-            final Object target = player;
-            onPlayerThread(target, new Runnable() {
-                @Override public void run() {
-                    try {
-                        Class<?> attrs = Class.forName(ATTRS);
-                        Method set = Class.forName(EXO).getMethod("setAudioAttributes", attrs, boolean.class);
-                        set.invoke(target, attributes, Boolean.FALSE);   // Waze handles audio focus itself
-                        attributesChanged = music;
-                        Log.i(TAG, "voice plays as " + (music ? "music" : "navigation guidance"));
-                    } catch (Throwable t) {
-                        Log.w(TAG, "voice stream change failed", t);
-                    }
-                }
-            });
+            Class.forName(EXO).getMethod("setAudioAttributes", Class.forName(ATTRS), boolean.class)
+                    .invoke(player, attributes, Boolean.FALSE);   // Waze handles audio focus itself
+            attributesChanged = music;
+            Log.i(TAG, "voice plays as " + (music ? "music" : "navigation guidance"));
         } catch (Throwable t) {
             Log.w(TAG, "voice stream change failed", t);
         }

@@ -5,7 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -34,12 +35,12 @@ val retroSeasonSelectorPatch = patch(
     description = "Prompts to choose a historical club database (2011–2026) bundled in the APK whenever you start a new career. Existing careers are unaffected.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     extendWith("extensions/extension.mpe")
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         // 1. Intercepta início de nova carreira para exibir o seletor de temporada.
         val doNewCareer = PlayerDoNewCareerFingerprint.method

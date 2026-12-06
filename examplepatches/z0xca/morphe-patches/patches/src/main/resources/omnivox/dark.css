@@ -40,6 +40,31 @@ navigation bar on the container role. */
   background-color: var(--ovx-surface, #211f26) !important;
 }
 
+/* The tab row, one item per tab. The vendor marks the selected tab by moving a class
+   (divMenuItemSelected) on the item, and that class is what paints the cell, the rule
+   under the item and the icon mask (the icon is a sprite drawn through
+   background-color). Since the class is the state, the colours are set here, by
+   selector: dark.js leaves these elements alone (see isTabRowItem), because an inline
+   colour would outrank the vendor's class rule and would still be on the tab after the
+   selection had moved to the next one.
+   Material 3 navigation bar: the selected item is a raised cell with its glyph and the
+   rule under it in the container roles; a label is on-surface-variant either way. The
+   row is a bar along the bottom on a phone (a rule under the item) and a rail down the
+   side on a tablet, where the vendor puts the same rule on the right edge. */
+#divFooter div[data-type="menuIcone"] .divMenuItem {
+  color: var(--ovx-muted, #cac4d0) !important;
+}
+
+#divFooter div[data-type="menuIcone"] .divMenuItem.divMenuItemSelected {
+  background-color: var(--ovx-surface-high, #2b2930) !important;
+  border-bottom-color: var(--ovx-secondary-container, #4a4458) !important;
+  border-right-color: var(--ovx-secondary-container, #4a4458) !important;
+}
+
+#divFooter div[data-type="menuIcone"] .divMenuItem.divMenuItemSelected .divMenuItemIcone {
+  background-color: var(--ovx-on-secondary-container, #e8def8) !important;
+}
+
 /* The page footer is the vendor's own credits block: the user's name and dossier
    number, the college, the copyright and a logout link (Services carries its own
    Déconnexion). It is not part of the content, and on a dark page it is a band of

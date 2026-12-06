@@ -30,17 +30,17 @@ final class ReleaseFeatureOptions {
         READING_POSITION_CARD_DEFAULT("1.47.0"), EXTRA_QUICK_FILTERS("1.47.0"), KYODEMO_TOOLBAR_PALETTE("1.49.0"),
         ANIMANCH_HEART("1.49.0"), CRASH_REPORTING("1.49.0"), GIGAFILE_BUTTON("1.49.0"), GIGAFILE_LINK_MODE("1.49.0"),
         FUTABA_DIRECT_POSTING("1.49.0"), FUTABA_OFFICIAL_POSTING("1.49.0"), EXPERT_PERFORMANCE("1.49.2"), BACKGROUND_POSTING_OPT_IN("1.50.4"),
-        SHORT_BOARD_THREADS("1.50.0"), THREAD_TAB_GROUPS("1.52.0"), HIDE_IMAGE_BOTTOM_ACTIONS("1.52.0"), DIRECT_COPY_GESTURE("1.52.0"), DIRECT_BOARD("1.54.0"), WIFI_MEDIA_FETCH_OPTIONS("1.54.0"), POSTER_ID_CHAIN_OPTIMIZATION("1.55.0");
+        SHORT_BOARD_THREADS("1.50.0"), THREAD_TAB_GROUPS("1.52.0"), HIDE_IMAGE_BOTTOM_ACTIONS("1.52.0"), DIRECT_COPY_GESTURE("1.52.0"), DIRECT_BOARD("1.54.0"), WIFI_MEDIA_FETCH_OPTIONS("1.54.0"), POSTER_ID_CHAIN_OPTIMIZATION("1.55.0"), TEMPORARY_ID_NG("1.58.0"), MEDIA_CACHE_BUDGET("1.58.0"), FIVE_CH_POSTING_HELP("1.58.0"), DEVICE_INFO_ONLY_WARNING("1.58.0"), NOTE_LINK_PREVIEWS("1.58.0");
 
         final String version;
         Option(String version) { this.version = version; }
         String category() {
             switch(this){
                 case DIRECT_BOARD:return "表示・検索";
-                case WIFI_MEDIA_FETCH_OPTIONS:return "画像・動画";
+                case WIFI_MEDIA_FETCH_OPTIONS:case MEDIA_CACHE_BUDGET:return "画像・動画";
                 case BACKGROUND_POSTING_OPT_IN:case EXPERT_PERFORMANCE:return "エキスパート設定";
                 case DIRECT_COPY_GESTURE:case THREAD_TAB_GROUPS:case SHORT_BOARD_THREADS:return "表示・検索";
-                case FUTABA_DIRECT_POSTING:case FUTABA_OFFICIAL_POSTING:return "履歴・投稿";
+                case DEVICE_INFO_ONLY_WARNING:case FIVE_CH_POSTING_HELP:case FUTABA_DIRECT_POSTING:case FUTABA_OFFICIAL_POSTING:return "履歴・投稿";
                 case ANIMANCH_HEART:case CRASH_REPORTING:case SETTINGS_LINKS:case SITE_GROUPS:case EDGE:case ORG:case BAKUSAI:case FUTABA:case ANIMAN:return "アプリ・通信";
                 case WACCHOI_COPY_UPPER:case WACCHOI_COPY_LOWER:case WACCHOI_COPY_PARENS:
                 case THREAD_REPORTER_COPY:case REPORTER_SEARCH:case REPORTER_MENU:case REPORTER_BOARD:return "表示・検索";
@@ -51,7 +51,7 @@ final class ReleaseFeatureOptions {
                 case EXTRA_QUICK_FILTERS:case KYODEMO_TOOLBAR_PALETTE:return "表示・検索";
                 case CONDITIONAL_REFRESH:return "スレ更新";
                 case X_POST_TRUNCATION_MODE:return "表示・検索";
-                case WACCHOI_NG_EXPIRY:return "NG・文字列置換";
+                case WACCHOI_NG_EXPIRY:case TEMPORARY_ID_NG:return "NG・文字列置換";
                 case POSTER_ID_CHAIN_OPTIMIZATION:return "NG・文字列置換";
                 case KEYWORD_NAMES:case GLOBAL_SEARCH_BACKGROUND:case GLOBAL_SEARCH_HISTORY:case GLOBAL_SEARCH_PARTIAL:
                 case HOME_THREAD_ORDER:case KEYWORD_MENU:case HOME_NOTES_MENU:return "表示・検索";
@@ -66,6 +66,10 @@ final class ReleaseFeatureOptions {
         }
         String description() {
             switch(this){
+                case FIVE_CH_POSTING_HELP:return FiveChPostingHelp.DESCRIPTION;
+                case DEVICE_INFO_ONLY_WARNING:return Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING_HELP;
+                case NOTE_LINK_PREVIEWS:return "メモの表示画面で画像・動画・GIF・リンクカードを個別に切り替え、リンクをChMate内で開けます。";
+                case MEDIA_CACHE_BUDGET:return "画像・動画キャッシュを保存期限と合計上限で整理し、Haiagaruの先行取得も停止できます。";
                 case DIRECT_BOARD:return "最大8個のボタンに移動先の板を登録して、HOME・スレ内から1タップで開きます。各番号のアイコンは「ツールバーのアイコン画像」で変更できます。配置・表示切替はChMate標準のツールバー設定で変更できます。";
                 case DIRECT_COPY_GESTURE:return "ChMateのジェスチャー設定に「長押しコピー ON／OFF」を追加します。ツールバーと同じ本文範囲選択の設定を切り替えます。初期OFF・ジェスチャー未割り当てです。";
                 case BACKGROUND_POSTING_OPT_IN:return "今回の更新後は、以前オンにした場合も一度オフになります。再びオンにできます。";
@@ -79,7 +83,7 @@ final class ReleaseFeatureOptions {
                 case SETTINGS_LINKS:return "本文に書かれたHaiagaruの設定リンクから、設定を開いたり切り替えたりできます。";
                 case SITE_GROUPS:return "標準の分類にない外部板を、ホストごとの項目にまとめます。反映には再起動が必要です。";
                 case EDGE:case ORG:case BAKUSAI:case FUTABA:case ANIMAN:return "このサイトを使用するか切り替えます。板の追加・取得はChMateの掲示板設定から行います。OFFにしても保存済みのログは削除しません。";
-                case REPORTER_SEARCH:return "記者IDやスレ名について、開始日・終了日を指定して検索できます。";
+                case REPORTER_SEARCH:return "記者IDやスレ名の過去スレを期間指定で検索できます。初期ONです。OFFにするとNG登録画面とHaiagaru設定の検索ボタンを非表示にします。";
                 case REPORTER_MENU:return "記者IDの表示と操作項目をレスメニューに追加します。";
                 case REPORTER_BOARD:return "対応する板のスレ一覧に記者IDを表示します。";
                 case THREAD_THUMBNAILS:return "スレ一覧に冒頭レスの画像を表示します。大きさ・枚数・対象の板は画像・動画の設定で変更できます。";
@@ -115,6 +119,7 @@ final class ReleaseFeatureOptions {
                 case FILTER_TRANSPARENT_BACKGROUND:return "下部フィルターパネルの背景を透明にするか、テーマ色の不透明背景を使うか切り替えます。";
                 case IMAGE_PAGING_GESTURES:return "ONではHaiagaruの方向指定を使い、OFFではChMate標準の画像切り替え操作を使います。初期状態はOFFです。";
                 case GIF_DEDICATED_VIEWER:return "GIFをHaiagaru専用ビューアで開くか切り替えます。初期状態はOFFです。";
+                case TEMPORARY_ID_NG:return TemporaryIdNg.OPTION_HELP;
                 case THREAD_SCOPED_NG:return "NG ID・名前・ワードを登録時にこのスレだけへ限定できます。ﾜｯﾁｮｲ上下4桁NGはこの板だけにも限定できます。スレ削除時は対応するスレ限定NGを削除します。";
                 case X_POST_TRUNCATION_MODE:return "Xの全文が取得できない場合に省略の可能性を知らせる基準を、詳細な280ポイント判定か簡易な420バイト判定から選べます。返信先の@ユーザー名は判定から除きます。";
                 case WACCHOI_NG_EXPIRY:return "5chは次の日曜日、エッヂはUnix週境界（木曜日）に、ワッチョイ関連NGを自動解除する期限を登録ごとに設定できます。";

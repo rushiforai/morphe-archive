@@ -21,3 +21,10 @@ if ! printf '%s\n' "$subject" | grep -qE "^($types)(\([^)]+\))?!?: .+"; then
   } >&2
   exit 1
 fi
+
+# A released change has to name its app in its scope (feat(Instagram - Mascot): ...), or Morphe
+# Manager never tells anyone about the update. See .github/scripts/app-scope.mjs.
+check="$(git rev-parse --show-toplevel)/.github/scripts/app-scope.mjs"
+if [ -f "$check" ] && command -v node >/dev/null 2>&1; then
+  node "$check" message "$1" || exit 1
+fi

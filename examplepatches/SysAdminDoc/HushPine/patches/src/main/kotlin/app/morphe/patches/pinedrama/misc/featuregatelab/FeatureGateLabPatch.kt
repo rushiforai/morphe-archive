@@ -98,7 +98,7 @@ val featureGateLabPatch = bytecodePatch(
     name = "Feature Gate Lab",
     description = "Adds an advanced page that lists the hidden settings PineDrama uses to test " +
         "features and lets you change them. It's for people who like to experiment. Starts off. " +
-        "Turn it on in HushPine settings > Diagnostics.",
+        "Turn it on in HushPine settings > Pause and diagnostics.",
     default = true,
 ) {
     category("Settings")

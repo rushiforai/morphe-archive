@@ -98,8 +98,8 @@ class OpenOnHomeAnchorsTest {
 
     /**
      * The merged Kotlin lambdas this class's init builds for its lazy holder, as `Type->invoke$n`.
-     * On 48.0.3 the default's lazy path (kt_lazy_load_exp) gets its answer from
-     * `AFtS122S0000000_13.get$arr$(940)`, whose `invoke$940` asks the raw calculation itself.
+     * On 48.0.4 the default's lazy holder gets its answer from
+     * `AFtS128S0000000_13.get$arr$(8)`, whose `invoke$8` asks the raw calculation itself.
      */
     private fun ClassDef.lazyHolderBodies(): Set<String> {
         val instructions = methods.firstOrNull { it.name == "<clinit>" }?.implementation?.instructions?.toList() ?: return emptySet()

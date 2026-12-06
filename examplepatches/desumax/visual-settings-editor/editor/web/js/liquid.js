@@ -26,9 +26,10 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED } from "./list.js";
-import { theme, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
+import { theme, lensSplit, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
 
-const SWELL = .3, BTN_SWELL = .22, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
+// (the tabs' pill swells 15 % less than the other parts' glass: Max, Dec 5)
+const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, BTN_BEND = 1.5, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
   WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200, BTN_DRAG = .22;
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn, .kidbtn:not(.kidin)";
 const LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"];
@@ -48,10 +49,14 @@ function lqBendMap(w, h, r, inset = 0) {
   const R = LR(), key = [Math.round(w), Math.round(h), Math.round(r), Math.round(inset), R].join(); if (liquidMaps.has(key)) return liquidMaps.get(key);
   const W = Math.max(2, Math.round(w * R)), H = Math.max(2, Math.round(h * R)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d"), im = cx.createImageData(W, H), P = im.data, hx = w / 2, hy = h / 2;
+  // (on a part narrower than its rim bands, a toggle's half or a top bar button, the band is cut to what there is, so
+  // the bend fades to nothing at the middle: it used to start there at a third of its strength, pushing left on one
+  // side of the middle and right on the other, and a held glass showed a seam down its middle, Max, Dec 5)
+  const ins = hx - inset > 2 ? inset : 0, band = Math.max(1, Math.min(RIM_BAND, hx - ins));
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
     const i = (Y * W + X) * 4, px = (X + .5) / R - hx, py = (Y + .5) / R - hy, d = lsdf(px, py, hx, hy, r);
     const inside = Math.max(0, Math.min(1, .5 - d)), uy = Math.min(1, Math.abs(py) / hy);
-    const fx = Math.max(0, 1 - Math.max(0, hx - Math.abs(px) - inset) / RIM_BAND);
+    const fx = Math.max(0, 1 - Math.max(0, hx - Math.abs(px) - ins) / band);
     const dx = Math.sign(px) * fx * fx * inside, dy = Math.sign(py) * uy * uy * inside * WARP_Y;
     P[i] = Math.round((.5 - dx / 2) * 255); P[i + 1] = Math.round((.5 - dy / 2) * 255); P[i + 2] = 128; P[i + 3] = 255;
   }
@@ -96,7 +101,7 @@ function lt7Find(box) {
 }
 function liquidKind(box) {
   if (box.matches(".lt7")) { return { name: "switch", find: lt7Find(box), items: b => [...b.querySelectorAll(":scope > span")], fill: b => b.querySelector(":scope > i"), look: "thumb", keepSize: true, flip: true }; }
-  if (box.matches(".tabs7")) { const id = box.id; return { name: "tabs", find: () => id ? $(id) : box, items: b => [...b.querySelectorAll(":scope > .tab7")], fill: b => b.querySelector(':scope > .tab7[aria-selected="true"]'), look: "unpick", inset: true, clear: TAB_CLEAR, rim: TAB_RIM, edgeScroll: true }; }
+  if (box.matches(".tabs7")) { const id = box.id; return { name: "tabs", find: () => id ? $(id) : box, items: b => [...b.querySelectorAll(":scope > .tab7")], fill: b => b.querySelector(':scope > .tab7[aria-selected="true"]'), look: "unpick", inset: true, clear: TAB_CLEAR, rim: TAB_RIM, swell: TAB_PILL_SWELL, edgeScroll: true }; }
   if (box.matches(".ctl.optgrid")) { const k = box.querySelector(".opt")?.dataset.set, pop = !!box.closest("#dlgBox"); return { name: "pills", find: () => [...document.querySelectorAll(`.opt[data-set="${CSS.escape(k || "")}"]`)].map(o => o.closest(".ctl.optgrid")).find(g => g && g.offsetParent && !!g.closest("#dlgBox") === pop && !g.closest(".lenscopy")), items: b => [...b.querySelectorAll(":scope > .opt")], fill: b => b.querySelector(':scope > .opt[aria-pressed="true"]'), look: "unpick", inset: true }; }
   if (box.matches(".appbar .seg")) return { name: "seg", find: () => document.querySelector(".appbar .seg"), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(':scope > button[aria-pressed="true"]'), pseudo: "::before", look: "pseudo" };
   if (box.matches(".seg3")) { const k = box.dataset.seg; return { name: "seg3", find: () => [...document.querySelectorAll(`.seg3[data-seg="${CSS.escape(k || "")}"]`)].find(e => e.offsetParent && !e.closest(".lenscopy")), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(":scope > i.seg3-th"), picked: b => b.querySelector(':scope > button[aria-checked="true"]'), look: "thumb", keepSize: true }; }
@@ -158,7 +163,7 @@ function liquidFilter(copy, tier, caps) {
   const img = (r, w) => `<feImage href="" x="0" y="0" width="${w}" height="1" preserveAspectRatio="none" result="${r}"/>`;
   const map = `<feFlood flood-color="rgb(128,128,128)" result="n"/>${img("i", 1)}<feComposite in="i" in2="n" operator="over" result="${caps ? "m0" : "m"}"/>`
     + (caps ? `${img("il", 0)}<feComposite in="il" in2="m0" operator="over" result="m1"/>${img("ir", 0)}<feComposite in="ir" in2="m1" operator="over" result="m"/>` : "");
-  const body = tier >= 2 ? `${disp("dr")}${disp("dg")}${disp("db")}${only("dr", "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0", "cr")}${only("dg", "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0", "cg")}${only("db", "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0", "cb")}<feBlend in="cr" in2="cg" mode="screen" result="rg"/><feBlend in="rg" in2="cb" mode="screen"/>` : disp("");
+  const body = tier >= 2 ? lensSplit(disp, only) : disp(""); // (the three passes joined without darkening the words: layout.js lensSplit)
   defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-60" y="-60" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${map}${body}</filter>`);
   const f = document.getElementById(id), ims = [...f.querySelectorAll("feImage")];
   return { f, id, img: ims[0], capL: ims[1], capR: ims[2], d: [...f.querySelectorAll("feDisplacementMap")], full: [-60, -60, W, H], remove() { f.remove(); } };
@@ -224,31 +229,49 @@ function lqStyle(s, fill) {
 // the glass)
 // the copy exactly over its control (its left and top count SS times under its zoom)
 function lqPlace(s) {
-  const b = s.box, c = s.copy, z = s.ss || 1;
-  for (let i = 0; i < 2; i++) { const k = lzoom(b) * z, br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); c.style.left = (parseFloat(c.style.left) + (br.left - cr.left) / k) + "px"; c.style.top = (parseFloat(c.style.top) + (br.top - cr.top) / k) + "px"; }
+  const b = s.box;
+  for (const [c, z] of [[s.copy, s.zoomed && !s.zc ? s.ss : 1], ...(s.zc ? [[s.zc.el, s.ss]] : [])])
+    for (let i = 0; i < 2; i++) { const k = lzoom(b) * z, br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); c.style.left = (parseFloat(c.style.left) + (br.left - cr.left) / k) + "px"; c.style.top = (parseFloat(c.style.top) + (br.top - cr.top) / k) + "px"; }
+}
+// a copy laid out SS times larger and scaled back (or plain again); its place on screen stays
+const lqZoomEl = (c, z0, z) => { c.style.left = parseFloat(c.style.left) * z0 / z + "px"; c.style.top = parseFloat(c.style.top) * z0 / z + "px";
+  c.style.zoom = z > 1 ? z : ""; c.style.transformOrigin = z > 1 ? "0 0" : ""; c.style.transform = z > 1 ? `scale(${1 / z})` : ""; };
+const ZOOM_ON = .6, ZOOM_OFF = .4; // the bend (lqDraw's base) above which the copy is zoomed; below the other, plain again
+// (a single button: its one copy zooms; a control of several parts: the target's words move to the zoomed copy, zc)
+function lqZoom(s, on) {
+  const c = s.copy, z0 = s.zoomed ? s.ss : 1, z = on ? s.ss : 1; s.zoomed = on;
+  lqZoomEl(c, z0, z); c.scrollLeft = s.box.scrollLeft; lqPlace(s);
 }
 function lqBind(s) {
   const b = s.box; b.classList.add("lqhold"); if (s.kind.single) b.classList.add("lqbtn"); b.classList.toggle("lqflat", s.tier < 1);
   const fill = s.kind.fill(b); s.fillEl = fill; s.cleared = null; lqUnpick(s, fill);
   if (s.bub.parentElement !== b) b.appendChild(s.bub);
-  s.copy?.remove(); s.copy = null; s.items = s.kind.items(b); s.twins = []; s.rects = null;
+  s.copy?.remove(); s.copy = null; s.zc?.el.remove(); s.zc = null; s.items = s.kind.items(b); s.twins = []; s.rects = null;
   if (s.tier < 1) return;
   b.classList.add("lensing");
-  const c = s.copy = lensCopyOf(b); c.classList.remove("lqhold", "lensing", "lqbtn", "lqflat");
-  c.querySelector(".lqbub")?.remove(); c.querySelectorAll(".lqhide").forEach(e => e.classList.remove("lqhide"));
-  if (s.kind.look === "unpick") c.querySelectorAll("*").forEach(e => { for (const p of LOOK_PROPS) e.style.removeProperty(p); });
-  c.classList.add("lqcopy"); if (!s.filter) s.filter = liquidFilter(c, s.tier, s.kind.inset); s.mkey = null;
+  const mk = () => { const c = lensCopyOf(b); c.classList.remove("lqhold", "lensing", "lqbtn", "lqflat");
+    c.querySelector(".lqbub")?.remove(); c.querySelectorAll(".lqhide").forEach(e => e.classList.remove("lqhide"));
+    if (s.kind.look === "unpick") c.querySelectorAll("*").forEach(e => { for (const p of LOOK_PROPS) e.style.removeProperty(p); });
+    c.classList.add("lqcopy"); return c; };
+  const twinsOf = c => { const t = s.kind.items(c); t.forEach(e => { e.style.transformOrigin = "50% 50%"; }); return t; };
+  const tintsOf = (c, tw) => tw.map(t => (c._tint || []).filter(([, d]) => t.contains(d) || t === d).map(([, d]) => d));
   // The bend moves whole pixels of the words, which made their edges step (they looked a lower resolution): the copy
   // is laid out SS times larger (zoom, which takes the filter's numbers along) and scaled back, so the filter works on
-  // about 3 screen pixels per CSS px. A phone (3x and up) has them already.
+  // about 3 screen pixels per CSS px. A phone (3x and up) has them already. Only while the words bend well (lqZoom):
+  // the zoomed words are drawn up to a pixel lower than the control's own, so the whole line sank as the glass came
+  // and rose as it went (Max, Dec 5: the toggle's line "shifts down, then up after the animation finishes").
+  // A control of several parts (Hide | Show, tabs, pills) has a second copy, always zoomed, that draws only the part
+  // the glass goes to, and only while zoomed: the words the glass leaves stay put (Max, Dec 5: "it should only do this
+  // for 1 toggle option at a time, the target, not both"). A single button's one copy zooms whole (lqZoom).
   const ss = Math.max(1, Math.min(2, 3 / ((window.devicePixelRatio || 1) * lzoom(b))));
-  if (ss > 1.05) { c.style.left = parseFloat(c.style.left) / ss + "px"; c.style.top = parseFloat(c.style.top) / ss + "px"; c.style.zoom = ss; c.style.transformOrigin = "0 0"; c.style.transform = `scale(${1 / ss})`; }
-  s.ss = ss > 1.05 ? ss : 1;
+  s.ss = ss > 1.05 ? ss : 1; s.zoomed = false;
+  if (s.ss > 1 && !s.kind.single) { const z = mk(); if (!s.zf) s.zf = liquidFilter(z, s.tier, s.kind.inset); lqZoomEl(z, 1, s.ss); const tw = twinsOf(z); s.zc = { el: z, f: s.zf, twins: tw, tints: tintsOf(z, tw), on: [] }; }
+  const c = s.copy = mk(); if (!s.filter) s.filter = liquidFilter(c, s.tier, s.kind.inset); s.mkey = null; // (the plain copy right after the control: the checks find it there)
   lqPlace(s); s.cwh = [c.offsetWidth, c.offsetHeight]; // (its size, fixed: read once)
-  s.twins = s.kind.items(c); s.twins.forEach(e => { e.style.transformOrigin = "50% 50%"; });
+  s.twins = twinsOf(c);
   // (found once per binding, not every frame: which parts of each twin take the words' colour, and where each item's
   // words are)
-  s.tints = s.twins.map(t => (c._tint || []).filter(([, d]) => t.contains(d) || t === d).map(([, d]) => d)); s.txts = new Map();
+  s.tints = tintsOf(c, s.twins); s.txts = new Map();
   s.armed = false; // the words swap to the copy once its maps are decoded (lqDraw)
 }
 // ---- sessions: one glass per control ----
@@ -402,7 +425,7 @@ function liquidFrame() {
 }
 function lqDraw(s) {
   if (Math.abs(s.p) < .012) s.p = 0; // (the spring's last tail: a 0.1 px swell left the glass and the words a hair off the part)
-  const sw = s.kind.single ? BTN_SWELL : SWELL, b = s.box, bub = s.bub, w = s.w, h = s.h, r = Math.min(s.radius, w / 2, h / 2), P = Math.max(0, s.p);
+  const sw = s.kind.swell ?? (s.kind.single ? BTN_SWELL : SWELL), b = s.box, bub = s.bub, w = s.w, h = s.h, r = Math.min(s.radius, w / 2, h / 2), P = Math.max(0, s.p);
   // (a wide part, a dropdown pill across the row, swells by the same GROW_PX in width and in height, a gentle even swell:
   // a fifth of its width spilled out of the list, and 8 px read as stretching up and down; 5 px was too little, 7.5 px, Max, Dec 2)
   const g = s.kind.grow, sx = 1 + (g ? g / w : sw) * s.p, sy = 1 + (g ? g / h : sw) * s.p, sc = (sx + sy) / 2;
@@ -420,8 +443,9 @@ function lqDraw(s) {
     // the maps, handed to the filter once per size (handing a picture over every frame stalled frames)
     F = s.filter; const mk = [s.mw, s.mh, s.mr, s.inset].map(Math.round).join();
     if (s.mkey !== mk) { s.mkey = mk;
-      if (F.capL) { s.maps = lqCapMaps(s.mh, s.mr, s.inset); F.img.setAttribute("href", s.maps.mid); F.capL.setAttribute("href", s.maps.left); F.capR.setAttribute("href", s.maps.right); }
-      else { s.maps = lqBendMap(s.mw, s.mh, s.mr, s.inset); F.img.setAttribute("href", s.maps.href); } }
+      for (const G of s.zc ? [F, s.zc.f] : [F]) {
+        if (G.capL) { s.maps = lqCapMaps(s.mh, s.mr, s.inset); G.img.setAttribute("href", s.maps.mid); G.capL.setAttribute("href", s.maps.left); G.capR.setAttribute("href", s.maps.right); }
+        else { s.maps = lqBendMap(s.mw, s.mh, s.mr, s.inset); G.img.setAttribute("href", s.maps.href); } } }
     if (!s.armed && s.maps.ready) { s.armed = true; s.on = s.items.map(() => false); }
     if (s.armed) {
       // only the words the glass is over go to the copy; the others stay the control's own (Nov 30: the next and previous
@@ -454,32 +478,55 @@ function lqDraw(s) {
   // (the colour split, here and in the words' bend, SPREAD_PX: ABERR = 0.9 of round 1's, Max, Dec 2)
   if (s.tier >= 1) { const o = (1.6 * ABERR * P).toFixed(2); bub.children[1].style.boxShadow = P > .01 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * P).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * P).toFixed(2)})` : "none"; }
   if (!c) return; // Flat glass: the glass alone
-  if (csl !== bsl) c.scrollLeft = bsl; // (a tapped tab scrolls its row into view)
+  if (csl !== bsl) { c.scrollLeft = bsl; if (s.zc) s.zc.el.scrollLeft = bsl; } // (a tapped tab scrolls its row into view)
   if (off) lqPlace(s);
   if (!s.armed) return; // (the words swap to the copy once its maps are decoded)
-  s.items.forEach((e, i) => { if (on[i] !== s.on[i]) { s.on[i] = on[i]; e.classList.toggle("lensin", on[i]); s.twins[i]?.classList.toggle("lensin", on[i]); } });
-  // the words under the glass grow toward its middle
-  s.items.forEach((e, i) => { const q = R[i], near = s.kind.single ? 1 : Math.max(0, 1 - Math.abs(lmid(q) - s.cx) / (w * sx)), g = 1 + TAB_SWELL * P * near; const t = s.twins[i]; if (t) t.style.transform = g > 1.0005 ? `scale(${g})` : ""; });
-  if (cols) for (const [i, col] of cols) for (const d of s.tints[i]) d.style.color = col;
+  const base = 2 * sc * P;
+  // zoomed only while the words bend well: the switch, a pixel at most, is lost in the bend and the swell, and the
+  // words come and go plain, exactly over the control's own
+  if (s.ss > 1 && (s.zoomed ? base < ZOOM_OFF : base > ZOOM_ON)) { if (s.zc) s.zoomed = !s.zoomed; else lqZoom(s, !s.zoomed); }
+  // the part the glass goes to (its words alone move to the zoomed copy)
+  let ti = -1; if (s.zc && s.zoomed) { let best = Infinity; R.forEach((q, i) => { const d = Math.abs(lmid(q) - s.tx); if (d < best) { best = d; ti = i; } }); }
+  const shows = [[], []]; // (the parts each copy draws: the plain one, the zoomed one)
+  s.items.forEach((e, i) => { const z = on[i] && i === ti, pl = on[i] && !z; if (pl) shows[0].push(i); if (z) shows[1].push(i);
+    if (on[i] !== s.on[i]) { s.on[i] = on[i]; e.classList.toggle("lensin", on[i]); }
+    if (s.twins[i] && s.twins[i].classList.contains("lensin") !== pl) s.twins[i].classList.toggle("lensin", pl);
+    if (s.zc && s.zc.twins[i] && s.zc.on[i] !== z) { s.zc.on[i] = z; s.zc.twins[i].classList.toggle("lensin", z); } });
+  // the words under the glass grow toward its middle: only the part it goes to (Max, Dec 5: the target alone moves;
+  // the words a tap leaves kept up to 4 % of the swell while the glass slid off them, so their ink rose and sank a
+  // pixel with Roboto's ink on GitHub's runners), and that part as the glass reaches it
+  s.items.forEach((e, i) => { const q = R[i], near = s.kind.single ? 1 : Math.max(0, 1 - Math.abs(lmid(q) - s.cx) / (w * sx)) * Math.max(0, 1 - Math.abs(lmid(q) - s.tx) / Math.max(1, q.w)), g = 1 + TAB_SWELL * P * near; const tf = g > 1.0005 ? `scale(${g})` : ""; for (const t of [s.twins[i], s.zc?.twins[i]]) if (t && t.style.transform !== tf) t.style.transform = tf; });
+  if (cols) for (const [i, col] of cols) for (const d of s.zc ? [...s.tints[i], ...s.zc.tints[i]] : s.tints[i]) d.style.color = col;
   // the words bend toward the glass's rim, red and blue apart
   const W = w * sx, H = h * sy, X0 = s.cx - W / 2 - bsl, Y0 = s.cy - H / 2 - bst;
-  lqAttrs(F.img, X0, Y0, W, H);
-  if (F.capL) { const cw = Math.min(s.maps.C * sy, W / 2); lqAttrs(F.capL, X0, Y0, cw, H); lqAttrs(F.capR, X0 + W - cw, Y0, cw, H); }
-  const base = 2 * sc * P;
+  // (the zoomed copy's filter takes the same numbers: they count in its own, zoomed, units)
+  const FS = s.zc ? [[F, c], [s.zc.f, s.zc.el]] : [[F, c]];
+  for (const [G] of FS) { lqAttrs(G.img, X0, Y0, W, H);
+    if (G.capL) { const cw = Math.min(s.maps.C * sy, W / 2); lqAttrs(G.capL, X0, Y0, cw, H); lqAttrs(G.capR, X0 + W - cw, Y0, cw, H); } }
   // The filter works only where the glass can show something: the glass with the reach of its bend around it, and the
   // words the copy shows (grown, with room for their ink). It used to work on the whole control plus 60 px all round
   // (a tab row 530 px wide, a grid of pills, in three passes on Full glass, every frame of a press); outside the glass
-  // the map moves nothing and the copy shows nothing, so the picture is the same.
-  { const reach = base * (WARP_PX + SPREAD_PX) / 2 + 4; let l = X0 - reach, t = Y0 - reach, rr = X0 + W + reach, btm = Y0 + H + reach;
+  // the map moves nothing and the copy shows nothing, so the picture is the same. Each copy counts its own words, and a
+  // copy whose words are all clear of the glass has no filter (the zoomed copy draws the target alone, and only while
+  // zoomed; the plain one, once the glass has left the old pick, nothing the bend reaches).
+  // (the buttons' glass, the top bar's icons and the pills that open or run something, bends 1.5 times as far: Max, Dec 5)
+  const bk = s.kind.single ? BTN_BEND : 1, reach = bk * base * (WARP_PX + SPREAD_PX) / 2 + 4;
+  FS.forEach(([G, e], ci) => {
+    // (and none while its words are all clear of the glass and its bend: there the map moves nothing)
+    const idx = s.zc ? shows[ci] : shows[0], near = i => { const q = R[i], x = q.x - bsl, y = q.y - bst; return x < X0 + W + reach && x + q.w > X0 - reach && y < Y0 + H + reach && y + q.h > Y0 - reach; };
+    const live = base > .05 && (!!s.kind.single || idx.some(near));
+    // (no filter while there is no bend: filtered words are drawn a shade differently from the plain ones)
+    const fl = live ? `url(#${G.id})` : "none"; if (e.style.filter !== fl) e.style.filter = fl;
+    if (!live) return;
+    let l = X0 - reach, t = Y0 - reach, rr = X0 + W + reach, btm = Y0 + H + reach;
     const add = (x, y, ww, hh, gg) => { const px = ww * (gg - 1) / 2 + 8, py = hh * (gg - 1) / 2 + 8; l = Math.min(l, x - px); t = Math.min(t, y - py); rr = Math.max(rr, x + ww + px); btm = Math.max(btm, y + hh + py); };
     if (s.kind.single) add(0, 0, s.cwh[0], s.cwh[1], 1 + sw); // (a button's copy may hold words of its own, outside any item)
-    s.items.forEach((e, i) => { if (on[i]) { const q = R[i]; add(q.x - bsl, q.y - bst, q.w, q.h, 1 + TAB_SWELL); } });
-    const [fx, fy, fw, fh] = F.full, x = Math.max(fx, Math.floor(l)), y = Math.max(fy, Math.floor(t));
-    lqAttrs(F.f, x, y, Math.min(fx + fw, Math.ceil(rr)) - x, Math.min(fy + fh, Math.ceil(btm)) - y, 0); }
-  // (no filter while there is no bend: filtered words are drawn a shade differently from the plain ones)
-  const fl = base > .05 ? `url(#${F.id})` : "none"; if (c.style.filter !== fl) c.style.filter = fl;
-  if (F.d.length === 3) { lqAttr(F.d[0], "scale", (base * (WARP_PX - SPREAD_PX)).toFixed(2)); lqAttr(F.d[1], "scale", (base * WARP_PX).toFixed(2)); lqAttr(F.d[2], "scale", (base * (WARP_PX + SPREAD_PX)).toFixed(2)); }
-  else lqAttr(F.d[0], "scale", (base * WARP_PX).toFixed(2));
+    idx.forEach(i => { const q = R[i]; add(q.x - bsl, q.y - bst, q.w, q.h, 1 + TAB_SWELL); });
+    const [fx, fy, fw, fh] = G.full, x = Math.max(fx, Math.floor(l)), y = Math.max(fy, Math.floor(t));
+    lqAttrs(G.f, x, y, Math.min(fx + fw, Math.ceil(rr)) - x, Math.min(fy + fh, Math.ceil(btm)) - y, 0);
+    if (G.d.length === 3) { lqAttr(G.d[0], "scale", (bk * base * (WARP_PX - SPREAD_PX)).toFixed(2)); lqAttr(G.d[1], "scale", (bk * base * WARP_PX).toFixed(2)); lqAttr(G.d[2], "scale", (bk * base * (WARP_PX + SPREAD_PX)).toFixed(2)); }
+    else lqAttr(G.d[0], "scale", (bk * base * WARP_PX).toFixed(2));
+  });
 }
 // An attribute of the filter is written only when it changes: every write makes the browser draw the filter again,
 // so a glass held still (the same numbers frame after frame) cost a full filter pass each frame
@@ -498,7 +545,7 @@ function lqFinish(s) {
 }
 function liquidEnd(s) {
   if (!liquidSessions.delete(s)) return;
-  const b = s.box; lqRestore(s.fillEl); s.bub.remove(); s.copy?.remove(); s.filter?.remove();
+  const b = s.box; lqRestore(s.fillEl); s.bub.remove(); s.copy?.remove(); s.filter?.remove(); s.zc?.el.remove(); s.zf?.remove();
   b.classList.remove("lqhold", "lensing", "lqbtn", "lqflat"); b.querySelectorAll(":scope > .lensin").forEach(e => e.classList.remove("lensin")); b.querySelectorAll(".lqhide").forEach(e => e.classList.remove("lqhide"));
   if (lqPressed && lqPressed.s === s) lqPressed = null;
   s.done.forEach(d => { try { d && d(false); } catch (e) { console.error(e); } });
@@ -592,20 +639,22 @@ function liquidWarm() {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { ABERR, liquidTier, liquidGlide, liquidCancel };
-expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SWELL, PRESS_MS: () => PRESS_MS,
-  RELEASE_MS: () => RELEASE_MS, WARP_PX: () => WARP_PX, SPREAD_PX: () => SPREAD_PX, WARP_Y: () => WARP_Y,
-  RIM_BAND: () => RIM_BAND, WORD_GAP: () => WORD_GAP, CLEAR: () => CLEAR, TAB_CLEAR: () => TAB_CLEAR,
-  TAB_RIM: () => TAB_RIM, SLIDE_W: () => SLIDE_W, ARRIVE_HOLD: () => ARRIVE_HOLD, STEP_MAX: () => STEP_MAX,
-  GROW_PX: () => GROW_PX, ABERR: () => ABERR, EDGE_ZONE: () => EDGE_ZONE, EDGE_SPEED: () => EDGE_SPEED,
-  EDGE_HOLD: () => EDGE_HOLD, BTN_DRAG: () => BTN_DRAG, LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS,
-  liquidTier: () => liquidTier, liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf,
-  liquidMaps: () => liquidMaps, lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded,
-  lt7Find: () => lt7Find, liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache,
-  lzoom: () => lzoom, lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset,
-  lqFillRect: () => lqFillRect, lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked,
-  liquidN: () => liquidN, liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore,
-  lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle,
-  lqPlace: () => lqPlace, lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
+expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => TAB_PILL_SWELL, BTN_BEND: () => BTN_BEND,
+  TAB_SWELL: () => TAB_SWELL, PRESS_MS: () => PRESS_MS, RELEASE_MS: () => RELEASE_MS, WARP_PX: () => WARP_PX,
+  SPREAD_PX: () => SPREAD_PX, WARP_Y: () => WARP_Y, RIM_BAND: () => RIM_BAND, WORD_GAP: () => WORD_GAP,
+  CLEAR: () => CLEAR, TAB_CLEAR: () => TAB_CLEAR, TAB_RIM: () => TAB_RIM, SLIDE_W: () => SLIDE_W,
+  ARRIVE_HOLD: () => ARRIVE_HOLD, STEP_MAX: () => STEP_MAX, GROW_PX: () => GROW_PX, ABERR: () => ABERR,
+  EDGE_ZONE: () => EDGE_ZONE, EDGE_SPEED: () => EDGE_SPEED, EDGE_HOLD: () => EDGE_HOLD, BTN_DRAG: () => BTN_DRAG,
+  LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS, liquidTier: () => liquidTier,
+  liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf, liquidMaps: () => liquidMaps,
+  lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded, lt7Find: () => lt7Find,
+  liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom,
+  lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect,
+  lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, liquidN: () => liquidN,
+  liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo,
+  lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle, lqPlace: () => lqPlace,
+  lqZoomEl: () => lqZoomEl, ZOOM_ON: () => ZOOM_ON, ZOOM_OFF: () => ZOOM_OFF, lqZoom: () => lqZoom,
+  lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
   lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome,
   liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
   lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring,
@@ -619,7 +668,7 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SW
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), liquidN: v => (liquidN = v),
   liquidFilter: v => (liquidFilter = v), lqUnpick: v => (lqUnpick = v), lqRestore: v => (lqRestore = v),
   lqLookSig: v => (lqLookSig = v), lqRealLook: v => (lqRealLook = v), lqStyle: v => (lqStyle = v),
-  lqPlace: v => (lqPlace = v), lqBind: v => (lqBind = v), liquidRaf: v => (liquidRaf = v),
+  lqPlace: v => (lqPlace = v), lqZoom: v => (lqZoom = v), lqBind: v => (lqBind = v), liquidRaf: v => (liquidRaf = v),
   lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v),
   lqHome: v => (lqHome = v), liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
   lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v),

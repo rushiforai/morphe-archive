@@ -1,12 +1,12 @@
 name: Verify patches
 
-# Patches every supported version of every app (Instagram, Spotify, YouTube Music) with the same Morphe Patcher
+# Patches every supported version of every app (Instagram, YouTube Music) with the same Morphe Patcher
 # that Morphe Manager uses, and fails if any of that app's patches doesn't apply. Runs before each
 # release, and can be started by hand.
 #
 # The APKMs can't live in this public repo, so they're release assets of a private repo:
 #   repo:  vars.TEST_APKS_REPO (default southstar21dev/test-apks)
-#   tag:   <app>-<version> (instagram-457.0.0.55.73, spotify-9.2.0.2053, youtubemusic-9.46.51),
+#   tag:   <app>-<version> (instagram-457.0.0.55.73, youtubemusic-9.46.51),
 #          holding each build of
 #          that version (one .apkm per version code, as builds of one version are obfuscated
 #          differently), named as APKMirror does: <package>_<version>-<version code>_....apkm
@@ -26,9 +26,9 @@ permissions:
   packages: read
 
 env:
-  # Morphe CLI v2.2.0 runs morphe-patcher 2.4.0, the patcher in Morphe Manager 2.6.0.
+  # Morphe CLI v2.6.3 runs morphe-patcher 2.8.2, the patcher in Morphe Manager 2.10.2.
   # Keep this in step with the patcher Morphe Manager ships.
-  MORPHE_CLI_VERSION: v2.2.0
+  MORPHE_CLI_VERSION: v2.6.3
   TEST_APKS_REPO: ${{ vars.TEST_APKS_REPO || 'southstar21dev/test-apks' }}
   # Morphe Patches, for apps whose patches only build together with some of them (see APPS).
   # Pinned, so a Morphe release can't break ours unnoticed; it needs the patcher above.
@@ -39,7 +39,6 @@ env:
   # apps whose patches stop the build without them: YouTube Music needs GmsCore support.
   APPS: >-
     instagram:com.instagram.android:Instagram
-    spotify:com.spotify.music:Spotify
     youtubemusic:com.google.android.apps.youtube.music:YouTube_Music:GmsCore_support
 
 jobs:

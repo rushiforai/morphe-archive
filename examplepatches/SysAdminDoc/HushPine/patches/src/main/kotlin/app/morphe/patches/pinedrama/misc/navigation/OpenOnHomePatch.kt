@@ -97,11 +97,12 @@ internal class WrappedLandingTab(val getter: MutableMethod, val kept: MutableMet
 
 /**
  * Moves PineDrama's default landing tab to a private copy and puts a getter with the old name in
- * its place, which asks the copy and hands its answer to the extension. 48.0.3's default fills its
- * lazy holder inside a `synchronized` block, and one of its returns sits right after the
+ * its place, which asks the copy and hands its answer to the extension. 48.0.3's default filled its
+ * lazy holder inside a `synchronized` block, and one of its returns sat right after the
  * `monitor-exit` but still inside the block's catch-all range. A call added there could throw into
- * the handler, which exits the lock a second time, so ART fails the method's lock verification and
- * runs it slower. Wrapping leaves PineDrama's code exactly as it ships.
+ * the handler, which exits the lock a second time, so ART failed the method's lock verification and
+ * ran it slower. 48.0.4's default has no lock, and wrapping leaves PineDrama's code exactly as it
+ * ships on either shape.
  */
 internal fun BytecodePatchContext.wrapLandingTabDefault(): WrappedLandingTab {
     val readerClass = LandingTabOldUserFingerprint.classDef

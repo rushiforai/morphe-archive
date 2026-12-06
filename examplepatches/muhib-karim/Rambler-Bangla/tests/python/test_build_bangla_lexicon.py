@@ -130,11 +130,17 @@ class ShippedLexiconTests(unittest.TestCase):
                     'ব্যাবস্থা', 'ব্যাথা'):
             self.assertNotIn(bad, self.lexicon, bad)
 
+    def test_bangladeshi_colloquial_verbal_paradigms_are_valid_words(self):
+        for verb in ('ঘুমাইতে', 'খাইতেছে', 'পারতেছে', 'নিতেছি', 'হইতেছি', 'খাইলাম',
+                     'পাঠাইছি', 'বানাইতেছি', 'যাইতেছি', 'করতেছি', 'বলতেছি', 'আসতেছে'):
+            self.assertIn(verb, self.lexicon, verb)
+
     def test_expansion_stayed_well_under_the_doubling_guardrail(self):
-        # The proven-safe root lexicon is 89,557 words. Productive inflection was
-        # deliberately capped: it may not double the lexicon (89,557 -> <= ~150k).
+        # The proven-safe root lexicon is 89,557 words. Productive nominal inflection
+        # plus Bangladeshi colloquial verbal paradigms are deliberately capped well
+        # below doubling (89,557 -> <= 155,000; currently 150,230).
         self.assertGreater(len(self.lexicon), 100000)
-        self.assertLessEqual(len(self.lexicon), 150000)
+        self.assertLessEqual(len(self.lexicon), 155000)
 
 
 if __name__ == '__main__':

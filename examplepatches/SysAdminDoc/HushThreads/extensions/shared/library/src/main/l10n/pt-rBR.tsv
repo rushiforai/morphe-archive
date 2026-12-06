@@ -192,6 +192,8 @@ Pure black dark mode	Modo escuro preto puro
 Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	O modo escuro usa preto puro em vez de cinza-escuro. Ative o modo escuro no Threads para ver. Reinicie o Threads para ver a mudança.
 Hide the Instagram button	Ocultar o botão do Instagram
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Remove o botão do Instagram do topo dos perfis, o seu e os de outras pessoas. Reinicie o Threads para ver a mudança.
+Hide the Create group button	Ocultar o botão Criar grupo
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Ao escolher duas ou mais pessoas no menu de compartilhamento, só aparece Enviar separadamente, sem Criar grupo. Você ainda pode criar um grupo nas suas mensagens.
 Hide ghost post bubbles	Ocultar os balões de posts fantasma
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Remove os balões de posts fantasma das fotos de perfil, nos perfis e na fileira no topo do seu feed. Reinicie o Threads para ver a mudança.
 Full size profile pictures	Fotos de perfil em tamanho real
@@ -299,12 +301,10 @@ Restore diagnostic data	Restaurar dados de diagnóstico
 # context: TalkBack action for a long press on the Threads logo in the feed header
 Open HushThreads settings	Abrir as configurações do HushThreads
 
-# context: the restart row's title while one change waits for a restart; a tap restarts Threads
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
 Restart Threads to apply this change	Reinicie o Threads para aplicar esta alteração
-# context: the same row with several changes waiting; %1$d is how many
+# context: the same with several changes waiting; %1$d is how many
 Restart Threads to apply %1$d changes	Reinicie o Threads para aplicar %1$d alterações
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Threads closes and reopens on this page.	O Threads fecha e abre de novo nesta página.
 # Copy text on long press (#9): its heading, the heading's line on the main page, the switch and its summary. Copy text is the name of Threads' own menu item for copying a post, so use the name Threads shows in this language.
 Posts	Publicações
 Copy text when you hold a post	Copiar texto ao tocar e segurar uma publicação
@@ -314,26 +314,12 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Copiar texto e horário exato das publicações
 Show the date and time	Mostrar a data e a hora
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Publicações e respostas mostram a data e a hora em que foram publicadas, em vez de há quanto tempo, no formato de 12 ou 24 horas do seu celular.
-# Quick setups: the main page row and its summary, the three choices, the toast after one applies (%1$d is how many switches changed). Quiet, Privacy and Back to defaults are names of a set of switches.
-Quick setups	Configurações rápidas
-Quiet	Tranquilo
-Hides ads and the cards that suggest accounts to follow.	Oculta os anúncios e os cartões que sugerem contas para seguir.
-Stops most usage reports and takes tracking off the links you share. Threads isn't told about your screenshots either.	Bloqueia a maioria dos relatórios de uso e tira o rastreamento dos links que você compartilha. O Threads também não fica sabendo das suas capturas de tela.
-Back to defaults	Voltar ao padrão
-Puts every feature switch back the way it started.	Volta cada opção de recurso ao estado inicial.
-Changed %1$d setting	%1$d configuração alterada
-Changed %1$d settings	%1$d configurações alteradas
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	Relatar um problema
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Abre um relato no GitHub com suas versões e configurações já preenchidas. Conte o que aconteceu.
 # The Links page's line beside a Meta-signed Instagram (#8): Instagram's own launcher won't hand a post or profile to a patched Threads, and the error is Instagram's.
 Instagram won't open posts here	O Instagram não abre publicações aqui
 Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	Seu Instagram é assinado pela Meta e só abre publicações e perfis do Threads em um Threads assinado pela Meta. Tocar em um deles no Instagram mostra um erro dizendo que não foi possível carregar o site. As publicações que você abre no próprio Threads funcionam normalmente. Se você aplicar o HushGram no Instagram e assiná-lo com a mesma chave do HushThreads, ele os abre aqui.
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Ative um conjunto de opções com um toque ou volte todas as opções ao estado inicial. Toque e segure esta linha para ocultá-la.
-Quick setups on the home page	Configurações rápidas na página inicial
-Hidden. Tap to show it again.	Ocultas. Toque para mostrar de novo.
-Shown. Tap to hide it.	Visíveis. Toque para ocultar.
-Quick setups hidden. Bring it back from Pause, backup and diagnostics.	Configurações rápidas ocultas. Traga de volta em Pausa, backup e diagnóstico.
 # Android 9 only, a save without Threads' Storage permission: the toast, then the same advice as the line under a carousel's counts. Storage and Permissions are the names Android's app info screen shows in this language.
 Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Não foi salvo: no Android 9, o Threads precisa da permissão de Armazenamento para salvar. Ative-a nas informações do app Threads, em Permissões, e salve de novo.
 Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	No Android 9, o Threads precisa da permissão de Armazenamento para salvar. Ative-a nas informações do app Threads, em Permissões, e salve de novo.
@@ -356,24 +342,18 @@ Adds a HushThreads row just above More settings in Threads' settings. Off, the r
 Open settings from the logo	Abrir as configurações pelo logotipo
 A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	Tocar e segurar o logotipo do Threads no topo do feed abre estas configurações. Desligado, tocar e segurar não faz nada.
 Stays on, since it's the only way left into these settings.	Fica ligado porque é o único caminho que resta para estas configurações.
-# context: the toggle under search that shows every section's rows on one page
+# context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	Mostrar todas as configurações em lista
-# context: the same toggle while the list view shows, back to one button per section
+# context: the button under search while that list shows, back to the category cards
 Show settings by category	Mostrar configurações por categoria
-# context: what a screen reader says about a section button that is folded open
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	Mostrar categorias em grade
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	Mostrar categorias em linhas
+# context: what a screen reader says about the If your account gets suspended row while its steps show
 Expanded	Expandido
-# context: what a screen reader says about a section button that is folded shut
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
 Collapsed	Recolhido
-# context: the last section button: Report a problem, Restart Threads and the Ko-fi link
-Support	Suporte
-# context: the line under the Support section button
-Reports, restart and app information	Relatórios, reinicialização e informações do app
-# context: small heading over Report a problem and Restart Threads in Support
-Help and restart	Ajuda e reinício
-# context: small heading over the Ko-fi link in Support
-Support the project	Apoie o projeto
-# context: a row in Support that closes Threads and reopens it on the settings page
-Restart Threads	Reiniciar o Threads
 Version %1$s	Versão %1$s
 Build %1$s (modified)	Build %1$s (modificada)
 Build %1$s (source known)	Build %1$s (origem conhecida)
@@ -416,3 +396,40 @@ Font file saved. Restart Threads to see it.	Arquivo de fonte salvo. Reinicie o T
 Font file saved. Turn on Custom font to use it.	Arquivo de fonte salvo. Ative Fonte personalizada para usar.
 That file is too large to be a font. Nothing was changed.	Esse arquivo é grande demais para ser uma fonte. Nada foi alterado.
 That isn't a font file Android can use. Nothing was changed.	Esse não é um arquivo de fonte que o Android consiga usar. Nada foi alterado.
+Hide interest prompts	Ocultar perguntas de interesse
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Remove os cards que perguntam se você tem interesse em um post ou se os resultados da pesquisa foram relevantes. Nada é respondido por você.
+Hide the Activity badge	Ocultar o selo de Atividade
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Tira o ponto vermelho ou o número da aba Atividade, para que novas respostas e curtidas não mostrem um selo. As mensagens mantêm o delas. Reinicie o Threads para ver a mudança.
+Floating tab bar	Barra de abas flutuante
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	A barra de abas flutua sobre o seu feed como uma barra arredondada e translúcida, com a aba em que você está destacada. Ela some quando você rola para baixo e volta quando você rola para cima. Reinicie o Threads para ver a mudança.
+# The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
+About your account	Sobre sua conta
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	O Threads não permite versões modificadas do app. Até agora não vimos nenhum relato de contas do Threads banidas por usar estes patches. As chaves com um ! vermelho mudam o que o app informa à Meta, então a Meta consegue ver quando elas estão ligadas. Deixe-as desligadas se preferir manter isso privado.
+Got it	Entendi
+Content	Conteúdo
+Media and storage	Mídia e armazenamento
+Look	Aparência
+App	App
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	Restaurar padrões
+This page is already at its defaults.	Esta página já está nos padrões.
+This page is back to its defaults.	Esta página voltou aos padrões.
+Settings restored.	Configurações restauradas.
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	Toque para aplicar as mudanças
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	A Meta consegue ver isso.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	Mostrar descrição
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	Desativado
+On	Ativado
+Picture: %1$s, %2$s, then %3$s	Imagem: %1$s, %2$s e depois %3$s
+# The If your account gets suspended row near the bottom of the main page: its title and line, the four steps it opens in place, and the row that opens Threads' help page in a browser.
+If your account gets suspended	Se sua conta for suspensa
+What to do and how to appeal	O que fazer e como recorrer
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Abra o Threads ou threads.com, entre na conta e siga os passos da tela de suspensão. Ela diz quanto tempo você tem para recorrer.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Pode ser pedido um vídeo selfie ou uma foto do seu documento. É a verificação normal da Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Não crie uma conta nova enquanto espera e ignore quem oferecer recuperar sua conta em troca de dinheiro.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Quando voltar a entrar, desative as chaves marcadas com um ! vermelho se preferir não correr o risco de novo.
+Open Threads' help page	Abrir a página de ajuda do Threads

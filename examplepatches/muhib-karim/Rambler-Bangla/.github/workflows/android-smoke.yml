@@ -76,7 +76,7 @@ jobs:
           # embeds a fresh /dl/ token link. Scrape it and download from this
           # same runner so any token/IP binding is satisfied.
           if [[ "$host" == "tmpfiles.org" ]]; then
-            dl="$(curl -sS --fail --location --connect-timeout 30 --max-time 60 "$APK_URL" \
+            dl="$(curl -sS --fail --location --proto =https --proto-redir =https --connect-timeout 30 --max-time 60 "$APK_URL" \
               | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -n 1)"
             if [[ -z "$dl" ]]; then
               echo "No /dl/ link found on tmpfiles page" >&2
@@ -85,7 +85,7 @@ jobs:
             APK_URL="$dl"
           fi
           # Only the host is ever logged; the full URL stays out of the logs.
-          if ! curl -sS --fail --location --retry 3 --retry-all-errors \
+          if ! curl -sS --fail --location --proto =https --proto-redir =https --retry 3 --retry-all-errors \
               --connect-timeout 30 --max-time 300 \
               --output "$APK_PATH" "$APK_URL" 2>download.err; then
             echo "Download failed from host: $host" >&2
@@ -127,7 +127,7 @@ jobs:
             adb shell pm path "$PACKAGE_NAME" | tee smoke-artifacts/package-path.txt
             grep -F -q "$PACKAGE_NAME" smoke-artifacts/package-path.txt
             adb shell dumpsys package "$PACKAGE_NAME" > smoke-artifacts/package-dump.txt
-            grep -F -q "RamblerEnhancementsActivity" smoke-artifacts/package-dump.txt || true
+            grep -F -q "RamblerEnhancementsActivity" smoke-artifacts/package-dump.txt
             # Launch via monkey: no activity class name needed; exits non-zero if no launchable activity exists.
             adb shell monkey -p "$PACKAGE_NAME" -c android.intent.category.LAUNCHER 1 | tee smoke-artifacts/launch.txt
             grep -F -q "Events injected: 1" smoke-artifacts/launch.txt
@@ -143,6 +143,7 @@ jobs:
             adb logcat -d -v threadtime > smoke-artifacts/logcat.txt
             # Fail only on a fatal crash/ANR tied to this package: FATAL EXCEPTION prints "Process: <package>" on the following line, so match the pair.
             if grep -A1 "FATAL EXCEPTION" smoke-artifacts/logcat.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME found in logcat" >&2; exit 1; fi
+            if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error for $PACKAGE_NAME found in launch logcat" >&2; exit 1; fi
             if grep -q "ANR in $PACKAGE_NAME" smoke-artifacts/logcat.txt; then echo "ANR for $PACKAGE_NAME found in logcat" >&2; exit 1; fi
             # IME smoke check: Android must register the input-method service and accept enable/select in this disposable AVD. Not proof of OEM Settings UX or dictation.
             adb shell ime list -a > smoke-artifacts/ime-list-before.txt
@@ -155,9 +156,10 @@ jobs:
             adb shell ime list -s > smoke-artifacts/ime-list-after.txt
             grep -F -q "$(cat smoke-artifacts/ime-id.txt)" smoke-artifacts/ime-list-after.txt
             echo "Registered and enabled IME: $(cat smoke-artifacts/ime-id.txt)" | tee smoke-artifacts/ime-result.txt
-            # Real ART dex2oat verification + live IME keyboard inflation check (catches VerifyError in Lrmt;/Lfqi;/etc.)
+            # Real ART dex2oat verification + live IME keyboard inflation check (catches VerifyError in any patched class)
             adb logcat -c
             adb shell cmd package compile -m verify -f "$PACKAGE_NAME" | tee smoke-artifacts/art-verify.txt
+            grep -F -q "Success" smoke-artifacts/art-verify.txt
             adb shell am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS >/dev/null 2>&1 || adb shell am start -a android.settings.SETTINGS >/dev/null 2>&1 || true
             sleep 2
             adb shell am start -a android.intent.action.WEB_SEARCH --es query "" >/dev/null 2>&1 || adb shell input keyevent 84 || true
@@ -166,7 +168,7 @@ jobs:
             adb exec-out screencap -p > smoke-artifacts/after-ime.png || true
             adb logcat -d -v threadtime > smoke-artifacts/logcat-after-ime.txt
             if grep -A1 "FATAL EXCEPTION" smoke-artifacts/logcat-after-ime.txt | grep -q "Process: $PACKAGE_NAME"; then echo "Fatal exception for $PACKAGE_NAME after IME/ART check" >&2; exit 1; fi
-            if grep -E "VerifyError.*(Lrmt;|Lfqi;|rambler|gboardpatches)" smoke-artifacts/logcat-after-ime.txt; then echo "ART VerifyError in patched class detected" >&2; exit 1; fi
+            if grep -B1 -A5 -E "(VerifyError|Verifier rejected class|Rejecting class|NoSuchMethodError|NoSuchFieldError|ClassNotFoundException)" smoke-artifacts/logcat-after-ime.txt | grep -E "($PACKAGE_NAME|rambler|gboardpatches|pixelboard|inputmethod|dex2oat|Verifier rejected class|Rejecting class)"; then echo "ART verification or linkage error in $PACKAGE_NAME or patched class detected" >&2; exit 1; fi
             if grep -q "ANR in $PACKAGE_NAME" smoke-artifacts/logcat-after-ime.txt; then echo "ANR for $PACKAGE_NAME after IME check" >&2; exit 1; fi
 
       - name: Upload smoke evidence

@@ -1,12 +1,13 @@
 package app.morphe.patches.all.permissions
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 
 private fun p(vararg names: String) = names.map { "android.permission.$it" }
 
 @Suppress("unused")
-val stripSensitivePermissionsPatch = resourcePatch(
+val stripSensitivePermissionsPatch = patch(
     name = "Strip sensitive permissions",
     description = "Removes selected sensitive permissions from the manifest.",
     default = false,

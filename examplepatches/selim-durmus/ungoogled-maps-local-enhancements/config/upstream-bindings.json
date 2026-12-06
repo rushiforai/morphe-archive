@@ -17,7 +17,8 @@
     "Lorg/ungoogled/ui/HistoryStore$Entry;->name:Ljava/lang/String;",
     "Lorg/ungoogled/ui/HistoryStore$Entry;->category:Ljava/lang/String;",
     "Lorg/ungoogled/ui/HistoryStore$Entry;->lat:D",
-    "Lorg/ungoogled/ui/HistoryStore$Entry;->lng:D"
+    "Lorg/ungoogled/ui/HistoryStore$Entry;->lng:D",
+    "Lorg/ungoogled/ui/Shapes;->HIDE_ADS:Z"
   ],
   "methods": [
     "Lorg/ungoogled/ui/SavedStore;->load(Landroid/content/Context;)V",
@@ -35,5 +36,14 @@
     "Lorg/ungoogled/ui/HistoryStore;->load(Landroid/content/Context;)V",
     "Lorg/ungoogled/ui/HistoryStore;->newestFirst()Ljava/util/List;"
   ],
-  "overlap_keywords": ["home", "work", "label", "suggest", "shortcut", "chip", "search", "backup"]
+  "overlap_keywords": [
+    "home",
+    "work",
+    "label",
+    "suggest",
+    "shortcut",
+    "chip",
+    "search",
+    "backup"
+  ]
 }

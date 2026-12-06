@@ -7,6 +7,7 @@ import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsString
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -113,6 +114,7 @@ private fun registerEditorSettingsAndStrings() {
         "bin0culars_nav_shortcut_settings" to "Settings",
         "bin0culars_nav_shortcut_mods" to "Mods",
         "bin0culars_nav_shortcut_popular" to "Popular",
+        "bin0culars_nav_shortcut_saved" to "Saved",
         "bin0culars_nav_shortcut_drafts" to "Drafts",
         "bin0culars_nav_shortcut_modqueue" to "Mod queue",
         "bin0culars_nav_shortcut_explore" to "Explore",
@@ -121,6 +123,7 @@ private fun registerEditorSettingsAndStrings() {
         "bin0culars_nav_shortcut_settings_editor" to "Reddit settings",
         "bin0culars_nav_shortcut_mods_editor" to "bin0culars mods",
         "bin0culars_nav_shortcut_popular_editor" to "r/popular",
+        "bin0culars_nav_shortcut_saved_editor" to "Saved posts",
         "bin0culars_nav_shortcut_favourite_title" to "Favourite subreddit",
         "bin0culars_nav_shortcut_favourite_hint" to "Subreddit name, e.g. AndroidApps",
         "bin0culars_nav_shortcut_custom_feed" to "Custom feed",
@@ -200,6 +203,7 @@ val navigationBarEditorPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.NAVIGATION)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 

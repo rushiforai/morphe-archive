@@ -47,6 +47,7 @@ import org.robolectric.shadows.ShadowToast;
 
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.settings.SettingsStatus;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryListHold;
 import app.hushgram.extension.instagram.stories.StoryLoop;
 import app.hushgram.extension.shared.SettingsContextRule;
@@ -80,6 +81,9 @@ public class StoryDownloadTest {
         Built.videoDownload = false;
         Settings.POST_DETAILS.resetToDefault();
         Settings.HIDDEN_MENU_ITEMS.resetToDefault();
+        Settings.MENU_ORDER.resetToDefault();
+        Settings.STORY_BUTTONS_PLACE.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.resetToDefault();
         StoryLoop.forget();
         StoryDownload.building(null);
         HookStatus.clear();
@@ -523,6 +527,35 @@ public class StoryDownloadTest {
     }
 
     /**
+     * #1012: with Where story buttons sit on In the story menu, the Download button leaves the story
+     * and the menu's Download row stands for it, Download on stories off or not. Anywhere else, or
+     * with the button off, Download on stories alone decides.
+     */
+    @Test
+    @Config(shadows = {Story.class, Built.class})
+    public void theDownloadButtonInTheMenuIsTheMenusDownloadRow() {
+        Built.storyDownload = true;
+        Settings.DOWNLOAD_STORIES.save(false);
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(true);
+        StoryDownload.building(new Object());
+        Story.media = new Object();
+        CharSequence[] onTheStory = {"Report"};
+        assertSame("the button on the story", onTheStory, StoryDownload.labels(onTheStory));
+
+        Settings.STORY_BUTTONS_PLACE.save(StoryButtonsPlace.MENU);
+        assertArrayEquals(new CharSequence[] {"Report", "Download"}, StoryDownload.labels(new CharSequence[] {"Report"}));
+
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(false);
+        CharSequence[] off = {"Report"};
+        assertSame("the button off", off, StoryDownload.labels(off));
+
+        Settings.DOWNLOAD_BUTTON_ON_STORIES.save(true);
+        Built.storyDownload = false;
+        CharSequence[] unpatched = {"Report"};
+        assertSame("a build without the menu's rows keeps the button on the story", unpatched, StoryDownload.labels(unpatched));
+    }
+
+    /**
      * #839: with Details in a post's menu on, in a build with it, a story's menu gets Copy username,
      * once, with Download off. A tap puts the poster's username on the clipboard, marked sensitive, and
      * says so. Details off, a build without it, a story whose account can't be read and a paused
@@ -606,6 +639,91 @@ public class StoryDownloadTest {
         assertArrayEquals(new CharSequence[] {"Report", "Mute", "Download", "Download as photo"},
                 StoryDownload.labels(menu, StoryDownload.Rows.DOWNLOAD_AND_PHOTO));
         assertArrayEquals(new CharSequence[] {"Report", "Download", "Loop this story"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+    }
+
+    /**
+     * #1017: Copy username and Copy text, HushGram's own story rows, each go when unticked in Items in
+     * the three-dot menus, in a story's menu and your own highlight's, and come back when ticked.
+     */
+    @Test
+    @Config(shadows = {Story.class, Built.class})
+    public void untickedItemsLeaveCopyUsernameAndCopyTextOut() {
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        Built.videoDownload = true;
+        Built.menuItems = true;
+        // Copy text is offered only with Download any story in the build.
+        Built.storyDownload = true;
+        Settings.DOWNLOAD_STORIES.save(false);
+        Settings.POST_DETAILS.save(true);
+        Settings.STORY_COPY_TEXT_IN_MENU.save(true);
+        StoryDownload.building(new Object());
+        Story.media = new Object();
+        Story.account = "nasa";
+        Story.altText = "Photo by Sam. May be an image of text that says 'Doors open at 7'.";
+
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text", "Copy username"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_USERNAME");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text"}, StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_TEXT");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy username"}, StoryDownload.labels(new CharSequence[] {"Report"}));
+        List<Object> highlight = new ArrayList<>(Arrays.asList("Edit highlight"));
+        StoryDownload.labelList(highlight);
+        assertEquals("your own highlight's menu", Arrays.asList("Edit highlight"), highlight);
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_USERNAME,COPY_TEXT");
+        CharSequence[] none = {"Report"};
+        assertSame(none, StoryDownload.labels(none));
+
+        Settings.HIDDEN_MENU_ITEMS.save("");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text", "Copy username"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+    }
+
+    /**
+     * #1016: Menu order's story items put HushGram's own rows first in a story's menu once they're in,
+     * the rest after in the order they came. A post item, an unknown name or a left-out row changes
+     * nothing, and a build without the patch keeps the menu as built.
+     */
+    @Test
+    @Config(shadows = {Story.class, Built.class})
+    public void menuOrderPutsAStorysOwnRowsFirst() {
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        Built.videoDownload = true;
+        Built.menuItems = true;
+        Built.storyDownload = true;
+        Settings.DOWNLOAD_STORIES.save(false);
+        Settings.POST_DETAILS.save(true);
+        Settings.STORY_COPY_TEXT_IN_MENU.save(true);
+        StoryDownload.building(new Object());
+        Story.media = new Object();
+        Story.account = "nasa";
+        Story.altText = "Photo by Sam. May be an image of text that says 'Doors open at 7'.";
+
+        Settings.MENU_ORDER.save("REPORT,story:COPY_USERNAME,story:NOPE");
+        assertArrayEquals(new CharSequence[] {"Copy username", "Report", "Copy text"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.MENU_ORDER.save("story:COPY_TEXT,story:COPY_USERNAME");
+        assertArrayEquals(new CharSequence[] {"Copy text", "Copy username", "Report"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("COPY_TEXT");
+        assertArrayEquals("a left-out row stays out", new CharSequence[] {"Copy username", "Report"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+        Settings.HIDDEN_MENU_ITEMS.save("");
+
+        List<Object> list = new ArrayList<>(Arrays.asList("Report"));
+        StoryDownload.labelList(list);
+        assertEquals("a highlight's menu, built as a list", Arrays.asList("Copy text", "Report"), list);
+
+        Settings.MENU_ORDER.save("SAVE,story:NOPE");
+        assertArrayEquals(new CharSequence[] {"Report", "Copy text", "Copy username"},
+                StoryDownload.labels(new CharSequence[] {"Report"}));
+
+        Settings.MENU_ORDER.save("story:COPY_USERNAME");
+        Built.menuItems = false;
+        assertArrayEquals("no patch, no order", new CharSequence[] {"Report", "Copy text", "Copy username"},
                 StoryDownload.labels(new CharSequence[] {"Report"}));
     }
 

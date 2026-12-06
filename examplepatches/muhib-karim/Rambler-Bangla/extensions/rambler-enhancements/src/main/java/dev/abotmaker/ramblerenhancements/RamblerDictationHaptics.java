@@ -12,8 +12,32 @@ import android.provider.Settings;
 
 final class RamblerDictationHaptics {
     private static final String SETTING_HAPTIC_FEEDBACK_INTENSITY = "haptic_feedback_intensity";
+    private static final Object CACHE_LOCK = new Object();
+    private static volatile VibratorCache cachedVibrator;
+
+    private static final class VibratorCache {
+        final Context contextKey;
+        final Vibrator vibrator;
+        final VibrationEffect startEffect;
+        final VibrationEffect stopEffect;
+
+        VibratorCache(
+                Context contextKey,
+                Vibrator vibrator,
+                VibrationEffect startEffect,
+                VibrationEffect stopEffect) {
+            this.contextKey = contextKey;
+            this.vibrator = vibrator;
+            this.startEffect = startEffect;
+            this.stopEffect = stopEffect;
+        }
+    }
 
     private RamblerDictationHaptics() {
+    }
+
+    static void clearForTesting() {
+        cachedVibrator = null;
     }
 
     static void playListeningCue(boolean started) {
@@ -29,47 +53,76 @@ final class RamblerDictationHaptics {
                 return;
             }
 
-            Vibrator vibrator = resolveVibrator(context);
-            if (vibrator == null || !vibrator.hasVibrator()) {
+            VibratorCache cache = resolveVibratorCache(context);
+            if (cache == null) {
                 return;
             }
 
-            VibrationEffect effect = buildEffect(vibrator, started);
+            VibrationEffect effect = started ? cache.startEffect : cache.stopEffect;
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // Respect the user's touch feedback intensity when system Touch feedback is on;
-                // when Touch feedback is off, fall back to USAGE_ALARM so this explicit opt-in
-                // dictation cue is not silently dropped by VibratorManagerService.
+                // Respect system Touch feedback when enabled; otherwise use
+                // USAGE_ACCESSIBILITY so opt-in dictation cues still work while
+                // honoring Silent / Do Not Disturb policies (never bypassing via USAGE_ALARM).
                 int usage = isSystemTouchFeedbackEnabled(context)
                         ? VibrationAttributes.USAGE_TOUCH
-                        : VibrationAttributes.USAGE_ALARM;
-                vibrator.vibrate(effect, VibrationAttributes.createForUsage(usage));
+                        : VibrationAttributes.USAGE_ACCESSIBILITY;
+                cache.vibrator.vibrate(effect, VibrationAttributes.createForUsage(usage));
             } else {
-                vibrator.vibrate(effect);
+                cache.vibrator.vibrate(effect);
             }
         } catch (Throwable ignored) {
             // Haptic feedback is optional and must never interrupt dictation.
         }
     }
 
-    private static VibrationEffect buildEffect(Vibrator vibrator, boolean started) {
+    private static VibratorCache resolveVibratorCache(Context context) {
+        Context app = context.getApplicationContext();
+        Context key = app != null ? app : context;
+        VibratorCache current = cachedVibrator;
+        if (current != null && current.contextKey == key) {
+            return current;
+        }
+        synchronized (CACHE_LOCK) {
+            current = cachedVibrator;
+            if (current != null && current.contextKey == key) {
+                return current;
+            }
+            Vibrator vibrator = resolveVibrator(key);
+            if (vibrator == null || !vibrator.hasVibrator()) {
+                return null;
+            }
+            boolean supportsClick = false;
+            boolean supportsTick = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                supportsClick = vibrator.areAllPrimitivesSupported(
+                        VibrationEffect.Composition.PRIMITIVE_CLICK);
+                supportsTick = vibrator.areAllPrimitivesSupported(
+                        VibrationEffect.Composition.PRIMITIVE_TICK);
+            }
+            VibrationEffect startEffect = buildEffect(true, supportsClick, supportsTick);
+            VibrationEffect stopEffect = buildEffect(false, supportsClick, supportsTick);
+            VibratorCache built = new VibratorCache(key, vibrator, startEffect, stopEffect);
+            cachedVibrator = built;
+            return built;
+        }
+    }
+
+    private static VibrationEffect buildEffect(
+            boolean started, boolean supportsClick, boolean supportsTick) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (started
-                    && vibrator.areAllPrimitivesSupported(
-                            VibrationEffect.Composition.PRIMITIVE_CLICK)) {
+            if (started && supportsClick) {
                 return VibrationEffect.startComposition()
                         .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.9f)
                         .compose();
             }
             if (!started) {
-                if (vibrator.areAllPrimitivesSupported(
-                        VibrationEffect.Composition.PRIMITIVE_TICK)) {
+                if (supportsTick) {
                     return VibrationEffect.startComposition()
                             .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.7f)
                             .compose();
                 }
-                if (vibrator.areAllPrimitivesSupported(
-                        VibrationEffect.Composition.PRIMITIVE_CLICK)) {
+                if (supportsClick) {
                     return VibrationEffect.startComposition()
                             .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.45f)
                             .compose();

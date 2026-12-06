@@ -174,10 +174,11 @@ public class BuildIdentityDisplayTest {
                         capture(root, captureName + (savedPause ? "-paused" : "-active"));
                     }
 
-                    // The status card shows only when something differs from plain "on".
+                    // The status card shows only when something differs from plain "on"; otherwise the
+                    // first group's name leads the list.
                     Preference first = (Preference) list.getItemAtPosition(0);
                     assertEquals(reason + "/" + savedPause, paused || pausesNext,
-                            !SettingsNavigation.QUICK_SETUPS.equals(first.getKey()));
+                            !(first instanceof SettingsNavigation.GroupLabel));
 
                     TextView summary = buildLine(root, list);
                     assertNotNull(summary);
@@ -197,8 +198,9 @@ public class BuildIdentityDisplayTest {
                             .findFragmentById(SettingsDialog.CONTAINER_ID);
                     page.navigation.navigate("About");
                     layout(root, width, height);
-                    // While this start and the next differ, a restart row is on the list.
-                    assertEquals(reason + "/" + savedPause, paused != pausesNext, keys(list).contains(SettingsNavigation.RESTART));
+                    // While this start and the next differ, Tap to apply changes is under the page.
+                    assertEquals(reason + "/" + savedPause, paused != pausesNext,
+                            root.findViewWithTag(SettingsDialog.RESTART_BAR).getVisibility() == View.VISIBLE);
                     // Under ar-XB the title is drawn mirrored, so the row is found by its localized title.
                     TextView about = visibleSummaryOf(list, L10n.t("Version"));
                     assertNotNull("About's Version row isn't on screen in " + reason + "/" + savedPause + ": "
@@ -335,12 +337,6 @@ public class BuildIdentityDisplayTest {
         list.setSelection(list.getCount() - 1);
         layout(root, root.getWidth(), root.getHeight());
         return root.findViewWithTag(SettingsDialog.BUILD_DETAILS);
-    }
-
-    private static List<String> keys(ListView list) {
-        List<String> keys = new ArrayList<>();
-        for (int i = 0; i < list.getCount(); i++) keys.add(((Preference) list.getItemAtPosition(i)).getKey());
-        return keys;
     }
 
     /** The rows the list has laid out, from its first visible position, for a failure message. */

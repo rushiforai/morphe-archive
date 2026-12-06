@@ -1,0 +1,39 @@
+name: APK Flutter & PairIP Scanner
+
+on:
+  schedule:
+    # Runs automatically every 4 hours (500 apps/run -> up to 3,000 apps/day)
+    - cron: '0 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan-apks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout apk-scanner branch
+        uses: actions/checkout@v4
+        with:
+          ref: apk-scanner
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install curl_cffi
+
+      - name: Fetch API, Scan APKs & Generate README
+        run: python scan_ram_only.py
+
+      - name: Commit and push reports to apk-scanner
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add report.csv README.md NotFoundApp.md
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update scan reports ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git push origin HEAD:apk-scanner

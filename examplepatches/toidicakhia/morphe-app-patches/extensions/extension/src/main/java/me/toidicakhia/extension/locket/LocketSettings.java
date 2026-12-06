@@ -15,14 +15,27 @@ public final class LocketSettings {
     public static final String KEY_RECORD_VIDEO = "locket_extra_record_video";
     public static final String KEY_MICROPHONE = "locket_extra_microphone";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
+    public static final String KEY_VIDEO_BITRATE = "locket_extra_video_bitrate";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
     public static final String KEY_DISABLE_HISTORY_ADS = "locket_extra_disable_history_ads";
     public static final String KEY_UNSEND_MESSAGE = "locket_extra_unsend_message";
+    public static final String KEY_GHOST_CHAT = "locket_extra_ghost_chat";
+    public static final String KEY_GHOST_LOCKETS = "locket_extra_ghost_lockets";
+    public static final String KEY_SCREENSHOT_PRIVACY = "locket_extra_screenshot_privacy";
+    public static final String KEY_UNLIMITED_CAPTIONS = "locket_extra_unlimited_captions";
+    public static final String KEY_USERNAME_UNDER_NAME = "locket_extra_username_under_name";
+    public static final String KEY_QR_SCANNER = "locket_extra_qr_scanner";
+    public static final String KEY_UPLOAD_DEBUG = "locket_extra_upload_debug";
     public static final String KEY_PAUSED = "locket_extra_paused";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
     public static final int DEFAULT_PHOTO_QUALITY = 80;
+
+    public static final int MIN_VIDEO_BITRATE_KBPS = 600;
+    public static final int MAX_VIDEO_BITRATE_KBPS = 1200;
+    public static final int VIDEO_BITRATE_STEP_KBPS = 50;
+    public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
 
     private static volatile Context appContext;
     private static volatile boolean goldPatchApplied;
@@ -33,6 +46,13 @@ public final class LocketSettings {
     private static volatile boolean telemetryPatchApplied;
     private static volatile boolean historyAdsPatchApplied;
     private static volatile boolean unsendMessagePatchApplied;
+    private static volatile boolean ghostChatPatchApplied;
+    private static volatile boolean ghostLocketsPatchApplied;
+    private static volatile boolean screenshotPrivacyPatchApplied;
+    private static volatile boolean unlimitedCaptionsPatchApplied;
+    private static volatile boolean usernameUnderNamePatchApplied;
+    private static volatile boolean qrScannerPatchApplied;
+    private static volatile boolean uploadDebugPatchApplied;
 
     private LocketSettings() {
     }
@@ -125,6 +145,76 @@ public final class LocketSettings {
     /** Whether the unsend-message hook exists in this APK. */
     public static boolean isUnsendMessagePatchApplied() {
         return unsendMessagePatchApplied;
+    }
+
+    /** Called only by the Ghost chat patch. */
+    public static void markGhostChatPatchApplied() {
+        ghostChatPatchApplied = true;
+    }
+
+    /** Whether the chat ghost-mode hook exists in this APK. */
+    public static boolean isGhostChatPatchApplied() {
+        return ghostChatPatchApplied;
+    }
+
+    /** Called only by the Ghost Lockets patch. */
+    public static void markGhostLocketsPatchApplied() {
+        ghostLocketsPatchApplied = true;
+    }
+
+    /** Whether the Locket ghost-mode hook exists in this APK. */
+    public static boolean isGhostLocketsPatchApplied() {
+        return ghostLocketsPatchApplied;
+    }
+
+    /** Called only by the Screenshot privacy patch. */
+    public static void markScreenshotPrivacyPatchApplied() {
+        screenshotPrivacyPatchApplied = true;
+    }
+
+    /** Whether the screenshot-privacy hooks exist in this APK. */
+    public static boolean isScreenshotPrivacyPatchApplied() {
+        return screenshotPrivacyPatchApplied;
+    }
+
+    /** Called only by the Unlimited captions patch. */
+    public static void markUnlimitedCaptionsPatchApplied() {
+        unlimitedCaptionsPatchApplied = true;
+    }
+
+    /** Whether the unlimited-caption hook exists in this APK. */
+    public static boolean isUnlimitedCaptionsPatchApplied() {
+        return unlimitedCaptionsPatchApplied;
+    }
+
+    /** Called only by the Username under name patch. */
+    public static void markUsernameUnderNamePatchApplied() {
+        usernameUnderNamePatchApplied = true;
+    }
+
+    /** Whether the username-under-name hook exists in this APK. */
+    public static boolean isUsernameUnderNamePatchApplied() {
+        return usernameUnderNamePatchApplied;
+    }
+
+    /** Called only by the QR scanner patch. */
+    public static void markQrScannerPatchApplied() {
+        qrScannerPatchApplied = true;
+    }
+
+    /** Whether the QR scanner hook exists in this APK. */
+    public static boolean isQrScannerPatchApplied() {
+        return qrScannerPatchApplied;
+    }
+
+    /** Called only by the Upload debug patch. */
+    public static void markUploadDebugPatchApplied() {
+        uploadDebugPatchApplied = true;
+    }
+
+    /** Whether the upload-size debug hook exists in this APK. */
+    public static boolean isUploadDebugPatchApplied() {
+        return uploadDebugPatchApplied;
     }
 
     public static boolean isPaused(Context context) {
@@ -262,6 +352,26 @@ public final class LocketSettings {
         }
     }
 
+    /** Video bitrate chosen in Locket Extra, in kbps. */
+    public static int getVideoBitrateKbps() {
+        SharedPreferences preferences = preferences();
+        int bitrate = preferences == null
+                ? DEFAULT_VIDEO_BITRATE_KBPS
+                : preferences.getInt(KEY_VIDEO_BITRATE, DEFAULT_VIDEO_BITRATE_KBPS);
+        return Math.max(MIN_VIDEO_BITRATE_KBPS, Math.min(MAX_VIDEO_BITRATE_KBPS, bitrate));
+    }
+
+    public static void setVideoBitrateKbps(Context context, int kbps) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(
+                    KEY_VIDEO_BITRATE,
+                    Math.max(MIN_VIDEO_BITRATE_KBPS, Math.min(MAX_VIDEO_BITRATE_KBPS, kbps))
+            ).apply();
+        }
+    }
+
     /** Whether the user has set a quality and Extra is not paused. */
     public static boolean isPhotoQualityOverridden() {
         if (isPaused()) {
@@ -330,6 +440,111 @@ public final class LocketSettings {
      */
     public static boolean isUnsendMessageActive() {
         return isPaused() || isUnsendMessageEnabled();
+    }
+
+    /** Whether chat read receipts should be suppressed. */
+    public static boolean isGhostChatEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_GHOST_CHAT, false);
+    }
+
+    public static void setGhostChatEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_GHOST_CHAT, enabled);
+    }
+
+    /** True when the chat-receipt hooks should stay silent. */
+    public static boolean isGhostChatActive() {
+        return ghostChatPatchApplied && !isPaused() && isGhostChatEnabled();
+    }
+
+    /** Whether Locket view receipts should be suppressed. */
+    public static boolean isGhostLocketsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_GHOST_LOCKETS, false);
+    }
+
+    public static void setGhostLocketsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_GHOST_LOCKETS, enabled);
+    }
+
+    /** True when the view-receipt hook should stay silent. */
+    public static boolean isGhostLocketsActive() {
+        return ghostLocketsPatchApplied && !isPaused() && isGhostLocketsEnabled();
+    }
+
+    /** Whether screenshots and screen recording should be allowed everywhere. */
+    public static boolean isScreenshotPrivacyEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_SCREENSHOT_PRIVACY, false);
+    }
+
+    public static void setScreenshotPrivacyEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_SCREENSHOT_PRIVACY, enabled);
+    }
+
+    /** True when the live screenshot-privacy hooks are active. */
+    public static boolean isScreenshotPrivacyActive() {
+        return screenshotPrivacyPatchApplied && !isPaused() && isScreenshotPrivacyEnabled();
+    }
+
+    /** Whether Moment captions use the raised length limits. */
+    public static boolean isUnlimitedCaptionsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UNLIMITED_CAPTIONS, false);
+    }
+
+    public static void setUnlimitedCaptionsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNLIMITED_CAPTIONS, enabled);
+    }
+
+    /** True when the caption limit hook should use the raised values. */
+    public static boolean isUnlimitedCaptionsActive() {
+        return unlimitedCaptionsPatchApplied && !isPaused() && isUnlimitedCaptionsEnabled();
+    }
+
+    /** Whether friend rows show the friend's @username under their name. */
+    public static boolean isUsernameUnderNameEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_USERNAME_UNDER_NAME, false);
+    }
+
+    public static void setUsernameUnderNameEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_USERNAME_UNDER_NAME, enabled);
+    }
+
+    /** True when the username row should be added to friend lists. */
+    public static boolean isUsernameUnderNameActive() {
+        return usernameUnderNamePatchApplied && !isPaused() && isUsernameUnderNameEnabled();
+    }
+
+    /** Whether uploads show their file size while sending. */
+    public static boolean isUploadDebugEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_UPLOAD_DEBUG, false);
+    }
+
+    public static void setUploadDebugEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_UPLOAD_DEBUG, enabled);
+    }
+
+    /** True when the upload-size debug hook is active. */
+    public static boolean isUploadDebugActive() {
+        return uploadDebugPatchApplied && !isPaused() && isUploadDebugEnabled();
+    }
+
+    /** Whether the in-camera QR scanner and profile QR sheet are enabled. */
+    public static boolean isQrScannerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_QR_SCANNER, false);
+    }
+
+    public static void setQrScannerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_QR_SCANNER, enabled);
+    }
+
+    /** True when the QR scanner config should be enabled. */
+    public static boolean isQrScannerActive() {
+        return qrScannerPatchApplied && !isPaused() && isQrScannerEnabled();
     }
 
     public static void setPaused(Context context, boolean paused) {

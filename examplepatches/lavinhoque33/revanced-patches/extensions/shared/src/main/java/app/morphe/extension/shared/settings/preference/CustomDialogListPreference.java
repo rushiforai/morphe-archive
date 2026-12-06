@@ -11,7 +11,7 @@
  * https://github.com/ReVanced/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-12
+ * Modified by lavinhoque33, 2026-12-05
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -248,6 +248,13 @@ public class CustomDialogListPreference extends ListPreference {
 
         public void setSelectedValue(String value) {
             this.selectedValue = value;
+        }
+
+        /**
+         * @return The value of the entry at the position.
+         */
+        public CharSequence getEntryValue(int position) {
+            return entryValues[position];
         }
     }
 

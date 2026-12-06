@@ -1,6 +1,36 @@
-## [1.0.7](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.6...v1.0.7) (2026-11-22)
+## [1.1.0](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.0...v1.1.0) (2026-12-05)
 
-## [1.0.6](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.5...v1.0.6) (2026-11-22)
+### ✨ New Features
+
+* add match log retention setting and fix comment filtering ([b83ace8](https://github.com/sk1nnnny/morphe-patche/commit/b83ace859ae2e9191657450285030d3574d34671))
+
+## 1.0.0 (2026-12-05)
+
+### ✨ New Features
+
+* Yandex VoT and Enhanced Keyword Content Filter ([aa6a528](https://github.com/sk1nnnny/morphe-patche/commit/aa6a52872ada4ce80edd7829b822a436292a30aa))
+
+## [1.0.8-dev.6](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.8-dev.5...v1.0.8-dev.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Надеюсь эта хуйня соберется и заработает ([47bea6c](https://github.com/sk1nnnny/morphe-patche/commit/47bea6cba03f1da95b488042395e948479105e33))
+
+## [1.0.8-dev.5](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.8-dev.4...v1.0.8-dev.5) (2026-11-22)
+
+## [1.0.8-dev.4](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.8-dev.3...v1.0.8-dev.4) (2026-11-22)
+
+## [1.0.8-dev.3](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.8-dev.2...v1.0.8-dev.3) (2026-11-22)
+
+## [1.0.8-dev.3](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.8-dev.2...v1.0.8-dev.3) (2026-11-22)
+
+## [1.0.8-dev.2](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.8-dev.1...v1.0.8-dev.2) (2026-11-22)
+
+## [1.0.8-dev.1](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.7...v1.0.8-dev.1) (2026-11-22)
+
+## [1.0.6-dev.2](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.6-dev.1...v1.0.6-dev.2) (2026-11-22)
+
+## [1.0.6-dev.1](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.5...v1.0.6-dev.1) (2026-11-22)
 
 ## [1.0.5](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.4...v1.0.5) (2026-11-22)
 

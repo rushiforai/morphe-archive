@@ -229,7 +229,19 @@ final class ResponseNoteIndicator {
             if(key.startsWith("responseNoteIndicator")||"animanchHeart".equals(key))list.postInvalidate();
         }
         public void onViewAttachedToWindow(View view){}
-        public void onViewDetachedFromWindow(View view){prefs.unregisterOnSharedPreferenceChangeListener(this);if(list.getViewTreeObserver().isAlive())list.getViewTreeObserver().removeOnPreDrawListener(this);list.removeOnAttachStateChangeListener(this);for(View child:new ArrayList<>(icons.keySet()))layer.removeView(icons.remove(child));if(layer.getParent() instanceof ViewGroup)((ViewGroup)layer.getParent()).removeView(layer);removeActions(hearts,Collections.emptySet());removeActions(deletes,Collections.emptySet());SESSIONS.remove(list);}
+        public void onViewDetachedFromWindow(View view){
+            prefs.unregisterOnSharedPreferenceChangeListener(this);
+            if(list.getViewTreeObserver().isAlive())list.getViewTreeObserver().removeOnPreDrawListener(this);
+            list.removeOnAttachStateChangeListener(this);SESSIONS.remove(list);
+            // Android is traversing the decor's child array during detach. Removing
+            // a sibling here shifts that array and can leave its next entry null.
+            layer.setVisibility(View.GONE);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{
+                icons.clear();hearts.clear();deletes.clear();
+                if(layer.getParent() instanceof ViewGroup)((ViewGroup)layer.getParent()).removeView(layer);
+                layer.removeAllViews();
+            });
+        }
     }
     private ResponseNoteIndicator(){}
 }

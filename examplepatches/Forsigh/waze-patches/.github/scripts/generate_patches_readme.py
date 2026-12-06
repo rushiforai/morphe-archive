@@ -90,7 +90,19 @@ def patches_table(patches):
         else:
             opts_cell = ""
         desc = (p.get("description") or "").replace("\n", "<br>")
-        rows.append(f"| **{p['name']}** | {desc} | {opts_cell} |")
+        # Morphe carries "experimental" on the app target, not on the row, so a row whose target is
+        # flagged experimental is marked here instead of being advertised like the verified ones.
+        targets = next(iter(p.get("compatiblePackages") or [{}]), {}).get("targets") or []
+        marker = "🧪 " if any(t.get("isExperimental") for t in targets) else ""
+        rows.append(f"| **{marker}{p['name']}** | {desc} | {opts_cell} |")
+    if any(
+        t.get("isExperimental")
+        for p in patches
+        for c in (p.get("compatiblePackages") or [])
+        for t in (c.get("targets") or [])
+    ):
+        rows.append("")
+        rows.append("🧪 = experimental: verified to apply, not yet proven on the road.")
     return "\n".join(rows)
 
 

@@ -66,11 +66,15 @@ public final class DeviceLetters {
                     + "so this phone was not registered. See Plus settings → Devices.",
                 "Wszystkie 26 liter urządzeń (A–Z) tego budżetu są zajęte. YNAB 4 na Windows nie widzi 27. urządzenia, "
                     + "więc ten telefon nie został zarejestrowany. Zobacz Ustawienia Plus → Urządzenia.");
-            boolean offered = context != null && DeviceTakeover.offerForNewDevice(context, accessor, data, devices);
+            android.content.Intent offer = context == null ? null : DeviceTakeover.offerForNewDevice(context, accessor, data, devices);
+            if (offer == null && context != null) offer = DeviceTakeover.registrationNotice(context, null, null);
             // Android 12+ cuts toasts to two lines: the toast is short, Plus settings has the full text.
-            if (!offered) tell(PlusLang.tr("No free device letter (A–Z): this phone was not registered. See Plus settings → Devices.",
+            if (offer == null) tell(PlusLang.tr("No free device letter (A–Z): this phone was not registered. See Plus settings → Devices.",
                 "Brak wolnej litery urządzenia (A–Z): telefon nie został zarejestrowany. Zobacz Ustawienia Plus → Urządzenia."));
-            if (offered) remember();
+            else {
+                remember();
+                throw new DeviceRegistrationUi.ChoiceRequired(offer);
+            }
             throw new Exhausted(message);
         }
         return beforeNewRegistration(context, accessor, data, devices, id);
@@ -78,11 +82,10 @@ public final class DeviceLetters {
 
     private static String beforeNewRegistration(android.content.Context context, Object accessor,
                                                  java.io.File data, java.io.File devices, String id) {
-        if (context != null && id != null && id.matches("[A-Z]")
-            && DeviceTakeover.earlyRecoveryEnabled()
-            && DeviceTakeover.offerEarlyRecovery(context, accessor, data, devices, id)) {
-            // This hook runs in the engine's new-letter branch. Stop before it writes the registration.
-            throw new Exhausted("DEVICE_REGISTRATION_CHOICE_REQUIRED");
+        if (context != null && id != null && id.matches("[A-Z]") && DeviceTakeover.earlyRecoveryEnabled()) {
+            android.content.Intent offer = DeviceTakeover.offerEarlyRecovery(context, accessor, data, devices, id);
+            // Let the native budget loader present the choice, before anything registers a new letter.
+            if (offer != null) throw new DeviceRegistrationUi.ChoiceRequired(offer);
         }
         return id;
     }

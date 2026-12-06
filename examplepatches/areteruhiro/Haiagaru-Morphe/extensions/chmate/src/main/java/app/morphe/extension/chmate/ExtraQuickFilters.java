@@ -431,6 +431,10 @@ public final class ExtraQuickFilters {
     }
     private static boolean legacy(Object a) { return a.getClass().getName().equals("o.m9ExternalSyntheticLambda1"); }
     private static boolean middle(Object a) { return a.getClass().getName().equals("o.listener"); }
+    static boolean isResponseAdapter(Object adapter) {
+        return adapter != null && (legacy(adapter) || middle(adapter)
+                || adapter.getClass().getName().equals("o.zzacr"));
+    }
     private static Object model(Object a) throws Exception { return field(a,legacy(a)?"Y":middle(a)?"L":"k"); }
     static Object visibleFragment(Activity activity) throws Exception {
         for(WeakReference<Object> ref:new ArrayList<>(OWNERS)){

@@ -270,8 +270,7 @@ public final class SwipeFullscreen {
                                     try {
                                         Object mode = currentMode(frag);
                                         boolean landscape = isLandscapeMode(mode)
-                                                || mode == Class.forName("gh6")
-                                                        .getField("b").get(null);
+                                                || isPortraitFullscreenMode(mode);
                                         if (swipeUp && !isLandscapeMode(mode)) {
                                             enterLandscapeFullscreen(frag);
                                             toast(ctx, "SWIPE delayed rotate-to-landscape fired"
@@ -445,7 +444,11 @@ public final class SwipeFullscreen {
     }
 
     // ------------------------------------------------------------------
-    // App actions (reflection; obfuscated names for 9.20.0 (485)).
+    // App actions (reflection). The single-letter member names below
+    // (I, b, F, a, o) are looked up on objects/classes obtained at
+    // runtime, so they survive class renames; they would only break if
+    // the members themselves are renamed. Verified in 9.20.0 (485)
+    // and 9.21.0 (486).
     // ------------------------------------------------------------------
     private static Object currentMode(Object fragment) throws Exception {
         Method i = fragment.getClass().getMethod("I");
@@ -458,6 +461,25 @@ public final class SwipeFullscreen {
         }
         Method b = mode.getClass().getMethod("b");
         return Boolean.TRUE.equals(b.invoke(mode));
+    }
+
+    /**
+     * True if the mode is the PORTRAIT_FULLSCREEN enum constant (static
+     * field "b" of the display-mode enum). The enum class is derived
+     * from the mode object itself instead of being looked up by its
+     * obfuscated class name: that name changed between app versions
+     * (and in 9.21.0 the old name belongs to an unrelated class with no
+     * field "b", which silently broke the swipe-down exit).
+     */
+    private static boolean isPortraitFullscreenMode(Object mode) {
+        if (mode == null) {
+            return false;
+        }
+        try {
+            return mode == mode.getClass().getField("b").get(null);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     // v9: do not fight the app's display-mode flow at all. The user

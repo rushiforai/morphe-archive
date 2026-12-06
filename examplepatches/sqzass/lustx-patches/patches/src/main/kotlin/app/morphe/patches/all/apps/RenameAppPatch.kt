@@ -1,7 +1,7 @@
 package app.morphe.patches.all.label
 
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Element
 import org.w3c.dom.Node
@@ -21,7 +21,7 @@ private fun hasLauncherCategory(activity: Element): Boolean = children(activity,
 }
 
 @Suppress("unused")
-val renameAppLabelPatch = resourcePatch(
+val renameAppLabelPatch = patch(
     name = "Rename app label",
     description = "Sets a literal launcher name.",
     default = false,

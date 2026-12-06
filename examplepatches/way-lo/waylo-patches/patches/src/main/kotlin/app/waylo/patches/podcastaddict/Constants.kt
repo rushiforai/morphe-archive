@@ -13,6 +13,9 @@ internal object Constants {
         targets = listOf(
             // Versions the patch has been tested against. Newest first, so Morphe suggests it.
             AppTarget(
+                version = "2026.16" // build 21869
+            ),
+            AppTarget(
                 version = "2026.15" // tested on device; no APK checked with the Morphe CLI
             ),
             AppTarget(

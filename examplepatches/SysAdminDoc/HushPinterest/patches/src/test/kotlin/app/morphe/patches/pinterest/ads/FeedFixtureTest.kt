@@ -16,6 +16,7 @@ import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.HOOK_TARGETS
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.pinterest.misc.extension.isAppClass
 import app.morphe.patches.pinterest.ui.UI_HOOKS
 import app.morphe.patches.pinterest.ui.calls
 import app.morphe.patches.pinterest.ui.mutable
@@ -29,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -92,18 +94,32 @@ class FeedFixtureTest {
                 val calls = code.take(parameters.size * 2).mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
                 assertEquals("${build.name}: ${module.type}->$name starts with the hook", List(parameters.size) { "$UI_HOOKS->$hook(I)I" }, calls)
             }
-            // The pin's "See more like this?" getter hands every answer through the hook on its way out, once.
+            // The pin's "See more like this?" getter hands every answer through the hook on its way out,
+            // once per return. 14.46.0's getter answers FALSE early when the field is unset, so it has two.
             val flyout = context.feedbackFlyoutOrNull()!!
             context.installFeedbackFlyout(flyout)
+            val stockAsks = flyout.getter.implementation!!.instructions.toList()
+            val stockReturns = stockAsks.filter { it.opcode == Opcode.RETURN_OBJECT }.map { (it as OneRegisterInstruction).registerA }
+            assertEquals("${build.name}: flyout getter returns", 2, stockReturns.size)
             val asks = context.mutable(flyout.getter).implementation!!.instructions.toList()
             val flyoutHooks = asks.indices.filter { (asks[it] as? ReferenceInstruction)?.reference?.toString() == FEEDBACK_FLYOUT_HOOK }
-            assertEquals("${build.name}: flyout hooks", 1, flyoutHooks.size)
-            assertEquals(build.name, listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
-                asks.subList(flyoutHooks.single(), asks.size).map { it.opcode })
-            for (branch in asks.filterIsInstance<BuilderOffsetInstruction>()) {
-                assertTrue("${build.name}: a branch in the flyout getter skips the hook",
-                    asks.indexOf(branch.target.location.instruction) <= flyoutHooks.single())
+            assertEquals("${build.name}: one flyout hook per return", stockReturns.size, flyoutHooks.size)
+            assertEquals("${build.name}: no return added", stockReturns.size, asks.count { it.opcode == Opcode.RETURN_OBJECT })
+            for ((hook, returned) in flyoutHooks.zip(stockReturns)) {
+                assertEquals(build.name, listOf(Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+                    asks.subList(hook, hook + 3).map { it.opcode })
+                assertEquals(build.name, returned, (asks[hook] as RegisterRangeInstruction).startRegister)
+                assertEquals(build.name, returned, (asks[hook + 1] as OneRegisterInstruction).registerA)
+                assertEquals(build.name, returned, (asks[hook + 2] as OneRegisterInstruction).registerA)
             }
+            val pastHooks = flyoutHooks.flatMap { listOf(it + 1, it + 2) }
+            for (branch in asks.filterIsInstance<BuilderOffsetInstruction>()) {
+                assertTrue("${build.name}: a branch in the flyout getter skips a hook",
+                    asks.indexOf(branch.target.location.instruction) !in pastHooks)
+            }
+            context.installFeedbackFlyout(flyout)
+            assertEquals("${build.name}: the flyout hooks go in once", flyoutHooks.size,
+                context.mutable(flyout.getter).calls().count { "$it" == FEEDBACK_FLYOUT_HOOK })
             // #48: the pin's AI label getter hands Pinterest's text through the hook on its way out, once.
             val labelField = classes.flatMap { it.fields }.single { it.type == "Ljava/lang/String;" && it.isJson(AI_LABEL_JSON) }
             val labelGetter = classes.single { it.type == labelField.definingClass }.methods.single { method ->
@@ -130,6 +146,9 @@ class FeedFixtureTest {
             assertEquals(build.name, 1, context.mutable(homeFields.request).calls().count { it.name == "homeFields" })
             val homePage = context.homePageOrNull()!!
             assertEquals(build.name, 1, context.mutable(homePage.callback).calls().count { it.name == "homePage" })
+            // The callback is handed the page (h5m.invoke on 14.46.0), not a merged lambda reading one from a field.
+            assertEquals("${build.name}: the page is the callback's own argument",
+                homePage.callback.implementation!!.registerCount - 1, homePage.register)
             // #52: each pin cell's impression start hands the cell over first thing, once even when asked
             // again, and the stub reads the pin through that cell's own getter.
             val cells = context.seenCellsOrNull("Filter feed")!!
@@ -195,13 +214,14 @@ class FeedFixtureTest {
             assertEquals(build.name, listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN), asked.subList(1, 5).map { it.opcode })
             // The pin-open interstitial asks two questions in one class: the killswitch read answers
             // true and the house-or-Google experiment check answers false, each before Pinterest's code.
+            // 14.46.0's check (w6o.b) names only the house experiment and says yes to Google's kinds.
             fun strings(method: Method) = method.implementation?.instructions
                 ?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }?.toSet() ?: emptySet()
             val killswitch = classes.flatMap { it.methods }.single { method -> !AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.returnType == "Z" && method.parameterTypes.isEmpty() && INTERSTITIAL_KILLSWITCH in strings(method) }
             val experiment = classes.flatMap { it.methods }.single { method -> !AccessFlags.STATIC.isSet(method.accessFlags) &&
                 method.returnType == "Z" && method.parameterTypes.size == 2 && method.parameterTypes[1].toString() == "Z" &&
-                strings(method).containsAll(listOf(HOUSE_INTERSTITIAL, GMA_INTERSTITIAL)) }
+                HOUSE_INTERSTITIAL in strings(method) }
             assertEquals("${build.name}: interstitial checks share a class", killswitch.definingClass, experiment.definingClass)
             for ((method, hook, answer) in listOf(Triple(killswitch, "killInterstitials", 1), Triple(experiment, "skipInterstitials", 0))) {
                 val answered = context.mutableClassDefBy(method.definingClass).methods.single { it.name == method.name && it.parameterTypes == method.parameterTypes }
@@ -261,7 +281,8 @@ class FeedFixtureTest {
             val models = mutableMapOf<String, Map<String, String>>()
             FixtureDex.forEach(build) { dex ->
                 for (classDef in dex.classes) {
-                    if (classDef.type.startsWith("Lcom/pinterest/api/model/")) models[classDef.type] = serializedFields(classDef)
+                    // Every class with JSON names: 14.46.0 moved the models out of com/pinterest/api/model.
+                    serializedFields(classDef).takeIf { it.isNotEmpty() }?.let { models[classDef.type] = it }
                 }
             }
             assertEquals("${build.name}: pin model", emptyList<String>(), pinSchemaProblems(models))
@@ -272,8 +293,11 @@ class FeedFixtureTest {
      * What makes a yes from the killswitch safe: the static gate that opens a tapped pin reads it
      * before it asks the experiments, a yes branches past that question, and the gate has the
      * KILL_SWITCH path that opens the pin with no ad. The killswitch's other readers are the launch
-     * prefetch and the prefetch stop in its own class. A reader beyond those is a trigger nobody has
-     * traced, and one gate missing its open call would leave a tapped pin doing nothing.
+     * prefetch and the prefetch stop in its own class, plus, from 14.46.0, a delayed start-up step in
+     * a merged coroutine (`pp.invokeSuspend`, `q90`'s) that starts the class's own prefetch coroutine
+     * (`r6o`) for the PROD kind without asking the experiments; a yes has to skip that start. A
+     * reader beyond those is a trigger nobody has traced, and one gate missing its open call would
+     * leave a tapped pin doing nothing.
      */
     private fun assertInterstitialGate(build: File, killswitch: Method, experiment: Method) {
         fun call(instruction: Instruction) = ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
@@ -291,8 +315,11 @@ class FeedFixtureTest {
         assertEquals("${build.name}: the killswitch's readers in its class", setOf("()V", "(Ljava/util/List;Ljava/lang/Boolean;)V"),
             own.map { "(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet())
         assertEquals("${build.name}: the killswitch's readers in its class", 2, own.size)
-        val gate = (readers - own.toSet()).single()
-        assertTrue("${build.name}: the gate is static and returns nothing", AccessFlags.STATIC.isSet(gate.accessFlags) && gate.returnType == "V")
+        val outside = readers - own.toSet()
+        val gates = outside.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" }
+        assertEquals("${build.name}: one static gate reads the killswitch", 1, gates.size)
+        val gate = gates.single()
+        for (prefetch in outside - gate) assertYesSkipsPrefetch(build, prefetch, read, killswitch.definingClass)
         val body = gate.implementation!!.instructions.toList()
         val firstRead = body.indexOfFirst { call(it) == read }
         val firstAsk = body.indexOfFirst { call(it) == ask }
@@ -310,6 +337,33 @@ class FeedFixtureTest {
         assertTrue("${build.name}: the gate opens the pin itself", body.any { call(it) == "Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;" })
     }
 
+    /**
+     * A killswitch reader outside the gate and the killswitch's own class: after each read, a yes
+     * branches past the next start of one of [owner]'s own coroutines (a constructor taking [owner]
+     * first), so the hooked killswitch stops that prefetch as well.
+     */
+    private fun assertYesSkipsPrefetch(build: File, reader: Method, read: String, owner: String) {
+        val where = "${build.name}: ${reader.definingClass}->${reader.name}"
+        val body = reader.implementation!!.instructions.toList()
+        fun called(index: Int) = (body[index] as? ReferenceInstruction)?.reference as? MethodReference
+        val starts = body.indices.filter { index ->
+            called(index)?.let { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == owner } == true
+        }
+        val reads = body.indices.filter { called(it)?.toString() == read }
+        assertTrue("$where reads the killswitch", reads.isNotEmpty())
+        val addresses = body.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+        for (at in reads) {
+            val start = starts.firstOrNull { it > at }
+            assertTrue("$where starts a prefetch of $owner after its killswitch read", start != null)
+            val answer = (body[at + 1] as OneRegisterInstruction).registerA
+            val yes = body.subList(at + 2, at + 6).single {
+                it.opcode == Opcode.IF_NEZ && (it as OneRegisterInstruction).registerA == answer
+            } as OffsetInstruction
+            val target = addresses.indexOf(addresses[body.indexOf(yes)] + yes.codeOffset)
+            assertTrue("$where: a yes from the killswitch skips the prefetch start ($start, lands at $target)", target > start!!)
+        }
+    }
+
     /** The holder classes by literal, and those classes with the ad-only views and every app class above them. */
     private fun read(build: File): Pair<List<ClassDef>, Map<String, List<String>>> {
         val wanted = mutableMapOf<String, ClassDef>()
@@ -319,6 +373,9 @@ class FeedFixtureTest {
         val askers = mutableMapOf<String, MutableSet<String>>()
         // The pin model, as the outer class of whatever reads its "See more like this?" JSON name.
         val models = mutableSetOf<String>()
+        // Home's request classes, and every class handing a page to some class, by the classes it hands to.
+        val homeRequests = mutableSetOf<String>()
+        val pageHanders = mutableMapOf<ClassDef, Set<String>>()
         FixtureDex.forEach(build) { dex ->
             for (classDef in dex.classes) {
                 if (classDef.fields.any { it.name == META_AUDIENCE_NETWORK && it.type == classDef.type && AccessFlags.STATIC.isSet(it.accessFlags) }) {
@@ -343,13 +400,22 @@ class FeedFixtureTest {
                 matched.forEach { holders.getOrPut(it) { mutableListOf() } += classDef.type }
                 val googleAds = classDef.methods.any { method -> method.implementation?.instructions?.any {
                     ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == GOOGLE_MOBILE_ADS } == true }
-                // 14.43.0 moved Home's page callback into a shared lambda class, found by the page it hands to Home's model.
-                val handsToHome = classDef.methods.any { method -> method.implementation?.instructions?.any {
+                // Home's request is the method naming both its GET-to-POST test and compressed fields (in
+                // com/pinterest/feature/home/model up to 14.45.0, the root package on 14.46.0). 14.43.0 moved
+                // Home's page callback into a shared lambda class, found by the page it hands to the request's class.
+                val homeRequest = classDef.methods.any { method ->
+                    val named = method.implementation?.instructions?.mapNotNull {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    }.orEmpty()
+                    "android_hf_api_request_get_to_post" in named && "compressed_fields" in named
+                }
+                if (homeRequest) homeRequests += classDef.type
+                val handedTo = classDef.methods.flatMap { method -> method.implementation?.instructions?.mapNotNull {
                     val call = (it as? ReferenceInstruction)?.reference as? MethodReference
-                    call != null && call.definingClass.startsWith("Lcom/pinterest/feature/home/model/") &&
-                        call.parameterTypes.any { type -> type.toString() == "Lcom/pinterest/legacy/feeds/DynamicFeed;" }
-                } == true }
-                val home = classDef.type.startsWith("Lcom/pinterest/feature/home/model/") || classDef.type == "Lcom/pinterest/legacy/feeds/DynamicFeed;" || handsToHome
+                    call?.definingClass?.takeIf { call.parameterTypes.any { type -> type.toString() == "Lcom/pinterest/legacy/feeds/DynamicFeed;" } }
+                }.orEmpty() }.toSet()
+                if (handedTo.isNotEmpty()) pageHanders[ImmutableClassDef.of(classDef)] = handedTo
+                val home = homeRequest || classDef.type == "Lcom/pinterest/legacy/feeds/DynamicFeed;"
                 // Every class naming an interstitial experiment, so a second holder would show up as one.
                 val interstitial = classDef.methods.any { method -> method.implementation?.instructions?.any {
                     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string in interstitialStrings } == true }
@@ -360,7 +426,7 @@ class FeedFixtureTest {
                     ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name in elsewhereSets } == true }
                 val elsewhere = fieldSets || asksElsewhere || classDef.type == ELSEWHERE_RELATED_FILTER
                 // #52: the pin grid cells, each with a pin getter and an impression start.
-                val pinCell = classDef.methods.any { it.name == "getPin" && it.returnType.startsWith("Lcom/pinterest/api/model/") } &&
+                val pinCell = classDef.methods.any { it.name == "getPin" && isAppClass(it.returnType) } &&
                     classDef.methods.any { it.name == "markImpressionStart" }
                 if (matched.isNotEmpty() || classDef.type in AD_ONLY_VIEWS || googleAds || home || interstitial || elsewhere ||
                     pinCell || classDef.isShopTheLookModule()) {
@@ -368,6 +434,7 @@ class FeedFixtureTest {
                 }
             }
         }
+        pageHanders.filterValues { handedTo -> handedTo.any { it in homeRequests } }.keys.forEach { wanted.putIfAbsent(it.type, it) }
         wanted += FixtureDex.classes(build, (vendors.flatMap { askers[it].orEmpty() } + models).toSet() - wanted.keys)
         var above = wanted.values.mapNotNull { it.superclass }.toSet() - wanted.keys
         while (above.isNotEmpty()) {

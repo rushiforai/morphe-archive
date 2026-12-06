@@ -2,6 +2,7 @@ package app.voidhack.extension.applemusic.lyrics;
 
 import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
 import android.os.Handler;
 import android.util.Log;
 import android.view.View;
@@ -345,6 +346,11 @@ public final class LrclibReflection {
 
     static boolean isHidden(Object fragment) {
         return Boolean.TRUE.equals(callNoArgs(fragment, "isHidden"));
+    }
+
+    static boolean isPreviewFragment(Object fragment) {
+        Object args = callNoArgs(fragment, "getArguments");
+        return args instanceof Bundle && ((Bundle) args).getBoolean("voidhack_preview", false);
     }
 
     static boolean isResumed(Object fragment) {

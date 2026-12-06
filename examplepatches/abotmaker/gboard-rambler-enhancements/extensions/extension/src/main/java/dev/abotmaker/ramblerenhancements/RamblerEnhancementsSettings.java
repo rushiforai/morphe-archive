@@ -73,6 +73,14 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_spacebar_long_press_mode";
     public static final String PREF_KEY_DICTATION_HAPTICS_ENABLED =
             "pref_rambler_dictation_haptics_enabled";
+    public static final String PREF_KEY_DICTATION_SOUNDS_ENABLED =
+            "pref_rambler_dictation_sounds_enabled";
+    public static final String PREF_KEY_DICTATION_SOUNDS_STYLE =
+            "pref_rambler_dictation_sounds_style";
+    public static final String PREF_KEY_DICTATION_SOUNDS_VOLUME =
+            "pref_rambler_dictation_sounds_volume";
+    public static final String PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY =
+            "pref_rambler_dictation_sounds_headphones_only";
     public static final String PREF_KEY_AUTO_LEARN_FIXES =
             "pref_rambler_auto_learn_fixes";
     public static final String PREF_KEY_AUTO_LEARN_TOAST =
@@ -117,6 +125,18 @@ public final class RamblerEnhancementsSettings {
     public static final String SPACEBAR_MODE_TOGGLE = "toggle";
     public static final String DEFAULT_SPACEBAR_LONG_PRESS_MODE = SPACEBAR_MODE_HYBRID;
     public static final boolean DEFAULT_DICTATION_HAPTICS_ENABLED = false;
+    public static final boolean DEFAULT_DICTATION_SOUNDS_ENABLED = false;
+    public static final String SOUND_STYLE_SOFT = "soft";
+    public static final String SOUND_STYLE_CLICK = "click";
+    public static final String SOUND_STYLE_WOOD = "wood";
+    public static final String SOUND_STYLE_THOCK = "thock";
+    public static final String SOUND_STYLE_CLASSIC = "classic";
+    public static final String DEFAULT_DICTATION_SOUNDS_STYLE = SOUND_STYLE_SOFT;
+    public static final String SOUND_VOLUME_SUBTLE = "subtle";
+    public static final String SOUND_VOLUME_MEDIUM = "medium";
+    public static final String SOUND_VOLUME_LOUD = "loud";
+    public static final String DEFAULT_DICTATION_SOUNDS_VOLUME = SOUND_VOLUME_SUBTLE;
+    public static final boolean DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY = false;
     public static final boolean DEFAULT_AUTO_LEARN_FIXES = false;
     public static final boolean DEFAULT_AUTO_LEARN_TOAST = true;
 
@@ -448,6 +468,54 @@ public final class RamblerEnhancementsSettings {
                 context, PREF_KEY_DICTATION_HAPTICS_ENABLED, DEFAULT_DICTATION_HAPTICS_ENABLED);
     }
 
+    public static boolean readDictationSoundsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_DICTATION_SOUNDS_ENABLED, DEFAULT_DICTATION_SOUNDS_ENABLED);
+    }
+
+    public static String normalizeDictationSoundsStyle(String style) {
+        if (SOUND_STYLE_CLICK.equals(style)) {
+            return SOUND_STYLE_CLICK;
+        }
+        if (SOUND_STYLE_WOOD.equals(style)) {
+            return SOUND_STYLE_WOOD;
+        }
+        if (SOUND_STYLE_THOCK.equals(style)) {
+            return SOUND_STYLE_THOCK;
+        }
+        if (SOUND_STYLE_CLASSIC.equals(style)) {
+            return SOUND_STYLE_CLASSIC;
+        }
+        return SOUND_STYLE_SOFT;
+    }
+
+    public static String readDictationSoundsStyle(Context context) {
+        return normalizeDictationSoundsStyle(readDedicatedString(
+                context, PREF_KEY_DICTATION_SOUNDS_STYLE, DEFAULT_DICTATION_SOUNDS_STYLE));
+    }
+
+    public static String normalizeDictationSoundsVolume(String volume) {
+        if (SOUND_VOLUME_MEDIUM.equals(volume)) {
+            return SOUND_VOLUME_MEDIUM;
+        }
+        if (SOUND_VOLUME_LOUD.equals(volume)) {
+            return SOUND_VOLUME_LOUD;
+        }
+        return SOUND_VOLUME_SUBTLE;
+    }
+
+    public static String readDictationSoundsVolume(Context context) {
+        return normalizeDictationSoundsVolume(readDedicatedString(
+                context, PREF_KEY_DICTATION_SOUNDS_VOLUME, DEFAULT_DICTATION_SOUNDS_VOLUME));
+    }
+
+    public static boolean readDictationSoundsHeadphonesOnly(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY,
+                DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY);
+    }
+
     public static boolean readAutoLearnFixesEnabled(Context context) {
         return readDedicatedBoolean(
                 context, PREF_KEY_AUTO_LEARN_FIXES, DEFAULT_AUTO_LEARN_FIXES);
@@ -604,6 +672,32 @@ public final class RamblerEnhancementsSettings {
 
     public static boolean writeDictationHapticsEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_DICTATION_HAPTICS_ENABLED, enabled);
+    }
+
+    public static boolean writeDictationSoundsEnabled(Context context, boolean enabled) {
+        if (!enabled) {
+            RamblerDictationSounds.release();
+        }
+        return writeDedicatedBoolean(context, PREF_KEY_DICTATION_SOUNDS_ENABLED, enabled);
+    }
+
+    public static boolean writeDictationSoundsStyle(Context context, String style) {
+        return writeDedicatedString(
+                context,
+                PREF_KEY_DICTATION_SOUNDS_STYLE,
+                normalizeDictationSoundsStyle(style));
+    }
+
+    public static boolean writeDictationSoundsVolume(Context context, String volume) {
+        return writeDedicatedString(
+                context,
+                PREF_KEY_DICTATION_SOUNDS_VOLUME,
+                normalizeDictationSoundsVolume(volume));
+    }
+
+    public static boolean writeDictationSoundsHeadphonesOnly(Context context, boolean enabled) {
+        return writeDedicatedBoolean(
+                context, PREF_KEY_DICTATION_SOUNDS_HEADPHONES_ONLY, enabled);
     }
 
     public static boolean writeAutoLearnFixesEnabled(Context context, boolean enabled) {

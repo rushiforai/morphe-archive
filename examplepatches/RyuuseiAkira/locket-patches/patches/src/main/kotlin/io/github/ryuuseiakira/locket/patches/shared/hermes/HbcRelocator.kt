@@ -38,12 +38,16 @@ internal object HbcRelocator {
      * Inserts [insertedBlock] at [insertOff] inside [origCode], updating all relative jump offsets.
      * Automatically widens any `Addr8` short jump whose updated relative distance overflows
      * `[-128, 127]` into its 32-bit `*Long` opcode (+3 bytes) and re-converges all offsets.
+     *
+     * When [redirectTargetsAtInsertOff] is `true`, existing jumps in [origCode] targeting
+     * [insertOff] land on the inserted block entry (`insertedAtPc`) rather than skipping past it.
      */
     fun insertAndAdjustJumpsWithMap(
         origCode: ByteArray,
         insertOff: Int,
         insertedBlock: ByteArray,
         label: String,
+        redirectTargetsAtInsertOff: Boolean = false,
     ): InsertionOutcome {
         data class Insn(val origPc: Int, val raw: ByteArray, val jump: JumpMatch?)
 
@@ -83,6 +87,14 @@ internal object HbcRelocator {
             return origToNew
         }
 
+        fun resolvedJumpTarget(origToNew: Map<Int, Int>, targetRelPc: Int): Int {
+            if (redirectTargetsAtInsertOff && targetRelPc == insertOff) {
+                return actualInsertedAtPc
+            }
+            return origToNew[targetRelPc]
+                ?: throw IllegalArgumentException("Unaligned jump target +$targetRelPc in $label.")
+        }
+
         var origToNew = recomputeOffsets()
         var changed = true
         var guard = 0
@@ -92,8 +104,7 @@ internal object HbcRelocator {
             for (i in insns.indices) {
                 val jmp = insns[i].jump ?: continue
                 if (jmp.isLong || widened[i]) continue
-                val newTgt = origToNew[jmp.targetRelPc]
-                    ?: throw IllegalArgumentException("Unaligned jump target +${jmp.targetRelPc} in $label.")
+                val newTgt = resolvedJumpTarget(origToNew, jmp.targetRelPc)
                 val newRel = newTgt - newOffsets[i]
                 if (newRel !in Byte.MIN_VALUE..Byte.MAX_VALUE) {
                     widened[i] = true
@@ -115,7 +126,7 @@ internal object HbcRelocator {
             if (jmp == null) {
                 out.addBytes(ins.raw)
             } else {
-                val newTgt = origToNew.getValue(jmp.targetRelPc)
+                val newTgt = resolvedJumpTarget(origToNew, jmp.targetRelPc)
                 val newRel = newTgt - newOffsets[i]
                 if (jmp.isLong) {
                     out.addByte(ins.raw[0])
@@ -190,9 +201,8 @@ internal object HbcRelocator {
             "Relocated fn#${orig.index} frameSize ($newFrameSize) exceeds SmallFuncHeader max ($MAX_SMALL_FRAME_SIZE)."
         }
         if (newFrameSize != orig.frameSize) {
-            val origCode = doc.copySlice(orig.codeOffset, orig.codeSize)
-            require(!HbcDecoder.containsStackTopCallOp(origCode)) {
-                "Cannot change frameSize (${orig.frameSize} -> $newFrameSize) on fn#${orig.index} containing stack-top Call/Construct/CallBuiltin opcodes."
+            require(!HbcDecoder.containsStackTopCallOp(newCode)) {
+                "Cannot change frameSize (${orig.frameSize} -> $newFrameSize) on fn#${orig.index} when relocated code contains stack-top Call/Construct/CallBuiltin opcodes."
             }
         }
         require(newCode.size <= MAX_SMALL_BYTECODE_SIZE) {

@@ -1,0 +1,19 @@
+{
+  "app": "md.obsidian",
+  "versionName": "1.15.1",
+  "versionCode": 404,
+  "variant": "original-xapk-4-splits",
+  "limrun_instance": "android_usea_01m94q7q5dezf8xmmq48zbvkam",
+  "android_sdk": 35,
+  "abi": "x86_64",
+  "apk_type": "XAPK (4 splits)",
+  "total_size_bytes": 17714777,
+  "cold_start_ms": [
+    748,
+    705,
+    719
+  ],
+  "cold_start_median_ms": 719,
+  "pss_kb": 113019,
+  "screenshot_bytes": 70687
+}

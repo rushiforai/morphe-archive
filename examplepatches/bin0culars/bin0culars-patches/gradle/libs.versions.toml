@@ -3,9 +3,13 @@ morphe-patcher = "2.3.0"
 #noinspection GradleDependency
 smali = "4220ae75f7"
 gson = "2.15.0"
+mlkit-genai-prompt = "1.0.0-beta5"
+concurrent-futures = "1.2.0"
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkit-genai-prompt" }
+concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrent-futures" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }

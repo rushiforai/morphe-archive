@@ -10,6 +10,7 @@ import android.view.MotionEvent;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Intercepts Spacebar long-press events ({@code keyCode == -10022}, {@code data == "space"}) inside
@@ -44,6 +45,7 @@ public final class RamblerSpacebarTrigger {
     public static final String DATA_FREE_CURSOR = "free_cursor";
     private static final String ACTION_LONG_PRESS = "LONG_PRESS";
     public static final long HYBRID_HOLD_THRESHOLD_MS = 600L;
+    private static final long HOLD_CANCEL_TRANSITION_GRACE_MS = HYBRID_HOLD_THRESHOLD_MS;
     private static final long HOLD_ASYNC_STOP_WINDOW_MS = 400L;
     private static final long HOLD_ASYNC_STOP_RECHECK_DELAY_MS = 200L;
 
@@ -58,30 +60,88 @@ public final class RamblerSpacebarTrigger {
         }
     };
 
+    private static final Object REFLECTION_LOCK = new Object();
+    private static final AtomicInteger PENDING_TRIGGER_GENERATION = new AtomicInteger(0);
+
     private static volatile Clock clock = SYSTEM_CLOCK;
     private static volatile WeakReference<Object> agenticExtensionRef;
     private static volatile WeakReference<Context> appContextRef;
 
     private static volatile boolean pendingHoldRelease;
     private static volatile long pendingTriggerElapsedMs;
-    private static volatile int pendingTriggerGeneration;
+    private static volatile int activeTouchPointerId = MotionEvent.INVALID_POINTER_ID;
+    private static volatile int holdPointerId = MotionEvent.INVALID_POINTER_ID;
 
-    private static volatile Class<?> cachedEventClass;
-    private static volatile Method cachedEventGetKeyData;
-    private static volatile Class<?> cachedEventActionClass;
-    private static volatile Field cachedEventActionField;
-    private static volatile Class<?> cachedKeyDataClass;
-    private static volatile Field cachedKeyDataCodeField;
-    private static volatile Field cachedKeyDataDataField;
-    private static volatile Class<?> cachedLangPickerClass;
-    private static volatile Method cachedExtGetContext;
-    private static volatile Class<?> cachedAgenticClass;
-    private static volatile Field cachedAgenticContextField;
-    private static volatile Method cachedAgenticIsActive;
-    private static volatile Method cachedAgenticTrigger;
-    private static volatile Field cachedAgenticUiManagerField;
-    private static volatile Class<?> cachedUiManagerClass;
-    private static volatile Method cachedUiManagerGetState;
+    private static volatile EventCache cachedEvent;
+    private static volatile KeyDataCache cachedKeyData;
+    private static volatile LangPickerCache cachedLangPicker;
+    private static volatile AgenticCache cachedAgentic;
+    private static volatile UiManagerCache cachedUiManager;
+
+    private static final class EventCache {
+        final Class<?> cls;
+        final Method getKeyData;
+        final Field actionField;
+
+        EventCache(Class<?> cls, Method getKeyData, Field actionField) {
+            this.cls = cls;
+            this.getKeyData = getKeyData;
+            this.actionField = actionField;
+        }
+    }
+
+    private static final class KeyDataCache {
+        final Class<?> cls;
+        final Field codeField;
+        final Field dataField;
+
+        KeyDataCache(Class<?> cls, Field codeField, Field dataField) {
+            this.cls = cls;
+            this.codeField = codeField;
+            this.dataField = dataField;
+        }
+    }
+
+    private static final class LangPickerCache {
+        final Class<?> cls;
+        final Method getContext;
+
+        LangPickerCache(Class<?> cls, Method getContext) {
+            this.cls = cls;
+            this.getContext = getContext;
+        }
+    }
+
+    private static final class AgenticCache {
+        final Class<?> cls;
+        final Field contextField;
+        final Method isActive;
+        final Method trigger;
+        final Field uiManagerField;
+
+        AgenticCache(
+                Class<?> cls,
+                Field contextField,
+                Method isActive,
+                Method trigger,
+                Field uiManagerField) {
+            this.cls = cls;
+            this.contextField = contextField;
+            this.isActive = isActive;
+            this.trigger = trigger;
+            this.uiManagerField = uiManagerField;
+        }
+    }
+
+    private static final class UiManagerCache {
+        final Class<?> cls;
+        final Method getState;
+
+        UiManagerCache(Class<?> cls, Method getState) {
+            this.cls = cls;
+            this.getState = getState;
+        }
+    }
 
     private RamblerSpacebarTrigger() {
     }
@@ -96,23 +156,16 @@ public final class RamblerSpacebarTrigger {
         appContextRef = null;
         pendingHoldRelease = false;
         pendingTriggerElapsedMs = 0L;
-        pendingTriggerGeneration = 0;
-        cachedEventClass = null;
-        cachedEventGetKeyData = null;
-        cachedEventActionClass = null;
-        cachedEventActionField = null;
-        cachedKeyDataClass = null;
-        cachedKeyDataCodeField = null;
-        cachedKeyDataDataField = null;
-        cachedLangPickerClass = null;
-        cachedExtGetContext = null;
-        cachedAgenticClass = null;
-        cachedAgenticContextField = null;
-        cachedAgenticIsActive = null;
-        cachedAgenticTrigger = null;
-        cachedAgenticUiManagerField = null;
-        cachedUiManagerClass = null;
-        cachedUiManagerGetState = null;
+        activeTouchPointerId = MotionEvent.INVALID_POINTER_ID;
+        holdPointerId = MotionEvent.INVALID_POINTER_ID;
+        PENDING_TRIGGER_GENERATION.set(0);
+        synchronized (REFLECTION_LOCK) {
+            cachedEvent = null;
+            cachedKeyData = null;
+            cachedLangPicker = null;
+            cachedAgentic = null;
+            cachedUiManager = null;
+        }
     }
 
     /**
@@ -223,13 +276,15 @@ public final class RamblerSpacebarTrigger {
             if (handled) {
                 boolean startedNewSession = !isActivelyListeningState(stateBefore);
                 String mode = RamblerEnhancementsSettings.readSpacebarLongPressMode(ctx);
+                PENDING_TRIGGER_GENERATION.incrementAndGet();
                 if (startedNewSession
                         && !RamblerEnhancementsSettings.SPACEBAR_MODE_TOGGLE.equals(mode)) {
-                    pendingTriggerGeneration++;
                     pendingTriggerElapsedMs = clock.elapsedRealtime();
+                    holdPointerId = activeTouchPointerId;
                     pendingHoldRelease = true;
                 } else {
                     pendingHoldRelease = false;
+                    holdPointerId = MotionEvent.INVALID_POINTER_ID;
                 }
             }
             return handled;
@@ -241,28 +296,63 @@ public final class RamblerSpacebarTrigger {
 
     /**
      * Non-intrusive touch observer installed at entry of
-     * {@code SoftKeyboardView.dispatchTouchEvent(MotionEvent)}. Returns immediately via a single
-     * volatile check during normal typing; when armed by a Spacebar long-press start, detects
-     * thumb release ({@code ACTION_UP} / {@code ACTION_CANCEL}) for Hold-to-Talk and Smart Hybrid
-     * modes and stops Rambler listening cleanly to trigger transcription.
+     * {@code SoftKeyboardView.dispatchTouchEvent(MotionEvent)}. Tracks the active pointer on
+     * {@code ACTION_DOWN} and, when armed by a Spacebar long-press start, detects thumb release
+     * ({@code ACTION_UP} / matching {@code ACTION_POINTER_UP}) for Hold-to-Talk and Smart Hybrid
+     * modes without blindly aborting Hold-to-Talk on synthetic {@code ACTION_CANCEL} transitions.
      */
     public static void onKeyboardTouchEvent(MotionEvent event) {
-        if (event == null || !pendingHoldRelease) {
+        if (event == null) {
             return;
         }
         try {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                // A brand-new touch sequence started; any previous spacebar hold is over.
-                pendingHoldRelease = false;
+                activeTouchPointerId = event.getPointerCount() > 0
+                        ? event.getPointerId(0)
+                        : MotionEvent.INVALID_POINTER_ID;
+                if (pendingHoldRelease) {
+                    // A brand-new touch sequence started; invalidate deferred stops and disarm.
+                    PENDING_TRIGGER_GENERATION.incrementAndGet();
+                    pendingHoldRelease = false;
+                    holdPointerId = MotionEvent.INVALID_POINTER_ID;
+                }
                 return;
             }
-            if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
+            if (!pendingHoldRelease) {
+                if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                    int actionIndex = event.getActionIndex();
+                    if (actionIndex >= 0 && actionIndex < event.getPointerCount()) {
+                        activeTouchPointerId = event.getPointerId(actionIndex);
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    activeTouchPointerId = MotionEvent.INVALID_POINTER_ID;
+                }
                 return;
             }
+            if (action == MotionEvent.ACTION_POINTER_UP) {
+                int trackedPointer = holdPointerId;
+                int actionIndex = event.getActionIndex();
+                int liftedPointer = (actionIndex >= 0 && actionIndex < event.getPointerCount())
+                        ? event.getPointerId(actionIndex)
+                        : MotionEvent.INVALID_POINTER_ID;
+                if (trackedPointer != MotionEvent.INVALID_POINTER_ID
+                        && liftedPointer != trackedPointer) {
+                    // Secondary finger lifted while Spacebar thumb is still held.
+                    return;
+                }
+            } else if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
+                return;
+            }
+
+            final boolean isCancel = action == MotionEvent.ACTION_CANCEL;
             final long triggerElapsed = pendingTriggerElapsedMs;
-            final int generation = pendingTriggerGeneration;
+            final int generation = PENDING_TRIGGER_GENERATION.get();
             pendingHoldRelease = false;
+            holdPointerId = MotionEvent.INVALID_POINTER_ID;
+            if (action == MotionEvent.ACTION_UP || isCancel) {
+                activeTouchPointerId = MotionEvent.INVALID_POINTER_ID;
+            }
 
             Context ctx = resolveContext(null);
             if (ctx == null
@@ -274,6 +364,12 @@ public final class RamblerSpacebarTrigger {
                 return;
             }
             long heldAfterTriggerMs = Math.max(0L, clock.elapsedRealtime() - triggerElapsed);
+            if (isCancel && heldAfterTriggerMs < HOLD_CANCEL_TRANSITION_GRACE_MS) {
+                // Gboard often dispatches a synthetic ACTION_CANCEL to SoftKeyboardView while
+                // transitioning into the Rambler overlay; do not kill Hold-to-Talk mid-startup.
+                PENDING_TRIGGER_GENERATION.incrementAndGet();
+                return;
+            }
             if (RamblerEnhancementsSettings.SPACEBAR_MODE_HYBRID.equals(mode)
                     && heldAfterTriggerMs < HYBRID_HOLD_THRESHOLD_MS) {
                 // Quick release in Smart Hybrid mode -> stay hands-free.
@@ -285,9 +381,10 @@ public final class RamblerSpacebarTrigger {
                 return;
             }
             String stateNow = readAgenticUiStateName(agentic);
-            if (stateNow == null || isActivelyListeningState(stateNow)) {
+            if (isActivelyListeningState(stateNow)) {
                 invokeTrigger(agentic);
-            } else if (RamblerEnhancementsSettings.SPACEBAR_MODE_HOLD.equals(mode)
+            } else if (!isCancel
+                    && RamblerEnhancementsSettings.SPACEBAR_MODE_HOLD.equals(mode)
                     && isIdlingState(stateNow)
                     && heldAfterTriggerMs < HOLD_ASYNC_STOP_WINDOW_MS) {
                 // In Hold-to-Talk mode, if the user released immediately while Gboard's async
@@ -310,7 +407,7 @@ public final class RamblerSpacebarTrigger {
                 @Override
                 public void run() {
                     try {
-                        if (pendingTriggerGeneration != generation) {
+                        if (PENDING_TRIGGER_GENERATION.get() != generation) {
                             return;
                         }
                         if (!invokeIsActive(agentic)) {
@@ -414,15 +511,9 @@ public final class RamblerSpacebarTrigger {
 
     private static Context readAgenticContext(Object extension) {
         try {
-            Class<?> cls = extension.getClass();
-            ensureAgenticCacheForClass(cls);
-            Field field = cachedAgenticContextField;
-            if (field == null) {
-                field = findField(cls, RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD);
-                cachedAgenticContextField = field;
-            }
-            if (field != null) {
-                Object val = field.get(extension);
+            AgenticCache cache = resolveAgenticCache(extension.getClass());
+            if (cache.contextField != null) {
+                Object val = cache.contextField.get(extension);
                 if (val instanceof Context ctx) {
                     return ctx;
                 }
@@ -435,31 +526,19 @@ public final class RamblerSpacebarTrigger {
 
     private static String readAgenticUiStateName(Object agentic) {
         try {
-            Class<?> cls = agentic.getClass();
-            ensureAgenticCacheForClass(cls);
-            Field uiMgrField = cachedAgenticUiManagerField;
-            if (uiMgrField == null) {
-                uiMgrField = findField(cls, RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD);
-                cachedAgenticUiManagerField = uiMgrField;
-            }
-            if (uiMgrField == null) {
+            AgenticCache cache = resolveAgenticCache(agentic.getClass());
+            if (cache.uiManagerField == null) {
                 return null;
             }
-            Object uiMgr = uiMgrField.get(agentic);
+            Object uiMgr = cache.uiManagerField.get(agentic);
             if (uiMgr == null) {
                 return null;
             }
-            Class<?> uiCls = uiMgr.getClass();
-            Method getState = cachedUiManagerGetState;
-            if (getState == null || cachedUiManagerClass != uiCls) {
-                getState = findMethod(uiCls, RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD);
-                if (getState == null) {
-                    return null;
-                }
-                cachedUiManagerClass = uiCls;
-                cachedUiManagerGetState = getState;
+            UiManagerCache uiCache = resolveUiManagerCache(uiMgr.getClass());
+            if (uiCache.getState == null) {
+                return null;
             }
-            Object state = getState.invoke(uiMgr);
+            Object state = uiCache.getState.invoke(uiMgr);
             if (state instanceof Enum<?> enumState) {
                 return enumState.name();
             }
@@ -469,45 +548,95 @@ public final class RamblerSpacebarTrigger {
         }
     }
 
-    private static void ensureAgenticCacheForClass(Class<?> cls) {
-        if (cachedAgenticClass != cls) {
-            cachedAgenticClass = cls;
-            cachedAgenticContextField = null;
-            cachedAgenticIsActive = null;
-            cachedAgenticTrigger = null;
-            cachedAgenticUiManagerField = null;
-            cachedUiManagerClass = null;
-            cachedUiManagerGetState = null;
+    private static AgenticCache resolveAgenticCache(Class<?> cls) {
+        AgenticCache current = cachedAgentic;
+        if (current != null && current.cls == cls) {
+            return current;
+        }
+        synchronized (REFLECTION_LOCK) {
+            current = cachedAgentic;
+            if (current != null && current.cls == cls) {
+                return current;
+            }
+            AgenticCache built = new AgenticCache(
+                    cls,
+                    findField(cls, RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD),
+                    findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_IS_ACTIVE_METHOD),
+                    findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_TRIGGER_METHOD),
+                    findField(cls, RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_UI_MANAGER_FIELD));
+            cachedAgentic = built;
+            return built;
+        }
+    }
+
+    private static UiManagerCache resolveUiManagerCache(Class<?> cls) {
+        UiManagerCache current = cachedUiManager;
+        if (current != null && current.cls == cls) {
+            return current;
+        }
+        synchronized (REFLECTION_LOCK) {
+            current = cachedUiManager;
+            if (current != null && current.cls == cls) {
+                return current;
+            }
+            UiManagerCache built = new UiManagerCache(
+                    cls,
+                    findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_UI_MANAGER_GET_STATE_METHOD));
+            cachedUiManager = built;
+            return built;
+        }
+    }
+
+    private static EventCache resolveEventCache(Class<?> cls) {
+        EventCache current = cachedEvent;
+        if (current != null && current.cls == cls) {
+            return current;
+        }
+        synchronized (REFLECTION_LOCK) {
+            current = cachedEvent;
+            if (current != null && current.cls == cls) {
+                return current;
+            }
+            EventCache built = new EventCache(
+                    cls,
+                    findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD),
+                    findField(cls, RamblerDynamicConfig.SPACEBAR_LP_EVENT_ACTION_FIELD));
+            cachedEvent = built;
+            return built;
+        }
+    }
+
+    private static KeyDataCache resolveKeyDataCache(Class<?> cls) {
+        KeyDataCache current = cachedKeyData;
+        if (current != null && current.cls == cls) {
+            return current;
+        }
+        synchronized (REFLECTION_LOCK) {
+            current = cachedKeyData;
+            if (current != null && current.cls == cls) {
+                return current;
+            }
+            KeyDataCache built = new KeyDataCache(
+                    cls,
+                    findField(cls, RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD),
+                    findField(cls, RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD));
+            cachedKeyData = built;
+            return built;
         }
     }
 
     private static Object readKeyData(Object event) throws Throwable {
-        Class<?> cls = event.getClass();
-        Method getter = cachedEventGetKeyData;
-        if (getter == null || cachedEventClass != cls) {
-            getter = findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_EVENT_GET_KEYDATA_METHOD);
-            if (getter == null) {
-                return null;
-            }
-            cachedEventClass = cls;
-            cachedEventGetKeyData = getter;
-        }
-        return getter.invoke(event);
+        EventCache cache = resolveEventCache(event.getClass());
+        return cache.getKeyData == null ? null : cache.getKeyData.invoke(event);
     }
 
     private static boolean isLongPressAction(Object event) {
         try {
-            Class<?> cls = event.getClass();
-            Field actionField = cachedEventActionField;
-            if (cachedEventActionClass != cls) {
-                actionField = findField(cls, RamblerDynamicConfig.SPACEBAR_LP_EVENT_ACTION_FIELD);
-                cachedEventActionClass = cls;
-                cachedEventActionField = actionField;
-            }
-            if (actionField == null) {
+            EventCache cache = resolveEventCache(event.getClass());
+            if (cache.actionField == null) {
                 return false;
             }
-            Object raw = actionField.get(event);
+            Object raw = cache.actionField.get(event);
             if (raw instanceof Enum<?> enumVal) {
                 return ACTION_LONG_PRESS.equals(enumVal.name());
             }
@@ -533,70 +662,44 @@ public final class RamblerSpacebarTrigger {
     }
 
     private static Integer readKeyCode(Object keyData) throws Throwable {
-        Class<?> cls = keyData.getClass();
-        Field codeField = cachedKeyDataCodeField;
-        if (codeField == null || cachedKeyDataClass != cls) {
-            codeField = findField(cls, RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_CODE_FIELD);
-            Field dataField = findField(cls, RamblerDynamicConfig.SPACEBAR_LP_KEYDATA_DATA_FIELD);
-            if (codeField == null || dataField == null) {
-                return null;
-            }
-            cachedKeyDataClass = cls;
-            cachedKeyDataCodeField = codeField;
-            cachedKeyDataDataField = dataField;
+        KeyDataCache cache = resolveKeyDataCache(keyData.getClass());
+        if (cache.codeField == null) {
+            return null;
         }
-        Object raw = codeField.get(keyData);
+        Object raw = cache.codeField.get(keyData);
         return raw instanceof Integer i ? i : null;
     }
 
     private static Object readKeyDataPayload(Object keyData) throws Throwable {
-        Field dataField = cachedKeyDataDataField;
-        if (dataField == null || cachedKeyDataClass != keyData.getClass()) {
-            readKeyCode(keyData);
-            dataField = cachedKeyDataDataField;
-        }
-        return dataField == null ? null : dataField.get(keyData);
+        KeyDataCache cache = resolveKeyDataCache(keyData.getClass());
+        return cache.dataField == null ? null : cache.dataField.get(keyData);
     }
 
     private static Method resolveExtGetContextMethod(Class<?> cls) {
-        Method getter = cachedExtGetContext;
-        if (getter != null && cachedLangPickerClass == cls) {
+        LangPickerCache current = cachedLangPicker;
+        if (current != null && current.cls == cls) {
+            return current.getContext;
+        }
+        synchronized (REFLECTION_LOCK) {
+            current = cachedLangPicker;
+            if (current != null && current.cls == cls) {
+                return current.getContext;
+            }
+            Method getter = findMethod(
+                    cls, RamblerDynamicConfig.SPACEBAR_LP_EXT_GET_CONTEXT_METHOD);
+            cachedLangPicker = new LangPickerCache(cls, getter);
             return getter;
         }
-        getter = findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_EXT_GET_CONTEXT_METHOD);
-        if (getter != null) {
-            cachedLangPickerClass = cls;
-            cachedExtGetContext = getter;
-        }
-        return getter;
     }
 
     private static boolean invokeIsActive(Object agentic) throws Throwable {
-        Class<?> cls = agentic.getClass();
-        ensureAgenticCacheForClass(cls);
-        Method isActive = cachedAgenticIsActive;
-        if (isActive == null) {
-            isActive = findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_IS_ACTIVE_METHOD);
-            if (isActive == null) {
-                return false;
-            }
-            cachedAgenticIsActive = isActive;
-        }
-        return Boolean.TRUE.equals(isActive.invoke(agentic));
+        AgenticCache cache = resolveAgenticCache(agentic.getClass());
+        return cache.isActive != null && Boolean.TRUE.equals(cache.isActive.invoke(agentic));
     }
 
     private static boolean invokeTrigger(Object agentic) throws Throwable {
-        Class<?> cls = agentic.getClass();
-        ensureAgenticCacheForClass(cls);
-        Method trigger = cachedAgenticTrigger;
-        if (trigger == null) {
-            trigger = findMethod(cls, RamblerDynamicConfig.SPACEBAR_LP_AGENTIC_TRIGGER_METHOD);
-            if (trigger == null) {
-                return false;
-            }
-            cachedAgenticTrigger = trigger;
-        }
-        return Boolean.TRUE.equals(trigger.invoke(agentic));
+        AgenticCache cache = resolveAgenticCache(agentic.getClass());
+        return cache.trigger != null && Boolean.TRUE.equals(cache.trigger.invoke(agentic));
     }
 
     private static Field findField(Class<?> cls, String name) {

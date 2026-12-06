@@ -25,7 +25,8 @@ class ShoppingFixtureTest {
             val featuredTypes = mutableSetOf<String>()
             val sponsoredTypes = mutableSetOf<String>()
             FixtureDex.forEach(build) { dex ->
-                dex.classes.filter { it.type.startsWith("Lcom/pinterest/api/model/") }.forEach { model ->
+                // Every class with JSON names: 14.46.0 moved the models out of com/pinterest/api/model.
+                dex.classes.filter { model -> model.fields.any { it.json() != null } }.forEach { model ->
                     val json = model.fields.associateBy { it.json() }
                     if ("ai_disclosures" in json && json["is_shoppable"]?.type == "Ljava/lang/Boolean;") shoppable = true
                     json["featured_board_metadata"]?.let {

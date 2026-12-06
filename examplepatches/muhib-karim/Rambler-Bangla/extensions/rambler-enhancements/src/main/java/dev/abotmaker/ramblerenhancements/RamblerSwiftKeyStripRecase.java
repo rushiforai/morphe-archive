@@ -191,21 +191,46 @@ final class RamblerSwiftKeyStripRecase {
             if (!RamblerSwiftKeyStripCase.isRecasable(current)) {
                 continue;
             }
-            String original = originalTexts.get(candidate);
-            if (original == null) {
-                // First time this candidate is re-cased: remember what Gboard produced, so the
-                // next Shift step (and the step back to lowercase) always re-cases from the
-                // ORIGINAL word instead of stacking case transformations.
-                original = current;
-                originalTexts.put(candidate, original);
-                originalPayloads.put(candidate, readField(dataField, candidate));
+            String existingOriginal = originalTexts.get(candidate);
+            String base = existingOriginal != null ? existingOriginal : current;
+            String recasedText = RamblerSwiftKeyStripCase.applyCase(base, mode);
+            if (existingOriginal != null && recasedText.equals(existingOriginal)) {
+                // Previously mutated (e.g. "Hello" -> "HELLO") and now reverting back to Gboard's
+                // original text ("Hello"): restore original text and payload cleanly.
+                Object origPayload = originalPayloads.get(candidate);
+                if (!current.equals(existingOriginal)
+                        && !writeField(textField, candidate, existingOriginal)) {
+                    continue;
+                }
+                if (dataField != null) {
+                    writeField(dataField, candidate, origPayload);
+                }
+                originalTexts.remove(candidate);
+                originalPayloads.remove(candidate);
+                recased++;
+                continue;
             }
-            String recasedText = RamblerSwiftKeyStripCase.applyCase(original, mode);
-            if (recasedText.equals(original)) {
-                continue; // Nothing to change, so nothing to commit either.
+            if (recasedText.equals(current)) {
+                // Already displaying the requested casing: refresh tag only if previously mutated,
+                // never polluting originalTexts/originalPayloads when no mutation occurred.
+                if (existingOriginal != null) {
+                    if (dataField != null) {
+                        writeField(dataField, candidate,
+                                RamblerAtMentionStripRuntime.NativeMentionTag.stripCase(
+                                        recasedText, leftLen, rightLen));
+                    }
+                    recased++;
+                }
+                continue;
             }
+            Object savedPayload = existingOriginal == null ? readField(dataField, candidate) : null;
             if (!writeField(textField, candidate, recasedText)) {
                 continue;
+            }
+            if (existingOriginal == null) {
+                // Record original text & payload ONLY after the field write actually succeeded.
+                originalTexts.put(candidate, base);
+                originalPayloads.put(candidate, savedPayload);
             }
             if (dataField != null) {
                 writeField(dataField, candidate,

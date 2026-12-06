@@ -76,3 +76,33 @@ object GetCurrentProcessNameFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = listOf("Landroid/content/Context;"),
 )
+
+/**
+ * `GedUpnpHelper.bindASF()` — the AllShare/UPnP (DLNA) discovery bind. It calls
+ * `ServiceConnector.createServiceProvider(..., "com.samsung.android.allshare.media")`, catching only
+ * `SecurityException`/`IllegalStateException`. On a Samsung phone the re-signed app is denied the
+ * hidden `com.sec.android.allshare.iface.Const.DEV_MODE` field, which surfaces as a
+ * `NoSuchFieldError` (an `Error`, not caught) — it escapes `bindASF`, kills `DiscoveryHandlerThread`,
+ * and all device discovery then times out ("Could not find your device"). AllShare can't work in a
+ * re-signed app anyway and is unrelated to OCF onboarding, so the discovery-crash patch no-ops this.
+ * Non-obfuscated on 1.8.52.23 / 1.8.54.23; fails closed on other builds.
+ */
+object GedUpnpBindAsfFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/oneconnect/manager/discoveryhelper/upnphelper/GedUpnpHelper;",
+    name = "bindASF",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
+/**
+ * `SepUpnpHelper.bindASF()` — the Samsung-framework variant of the same AllShare bind, with the same
+ * `createServiceProvider` call and the same uncaught-`NoSuchFieldError` crash on a re-signed app.
+ * Whichever UPnP helper the device selects, the discovery-crash patch no-ops its `bindASF`.
+ * Non-obfuscated on 1.8.52.23 / 1.8.54.23; fails closed on other builds.
+ */
+object SepUpnpBindAsfFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/oneconnect/manager/discoveryhelper/upnphelper/SepUpnpHelper;",
+    name = "bindASF",
+    returnType = "V",
+    parameters = emptyList(),
+)

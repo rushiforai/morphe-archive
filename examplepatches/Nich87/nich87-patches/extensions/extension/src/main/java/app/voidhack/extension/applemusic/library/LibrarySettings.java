@@ -19,6 +19,13 @@ public final class LibrarySettings {
         }
     }
 
+    public static Object settingsAction(String title, Runnable onClick) throws ReflectiveOperationException {
+        return MusicReflection.create("com.apple.android.music.settings2.model.b$b$b",
+                title, null, false, null, null, MusicReflection.action(onClick::run), 382);
+    }
+
+    static Activity activity() { return owner.get(); }
+
     public static List<?> withTools(List<?> items) {
         WeakReference<Activity> reference = owner;
         Activity activity = reference.get();
@@ -28,12 +35,10 @@ public final class LibrarySettings {
             String[] labels = {"export_all", "export_playlists", "import_backup"};
             for (int i = 0; i < labels.length; i++) {
                 final int index = i;
-                Object callback = MusicReflection.action(() -> {
+                actions.add(settingsAction(LibraryStrings.text(activity, labels[i]), () -> {
                     Activity current = reference.get();
                     if (current != null && !current.isFinishing()) LibraryTools.open(current, index);
-                });
-                actions.add(MusicReflection.create("com.apple.android.music.settings2.model.b$b$b",
-                        LibraryStrings.text(activity, labels[i]), null, false, null, null, callback, 382));
+                }));
             }
             Object category = MusicReflection.create("com.apple.android.music.settings2.model.b$a",
                     LibraryStrings.text(activity, "title"), actions, null, 58);

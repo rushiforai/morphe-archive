@@ -27,7 +27,7 @@ val gintypeMultiglidePatch = bytecodePatch(
     name = "MultiGlide",
     description = "Two-finger swipe and tap+swipe chorded gesture typing powered by the Kinetica " +
         "algorithm and Gboard's own dictionary. Ported from GinType (srwi/GinType, GPLv3).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
@@ -43,7 +43,7 @@ val gintypeThiccTopBarPatch = bytecodePatch(
     name = "Thicc Top Bar",
     description = "Vertical word suggestions with up/down swipe and a 2D sentence matrix in " +
         "Gboard's own suggestion strip. Ported from GinType (srwi/GinType, GPLv3).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
@@ -60,7 +60,7 @@ val gintypeCustomHoldPopupsPatch = bytecodePatch(
     description = "Edit and add custom characters, symbols, emojis and text snippets to the " +
         "long-press popups of keys, across all keyboard languages. " +
         "Ported from GinType (srwi/GinType, GPLv3).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
@@ -77,7 +77,7 @@ val gintypeTypingEffectsPatch = bytecodePatch(
     description = "Visual typing effects: rainbow swipe trail, glitter particles and " +
         "tap/release explosions, each tunable in Settings. " +
         "Ported from GinType (srwi/GinType, GPLv3).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
@@ -87,3 +87,4 @@ val gintypeTypingEffectsPatch = bytecodePatch(
         gboardTypingEffectsBytecodePatch,
     )
 }
+

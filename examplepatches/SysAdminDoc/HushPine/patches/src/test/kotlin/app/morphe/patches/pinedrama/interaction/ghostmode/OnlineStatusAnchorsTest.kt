@@ -28,7 +28,7 @@ import org.junit.Test
  * would leave the guard on whichever the patch picked, and a body with no such call would be a
  * guard on something that doesn't send.
  *
- * <p>An APK without PineDrama's activity status code (48.0.3 ships it in a module the APKMirror
+ * <p>An APK without PineDrama's activity status code (48.0.4 ships it in a module the APKMirror
  * bundle doesn't carry) has neither sender, and then the patch leaves the guard out.
  */
 class OnlineStatusAnchorsTest {

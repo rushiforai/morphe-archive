@@ -31,8 +31,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 internal const val LONG_POSTS_TRAIL_HOOK = "$EXTENSION_PACKAGE/timeline/LongPosts;->trail(" +
     "Ljava/lang/Integer;Ljava/lang/Object;Ljava/util/List;Ljava/util/List;)Ljava/lang/Integer;"
 
-// Tumblr 47.3.0.110's reblog trail entry, built from one item of a post's trail ([REBLOG_TRAIL]).
-internal const val TRAIL_ENTRY = "Lx6h;"
+// Tumblr 47.4.1.100's reblog trail entry, built from one item of a post's trail ([REBLOG_TRAIL]).
+internal const val TRAIL_ENTRY = "Lifh;"
 internal const val TRAIL_ASK_LAYOUT = "Lcom/tumblr/rumblr/model/post/blocks/BlockAskLayout;"
 private const val LIST = "Ljava/util/List;"
 private const val INTEGER = "Ljava/lang/Integer;"
@@ -54,8 +54,8 @@ internal class TrailSite(val method: MutableMethod, val at: Int, val self: Int, 
 /**
  * Lets Collapse long posts cut a long entry in a reblog trail. Tumblr builds each entry once, when
  * the post is read: it splits the entry's blocks into rows, then lists the rows up to its author's
- * cut, if there is one. In the feeds it draws that list with its Read more row under it (`fmf.f`),
- * and the block binders' list in `jm2` reads the same cut, so the rows stay on their own blocks.
+ * cut, if there is one. In the feeds it draws that list with its Read more row under it (`avf.f`),
+ * and the block binders' list in `km2` reads the same cut, so the rows stay on their own blocks.
  * The reblog editor's preview of the trail shows the whole entry with a Read more line where the
  * cut is, as it does for an author's cut. The hook goes in front of Tumblr's read of the cut and hands
  * the extension the cut, the ask layout, the rows and the blocks. The extension answers the cut to

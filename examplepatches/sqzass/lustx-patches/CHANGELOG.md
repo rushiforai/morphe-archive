@@ -1,3 +1,20 @@
+## [1.33.1](https://github.com/sqzass/lustx-patches/compare/v1.33.0...v1.33.1) (2026-12-06)
+
+* **Needs bump:** bump morphe-patcher to 2.8.2 ([f0d5d5d](https://github.com/sqzass/lustx-patches/commit/f0d5d5d03ea7bb7352e631b3abb45815fd324d36))
+
+## [1.33.0](https://github.com/sqzass/lustx-patches/compare/v1.32.1...v1.33.0) (2026-12-05)
+
+### ✨ New Features
+
+* **Proton VPN:** add guest mode ([ae3d224](https://github.com/sqzass/lustx-patches/commit/ae3d22474dbd58f70689a0f10c86c028b78e9c7f))
+
+### 🐛 Bug Fixes
+
+* allow npm 12 to fetch git and remote deps, regenerate lockfile ([9a46af7](https://github.com/sqzass/lustx-patches/commit/9a46af76c94acc988f366755aed1083e1cf0c5ae))
+* pin semantic-release to 25 for gradle plugin compat ([fbfe3e7](https://github.com/sqzass/lustx-patches/commit/fbfe3e70191aaf43055817e13c97e3321e0bca32)), references [#87](https://github.com/sqzass/lustx-patches/issues/87)
+* **Proton VPN:** filter excluded locations ([5c13274](https://github.com/sqzass/lustx-patches/commit/5c1327459c89b22240ce90773e05b95b09c91eea))
+* regenerate lockfile for SR 25 and fix dependabot config ([6a104dc](https://github.com/sqzass/lustx-patches/commit/6a104dcc7e2bf84e1478787bae5bd7d1a1bc0baf))
+
 ## [1.32.1](https://github.com/sqzass/lustx-patches/compare/v1.32.0...v1.32.1) (2026-11-26)
 
 ### 🐛 Bug Fixes

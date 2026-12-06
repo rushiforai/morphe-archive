@@ -69,8 +69,17 @@ class CreatorNameFixtureTest {
             assertEquals(build.name, CREATOR_ATTRIBUTION, layoutField.definingClass)
             assertEquals(build.name, "Landroid/widget/LinearLayout;", layoutField.type)
             assertEquals(build.name, (layout as TwoRegisterInstruction).registerB, read.registerB)
+            // 14.46.0 reads the row's top padding just before the layout (a branch with a zero top
+            // jumps straight to the layout), so the padding call is a zero and one more on.
+            val pad = body[at + 3]
             assertEquals("${build.name}: the padding follows", "Landroid/view/View;->setPaddingRelative(IIII)V",
-                (body[at + 4] as ReferenceInstruction).reference.toString())
+                (pad as ReferenceInstruction).reference.toString())
+            assertEquals(build.name, layout.registerA, (pad as FiveRegisterInstruction).registerC)
+            val top = body[at - 2]
+            assertEquals("${build.name}: the top padding is read right before the hook", Opcode.IGET, top.opcode)
+            assertEquals(build.name, CREATOR_ATTRIBUTION, ((top as ReferenceInstruction).reference as FieldReference).definingClass)
+            assertEquals(build.name, read.registerB, (top as TwoRegisterInstruction).registerB)
+            assertEquals(build.name, pad.registerE, top.registerA)
             assertTrue("${build.name}: the scratch isn't the row", read.registerA != read.registerB)
 
             // Every jump that went to the padding now lands on the avatar read, so every branch passes the hook.

@@ -16,6 +16,9 @@ import java.util.concurrent.*;
 final class SharedNg {
     static final String PREFS="haiagaru.shared-ng";
     static final String DEFAULT_ENDPOINT="https://script.google.com/macros/s/AKfycbwd-Rxh5FvA9ooSCgR7IAXVyJAKiQVSjfVaozM7nuBSN6YGOA_4E5Qu69bB8zRVwCk/exec";
+    private static final String GITHUB_SNAPSHOT =
+            "https://raw.githubusercontent.com/areteruhiro/Haiagaru-Morphe/dev/rules/shared-ng.json";
+    private static final int MAX_FEED_RULES = 20_000;
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static volatile Context context;
     private static volatile List<SharedNgRules.Rule> rules=Collections.emptyList();
@@ -141,6 +144,14 @@ final class SharedNg {
     }
     static String configuredEndpoint(){String url=prefs().getString("endpoint","");return url==null||url.trim().isEmpty()?DEFAULT_ENDPOINT:url;}
     static String feedEndpoint(){return endpoint()+"?action=reviewed&reporter=1&globalIdentity=1&regex=1&matchModes=1&contributors=1";}
+
+    private static JSONObject githubSnapshot() throws Exception {
+        JSONObject value = request("GET", GITHUB_SNAPSHOT, null);
+        if (value.optInt("format") != 1 || !value.optBoolean("ok") || !value.optBoolean("full")
+                || value.optLong("revision", -1) < 0 || !value.isNull("nextOffset")
+                || value.optJSONArray("rules") == null) throw new IOException("GitHub配信データの形式が不正です");
+        return value;
+    }
     static String endpoint(){String url=configuredEndpoint();if(!url.matches("https://script\\.google\\.com/macros/s/[A-Za-z0-9_-]+/exec"))throw new IllegalArgumentException("GASの /exec URLを指定してください");return url;}
     static void changeEndpoint(String next){synchronized(SOURCE_LOCK){
         if(next.equals(configuredEndpoint()))return;
@@ -151,7 +162,19 @@ final class SharedNg {
     static synchronized void sync(boolean manual){if(context==null||busy||(!manual&&(!enabled||System.currentTimeMillis()<nextSync)))return;busy=true;
         long generation=-1;
         try{String source;long cursor;synchronized(SOURCE_LOCK){source=feedEndpoint();cursor=prefs().getLong("cursor",0);generation=sourceGeneration;}
-            List<SharedNgRules.Rule> updated=null;JSONObject response=request("GET",source,null);
+            List<SharedNgRules.Rule> updated=null;
+            JSONObject response = null;
+            String origin = source;
+            if (DEFAULT_ENDPOINT.equals(endpoint())) {
+                try {
+                    response = githubSnapshot();
+                    origin = GITHUB_SNAPSHOT;
+                } catch (Exception unavailable) {
+                    // Keep the deployed distributor available while the GitHub snapshot is unpublished.
+                }
+            }
+            if (response == null) response = request("GET",source,null);
+            if (!origin.equals(prefs().getString("cursorOrigin", source))) cursor = 0;
             if(!response.optBoolean("ok"))throw new IOException(response.optString("error","同期失敗"));
             if(!source.equals(feedEndpoint()))throw new IOException("同期中に接続先が変更されました");
             long revision=response.getLong("revision");if(revision<cursor)throw new IOException("更新番号が戻っています");
@@ -165,9 +188,9 @@ final class SharedNg {
                     if(response.getLong("revision")!=revision||response.optBoolean("full")!=full)throw new IOException("同期ページの更新番号が一致しません");
                     List<SharedNgRules.Rule> incoming=decode(response.getJSONArray("rules"));
                     for(SharedNgRules.Rule r:incoming)merged.put(r.id,r);
-                    if(merged.size()>10000||++pages>51)throw new IOException("共有NGが上限を超えています");
+                    if(merged.size()>MAX_FEED_RULES||++pages>101)throw new IOException("共有NGが上限を超えています");
                     if(response.isNull("nextOffset")||!response.has("nextOffset"))break;
-                    int next=response.getInt("nextOffset");if(next<=offset||next>10000||incoming.isEmpty())throw new IOException("同期ページが不正です");offset=next;
+                    int next=response.getInt("nextOffset");if(next<=offset||next>MAX_FEED_RULES||incoming.isEmpty())throw new IOException("同期ページが不正です");offset=next;
                     response=request("GET",source+(source.contains("?")?"&":"?")+"since="+cursor+"&offset="+offset+"&snapshot="+revision,null);
                     if(!response.optBoolean("ok"))throw new IOException(response.optString("error","同期失敗"));
                     if(!source.equals(feedEndpoint()))throw new IOException("同期中に接続先が変更されました");
@@ -177,13 +200,15 @@ final class SharedNg {
             synchronized(SOURCE_LOCK){
             if(generation!=sourceGeneration||!source.equals(feedEndpoint()))throw new IOException("同期中に接続先が変更されました");
             if(updated!=null){rules=updated;new android.os.Handler(android.os.Looper.getMainLooper()).post(ProgrammableNgController::sharedNgChanged);}
-            prefs().edit().putLong("cursor",revision).putLong("lastSync",System.currentTimeMillis()).putInt("failures",0).apply();
-            nextSync=System.currentTimeMillis()+15*60*1000;status="同期済み："+rules.size()+"条件";
+            prefs().edit().putLong("cursor",revision).putString("cursorOrigin",origin)
+                    .putLong("lastSync",System.currentTimeMillis()).putInt("failures",0).apply();
+            nextSync=System.currentTimeMillis()+15*60*1000;
+            status="同期済み："+rules.size()+"条件（"+(GITHUB_SNAPSHOT.equals(origin)?"GitHub":"スプレッドシート")+"）";
             }
         }catch(Exception e){synchronized(SOURCE_LOCK){if(generation>=0&&generation!=sourceGeneration){nextSync=0;if(enabled)status="接続先を変更しました。再同期します";}else{int n=Math.min(6,prefs().getInt("failures",0)+1);prefs().edit().putInt("failures",n).apply();nextSync=System.currentTimeMillis()+Math.min(6*60*60*1000L,(15*60*1000L)<<n);status="同期失敗（保存済みの条件を使用）："+e.getMessage();}}}
         finally{busy=false;}
     }
-    static List<SharedNgRules.Rule> decode(JSONArray rows)throws JSONException{if(rows.length()>10000)throw new JSONException("条件が多すぎます");List<SharedNgRules.Rule> out=new ArrayList<>();Set<String> seen=new HashSet<>();
+    static List<SharedNgRules.Rule> decode(JSONArray rows)throws JSONException{if(rows.length()>MAX_FEED_RULES)throw new JSONException("条件が多すぎます");List<SharedNgRules.Rule> out=new ArrayList<>();Set<String> seen=new HashSet<>();
         for(int i=0;i<rows.length();i++){
             JSONObject r=rows.getJSONObject(i);String id=r.getString("id");if(!seen.add(id))throw new JSONException("重複ID");
             List<String> contributors=new ArrayList<>();JSONArray ids=r.optJSONArray("contributors");if(ids!=null){if(ids.length()>10000)throw new JSONException("報告者情報が多すぎます");for(int n=0;n<ids.length();n++)contributors.add(ids.getString(n));}
@@ -221,7 +246,7 @@ final class SharedNg {
                 if(key.equals("format"))format=reader.nextInt();
                 else if(key.equals("endpoint"))source=reader.nextString();
                 else if(key.equals("rules")){reader.beginArray();while(reader.hasNext()){
-                    if(loaded.size()>=10000)throw new IOException("保存済み共有NGが上限を超えています");
+                    if(loaded.size()>=MAX_FEED_RULES)throw new IOException("保存済み共有NGが上限を超えています");
                     String id="",board="",kind="",value="",period="";int votes=0,minLevel=1,minVotes=0;boolean revoked=false,regex=false;
                     List<String> contributors=new ArrayList<>();
                     reader.beginObject();while(reader.hasNext()){switch(reader.nextName()){
@@ -310,6 +335,9 @@ final class SharedNg {
         for(int i=0;i<kinds.length;i++){final String kind=kinds[i];Switch choice=new Switch(a);choice.setText(kindLabels[i]+"を共有NGの対象にする");choice.setChecked(prefs().getBoolean("kind."+kind,true));choice.setOnCheckedChangeListener((b,onValue)->{prefs().edit().putBoolean("kind."+kind,onValue).apply();reload();});box.addView(choice);}
         Button boards=new Button(a);boards.setText("対象掲示板を選ぶ（取得済みの共有条件）");box.addView(boards);boards.setOnClickListener(v->{Set<String> set=new TreeSet<>();for(SharedNgRules.Rule r:rules)set.add(r.board);String[] items=set.toArray(new String[0]);String[] labels=new String[items.length];for(int i=0;i<items.length;i++)labels[i]=SharedNgRules.boardLabel(items[i]);Set<String> excluded=new HashSet<>(prefs().getStringSet("excludedBoards",Collections.emptySet()));boolean[] checked=new boolean[items.length];for(int i=0;i<items.length;i++)checked[i]=!excluded.contains(items[i]);new HaiagaruDialog.Builder(a).setTitle("共有NGを適用する掲示板").setMultiChoiceItems(labels,checked,(d,n,b)->checked[n]=b).setPositiveButton("保存",(d,w)->{for(int i=0;i<items.length;i++)if(checked[i])excluded.remove(items[i]);else excluded.add(items[i]);prefs().edit().putStringSet("excludedBoards",excluded).apply();reload();}).setNegativeButton("戻る",null).show();});
         TextView state=new TextView(a);state.setText(status);box.addView(state);
+        TextView deliveryHelp = new TextView(a);
+        deliveryHelp.setText("共有NGは審査済みの条件をGitHubから受信します。GitHub配信が利用できない場合は従来の配信元を使用します。同期状況に実際の受信元が表示されます。");
+        box.addView(deliveryHelp);
         NgPlainTextCacheSettings.add(box,a);
         Button reporters=new Button(a);reporters.setText("除外するレポーター（今後の報告にも適用）");box.addView(reporters);reporters.setOnClickListener(v->SharedNgReporterBlocks.show(a,rules));
         final boolean[] clearing={false};

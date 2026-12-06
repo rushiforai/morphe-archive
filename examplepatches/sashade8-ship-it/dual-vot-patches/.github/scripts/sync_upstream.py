@@ -1778,6 +1778,62 @@ DEV210_TEST_DEPENDENCY_BLOBS = (
     "aa572e43fe407c0745bc3f1939056706ad991b8d",
 )
 
+DEV2601_TEST_DEPENDENCY_BLOBS = (
+    "eef5a886ce7b383fd167340478af5bf4d21908f1",
+    "82256ad90088d9b73669afa265fb070177bb76b7",
+    "0874f65a1dd00d678e62a178328f581b5dcc4e30",
+)
+
+# One-time stable -> dev transition when dev.1 has already received the hotfix
+# and stable first removes the old inline fixture and translations.
+DEV2601_ISOLATION_UPSTREAM = "1b99d6f44490bb3e2cf54c075aece54d6bc5f665"
+DEV2601_ISOLATION_CONFLICTS = {
+    "extensions/youtube/build.gradle.kts": (
+        ("82256ad90088d9b73669afa265fb070177bb76b7",
+         "6c846190675b5519e1f9395a6c8ba8d78ed12ef2",
+         "eef5a886ce7b383fd167340478af5bf4d21908f1"),
+        "tools/dual-vot-player-tests/build.gradle.kts",
+    ),
+    "patches/src/main/resources/addresources/values/youtube/strings.xml": (
+        ("857242e07c10ba1468911620986f374da68a4f46",
+         "cdfc6ffadbd7811b0b6910c22e8e1d229fc248de",
+         "fbdd8b4388639bdd5e2b941046e03698a349f376"),
+        "patches/src/main/resources/addresources/values/dualvot-youtube/strings.xml",
+    ),
+    "patches/src/main/resources/addresources/values-ru-rRU/youtube/strings.xml": (
+        ("839971675a6529140184ce0895a2998063af9f8f",
+         "151c39a81aa4a1c9e34bd05e52f6c3e2bc0bdf01",
+         "d0b8576e7228c0881591ebda981f91f5af150318"),
+        "patches/src/main/resources/addresources/values-ru-rRU/dualvot-youtube/strings.xml",
+    ),
+}
+
+
+def resolve_dev2601_isolation_transition() -> None:
+    for path in unresolved_paths():
+        if path not in DEV2601_ISOLATION_CONFLICTS:
+            continue
+        expected, relocated = DEV2601_ISOLATION_CONFLICTS[path]
+        blobs = tuple(output_of("git", "rev-parse", f":{stage}:{path}") for stage in (1, 2, 3))
+        if blobs != expected:
+            continue
+        if run("git", "merge-base", "--is-ancestor", DEV2601_ISOLATION_UPSTREAM, "HEAD",
+               check=False).returncode:
+            continue
+        if run("git", "cat-file", "-e", f"MERGE_HEAD:{relocated}", check=False).returncode:
+            continue
+        restore_path_from(DEV2601_ISOLATION_UPSTREAM, path)
+
+
+def merge_dev2601_test_dependencies(source: str) -> str:
+    # Morphe moved its libraries to providedByOtherExtensions. Keep only the
+    # two Dual VoT lines from the old declarations, leaving that move intact.
+    return merge_reviewed_source_conflict(
+        source,
+        "b966db8a9bfc3af78fa226e2660326082e33bc612e2b26127e8476f45e1a9e04",
+        lambda ours, theirs: "".join(ours.splitlines(keepends=True)[:2]),
+    )
+
 
 def merge_dev210_test_dependencies(source: str) -> str:
     """Use upstream's JSON alias while retaining the test-only legacy fixtures."""
@@ -1822,11 +1878,14 @@ def resolve_stable200_test_dependencies() -> None:
     if path not in unresolved_paths():
         return
     blobs = tuple(output_of("git", "rev-parse", f":{stage}:{path}") for stage in (1, 2, 3))
-    if blobs not in (STABLE200_TEST_DEPENDENCY_BLOBS, DEV210_TEST_DEPENDENCY_BLOBS):
+    merge_known = {
+        STABLE200_TEST_DEPENDENCY_BLOBS: merge_stable200_test_dependencies,
+        DEV210_TEST_DEPENDENCY_BLOBS: merge_dev210_test_dependencies,
+        DEV2601_TEST_DEPENDENCY_BLOBS: merge_dev2601_test_dependencies,
+    }.get(blobs)
+    if merge_known is None:
         return
     destination = ROOT / path
-    merge_known = (merge_dev210_test_dependencies if blobs == DEV210_TEST_DEPENDENCY_BLOBS
-                   else merge_stable200_test_dependencies)
     merged = merge_known(destination.read_text(encoding="utf-8"))
     destination.write_text(merged, encoding="utf-8", newline="")
     run("git", "add", "--", path)
@@ -1948,6 +2007,8 @@ def merge_ref(
     for path in UPSTREAM_FILES_REMOVED_FROM_DERIVATIVE:
         run("git", "rm", "-rf", "--ignore-unmatch", "--", path)
 
+    if controller_preference == "theirs":
+        resolve_dev2601_isolation_transition()
     resolve_dual_yandex_string_conflicts()
     resolve_dual_yandex_arrays_conflict()
     resolve_addon_compatibility_conflicts()
@@ -2148,12 +2209,13 @@ def gradle_environment() -> dict[str, str]:
 
 def build_and_generate(repository: str, branch: str) -> None:
     gradlew = "gradlew.bat" if os.name == "nt" else "./gradlew"
+    run(sys.executable, ".github/scripts/test_sync_upstream.py")
+    run(sys.executable, ".github/scripts/test_dual_vot_isolation.py")
+    run(gradlew, "-p", "tools/dual-vot-player-tests", "test", "--no-daemon")
     run(
         gradlew,
         ":patches:buildAndroid",
         "generatePatchesList",
-        ":extensions:youtube:testDebugUnitTest",
-        "--tests", "*YandexPlayerEventsTest",
         "--no-daemon",
         env=gradle_environment(),
     )
@@ -2202,6 +2264,17 @@ def validate_candidate(version: str) -> Path:
         raise SyncError(f"Missing or truncated Android patch bundle: {artifact}")
 
     with zipfile.ZipFile(artifact) as archive:
+        bad_entry = archive.testzip()
+        if bad_entry is not None:
+            raise SyncError(f"Corrupted patch bundle entry: {bad_entry}")
+        expected_licenses = {
+            "license/MORPHE_BRANDING.TXT",
+            "license/MORPHE_LICENSE.TXT",
+            "license/MORPHE_LICENSE_NOTICE.TXT",
+        }
+        missing_licenses = expected_licenses.difference(archive.namelist())
+        if missing_licenses:
+            raise SyncError("Patch bundle is missing licenses: " + ", ".join(sorted(missing_licenses)))
         try:
             manifest_raw = archive.read("META-INF/MANIFEST.MF").decode("utf-8")
         except KeyError as error:
@@ -2324,6 +2397,13 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
         stable_version = bundle_version_from_git("origin/main")
         revision = max(revision, dualvot_revision(stable_version))
         stable_base = upstream_base(stable_version)
+        if upstream_version != stable_base and upstream_version == bundle_version_from_git("upstream/main"):
+            # The two Morphe channels point to the same yet unpublished stable base.
+            # Wait for the shared MPP instead of racing Stable with a duplicate tag.
+            print(f"Dev shares unpublished Stable base {upstream_version}; deferring", flush=True)
+            write_github_output("updated", "false")
+            write_github_output("deferred", "true")
+            return
         dev_matches_stable = upstream_version == stable_base
         branch_changed |= merge_ref(
             "origin/main",
@@ -2470,23 +2550,49 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
 
 
 def load_plan(input_dir: Path) -> ReleasePlan:
-    raw = json.loads((input_dir / "plan.json").read_text(encoding="utf-8"))
+    try:
+        raw = json.loads((input_dir / "plan.json").read_text(encoding="utf-8"))
+        plan = ReleasePlan(**raw)
+    except (OSError, ValueError, TypeError) as error:
+        raise SyncError("Cannot read the prepared release plan") from error
     allowed = {"stable", "dev"}
-    if raw.get("channel") not in allowed:
+    if not isinstance(plan.channel, str) or plan.channel not in allowed:
         raise SyncError("Invalid channel in release plan")
-    expected_branch = "main" if raw["channel"] == "stable" else "dev"
-    if raw.get("branch") != expected_branch:
+    expected_branch = "main" if plan.channel == "stable" else "dev"
+    if plan.branch != expected_branch:
         raise SyncError("Release plan branch does not match channel")
-    validate_version(str(raw.get("upstream_version", "")))
-    validate_version(str(raw.get("version", "")))
-    commit = str(raw.get("commit", ""))
-    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+    if not all(isinstance(value, str) for value in (plan.upstream_version, plan.version, plan.commit)):
+        raise SyncError("Invalid version or commit type in release plan")
+    validate_version(plan.upstream_version)
+    validate_version(plan.version)
+    if not re.fullmatch(r"[0-9a-f]{40}", plan.commit):
         raise SyncError("Invalid commit in release plan")
-    return ReleasePlan(**raw)
+    if type(plan.release) is not bool:
+        raise SyncError("Invalid release flag in release plan")
+    if plan.release:
+        if (upstream_base(plan.version) != plan.upstream_version
+                or plan.tag != f"v{plan.version}"
+                or plan.artifact_name != f"patches-{plan.version}.mpp"
+                or not isinstance(plan.artifact_sha256, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", plan.artifact_sha256)):
+            raise SyncError("Inconsistent version, tag, artifact name or digest in release plan")
+    elif any(value is not None for value in (plan.tag, plan.artifact_name, plan.artifact_sha256,
+                                              plan.release_title, plan.release_notes)):
+        raise SyncError("Branch-only plan includes release data")
+    if any(value is not None and not isinstance(value, str)
+           for value in (plan.release_title, plan.release_notes)):
+        raise SyncError("Invalid release title or notes in release plan")
+    return plan
 
 
 def cleanup_release(repository: str, tag: str) -> None:
-    run(
+    ref = f"refs/tags/{tag}"
+    local_tag = output_of("git", "rev-parse", ref)
+    remote = run("git", "ls-remote", "--refs", "origin", ref, check=False, capture=True)
+    if remote.returncode != 0 or remote.stdout.strip() != f"{local_tag}\t{ref}":
+        print(f"Could not confirm ownership of {ref}; leaving the release intact", flush=True)
+        return
+    deleted = run(
         "gh",
         "release",
         "delete",
@@ -2494,10 +2600,10 @@ def cleanup_release(repository: str, tag: str) -> None:
         "--repo",
         repository,
         "--yes",
-        "--cleanup-tag",
         check=False,
     )
-    run("git", "push", "origin", f":refs/tags/{tag}", check=False)
+    if deleted.returncode == 0:
+        run("git", "push", f"--force-with-lease={ref}:{local_tag}", "origin", f":{ref}", check=False)
 
 
 def publish(input_dir: Path, repository: str) -> None:
@@ -2573,12 +2679,54 @@ def publish(input_dir: Path, repository: str) -> None:
     else:
         release_command.append("--latest")
 
+    # A failed API request can still have created the release. Preserve it for
+    # reconciliation unless this invocation knows that the create succeeded.
+    run(*release_command)
     try:
-        run(*release_command)
         run("git", "push", "origin", f"{candidate_ref}:refs/heads/{plan.branch}")
     except Exception:
-        cleanup_release(repository, plan.tag)
+        fetched = run("git", "fetch", "--no-tags", "origin", plan.branch, check=False)
+        if fetched.returncode == 0:
+            contains_candidate = run("git", "merge-base", "--is-ancestor", candidate_ref,
+                                     f"origin/{plan.branch}", check=False)
+            if contains_candidate.returncode == 0:
+                # The ref was updated despite the failed transport response.
+                return
+            if contains_candidate.returncode == 1:
+                cleanup_release(repository, plan.tag)
         raise
+
+
+def preview(channel: str, output_dir: Path, repository: str) -> None:
+    """Build the proposed controller and latest upstream tag without publishing."""
+    controller = output_of("git", "rev-parse", "HEAD")
+    branch = "main" if channel == "stable" else "dev"
+    configure_git_identity()
+    ensure_upstream_remote()
+    checkout_channel(branch)
+
+    version = bundle_version_from_git(f"upstream/{branch}")
+    validate_version(version)
+    tag = f"refs/tags/v{version}"
+    if run("git", "show-ref", "--verify", "--quiet", tag, check=False).returncode:
+        raise SyncError(f"Upstream release tag v{version} does not exist")
+    merge_ref(controller, "theirs" if channel == "stable" else "ours",
+              "the proposed Dual VoT controller", controller_preference="theirs")
+    merge_ref(tag, "ours", f"Morphe {version}")
+    migrate_yandex_oauth_dialogs()
+
+    revision = dualvot_revision(bundle_version_from_git("HEAD"))
+    candidate_version = f"{version}-dualvot.{format_dualvot_revision(revision)}"
+    validate_version(candidate_version)
+    set_gradle_version(candidate_version)
+    update_bundle_metadata(candidate_version, release_notes(candidate_version, version, channel))
+    build_and_generate(repository, branch)
+    artifact = validate_candidate(candidate_version)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(artifact, output_dir / artifact.name)
+    (output_dir / "SHA256SUMS").write_text(
+        f"{hashlib.sha256(artifact.read_bytes()).hexdigest()}  {artifact.name}\n", encoding="utf-8"
+    )
 
 
 def parse_args() -> argparse.Namespace:
@@ -2600,6 +2748,11 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get("GITHUB_REPOSITORY", PROJECT_REPOSITORY),
     )
 
+    preview_parser = subparsers.add_parser("preview")
+    preview_parser.add_argument("--channel", choices=("stable", "dev"), required=True)
+    preview_parser.add_argument("--output-dir", type=Path, required=True)
+    preview_parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", PROJECT_REPOSITORY))
+
     return parser.parse_args()
 
 
@@ -2608,6 +2761,8 @@ def main() -> int:
     try:
         if args.command == "prepare":
             prepare(args.channel, args.output_dir.resolve(), args.repository)
+        elif args.command == "preview":
+            preview(args.channel, args.output_dir.resolve(), args.repository)
         else:
             publish(args.input_dir.resolve(), args.repository)
     except SyncError as error:

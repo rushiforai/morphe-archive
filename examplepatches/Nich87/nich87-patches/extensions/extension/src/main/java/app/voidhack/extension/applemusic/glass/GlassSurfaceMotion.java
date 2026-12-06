@@ -6,6 +6,7 @@ import android.view.View;
 
 final class GlassSurfaceMotion implements Choreographer.FrameCallback {
     private final View view;
+    private final View companion;
     private final GlassDrawable material;
     private final GlassSpring engagement = new GlassSpring(400f, 0.72f, 0.001f);
     private final GlassSpring parallax = new GlassSpring(320f, 0.82f, 0.001f);
@@ -19,7 +20,12 @@ final class GlassSurfaceMotion implements Choreographer.FrameCallback {
     private long previousFrame;
 
     GlassSurfaceMotion(View view, GlassDrawable material) {
+        this(view, null, material);
+    }
+
+    GlassSurfaceMotion(View view, View companion, GlassDrawable material) {
         this.view = view;
+        this.companion = companion;
         this.material = material;
         restingX = view.getTranslationX();
         restingScaleX = view.getScaleX();
@@ -89,10 +95,21 @@ final class GlassSurfaceMotion implements Choreographer.FrameCallback {
         material.engagement = Math.max(0f, Math.min(1f, engagement.value));
         material.parallax = Math.max(-1f, Math.min(1f, parallax.value));
         float expansion = ValueAnimator.areAnimatorsEnabled() ? material.engagement : 0f;
-        view.setScaleX(restingScaleX * (1f + 0.018f * expansion));
-        view.setScaleY(restingScaleY * (1f + 0.06f * expansion));
-        view.setTranslationX(restingX + material.parallax * 6f * material.density);
+        float sx = restingScaleX * (1f + 0.018f * expansion);
+        float sy = restingScaleY * (1f + 0.06f * expansion);
+        float tx = restingX + material.parallax * 6f * material.density;
+        view.setScaleX(sx);
+        view.setScaleY(sy);
+        view.setTranslationX(tx);
+        if (companion != null) {
+            companion.setPivotX(view.getLeft() + view.getWidth() * 0.5f - companion.getLeft());
+            companion.setPivotY(view.getTop() + view.getHeight() * 0.5f - companion.getTop());
+            companion.setScaleX(sx);
+            companion.setScaleY(sy);
+            companion.setTranslationX(tx);
+        }
         material.invalidateSelf();
+        view.invalidate();
         if (view.getParent() instanceof View) ((View) view.getParent()).invalidate();
     }
 }

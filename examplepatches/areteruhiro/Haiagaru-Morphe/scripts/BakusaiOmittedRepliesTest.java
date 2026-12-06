@@ -10,10 +10,10 @@ public final class BakusaiOmittedRepliesTest {
         int real=0;
         for(int n=0;n<page.entries.size();n++){
             var row=page.entries.get(n);if(!row.original.equals(""+n))throw new AssertionError("numbering");
-            if(n==6){if(!row.name.equals("未取得")||!row.body.contains("含まれていない"))throw new AssertionError("honest missing-source notice");}
+            if(n==6){if(!row.name.equals("未取得")||!row.body.contains("No.6"))throw new AssertionError("original number in the missing-source notice");}
             else {if(row.name.equals("未取得"))throw new AssertionError("real reply replaced");real++;}
         }
-        if(real!=8||!page.entries.get(0).body.contains("一部のレスが未取得"))throw new AssertionError("partial disclosure");
+        if(real!=8||!page.entries.get(0).body.contains("1件のレスが未取得"))throw new AssertionError("partial disclosure");
         String truncated=html.replace("id=\"res8\"","id=\"not-a-response\"");
         try {BakusaiPagination.thread(board,board.thread,truncated,url->{throw new IOException("not expected");});throw new AssertionError("truncated tail must not become a source omission");}
         catch(IOException expected){}

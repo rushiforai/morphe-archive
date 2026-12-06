@@ -122,7 +122,7 @@ public final class PayeePlacesActivity extends Activity {
 
     private void showPlace(PayeePlaces.Place place) {
         String selected = budget;
-        new AlertDialog.Builder(this).setTitle(place.name).setMessage(coordinates(place))
+        new PlusTheme.Alert(this).setTitle(place.name).setMessage(coordinates(place))
             .setNegativeButton(tr("Remove…", "Usuń…"), (dialog, which) -> confirm(selected, place))
             .setNeutralButton(tr("Open map", "Pokaż na mapie"), (dialog, which) -> map(place))
             .setPositiveButton(tr("Move…", "Przenieś…"),
@@ -131,11 +131,11 @@ public final class PayeePlacesActivity extends Activity {
 
     private void confirm(String selected, PayeePlaces.Place place) {
         String remove = tr("Remove place", "Usuń miejsce");
-        new AlertDialog.Builder(this).setTitle(remove)
+        new PlusTheme.Alert(this).setTitle(remove)
             .setMessage(place.name + "\n" + coordinates(place) + "\n\n"
                 + tr("Removal syncs to other devices using this budget. YNAB can learn the place again when you save a transaction there.",
                     "Usunięcie zsynchronizuje się z innymi urządzeniami tego budżetu. YNAB może zapamiętać miejsce ponownie po zapisaniu tam transakcji."))
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(remove, (dialog, which) -> remove(selected, place)).show();
     }
 

@@ -547,6 +547,9 @@ About a screen	Yaklaşık bir ekran
 About two screens	Yaklaşık iki ekran
 %1$s. Tap to change.	%1$s. Değiştirmek için dokun.
 Couldn't save the length. Try again.	Uzunluk kaydedilemedi. Yeniden dene.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	Uzun metinleri aç
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Devamını oku veya Gönderiyi görüntüle yerine gönderilerin tamamını, blog açıklamalarının, Tumblr TV açıklamalarının ve yanıt önizlemelerinin tam metnini gösterir.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Video bağlantısını paylaş
 Copy video link	Video bağlantısını kopyala
@@ -582,3 +585,19 @@ The word filter would keep this post. None of the words to hide are in the selec
 Other filters can still hide it.	Diğer filtreler yine de onu gizleyebilir.
 Hide posts with these words is off, so the word filter hides nothing yet.	“Bu kelimeleri içeren gönderileri gizle” kapalı, bu yüzden kelime filtresi henüz hiçbir şeyi gizlemiyor.
 HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr duraklatıldı, bu yüzden kelime filtresi şu anda hiçbir şeyi gizlemiyor.
+Hide the side menu	Yan menüyü gizle
+the side menu's rows	yan menünün satırları
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Panoda menü düğmeli yeni başlık yerine klasik başlığı korur. Menü kaldığı sürece gizlediğin sekmeleri ve TumblrMart'ı içinde göstermez.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+Hide community posts	Topluluk gönderilerini gizle
+Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Bir toplulukta paylaşılan tüm gönderileri panondan kaldırır. Topluluklar kendi gönderilerini göstermeye devam eder.
+Hide posts from communities you haven't joined	Katılmadığın toplulukların gönderilerini gizle
+Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	İçinde olmadığın toplulukların gönderilerini panondan kaldırır, katıldığın toplulukların gönderilerini tutar. Topluluk gönderilerini gizle açıkken bir şey eklemez.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	Metin gönderileri yalnızca takip ettiğin bloglardan
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Panonda metin gönderilerini yalnızca takip ettiğin bloglardan, kendi bloglarından ve içinde olduğun topluluklardan tutar. Metin gönderilerini gizle olmadan da çalışır.
+Hide text posts in communities	Topluluklardaki metin gönderilerini gizle
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	Bir toplulukta paylaşılan metin gönderilerini panondan kaldırır, topluluğun fotoğraf ve video gönderilerini tutar.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	Katıl düğmelerini gizle
+Takes the Join button out of the header of community posts in your feeds.	Akışlarındaki topluluk gönderilerinin başlığındaki Katıl düğmesini kaldırır.

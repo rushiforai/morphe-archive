@@ -381,7 +381,8 @@
     "Settings": [
       "morphe_language",
       "morphe_show_menu_icons",
-      "hide_settings_row"
+      "hide_settings_row",
+      "settings_as_list"
     ],
     "Show LIVE search": [
       "enable_live_search"
@@ -443,6 +444,7 @@
       "dub_priority",
       "force_dub",
       "force_original_dub",
+      "original_sound_track",
       "hide_no_preferred_subtitle",
       "hide_no_preferred_dub"
     ],
@@ -1844,6 +1846,12 @@
       "type": "boolean",
       "default": true
     },
+    "original_sound_track": {
+      "field": "ORIGINAL_SOUND_TRACK",
+      "key": "original_sound_track",
+      "type": "boolean",
+      "default": false
+    },
     "photo_video_seconds": {
       "field": "PHOTO_VIDEO_SECONDS",
       "key": "photo_video_seconds",
@@ -2043,6 +2051,12 @@
       "key": "seekbar_time_placement",
       "type": "string",
       "default": "beside"
+    },
+    "settings_as_list": {
+      "field": "SETTINGS_AS_LIST",
+      "key": "settings_as_list",
+      "type": "boolean",
+      "default": false
     },
     "show_commenter_handle": {
       "field": "SHOW_COMMENTER_HANDLE",

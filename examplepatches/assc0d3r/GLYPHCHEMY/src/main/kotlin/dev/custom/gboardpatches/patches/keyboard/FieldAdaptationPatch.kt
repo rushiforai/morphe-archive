@@ -24,7 +24,7 @@ val fieldAdaptationPatch = bytecodePatch(
     name = "Field adaptation",
     description = "Adjusts suggestions and auto-correct to the field being edited " +
         "(search, URL, email, password, code). Key size and glide sensitivity are not touched.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(
         Compatibility(
@@ -83,3 +83,4 @@ val fieldAdaptationPatch = bytecodePatch(
         }
     }
 }
+

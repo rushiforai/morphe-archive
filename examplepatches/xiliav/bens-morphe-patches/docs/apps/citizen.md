@@ -9,6 +9,8 @@ Patch: **Unlock Pro**
 
 Citizen **0.1321.1**, version code **1155**. All 34 required targets have been checked against the supplied DEX files; device verification is pending.
 
+The declared minimum is Android **9 / API 28**, verified from the dual-ARM variant's manifest. The ARM64-only and universal variants declare API 29 and API 32 respectively. All five supplied DEX files match all three variants, so the compatibility entry uses the lowest verified minimum for this release. Each APK retains its own installation requirement. [APK variants](https://www.apkmirror.com/apk/sp0n-inc/citizen-safety-awareness/citizen-protect-the-world-0-1321-1-release/)
+
 Only the latest supported Citizen version is maintained. Compatibility declarations and code for older versions are removed when support is updated.
 
 Use the original APKM bundle, including its splits, when patching in Morphe Manager. You do not need to extract DEX files.

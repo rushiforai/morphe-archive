@@ -2,7 +2,8 @@ package app.rimixyz.patches.newstarsoccer
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 
 /**
  * Bloqueia as notificações locais de retenção ("volte a jogar!") agendadas sempre que o jogo
@@ -18,10 +19,10 @@ val disableRetentionNotificationsPatch = patch(
     description = "Prevents the game from scheduling local \"come back and play\" reminder notifications whenever it goes to the background.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         LocalNotifyOnPauseFingerprint.method.addInstructions(0, "return-void")
         LocalNotificationScheduleAfterFingerprint.method.addInstructions(0, "return-void")

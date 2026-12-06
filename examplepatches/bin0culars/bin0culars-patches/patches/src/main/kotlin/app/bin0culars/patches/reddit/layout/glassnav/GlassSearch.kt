@@ -2,6 +2,7 @@ package app.bin0culars.patches.reddit.layout.glassnav
 
 import app.bin0culars.patches.reddit.layout.autoscroll.ScreenAttachFingerprint
 import app.bin0culars.patches.reddit.layout.autoscroll.ScreenDetachFingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -29,10 +30,21 @@ internal fun hookGlassSearch() {
         hookHeaderBlur(bgSites)
         topTabsSites?.let { hookTopTabs(modifierType, it) }
         hookGlassTopBarAtTop()
-        navSites.constructorMethod?.addInstructions(
-            0,
-            "invoke-static/range { p1 .. p1 }, $SEARCH_EXTENSION_CLASS->onShowBottomNav(Z)V",
-        )
+        navSites.constructorMethod?.let { constructorMethod ->
+            constructorMethod.addInstructions(
+                0,
+                "invoke-static/range { p1 .. p1 }, $SEARCH_EXTENSION_CLASS->onShowBottomNav(Z)V",
+            )
+            val contentMethod = NavScreenContentFingerprint.methodOrNull
+            val match = NavScreenContentFingerprint.instructionMatchesOrNull?.firstOrNull()
+            if (contentMethod != null && match != null) {
+                val screenRegister = match.instruction.registersUsed[0]
+                contentMethod.addInstruction(
+                    match.index + 1,
+                    "invoke-static/range { v$screenRegister .. v$screenRegister }, $SEARCH_EXTENSION_CLASS->setComposingScreen(Ljava/lang/Object;)V",
+                )
+            }
+        }
         navSites.attachMethod.addInstructions(
             0,
             "invoke-static/range { p0 .. p1 }, $SEARCH_EXTENSION_CLASS->onScreenAttached(Ljava/lang/Object;Landroid/view/View;)V",
@@ -273,10 +285,7 @@ private data class NavVisibilitySites(
 private fun findNavVisibilitySites(): NavVisibilitySites? {
     val constructorMethod = NavScreenContentStateToStringFingerprint.classDefOrNull
         ?.methods
-        ?.firstOrNull { method ->
-            method.name == "<init>" &&
-                method.parameterTypes.map { it.toString() } == EXPECTED_CONSTRUCTOR_PARAMS
-        }
+        ?.firstOrNull { it.isNavScreenContentStateInit() }
     val attachMethod = ScreenAttachFingerprint.methodOrNull
     val detachMethod = ScreenDetachFingerprint.methodOrNull
     return if (attachMethod != null && detachMethod != null) {

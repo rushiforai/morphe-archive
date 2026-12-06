@@ -1,0 +1,180 @@
+package org.classicbudget.patch;
+
+import android.app.Notification;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
+import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONException;
+
+/** Capture is filtered by sender before looking inside Android extras. Samples only live in RAM. */
+public final class AlertProfileListener extends NotificationListenerService {
+    private static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
+    static final String STORE = "cb-alert-profiles-v1";
+    static boolean connected;
+    private static volatile AlertProfileListener active;
+    private static final Map<String,Sample> samples = new HashMap<>();
+    private final android.os.Handler expiry = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable expire = new Runnable() {
+        @Override public void run() {
+            long now = SystemClock.elapsedRealtime();
+            long next = Long.MAX_VALUE;
+            java.util.Iterator<Sample> it = samples.values().iterator();
+            while (it.hasNext()) {
+                long remaining = it.next().at + 300000 - now;
+                if (remaining <= 0) it.remove();
+                else next = Math.min(next,remaining);
+            }
+            if (next != Long.MAX_VALUE) expiry.postDelayed(this,next);
+        }
+    };
+    private static String requested = "";
+    private static long deadline;
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences(STORE,0); }
+
+    static final class Sample {
+        final String[] titles, bodies;
+        final AlertProfile.Hit hit;
+        final long at = SystemClock.elapsedRealtime();
+        Sample(String[] titles, String[] bodies, AlertProfile.Hit hit) {
+            this.titles = titles;
+            this.bodies = bodies;
+            this.hit = hit;
+        }
+    }
+
+    static void request(String pkg) {
+        requested = pkg;
+        deadline = SystemClock.elapsedRealtime() + 300000;
+    }
+
+    static Sample sample(String pkg) {
+        Sample item = samples.get(pkg);
+        if (item != null && SystemClock.elapsedRealtime() - item.at >= 300000) {
+            samples.remove(pkg);
+            return null;
+        }
+        return item;
+    }
+
+    /** Apps with a notification in the status bar now (newest first): the wizard offers them first. */
+    static List<String> notifying() {
+        List<String> out = new ArrayList<>();
+        AlertProfileListener service = active;
+        if (service == null) return out;
+        try {
+            StatusBarNotification[] shown = service.getActiveNotifications();
+            if (shown == null) return out;
+            java.util.Arrays.sort(shown, (a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
+            for (StatusBarNotification n : shown) {
+                String pkg = n.getPackageName();
+                if (!out.contains(pkg) && !pkg.equals(service.getPackageName()) && !pkg.equals("android")) out.add(pkg);
+            }
+        } catch (RuntimeException unavailable) {
+            // The listener can be disconnected at any moment: offer the installed apps only.
+        }
+        return out;
+    }
+
+    static void clear(String pkg) {
+        samples.remove(pkg);
+        if (requested.equals(pkg)) requested = "";
+    }
+
+    public void onListenerConnected() { active = this; connected = true; }
+    public void onListenerDisconnected() { reset(); }
+    public void onDestroy() { expiry.removeCallbacks(expire); reset(); super.onDestroy(); }
+
+    private static void reset() {
+        active = null;
+        connected = false;
+        samples.clear();
+        requested = "";
+    }
+
+    static String rescan() {
+        AlertProfileListener service = active;
+        if (service == null) return tr("The listener is not connected.", "Odbiornik nie jest połączony.");
+        int saved = 0;
+        int checked = 0;
+        try {
+            StatusBarNotification[] events = service.getActiveNotifications();
+            if (events != null) for (StatusBarNotification event : events) {
+                if (event.getPostTime() < System.currentTimeMillis() - 1800000L) continue;
+                MerchantStore.Record result = service.receive(event,false);
+                if (result != null) checked++;
+                if (result == MerchantStore.Record.NEW) saved++;
+            }
+        } catch (RuntimeException unavailable) { return tr("Android did not share the notifications.", "Android nie udostępnił powiadomień."); }
+        String report = tr("Checked ", "Sprawdzono ") + checked + tr(" · new ", " · nowe ") + saved;
+        MerchantStore.rescanReceipt(service,report);
+        return report;
+    }
+
+    public void onNotificationPosted(StatusBarNotification event) {
+        receive(event,true);
+    }
+
+    private MerchantStore.Record receive(StatusBarNotification event, boolean automatic) {
+        String pkg = event.getPackageName();
+        SharedPreferences store = prefs(this);
+        boolean on = store.getBoolean("on/" + pkg,false);
+        // "Naucz z powiadomienia" asks for one notification of an app that may have no profile yet (RAM only, 5 min).
+        boolean wanted = automatic && requested.equals(pkg) && SystemClock.elapsedRealtime() < deadline;
+        if (!on && !wanted) return null;
+        try {
+            Notification n = event.getNotification();
+            if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || n.extras == null) return null;
+            String[] titles = {value(n.extras,Notification.EXTRA_TITLE),value(n.extras,Notification.EXTRA_TITLE_BIG)};
+            String[] bodies = {value(n.extras,Notification.EXTRA_TEXT),value(n.extras,Notification.EXTRA_BIG_TEXT),
+                lines(n.extras),value(n.extras,Notification.EXTRA_SUB_TEXT)};
+            String text = store.getString("profile/" + pkg,"");
+            AlertProfile profile = text.isEmpty() ? null : new AlertProfile(text);
+            AlertProfile.Hit hit = profile == null ? null : profile.read(titles,bodies);
+            MerchantStore.Record result = MerchantStore.Record.SKIPPED;
+            if (on && profile != null && store.getBoolean("inbox/" + pkg,false)) {
+                result = MerchantStore.record(this,pkg,event.getKey(),event.getPostTime(),hit);
+                // Not read by any rule (a refund, a declined payment, a new layout): offer it in "To review" to learn a rule from it.
+                if (hit == null) UnknownAlerts.record(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies));
+                if (automatic) MerchantStore.receipt(this,event.getPostTime(),result,
+                    profile.name + " · " + result.name(),String.valueOf(hit != null ? hit.rule + 1 : 0));
+            }
+            if (!automatic) return result;
+            boolean full = requested.equals(pkg) && SystemClock.elapsedRealtime() < deadline;
+            if (full) requested = "";
+            Sample previous = sample(pkg);
+            if (full || previous == null || previous.titles == null) {
+                samples.put(pkg,new Sample(full ? titles : null,full ? bodies : null,hit));
+                expiry.removeCallbacks(expire);
+                expire.run();
+            }
+            return result;
+        } catch (JSONException | RuntimeException malformed) {
+            return MerchantStore.Record.FAILED;
+        }
+    }
+
+    private static String value(Bundle b, String key) {
+        Object v = b.get(key);
+        return v instanceof CharSequence && ((CharSequence)v).length() <= 16384 ? v.toString() : "";
+    }
+
+    private static String lines(Bundle b) {
+        Object lines = b.get(Notification.EXTRA_TEXT_LINES);
+        if (!(lines instanceof CharSequence[])) return "";
+        StringBuilder text = new StringBuilder();
+        for (CharSequence line : (CharSequence[])lines) {
+            if (line == null) continue;
+            if (text.length() + line.length() > 16384) return "";
+            text.append(line).append('\n');
+        }
+        return text.toString();
+    }
+}

@@ -234,14 +234,15 @@ public final class EdgeReporterHistory {
             return false;
         }
         boolean partial = "edge:liveedge".equals(EdgeReporterId.scope(board)) && suffix.matches("\\[[A-Za-z0-9+/.]{8}★\\]");
-        String[] choices = partial ? new String[]{reporterButton(board)+"  "+suffix,"前半4桁NG","後半4桁NG","記者ID・スレ名で過去スレ検索","スレタイでNG"}
-                : new String[]{reporterButton(board)+"  "+suffix,"スレタイでNG"};
+        List<String> choices = reporterActions(reporterButton(board) + "  " + suffix, partial);
+        int searchIndex = choices.indexOf(ReporterSearchUi.ACTION);
+        choices.add("スレタイでNG");
         new HaiagaruDialog.Builder(activity).setTitle("NGThreadに追加")
-                .setItems(choices, (dialog, which) -> {
+                .setItems(choices.toArray(new String[0]), (dialog, which) -> {
                     if (which == 0 || partial && (which == 1 || which == 2)) {
                         register(activity, suffix, board.toString(), which); return;
                     }
-                    if (partial && which == 3) { ReporterSearchUi.show(activity,suffix.substring(1,suffix.length()-2)); return; }
+                    if (which == searchIndex) { ReporterSearchUi.show(activity,suffix.substring(1,suffix.length()-2)); return; }
                     try {
                         OPENING.set(true);
                         entry.invoke(null, activity, resolvedTitle, type, board);
@@ -275,12 +276,13 @@ public final class EdgeReporterHistory {
             String suffix = editorSuffix(board,input.getText().toString());
             Activity activity = (Activity) fragment.getClass().getMethod("getActivity").invoke(fragment);
             boolean partial = "edge:liveedge".equals(EdgeReporterId.scope(board)) && suffix.matches("\\[[A-Za-z0-9+/.]{8}★\\]");
-            String[] labels = partial ? new String[]{reporterButton(board),"前半4桁NG","後半4桁NG","記者ID・スレ名で過去スレ検索"} : new String[]{reporterButton(board)};
-            for(int i=0;i<labels.length;i++) {
+            List<String> labels = reporterActions(reporterButton(board), partial);
+            int searchIndex = labels.indexOf(ReporterSearchUi.ACTION);
+            for(int i=0;i<labels.size();i++) {
                 final int action=i;
-                Button button=new Button(root.getContext());button.setText(labels[i]);
+                Button button=new Button(root.getContext());button.setText(labels.get(i));
                 button.setOnClickListener(view -> {
-                    if(action==3){ReporterSearchUi.show(activity,suffix.substring(1,suffix.length()-2));return;}
+                    if(action==searchIndex){ReporterSearchUi.show(activity,suffix.substring(1,suffix.length()-2));return;}
                     if(register(activity,suffix,board.toString(),action)) {
                         try{fragment.getClass().getMethod("dismiss").invoke(fragment);}catch(ReflectiveOperationException ignored){}
                     }
@@ -291,6 +293,17 @@ public final class EdgeReporterHistory {
             Log.w("HaiagaruReporter", "Unable to add reporter shortcut", error);
         }
     }
+    static List<String> reporterActions(String fullId, boolean partial) {
+        List<String> actions = new java.util.ArrayList<>();
+        actions.add(fullId);
+        if (partial) {
+            actions.add("前半4桁NG");
+            actions.add("後半4桁NG");
+            if (ReporterSearchUi.enabled()) actions.add(ReporterSearchUi.ACTION);
+        }
+        return actions;
+    }
+
     private static boolean register(Activity activity,String suffix,String board,int mode){
         try {
             String pattern = mode==0 ? suffix : ReporterSearch.pattern(suffix,mode);

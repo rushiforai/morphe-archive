@@ -51,6 +51,7 @@ D1_CLEANUP_BATCH_SIZE = 1000
 D1_CLEANUP_SCAN_SIZE = 10_000
 D1_WRITE_BATCH_SIZE = 1000
 D1_CLEANUP_INTERVAL_SECONDS = 1.0
+D1_OVERLOAD_ATTEMPTS = 9
 
 
 def bundle_artifact_changed(previous, current):
@@ -255,7 +256,7 @@ class Cloud:
 
     def api(self, method, path, *, retry_safe=False, **kwargs):
         safe = retry_safe or method.upper() in {"GET", "HEAD"}
-        for attempt in range(5):
+        for attempt in range(D1_OVERLOAD_ATTEMPTS):
             try:
                 response = self.http.request(method, path, **kwargs)
             except httpx.TransportError as error:
@@ -264,7 +265,7 @@ class Cloud:
                 while cause is not None:
                     certificate_error |= isinstance(cause, ssl.SSLError)
                     cause = cause.__cause__
-                if certificate_error or not safe or attempt == 4:
+                if certificate_error or not safe or attempt >= 4:
                     raise RuntimeError(
                         "Cloudflare connection failed; verify any uncertain write before retrying"
                     ) from error
@@ -276,7 +277,9 @@ class Cloud:
                     raise RuntimeError(
                         "Cloudflare write outcome is uncertain; verify before retrying" + details
                     )
-                if attempt == 4:
+                overloaded = path.startswith("/d1/database/") and is_d1_overloaded(response)
+                attempts = D1_OVERLOAD_ATTEMPTS if safe and overloaded else 5
+                if attempt + 1 >= attempts:
                     break
                 requested = retry_after(response.headers.get("Retry-After", ""))
                 if requested > 60:
@@ -284,7 +287,6 @@ class Cloud:
                         "Cloudflare requested a cooldown longer than 60 seconds; retry later"
                         + details
                     )
-                overloaded = path.startswith("/d1/database/") and is_d1_overloaded(response)
                 # 7429 describes a ten-second resource window. Give it a full
                 # window to recover rather than probing again after one second.
                 backoff = min(60, 11 * 2**attempt) if overloaded else 2**attempt
@@ -334,34 +336,45 @@ class Cloud:
             # Failed requests consume resources too. Keep pacing on resumption.
             self._cleanup_not_before = time.monotonic() + D1_CLEANUP_INTERVAL_SECONDS
 
+    def apply_cleanup_batch(self, statement, params, rowids):
+        self.cleanup_query(
+            statement + " AND rowid IN (SELECT value FROM json_each(?))",  # noqa: S608
+            [*params, encode(rowids).decode()],
+        )
+        self.transfers().add("d1_cleanup_batches")
+
     def cleanup_records(self, statement, params=()):
-        # Evaluate the predicate in the projection so LIMIT bounds rows scanned,
-        # even when no records match. Only matching rows need write requests.
-        # Fixed targets keep retried mutations from advancing to another batch.
-        predicate = statement.split(" WHERE ", 1)[1]
+        self.cleanup_record_operations([(statement, params)])
+
+    def cleanup_record_operations(self, operations):
+        # Classify a bounded rowid page once. The first matching operation wins:
+        # a discarded future version must be deleted, never reopened.
+        cases, bindings = [], []
+        for action, (statement, params) in enumerate(operations, 1):
+            predicate = statement.split(" WHERE ", 1)[1]
+            cases.append(f"WHEN ({predicate}) THEN {action}")
+            bindings.extend(params)
+        # Only fixed internal predicates enter the projection. Sequence values stay bound.
+        selection = f"SELECT rowid, CASE {' '.join(cases)} END AS action FROM catalog_records"  # noqa: S608
         cursor = None
         completed = scanned = 0
         with Progress("d1_cleanup") as progress:
             while True:
                 rows = self.cleanup_query(
-                    "SELECT rowid, (" + predicate + ") AS matches FROM catalog_records"  # noqa: S608
-                    + (" WHERE rowid>?" if cursor is not None else "")
+                    selection + (" WHERE rowid>?" if cursor is not None else "")
                     + " ORDER BY rowid LIMIT ?",
-                    [*params, *([cursor] if cursor is not None else []), D1_CLEANUP_SCAN_SIZE],
+                    [*bindings, *([cursor] if cursor is not None else []), D1_CLEANUP_SCAN_SIZE],
                 )
                 if not rows:
                     return
                 scanned += len(rows)
-                targets = [row["rowid"] for row in rows if row["matches"]]
-                for start in range(0, len(targets), D1_CLEANUP_BATCH_SIZE):
-                    batch = targets[start : start + D1_CLEANUP_BATCH_SIZE]
-                    self.cleanup_query(
-                        statement + " AND rowid IN (SELECT value FROM json_each(?))",  # noqa: S608
-                        [*params, encode(batch).decode()],
-                    )
-                    self.transfers().add("d1_cleanup_batches")
-                    completed += len(batch)
-                    progress.update(rows=completed, rows_scanned=scanned)
+                for action, (statement, params) in enumerate(operations, 1):
+                    targets = [row["rowid"] for row in rows if row["action"] == action]
+                    for start in range(0, len(targets), D1_CLEANUP_BATCH_SIZE):
+                        batch = targets[start : start + D1_CLEANUP_BATCH_SIZE]
+                        self.apply_cleanup_batch(statement, params, batch)
+                        completed += len(batch)
+                        progress.update(rows=completed, rows_scanned=scanned)
                 progress.update(rows=completed, rows_scanned=scanned)
                 cursor = rows[-1]["rowid"]
                 if len(rows) < D1_CLEANUP_SCAN_SIZE:
@@ -659,14 +672,25 @@ class Cloud:
             if active_document and active_document.get("source_purge_pending"):
                 # A prior purge may have discarded generation rows before removing
                 # their record versions. Finish it before choosing or reusing a seq.
-                self.finish_source_purge(active_document)
-            tips = self.sql(
-                "SELECT * FROM catalog_generations WHERE status='ready' ORDER BY seq DESC LIMIT 1"
+                try:
+                    self.finish_source_purge(active_document)
+                except Exception as error:
+                    generation = active["generation"]
+                    self.publication_metrics["pending_source_purge_generation"] = generation
+                    error.add_note(f"Active catalog {generation} still has pending source cleanup.")
+                    raise
+            # A pending purge can remove generations. Read their metadata after it;
+            # the workflow's single-writer lock holds through staging and activation.
+            generations = self.sql(
+                "SELECT seq,generation,manifest_key,status FROM catalog_generations"
+                " ORDER BY seq DESC"
             )
+            ready = [row for row in generations if row["status"] == "ready"]
+            tip = ready[0] if ready else None
             previous = (
                 active_document
-                if tips and active and tips[0]["seq"] == active["seq"]
-                else self.document(tips[0]) if tips else None
+                if tip and active and tip["seq"] == active["seq"]
+                else self.document(tip) if tip else None
             )
             known = self.object_digests(previous) if previous else set()
             previous_data = {}
@@ -772,43 +796,30 @@ class Cloud:
             generation = hashlib.sha256(
                 encode([manifest["generation"], record_digest, identity_digest])
             ).hexdigest()[:24]
-            existing = self.sql(
-                "SELECT * FROM catalog_generations WHERE generation=? AND status='ready'",
-                [generation],
-            )
-        if existing and active and active["generation"] == generation:
-            self.finish_source_purge(active_document)
-            self.finish_publication(generation)
+        if active and active["generation"] == generation:
+            self.finish_publication(active_document)
             print("Catalog unchanged; no D1 writes or repeated full verification")
             return
+        existing = next((row for row in ready if row["generation"] == generation), None)
         if existing:
             with self.phase("verify_existing_generation"):
-                self.verify_document(self.document(existing[0]))
+                document = self.document(existing)
+                self.verify_document(document)
             with self.phase("activate_generation"):
-                self.sql("UPDATE catalog_state SET active_seq=? WHERE id=1", [existing[0]["seq"]])
-            self.finish_source_purge(self.document(existing[0]))
-            self.finish_publication(generation)
+                self.sql("UPDATE catalog_state SET active_seq=? WHERE id=1", [existing["seq"]])
+            self.finish_publication(document)
             print("Reactivated verified existing generation")
             return
-        if active and active["generation"] == generation:
-            print("Catalog unchanged; no D1 writes")
-            return
         with self.phase("recover_staging"):
-            seq = int(
-                self.sql("SELECT COALESCE(MAX(seq),0)+1 AS next FROM catalog_generations")[0][
-                    "next"
-                ]
-            )
-            pending = self.sql(
-                "SELECT seq,generation FROM catalog_generations WHERE status='staging'"
-            )
+            seq = generations[0]["seq"] + 1 if generations else 1
+            pending = [row for row in generations if row["status"] == "staging"]
             # A retry of the same immutable generation can keep completed D1 batches.
             # Never reuse a sequence behind a ready generation (including after rollback).
             resume = next(
                 (
                     row for row in pending
                     if row["generation"] == generation
-                    and (not tips or row["seq"] > tips[0]["seq"])
+                    and (not tip or row["seq"] > tip["seq"])
                 ),
                 None,
             )
@@ -818,10 +829,10 @@ class Cloud:
                 if resume and row["seq"] == seq:
                     continue
                 abandoned = row["seq"]
-                self.cleanup_records("DELETE FROM catalog_records WHERE from_seq=?", [abandoned])
-                self.cleanup_records(
-                    "UPDATE catalog_records SET to_seq=NULL WHERE to_seq=?", [abandoned]
-                )
+                self.cleanup_record_operations([
+                    ("DELETE FROM catalog_records WHERE from_seq=?", [abandoned]),
+                    ("UPDATE catalog_records SET to_seq=NULL WHERE to_seq=?", [abandoned]),
+                ])
                 self.sql("DELETE FROM catalog_generations WHERE seq=?", [abandoned])
         base = ROOT / "database" / manifest["snapshot"]
         names = set(manifest["files"]) | {"history.json"}
@@ -953,16 +964,23 @@ class Cloud:
         with self.phase("activate_generation"):
             self.sql("UPDATE catalog_generations SET status='ready' WHERE seq=?", [seq])
             self.sql("UPDATE catalog_state SET active_seq=? WHERE id=1", [seq])
-        with self.phase("purge_removed_sources"):
-            self.finish_source_purge(document)
-        self.finish_publication(generation)
+        self.finish_publication(document)
         print(json.dumps({"generation": generation, "records_changed": writes, "records": count}))
 
-    def finish_publication(self, generation):
+    def finish_publication(self, document):
+        generation = document["manifest"]["generation"]
         self.publication_metrics = getattr(self, "publication_metrics", {})
         outcome = {"generation": generation, "published": True, "retention": "pending"}
         self.publication_metrics["publication_outcome"] = outcome
         print(json.dumps({"cloudflare_publication": outcome}), flush=True)
+        try:
+            with self.phase("purge_removed_sources"):
+                self.finish_source_purge(document)
+        except Exception as error:
+            outcome["source_purge"] = "pending"
+            print(json.dumps({"cloudflare_publication": outcome}), flush=True)
+            error.add_note(f"Catalog {generation} is active. Removed-source cleanup is pending.")
+            raise
         try:
             self.prune("PRUNE", verify=False)
         except Exception as error:
@@ -975,6 +993,16 @@ class Cloud:
             raise
         outcome["retention"] = "completed"
         print(json.dumps({"cloudflare_publication": outcome}), flush=True)
+
+    def purge_record_versions(self, sequence):
+        self.cleanup_record_operations([
+            (
+                "DELETE FROM catalog_records WHERE NOT "
+                "(from_seq<=? AND (to_seq IS NULL OR to_seq>?))",
+                [sequence, sequence],
+            ),
+            ("UPDATE catalog_records SET to_seq=NULL WHERE to_seq>?", [sequence]),
+        ])
 
     def finish_source_purge(self, document):
         if not document.get("source_purge_pending") and not (
@@ -991,13 +1019,7 @@ class Cloud:
         # Older snapshots contain removed data and cannot remain restorable. Keep
         # the newly verified snapshot and all records visible in that snapshot.
         self.sql("DELETE FROM catalog_generations WHERE seq<>?", [sequence])
-        self.cleanup_records(
-            "DELETE FROM catalog_records WHERE NOT (from_seq<=? AND (to_seq IS NULL OR to_seq>?))",
-            [sequence, sequence],
-        )
-        # Discarded future versions must not expire rows retained by this snapshot
-        # when their sequence numbers are reused by a later publication.
-        self.cleanup_records("UPDATE catalog_records SET to_seq=NULL WHERE to_seq>?", [sequence])
+        self.purge_record_versions(sequence)
         retained = {"objects/" + digest for digest in self.object_digests(document)}
         retained.add(active["manifest_key"])
         for row in self.read_records(document):
@@ -1505,15 +1527,22 @@ def main():
         except (OSError, ValueError) as error:
             print("Could not save Cloudflare performance diagnostics: " + str(error), flush=True)
         try:
-            outcome = getattr(cloud, "publication_metrics", {}).get("publication_outcome")
+            metrics = getattr(cloud, "publication_metrics", {})
+            outcome = metrics.get("publication_outcome", {})
+            pending_generation = metrics.get("pending_source_purge_generation")
             summary = os.environ.get("GITHUB_STEP_SUMMARY")
-            if summary and outcome:
+            if summary and (outcome or pending_generation):
                 with open(summary, "a", encoding="utf-8") as output:
-                    output.write(
-                        "Catalog generation `" + outcome["generation"]
-                        + "` published successfully.\n\n"
-                        "Retention cleanup: **" + outcome["retention"] + "**.\n"
-                    )
+                    if pending_generation:
+                        output.write(f"Catalog generation `{pending_generation}` remains active.\n")
+                    else:
+                        generation = outcome["generation"]
+                        output.write(
+                            f"Catalog generation `{generation}` published successfully.\n\n"
+                            f"Retention cleanup: **{outcome['retention']}**.\n"
+                        )
+                    if pending_generation or outcome.get("source_purge") == "pending":
+                        output.write("\nRemoved-source cleanup is **pending**.\n")
         except (OSError, ValueError) as error:
             # Diagnostics and a disposable cache must not mask the operation's outcome.
             print("Could not save Cloudflare publication summary: " + str(error), flush=True)

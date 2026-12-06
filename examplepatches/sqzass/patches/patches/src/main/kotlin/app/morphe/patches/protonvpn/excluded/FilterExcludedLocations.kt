@@ -22,14 +22,12 @@ private const val SERVER_MANAGER = "Lcom/protonvpn/android/utils/ServerManager;"
 
 private object ServerManagerFZingerprint : Fingerprint(
     definingClass = SERVER_MANAGER,
-    name = "f",
     returnType = "Ljava/util/List;",
     parameters = listOf("Z"),
 )
 
 private object ServerManagerMZingerprint : Fingerprint(
     definingClass = SERVER_MANAGER,
-    name = "m",
     returnType = "Ljava/util/List;",
     parameters = emptyList(),
 )

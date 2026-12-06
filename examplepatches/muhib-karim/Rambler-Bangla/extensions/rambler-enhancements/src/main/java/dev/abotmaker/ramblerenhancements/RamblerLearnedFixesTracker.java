@@ -181,6 +181,8 @@ public final class RamblerLearnedFixesTracker {
     private static String sessionFieldKey;
     private static long sessionLastActivityMs;
     private static int sessionPromotedWords;
+    /** Monotonic counter bumped whenever a sensitive/incognito field invalidates in-flight edits. */
+    private static long sessionGeneration;
     /**
      * Defence in depth: once a password/PIN/incognito field has been seen, learning is suppressed
      * until a normal field is seen again, so a span left over from before the switch can never be
@@ -250,6 +252,7 @@ public final class RamblerLearnedFixesTracker {
             sessionFieldKey = null;
             sessionLastActivityMs = 0L;
             sessionPromotedWords = 0;
+            sessionGeneration = 0L;
             learningSuppressed = false;
         }
     }
@@ -609,15 +612,22 @@ public final class RamblerLearnedFixesTracker {
                 return;
             }
             if (RamblerTextPipeline.isSensitiveOrIncognitoField(editorInfo)) {
-                learningSuppressed = true;
-                finishTracking();
-                return;
-            }
-            learningSuppressed = false;
-            if (committedText == null || committedText.isEmpty()) {
+                synchronized (LOCK) {
+                    learningSuppressed = true;
+                    sessionGeneration++;
+                    liveTracker = null;
+                    cancelPollLocked();
+                    activeContextObject = null;
+                    latestSnapshot = null;
+                    endSessionLocked();
+                }
                 return;
             }
             synchronized (LOCK) {
+                learningSuppressed = false;
+                if (committedText == null || committedText.isEmpty()) {
+                    return;
+                }
                 beginOrContinueSessionLocked(context, editorInfo);
                 activeContextObject = contextObject == null
                         ? null
@@ -644,14 +654,24 @@ public final class RamblerLearnedFixesTracker {
     /** Called when the active editor changes; settles whatever was being followed. */
     public static void onFieldChanged(Context context, EditorInfo editorInfo) {
         try {
-            if (context != null && !RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
+            boolean sensitive = RamblerTextPipeline.isSensitiveOrIncognitoField(editorInfo);
+            if (!sensitive && context != null
+                    && !RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
                 return;
             }
             String nextKey = fieldKeyOf(editorInfo);
-            if (RamblerTextPipeline.isSensitiveOrIncognitoField(editorInfo)) {
-                learningSuppressed = true;
-            }
             synchronized (LOCK) {
+                if (sensitive) {
+                    learningSuppressed = true;
+                    sessionGeneration++;
+                    liveTracker = null;
+                    cancelPollLocked();
+                    activeContextObject = null;
+                    latestSnapshot = null;
+                    activeFieldKey = nextKey;
+                    endSessionLocked();
+                    return;
+                }
                 boolean switched = activeFieldKey != null && !activeFieldKey.equals(nextKey);
                 if (switched && liveTracker != null && liveTracker.isTracking()) {
                     liveTracker.finish();
@@ -778,7 +798,12 @@ public final class RamblerLearnedFixesTracker {
                     context = activeAppContext;
                 }
                 final Context targetContext = context;
-                settledEditExecutor.execute(() -> handleSettledEdit(targetContext, edit));
+                final long capturedGen;
+                synchronized (LOCK) {
+                    capturedGen = sessionGeneration;
+                }
+                settledEditExecutor.execute(
+                        () -> handleSettledEdit(targetContext, edit, capturedGen));
             }
         };
         liveTracker = new Tracker(target, activeClock, listener);
@@ -801,6 +826,15 @@ public final class RamblerLearnedFixesTracker {
      */
     static boolean handleSettledEdit(
             Context context, RamblerLearnedFixes.DictationEdit edit) {
+        final long currentGen;
+        synchronized (LOCK) {
+            currentGen = sessionGeneration;
+        }
+        return handleSettledEdit(context, edit, currentGen);
+    }
+
+    private static boolean handleSettledEdit(
+            Context context, RamblerLearnedFixes.DictationEdit edit, long expectedGeneration) {
         if (context == null || edit == null || !edit.hasPairs()) {
             return false;
         }
@@ -808,19 +842,22 @@ public final class RamblerLearnedFixesTracker {
         if (!RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
             return false;
         }
-        // Gate 2: a password/PIN/incognito field was seen; never learn from it.
-        if (learningSuppressed) {
-            return false;
+        // Gate 2: a password/PIN/incognito field was seen or session generation invalidated; never learn from it.
+        synchronized (LOCK) {
+            if (learningSuppressed || sessionGeneration != expectedGeneration) {
+                return false;
+            }
+            if (RamblerTextPipeline.isManualIncognitoActive()) {
+                return false;
+            }
+            // Gate 4: per-session budget.
+            if (remainingSessionBudgetLocked() <= 0) {
+                return false;
+            }
         }
         // Gate 3: never grow past the dictionary ceiling.
         if (dictionary.isAtCeiling(context)) {
             return false;
-        }
-        // Gate 4: per-session budget.
-        synchronized (LOCK) {
-            if (remainingSessionBudgetLocked() <= 0) {
-                return false;
-            }
         }
 
         RamblerLearnedFixes.RecordOutcome outcome =
@@ -836,6 +873,9 @@ public final class RamblerLearnedFixesTracker {
         List<RamblerLearnedFixes.FixRecord> toSeed;
         int consumedBudget;
         synchronized (LOCK) {
+            if (learningSuppressed || sessionGeneration != expectedGeneration) {
+                return false;
+            }
             int room = remainingSessionBudgetLocked();
             if (room <= 0) {
                 return false;
@@ -981,7 +1021,8 @@ public final class RamblerLearnedFixesTracker {
             return "";
         }
         String pkg = info.packageName == null ? "" : info.packageName;
-        return pkg + "#" + info.fieldId + "#" + info.inputType;
+        int noPersonal = info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+        return pkg + "#" + info.fieldId + "#" + info.inputType + "#" + noPersonal;
     }
 
     // ---- Surrounding-text reflection (fail-closed) ----

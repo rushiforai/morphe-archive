@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import app.hushpinterest.extension.pinterest.ads.ModelFields;
 import app.hushpinterest.extension.pinterest.ads.ModuleItems;
 import app.hushpinterest.extension.pinterest.privacy.PlainPinLinks;
+import app.hushpinterest.extension.shared.Logger;
 
 /** Resolves public media and metadata Pinterest already supplied with a pin, without inspecting a file. */
 final class PinMedia {
@@ -150,8 +151,14 @@ final class PinMedia {
     }
 
     /**
-     * The best video in a video_list: the largest MP4, else the largest HLS stream, else a refusal
-     * naming what was offered. Null when there's no list or it's empty.
+     * The best video in a video_list: the largest picture among its MP4 files and HLS streams, else a
+     * refusal naming what was offered. Null when there's no list or it's empty.
+     *
+     * <p>Pinterest's app asks for HLS streams and HEVC MP4 tiers side by side, and a pin often gets
+     * only a small MP4 tier next to a 720p stream (#58), so size decides first and the kind of file
+     * only breaks a tie. At the same size an MP4 wins over a stream, since Android's Downloads
+     * fetches it whole without HushPinterest joining parts, and then H.264 wins over HEVC and AV1,
+     * since it plays in every gallery and on any computer.
      */
     private static Resolution videoFrom(String id, Object videoList) {
         if (!(videoList instanceof Map<?, ?>)) return null;
@@ -160,13 +167,15 @@ final class PinMedia {
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) videoList).entrySet()) {
             if (entry.getKey() instanceof String) videos.put((String) entry.getKey(), entry.getValue());
         }
-        Source best = null, streamed = null;
-        Object selected = null, unsupported = null, streamedFrom = null;
+        Source best = null;
+        Object selected = null, unsupported = null;
+        String chosenKey = null;
         double largest = -1;
+        int bestCodec = Integer.MAX_VALUE;
         double largestUnsupported = -1;
-        double largestStream = -1;
         boolean adaptive = false;
-        for (Object video : videos.values()) {
+        for (Map.Entry<String, Object> entry : videos.entrySet()) {
+            Object video = entry.getValue();
             double area = dimension(field(video, "width")) * dimension(field(video, "height"));
             URI supplied = field(video, "url") instanceof String ? mediaUri((String) field(video, "url")) : null;
             if (supplied != null && supplied.getPath() != null) {
@@ -178,27 +187,54 @@ final class PinMedia {
                 largestUnsupported = area;
             }
             Source candidate = sourceUrl(field(video, "url"), true);
-            if (candidate == null) {
-                Source stream = streamUrl(field(video, "url"));
-                if (stream != null && (streamed == null || area > largestStream)) {
-                    streamed = stream;
-                    streamedFrom = video;
-                    largestStream = area;
-                }
-                continue;
-            }
-            if (best == null || area > largest) {
+            // Pinterest streams most videos as HLS alone. Download pin joins the stream into an MP4 (#27).
+            if (candidate == null) candidate = streamUrl(field(video, "url"));
+            if (candidate == null) continue;
+            int codec = codec(entry.getKey(), candidate.url);
+            if (best == null || area > largest || (area == largest && ((best.stream && !candidate.stream)
+                    || (best.stream == candidate.stream && codec < bestCodec)))) {
                 best = candidate;
                 selected = video;
+                chosenKey = entry.getKey();
                 largest = area;
+                bestCodec = codec;
             }
         }
+        String chosen = chosenKey;
+        Logger.printDebug(() -> "Video list for pin " + id + ": " + describe(videos) + "; chose " + (chosen == null ? "none" : chosen));
         if (best != null) return new Resolution(id, best, null, selected, null);
-        // Pinterest streams most videos as HLS alone. Download pin joins the stream into an MP4 (#27).
-        if (streamed != null) return new Resolution(id, streamed, null, streamedFrom, null);
         // A supplied playlist still identifies a video when is_video was omitted.
         if (videos.isEmpty()) return null;
         return new Resolution(id, null, adaptive ? Refusal.ADAPTIVE_VIDEO : Refusal.MP4_MISSING, unsupported, null);
+    }
+
+    /** How widely a video plays, best first: H.264 (and anything unnamed), then HEVC, then AV1. */
+    static final int AVC = 0, HEVC = 1, AV1 = 2;
+
+    /**
+     * The codec a video_list entry names in its key or its link: Pinterest keys its HEVC files
+     * V_HEVC_MP4_T1_V2 to T5 and V_HLS_HEVC, its AV1 ones V_AV1_V2_MP4_T1 to T5 and V_HLS_AV1_V2, and
+     * keeps them under hevc and av1 folders on the media host. The rest, V_HLSV3_MOBILE and the
+     * older V_720P and V_EXP sizes, are H.264.
+     */
+    static int codec(String key, String url) {
+        String named = (key + " " + (url == null ? "" : url)).toLowerCase(java.util.Locale.ROOT);
+        if (named.contains("av1")) return AV1;
+        if (named.contains("hevc") || named.contains("h265") || named.contains("hvc1")) return HEVC;
+        return AVC;
+    }
+
+    /** Each entry's key, size and kind of file, for Debug logging. No links. */
+    private static String describe(Map<String, Object> videos) {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<String, Object> entry : videos.entrySet()) {
+            if (out.length() > 0) out.append(", ");
+            Object url = field(entry.getValue(), "url");
+            String kind = sourceUrl(url, true) != null ? "mp4" : streamUrl(url) != null ? "hls" : "other";
+            out.append(entry.getKey()).append(' ').append(suppliedDimension(field(entry.getValue(), "width")))
+                    .append('x').append(suppliedDimension(field(entry.getValue(), "height"))).append(' ').append(kind);
+        }
+        return out.toString();
     }
 
     /**

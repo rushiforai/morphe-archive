@@ -2,7 +2,8 @@ package app.rimixyz.patches.newstarsoccer
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 
 private const val BB = "Lcom/newstargames/newstarsoccer/bb_;"
 
@@ -35,10 +36,10 @@ val unlockProPatch = patch(
     description = "Unlocks the Pro license, ad removal, pitches/weather and special balls by setting the local license flags the game checks.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         ProductRegistryCheckPurchasesFingerprint.method.addInstructions(
             0,

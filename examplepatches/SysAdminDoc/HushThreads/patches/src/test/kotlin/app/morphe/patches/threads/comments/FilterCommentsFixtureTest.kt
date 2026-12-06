@@ -43,13 +43,13 @@ import java.io.File
 
 /**
  * Filter comments on each declared build: the opened post's parse hands the answer's reply list to
- * the extension right after reading it, into the register it iterates, and the four reads the
+ * the extension right after reading it, into the register it iterates, and the reads the
  * extension needs are written in from getters Threads can actually call. A second reply list, a
  * second caption getter or a second caption text getter is refused before anything changes.
  */
 class FilterCommentsFixtureTest {
     @Test
-    fun `each declared build filters an opened post's reply list and fills the four reads`() {
+    fun `each declared build filters an opened post's reply list and fills the five reads`() {
         val filter = ExtensionDex.classDef(COMMENTS).methods.single { it.name == "filter" && it.parameterTypes.size == 1 }
         assertTrue(AccessFlags.STATIC.isSet(filter.accessFlags) && AccessFlags.PUBLIC.isSet(filter.accessFlags))
         assertEquals(LIST, filter.parameterTypes.joinToString(""))
@@ -102,7 +102,26 @@ class FilterCommentsFixtureTest {
             BY_HAND.entries.singleOrNull { where.contains(it.key) }?.let { (_, names) ->
                 assertEquals(where, names, captionGetter.name to captionText.name)
             }
-            for (method in listOf(threadList, itemMedia, mediaText, textBody, captionGetter, captionText)) {
+            // The link a reply shares as an attachment: the post's info, the preview on it, and the
+            // preview's address, which keeps its name.
+            val info = classes.getValue(MEDIA).methods.single { method ->
+                method.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    classes[method.returnType]?.methods?.any {
+                        it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW
+                    } == true
+            }
+            val preview = classes.getValue(info.returnType).methods.single {
+                it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW
+            }
+            val previewUrl = classes.getValue(LINK_PREVIEW).methods.single {
+                it.parameterTypes.isEmpty() && it.returnType == STRING && it.name == "getUrl"
+            }
+            assertTrue("$where: $LINK_PREVIEW is an interface", AccessFlags.INTERFACE.isSet(classes.getValue(LINK_PREVIEW).accessFlags))
+            // Read off 512708483's dex by hand: Media.A35 answers X/8xn, and ByD on it answers the preview.
+            BY_HAND_LINK[where.substringAfterLast('-').substringBefore('.')]?.let { names ->
+                assertEquals(where, names, info.name to preview.name)
+            }
+            for (method in listOf(threadList, itemMedia, mediaText, textBody, captionGetter, captionText, info, preview, previewUrl)) {
                 assertTrue("$where: ${method.signature()} is public", AccessFlags.PUBLIC.isSet(method.accessFlags))
             }
 
@@ -136,6 +155,15 @@ class FilterCommentsFixtureTest {
                 where,
                 listOf("$MEDIA->${captionGetter.name}()$captionType", "$captionType->${captionText.name}()$STRING"),
                 context.stubCalls("mediaCaption"),
+            )
+            assertEquals(
+                where,
+                listOf(
+                    "$MEDIA->${info.name}()${info.returnType}",
+                    "${info.returnType}->${preview.name}()$LINK_PREVIEW",
+                    "$LINK_PREVIEW->${previewUrl.name}()$STRING",
+                ),
+                context.stubCalls("mediaLink"),
             )
             assertEquals(where, 1, status(context))
         }
@@ -249,11 +277,34 @@ class FilterCommentsFixtureTest {
         }
     }
 
+    @Test
+    fun `a second link preview getter on the post's info is refused before any stub is written`() {
+        for (build in Fixtures.declaredBuilds()) {
+            RepliesParseFingerprint.clearMatch()
+            val context = context(build)
+            val info = context.linkRead().info
+            val holder = context.mutableClassDefBy(info.returnType)
+            val preview = holder.methods.single {
+                it.parameterTypes.isEmpty() && it.returnType == LINK_PREVIEW && !AccessFlags.STATIC.isSet(it.accessFlags)
+            }
+            holder.methods.add(
+                ImmutableMethod(
+                    preview.definingClass, "hushThreadsOther", preview.parameters, preview.returnType,
+                    preview.accessFlags, preview.annotations, preview.hiddenApiRestrictions, preview.implementation,
+                ).toMutable(),
+            )
+            val error = assertThrows(build.name, PatchException::class.java) { filterCommentsPatch.execute(context) }
+            assertTrue(error.message.orEmpty(), error.message.orEmpty().contains("link preview getter") &&
+                error.message.orEmpty().contains("expected exactly one match, found 2"))
+            assertUntouched(build.name, context, context.mutable(stockParse(build)))
+        }
+    }
+
     /** Nothing changed: the switch's status is off, the parse calls no filter and every stub is still empty. */
     private fun assertUntouched(where: String, context: BytecodePatchContext, parse: Method) {
         assertEquals(where, 0, status(context))
         assertFalse(where, parse.body().any { it.getReference<MethodReference>()?.toString() == FILTER })
-        for (stub in listOf("threadItems", "itemMedia", "mediaText", "mediaCaption")) {
+        for (stub in listOf("threadItems", "itemMedia", "mediaText", "mediaCaption", "mediaLink")) {
             assertEquals("$where: $stub", emptyList<String>(), context.stubCalls(stub))
         }
     }
@@ -339,6 +390,9 @@ class FilterCommentsFixtureTest {
         /** The caption's getter and its text getter, read off by hand. */
         val BY_HAND = mapOf("512708508" to ("A2y" to "Cxn"), "512708483" to ("A2y" to "Cxm"))
 
+        /** The post's info getter and the preview getter on its answer, read off 512708483's dex by hand. */
+        val BY_HAND_LINK = mapOf("512708483" to ("A35" to "ByD"))
+
         /** One read of each build serves every test; each test patches its own copy. */
         val fixtures = PerBuild<Map<String, ClassDef>>()
     }
@@ -347,14 +401,21 @@ class FilterCommentsFixtureTest {
 /** The classes Filter comments reads that keep their names. */
 internal val FILTER_COMMENTS_TYPES = setOf(PERMALINK_SCREEN, REPLIES_RESPONSE, THREAD, THREAD_ITEM, MEDIA, TEXT_WITH_ENTITIES)
 
-/** [types] from [build], with the caption's interface and every class the post's caption getter names, one of them its Pando model. */
+/**
+ * [types] from [build], with the caption's interface and every class the post's caption getter
+ * names, one of them its Pando model, plus the link preview's kept interface and every type a
+ * post's no-argument getters answer, one of them the info that carries the preview.
+ */
 internal fun filterCommentsClasses(build: File, types: Set<String>): Map<String, ClassDef> {
     val kept = FixtureDex.classes(build, types)
     val getter = kept.getValue(MEDIA).methods.single { it.parameterTypes.isEmpty() && it.namesCaption() }
     val named = getter.implementation!!.instructions.mapNotNull {
         if (it.opcode == Opcode.CONST_CLASS) it.getReference<TypeReference>()?.type else null
     }
-    return kept + FixtureDex.classes(build, setOf(getter.returnType) + named)
+    val answers = kept.getValue(MEDIA).methods
+        .filter { it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") }
+        .map { it.returnType }
+    return kept + FixtureDex.classes(build, setOf(getter.returnType, LINK_PREVIEW) + named + answers)
 }
 
 /** Whether this checks Pando's "caption" field. Media's static initializer names it too, so it never counts. */

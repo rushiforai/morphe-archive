@@ -14,7 +14,7 @@ group = "app.plus"
 
 patches {
     about {
-        name = "Plus Messenger Patches"
+        name = "Plus Messenger Patches by Айфона нет"
         description = "Патчи для Plus Messenger от «Айфона нет» (4PDA: https://4pda.to/forum/index.php?showuser=1696789): без рекламы, скриншоты, анти-удаление и др."
         source = "git@github.com:gomelbelarus/plusmessenger-morphe-patches.git"
         author = "Айфона нет"

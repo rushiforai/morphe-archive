@@ -6,6 +6,9 @@
  * https://github.com/SysAdminDoc/Hushfacebook
  *
  * Built on SysAdminDoc/hushfeed (GPL-3.0).
+ *
+ * The green Tap to apply changes bar and the Undo bar follow HushGram's settings dialog
+ * (https://github.com/SysAdminDoc/HushGram, SettingsDialog.java).
  */
 package app.morphe.extension.hushthreads.settings;
 
@@ -73,10 +76,31 @@ public final class SettingsDialog extends DialogFragment {
     /** What the bar calls the page once the header's name has scrolled away. */
     private CharSequence pageName = "HushThreads";
     private HeaderColumn column;
-    /** The header over the search: the logo, the name and the version line. */
-    private View headerIcon;
-    private TextView headerName;
-    private View headerVersion;
+    /** The header over the search: the logo, with the name and the version line beside it. */
+    private View header;
+    /** The card under the header that says what Meta can see, until Got it. */
+    private View riskNotice;
+    /** A category page's chips, under its search. */
+    private CategoryStrip strip;
+    /** Green, under the page, while a change waits for a restart. */
+    private TextView restartBar;
+    /** Under the page for a few seconds after Reset to defaults. */
+    private LinearLayout undoBar;
+    private TextView undoMessage;
+    @Nullable
+    private Runnable undoAction;
+    private final Runnable undoExpired = this::hideUndo;
+    /** Whether the main page is showing, which alone has the header and the notice. */
+    private boolean onHome = true;
+    static final String RISK_NOTICE = "hushthreads_risk_notice";
+    static final String RISK_GOT_IT = "hushthreads_risk_got_it";
+    static final String RESTART_BAR = "hushthreads_restart_bar";
+    static final String UNDO_BAR = "hushthreads_undo_bar";
+    static final String UNDO_ACTION = "hushthreads_undo_action";
+    /** Material green 800, in every look: white reads on it at 5.1:1, and it stands 4:1 off the black page. */
+    static final int RESTART_GREEN = 0xFF2E7D32;
+    static final int RESTART_TINT = 0x40FFFFFF;
+    static final int UNDO_SHOWN_MS = 8000;
     /** Pause, Resume or Undo, at the end of the bar on the main page. */
     Button pauseAction;
     private LinearLayout searchBox;
@@ -173,9 +197,13 @@ public final class SettingsDialog extends DialogFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
         ScreenColors palette = ScreenColors.DEFAULT;
+        // The column scrolls; the restart and undo bars stay under it at the foot of the screen.
+        LinearLayout frame = new LinearLayout(getContext());
+        frame.setOrientation(LinearLayout.VERTICAL);
+        frame.setBackgroundColor(palette.background);
         HeaderColumn root = new HeaderColumn(getContext());
         column = root;
-        root.setBackgroundColor(palette.background);
+        frame.addView(root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         LinearLayout bar = new LinearLayout(getContext());
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -246,24 +274,41 @@ public final class SettingsDialog extends DialogFragment {
         // The bar and its line stay put while the header, the search and the list scroll under them.
         root.pin(2);
 
-        headerName = SettingsHeader.addTo(root, palette);
-        headerIcon = root.findViewWithTag(SettingsHeader.ICON);
-        headerVersion = root.findViewWithTag(SettingsHeader.VERSION);
+        header = SettingsHeader.addTo(root, palette);
+        riskNotice = buildRiskNotice(root, palette);
 
         buildSearch(root);
         restartStatus = liveStatus(root, RESTART_STATUS);
+        strip = new CategoryStrip(getContext(), palette);
+        strip.setVisibility(View.GONE);
+        root.addView(strip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         FrameLayout container = new FrameLayout(getContext());
         container.setId(CONTAINER_ID);
         // The column gives it the height below the bar.
         root.addView(container, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
 
-        root.setOnScrollChangeListener((view, x, y, oldX, oldY) -> showBarTitle());
+        restartBar = restartBar(palette);
+        LinearLayout.LayoutParams restartSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        restartSpace.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(8), dp(ScreenColors.CARD_SIDE_DP), dp(8));
+        frame.addView(restartBar, restartSpace);
+        undoBar = undoBar(palette);
+        LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        undoSpace.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(8));
+        frame.addView(undoBar, undoSpace);
+
+        root.setOnScrollChangeListener((view, x, y, oldX, oldY) -> {
+            showBarTitle();
+            strip.pin(root.stuck());
+        });
         root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
                 -> showBarTitle());
         // Threads targets a recent API, so its windows are edge to edge: keep the bars and the
         // keyboard off the content.
-        root.setOnApplyWindowInsetsListener((view, insets) -> {
+        frame.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
@@ -275,7 +320,283 @@ public final class SettingsDialog extends DialogFragment {
             }
             return insets;
         });
-        return root;
+        return frame;
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (undoBar != null) undoBar.removeCallbacks(undoExpired);
+        super.onDestroyView();
+    }
+
+    /**
+     * About your account, under the header on the main page until Got it: Threads doesn't allow a
+     * changed app, nobody has reported a ban for these patches so far, and the switches with a red !
+     * are the ones Meta can see. Got it takes it off for good.
+     */
+    private View buildRiskNotice(LinearLayout root, ScreenColors palette) {
+        android.content.Context context = getContext();
+        LinearLayout card = new LinearLayout(context);
+        card.setTag(RISK_NOTICE);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setPaddingRelative(dp(16), dp(14), dp(16), dp(6));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(palette.card);
+        surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
+        card.setBackground(surface);
+        ImageView bang = new ImageView(context);
+        bang.setImageDrawable(new MetaSees.Bang(palette.danger, getResources().getDisplayMetrics().density));
+        bang.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams bangSpace = new LinearLayout.LayoutParams(dp(24), dp(24));
+        bangSpace.setMarginEnd(dp(14));
+        bangSpace.topMargin = dp(2);
+        card.addView(bang, bangSpace);
+        LinearLayout texts = new LinearLayout(context);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView title = new TextView(context);
+        title.setText(L10n.t(context, "About your account"));
+        title.setTextColor(palette.title);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setAccessibilityHeading(true);
+        texts.addView(title);
+        TextView text = new TextView(context);
+        text.setText(riskText());
+        text.setTextColor(palette.summary);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        text.setLineSpacing(dp(2), 1);
+        LinearLayout.LayoutParams textSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        textSpace.topMargin = dp(4);
+        texts.addView(text, textSpace);
+        TextView gotIt = new TextView(context);
+        gotIt.setTag(RISK_GOT_IT);
+        gotIt.setText(L10n.t(context, "Got it"));
+        // The heading blue reads at 7:1 on the card, where the accent is under 4.5:1.
+        gotIt.setTextColor(palette.heading);
+        gotIt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        gotIt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        gotIt.setGravity(Gravity.CENTER);
+        gotIt.setMinWidth(dp(64));
+        gotIt.setMinimumWidth(dp(64));
+        gotIt.setMinHeight(dp(48));
+        gotIt.setMinimumHeight(dp(48));
+        gotIt.setPaddingRelative(dp(12), 0, dp(12), 0);
+        gotIt.setFocusable(true);
+        gotIt.setClickable(true);
+        GradientDrawable focus = new GradientDrawable();
+        focus.setColor(android.graphics.Color.TRANSPARENT);
+        focus.setCornerRadius(dp(12));
+        focus.setStroke(dp(2), palette.interactionOutline(android.graphics.Color.TRANSPARENT));
+        gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), focus, null));
+        gotIt.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        gotIt.setOnClickListener(tapped -> dismissRiskNotice());
+        LinearLayout.LayoutParams gotItSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        gotItSpace.gravity = Gravity.END;
+        texts.addView(gotIt, gotItSpace);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        place.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(10));
+        root.addView(card, place);
+        card.setVisibility(riskNoticeDue() ? View.VISIBLE : View.GONE);
+        return card;
+    }
+
+    /** The notice's words. Nobody has reported a Threads ban for these patches, so it says so. */
+    static String riskText() {
+        return L10n.t("Threads doesn't allow changed versions of its app. So far we haven't seen any reports of "
+                + "Threads accounts being banned for using these patches. Switches with a red ! change what the app "
+                + "tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.");
+    }
+
+    private static boolean riskNoticeDue() {
+        return !app.morphe.extension.shared.settings.BaseSettings.RISK_NOTICE_DISMISSED.savedValue();
+    }
+
+    /** Got it: the notice goes now and stays off on every later open. */
+    private void dismissRiskNotice() {
+        app.morphe.extension.shared.settings.BaseSettings.RISK_NOTICE_DISMISSED.save(true);
+        riskNotice.setVisibility(View.GONE);
+        // Focus was on Got it, which is gone: the search under it is next in line.
+        searchBox.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED);
+    }
+
+    /**
+     * Tap to apply changes, under the page and off until a change waits on a restart: green in
+     * every look, with white bold text in its middle, the restart glyph on a lighter tile at its
+     * start and a white chevron as wide as the tile at its end.
+     */
+    private TextView restartBar(ScreenColors palette) {
+        TextView bar = new TextView(getContext());
+        bar.setTag(RESTART_BAR);
+        bar.setText(L10n.t(getContext(), "Tap to apply changes"));
+        bar.setTextColor(android.graphics.Color.WHITE);
+        bar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        bar.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        bar.setGravity(Gravity.CENTER);
+        bar.setMinHeight(dp(56));
+        bar.setMinimumHeight(dp(56));
+        bar.setPaddingRelative(dp(16), dp(12), dp(16), dp(12));
+        bar.setCompoundDrawablePadding(dp(14));
+        android.graphics.drawable.Drawable glyph = SettingsIcons.icon(getContext(), SettingsIcons.UPDATES,
+                android.graphics.Color.WHITE);
+        int inset = dp(CategoryTiles.GLYPH_INSET_DP);
+        android.graphics.drawable.LayerDrawable tile = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{
+                        CategoryTiles.tile(getContext(), RESTART_TINT, CategoryTiles.RADIUS_DP),
+                        new InsetDrawable(glyph, inset)});
+        tile.setBounds(0, 0, dp(CategoryTiles.TILE_DP), dp(CategoryTiles.TILE_DP));
+        ScreenColors.Chevron chevron = new ScreenColors.Chevron(android.graphics.Color.WHITE, dp(2));
+        // As wide as the tile, so the centred text sits in the middle of the bar.
+        chevron.setBounds(0, 0, dp(CategoryTiles.TILE_DP), dp(24));
+        chevron.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        bar.setCompoundDrawablesRelative(tile, null, chevron, null);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(RESTART_GREEN);
+        surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
+        bar.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(RESTART_TINT), surface, surface));
+        bar.setElevation(dp(6));
+        bar.setFocusable(true);
+        bar.setClickable(true);
+        bar.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        bar.setOnClickListener(tapped -> {
+            HushThreadsPreferenceFragment page = page();
+            if (page != null && page.navigation != null) page.navigation.restartNow();
+        });
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    /** Shows Tap to apply changes while [owed], and takes it away once nothing waits for a restart. */
+    void showRestart(boolean owed) {
+        int shown = owed ? View.VISIBLE : View.GONE;
+        if (restartBar != null && restartBar.getVisibility() != shown) restartBar.setVisibility(shown);
+    }
+
+    /**
+     * Undo after Reset to defaults, under the page like Tap to apply changes, so the rows stay
+     * where they are when it comes and goes. It goes by itself after a while, longer when the
+     * phone's accessibility settings ask for more time to act.
+     */
+    private LinearLayout undoBar(ScreenColors palette) {
+        LinearLayout bar = new LinearLayout(getContext());
+        bar.setTag(UNDO_BAR);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPaddingRelative(dp(16), dp(4), dp(4), dp(4));
+        bar.setMinimumHeight(dp(56));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(palette.card);
+        surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
+        surface.setStroke(Math.max(1, dp(1)), palette.outline);
+        bar.setBackground(surface);
+        bar.setElevation(dp(4));
+        undoMessage = new TextView(getContext());
+        undoMessage.setTextColor(palette.title);
+        undoMessage.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        undoMessage.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        // Said when it comes in, as a snackbar is.
+        undoMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        bar.addView(undoMessage, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView undo = new TextView(getContext());
+        undo.setTag(UNDO_ACTION);
+        undo.setText(L10n.t(getContext(), "Undo"));
+        undo.setTextColor(palette.heading);
+        undo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        undo.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        undo.setGravity(Gravity.CENTER);
+        undo.setMinWidth(dp(64));
+        undo.setMinimumWidth(dp(64));
+        undo.setMinHeight(dp(48));
+        undo.setMinimumHeight(dp(48));
+        undo.setPaddingRelative(dp(16), 0, dp(16), 0);
+        undo.setFocusable(true);
+        undo.setClickable(true);
+        GradientDrawable focus = new GradientDrawable();
+        focus.setColor(android.graphics.Color.TRANSPARENT);
+        focus.setCornerRadius(dp(12));
+        focus.setStroke(dp(2), palette.interactionOutline(android.graphics.Color.TRANSPARENT));
+        undo.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), focus, null));
+        undo.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        undo.setOnClickListener(tapped -> {
+            Runnable action = undoAction;
+            hideUndo();
+            if (action != null) action.run();
+        });
+        bar.addView(undo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    /** Shows [message] with Undo under the page; a tap on Undo runs [undo] and takes the bar away. */
+    void showUndo(CharSequence message, Runnable undo) {
+        if (undoBar == null) return;
+        undoMessage.setText(message);
+        undoAction = undo;
+        undoBar.setVisibility(View.VISIBLE);
+        undoBar.removeCallbacks(undoExpired);
+        int shown = UNDO_SHOWN_MS;
+        android.view.accessibility.AccessibilityManager accessibility = getContext() == null ? null
+                : getContext().getSystemService(android.view.accessibility.AccessibilityManager.class);
+        if (accessibility != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            shown = accessibility.getRecommendedTimeoutMillis(UNDO_SHOWN_MS,
+                    android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT
+                            | android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS);
+        }
+        undoBar.postDelayed(undoExpired, shown);
+    }
+
+    /** Takes Undo away, if it's there. */
+    void hideUndo() {
+        if (undoBar == null) return;
+        undoBar.removeCallbacks(undoExpired);
+        undoAction = null;
+        if (undoBar.getVisibility() != View.GONE) undoBar.setVisibility(View.GONE);
+    }
+
+    /** Whether Undo is under the page, for the tests. */
+    boolean undoShown() {
+        return undoBar != null && undoBar.getVisibility() == View.VISIBLE;
+    }
+
+    /**
+     * A category page's chips under its search, [current] outlined, held under the bar while the
+     * page scrolls; null [chips] takes them away.
+     */
+    void showChips(@Nullable java.util.List<CategoryStrip.Chip> chips, String current,
+                   java.util.function.Consumer<String> pick) {
+        if (strip == null || column == null) return;
+        if (chips == null) {
+            column.stick(null);
+            strip.setVisibility(View.GONE);
+            strip.pin(false);
+            return;
+        }
+        if (strip.getVisibility() != View.VISIBLE || !current.equals(strip.shown())) strip.show(chips, current, pick);
+        strip.setVisibility(View.VISIBLE);
+        column.stick(strip);
+        strip.pin(column.stuck());
     }
 
     /** Lets the header follow [list]: it slides up under the bar as the rows scroll. */
@@ -289,15 +610,16 @@ public final class SettingsDialog extends DialogFragment {
      * gone, so the bar keeps its height and its buttons stay where they were.
      */
     private void showBarTitle() {
-        if (pageTitle == null || column == null || headerName == null) return;
+        if (pageTitle == null || column == null || header == null) return;
         boolean searching = searchBox.getVisibility() == View.VISIBLE && search.length() > 0;
         CharSequence text = searching ? L10n.t("Search settings") : pageName;
         if (!TextUtils.equals(text, pageTitle.getText())) pageTitle.setText(text);
         // "Search settings" names what the screen is doing, not the page; the header's name, which
         // stays during a search, is the page's heading then.
         if (pageTitle.isAccessibilityHeading() == searching) pageTitle.setAccessibilityHeading(!searching);
-        boolean nameShows = !searching && headerName.getVisibility() == View.VISIBLE
-                && (!column.isLaidOut() || headerName.getBottom() > column.getScrollY() + column.pinnedBottom());
+        // A category page names itself in its own row at the top, so the bar keeps only Back.
+        boolean nameShows = !searching && (!onHome || header.getVisibility() == View.VISIBLE
+                && (!column.isLaidOut() || header.getBottom() > column.getScrollY() + column.pinnedBottom()));
         int shown = nameShows ? View.INVISIBLE : View.VISIBLE;
         if (pageTitle.getVisibility() != shown) pageTitle.setVisibility(shown);
     }
@@ -436,12 +758,16 @@ public final class SettingsDialog extends DialogFragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    /** The toggle offers the view the list isn't showing: [list] is the one it shows now. */
+    /**
+     * Under the search on the main page's long list ([list]): Show settings by category, back to
+     * the categories. With the categories showing, their own bottom card offers the long list.
+     */
     void showViewToggle(boolean list) {
-        CharSequence label = list ? L10n.t("Show settings by category") : L10n.t("Show all settings as a list");
+        CharSequence label = L10n.t("Show settings by category");
         if (!TextUtils.equals(label, viewToggleLabel.getText())) viewToggleLabel.setText(label);
-        viewToggleIcon.setImageDrawable(SettingsIcons.icon(getContext(), list ? SettingsIcons.FEED : SettingsIcons.MENU,
-                ScreenColors.DEFAULT.heading));
+        viewToggleIcon.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.FEED, ScreenColors.DEFAULT.heading));
+        int shown = list && onHome ? View.VISIBLE : View.GONE;
+        if (viewToggle.getVisibility() != shown) viewToggle.setVisibility(shown);
     }
 
     /**
@@ -471,28 +797,26 @@ public final class SettingsDialog extends DialogFragment {
         if (!text.contentEquals(restartStatus.getText())) restartStatus.setText(text);
     }
 
+    /**
+     * Shows the main page ([home]) with its header and notice, or a category page, whose own row
+     * at the top names it, so the bar keeps only the back arrow. Both have the search.
+     */
     void showPage(CharSequence title, boolean home, String query) {
         pageName = title;
+        onHome = home;
         // The header belongs to the main page, and stays there while a search is typed.
-        int header = home ? View.VISIBLE : View.GONE;
-        headerIcon.setVisibility(header);
-        headerName.setVisibility(header);
-        headerVersion.setVisibility(header);
-        int headingSize = 22;
-        if (home) {
-            pageTitle.setAutoSizeTextTypeUniformWithConfiguration(12, headingSize, 1, TypedValue.COMPLEX_UNIT_SP);
-        } else {
-            pageTitle.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE);
-            pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, headingSize);
-        }
-        pageTitle.setMaxLines(home ? 1 : Integer.MAX_VALUE);
-        searchBox.setVisibility(home ? View.VISIBLE : View.GONE);
-        viewToggle.setVisibility(home ? View.VISIBLE : View.GONE);
+        int shown = home ? View.VISIBLE : View.GONE;
+        if (header.getVisibility() != shown) header.setVisibility(shown);
+        int notice = home && riskNoticeDue() ? View.VISIBLE : View.GONE;
+        if (riskNotice.getVisibility() != notice) riskNotice.setVisibility(notice);
+        searchBox.setVisibility(View.VISIBLE);
+        // showViewToggle brings it back on the main page's long list.
+        if (!home) viewToggle.setVisibility(View.GONE);
         settingSearch = true;
         if (!search.getText().toString().equals(query)) search.setText(query);
         settingSearch = false;
         showBarTitle();
-        if (!home || query.isEmpty()) {
+        if (query.isEmpty()) {
             search.clearFocus();
             hideKeyboard();
         }

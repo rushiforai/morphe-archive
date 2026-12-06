@@ -152,6 +152,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Set transcript cookies` | Adds an option to set Cookies in YouTube Transcript API requests. | 21.39.525 ~ 20.05.46 |
 | `Settings for YouTube` | Applies mandatory patches to implement ReVanced Extended settings into the application. | 21.39.525 ~ 20.05.46 |
 | `Settings menu filter` | Adds an option to hide items on the standard YouTube settings screen by their visible name. | 21.39.525 ~ 20.05.46 |
+| `Settings sections` | Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout. | 21.39.525 ~ 20.05.46 |
 | `Shorts components` | Adds options to hide or change components related to YouTube Shorts. | 21.39.525 ~ 20.05.46 |
 | `Shorts icon style` | Adds an option to change the style of the Shorts action button icons. | 21.39.525 ~ 20.05.46 |
 | `Skip live Shorts` | Adds an option to automatically skip live streams that appear in the Shorts feed. | 21.39.525 ~ 20.05.46 |
@@ -169,6 +170,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Ungroup notifications` | Adds an option to show each video in grouped uploads as a separate entry in YouTube's Notifications tab. | 21.39.525 ~ 20.05.46 |
 | `Unlock queue` | Adds an option to unlock YouTube’s video queue. | 21.39.525 ~ 20.05.46 |
 | `Video delay` | Adds an option to delay the video, to keep it in sync with laggy Bluetooth audio. | 21.39.525 ~ 20.05.46 |
+| `Video effects` | Adds an option to change the colors of videos or add visual effects, such as black and white. This patch works with YouTube 20.51 and newer. | 21.39.525 ~ 20.05.46 |
 | `Video playback` | Adds options to customize settings related to video playback, such as default video quality and playback speed. | 21.39.525 ~ 20.05.46 |
 | `Visual preferences icons for YouTube` | Adds icons to the preferences in the settings, with the icon style and the RVX menu icon in the app. | 21.39.525 ~ 20.05.46 |
 | `Voice Over Translation` | Adds an option to enable Yandex voice-over translation of video audio tracks. | 21.39.525 ~ 20.05.46 |
@@ -233,6 +235,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Scrobbling` | Adds options to add played tracks to Last.fm and ListenBrainz. | 9.40.51 ~ 8.12.54 |
 | `Settings for YouTube Music` | Applies mandatory patches to implement ReVanced Extended settings into the application. | 9.40.51 ~ 8.12.54 |
 | `Settings menu filter` | Adds an option to hide items on the standard YouTube Music settings screen by their visible name. | 9.40.51 ~ 8.12.54 |
+| `Settings sections` | Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout. | 9.40.51 ~ 8.12.54 |
 | `Settings shortcut` | Adds an optional toolbar settings button. Tap for YouTube Music settings; hold for RVX settings. | 9.40.51 ~ 8.12.54 |
 | `Skip silence` | Adds an option to automatically skip silent pauses in audio playback. | 9.40.51 ~ 8.12.54 |
 | `Smart Shuffle` | Long press playlist-header Shuffle to mix suggested songs into shuffled playlist playback. Suggestions can be kept or dismissed from the queue. | 9.40.51 ~ 8.12.54 |
@@ -244,6 +247,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Third-party lyrics` | Adds an option to show synced lyrics with experience enhancement from 19+ providers in the lyrics panel. | 9.40.51 ~ 9.15.51 |
 | `Track crossfade` | Adds a true dual-player crossfade between consecutive tracks. Requires YouTube Music 9.00 or newer; on older versions the patch is a no-op. | 9.40.51 ~ 8.12.54 |
 | `Translations for YouTube Music` | Add translations or remove string resources. | 9.40.51 ~ 8.12.54 |
+| `Video effects` | Adds an option to change the colors of videos or add visual effects, such as black and white. This patch works with YouTube Music 9.15 and newer. | 9.40.51 ~ 8.12.54 |
 | `Video playback` | Adds options to customize settings related to video playback, such as default video quality and playback speed. | 9.40.51 ~ 8.12.54 |
 | `Visual preferences icons for YouTube Music` | Adds icons to specific preferences in the settings. | 9.40.51 ~ 8.12.54 |
 | `Watch history` | Adds an option to change the domain of the watch history or check its status. | 9.40.51 ~ 8.12.54 |

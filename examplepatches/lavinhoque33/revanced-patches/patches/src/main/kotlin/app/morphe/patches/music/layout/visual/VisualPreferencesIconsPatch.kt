@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-11-30.
@@ -367,6 +368,9 @@ private var preferenceKey = mutableMapOf(
 )
 
 private val rvxPreferenceKey = mapOf(
+    "morphe_video_effect" to "M 720 328 L 685 250 L 608 215 L 685 181 L 720 103 L 755 181 L 832 215 L 755 250 Z M 720 857 L 685 779 L 608 745 L 685 710 L 720 632 L 755 710 L 832 745 L 755 779 Z M 351 703 L 282 549 L 128 480 L 282 411 L 351 257 L 420 411 L 574 480 L 420 549 Z M 351 606 L 391 520 L 477 480 L 391 440 L 351 354 L 311 440 L 225 480 L 311 520 Z",
+    "morphe_video_effects_custom_editor" to "M 200 760 L 243.92 760 L 671.85 332.08 L 627.92 288.15 L 200 716.08 L 200 760 Z M 160 800 L 160 699.23 L 687.23 171.46 Q 693.38 165.98 700.8 162.99 Q 708.23 160 716.29 160 Q 724.35 160 731.91 162.54 Q 739.46 165.08 745.85 171.69 L 788.54 214.62 Q 795.15 221 797.58 228.62 Q 800 236.25 800 243.87 Q 800 252 797.26 259.43 Q 794.52 266.85 788.54 273 L 260.77 800 L 160 800 Z M 760.77 243.69 L 716.31 199.23 L 760.77 243.69 Z M 649.5 310.5 L 627.92 288.15 L 671.85 332.08 L 649.5 310.5 Z",
+    "morphe_music_video_effect_menu" to "morphe_video_effect",
     "morphe_music_hide_get_premium_label" to "revanced_hide_premium_promotion",
     "revanced_hide_premium_menu_promotion" to "revanced_hide_premium_promotion",
     "morphe_glass_menus_screen" to "revanced_preference_screen_flyout",

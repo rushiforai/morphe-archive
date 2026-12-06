@@ -2,11 +2,14 @@ package app.morphe.patches.chmate
 
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 
 internal fun BytecodePatchContext.patchDirectBodySelection(version: String) {
     val type = when (version) {
@@ -19,6 +22,12 @@ internal fun BytecodePatchContext.patchDirectBodySelection(version: String) {
     if (version == "0.8.10.242 dev") {
         val start = owner.methods.single { it.name == "d" && it.parameterTypes.isEmpty() && it.returnType == "V" }
         start.addInstructions(0,"invoke-static {p0}, Lapp/morphe/extension/chmate/CardTextSelection;->begin(Ljava/lang/Object;)V")
+        val selectionChanged = owner.methods.single {
+            it.name == "onSelectionChanged" && it.parameterTypes == listOf("I", "I")
+        }
+        selectionChanged.addInstructions(0, """
+            invoke-static/range {p0 .. p2}, Lapp/morphe/extension/chmate/CardTextSelection;->selectionChanged(Landroid/widget/TextView;II)V
+        """.trimIndent())
         check(owner.methods.none { it.name == "requestRectangleOnScreen" })
         val rectangle=MutableMethod(ImmutableMethod(type,"requestRectangleOnScreen",
             listOf(ImmutableMethodParameter("Landroid/graphics/Rect;",emptySet(),null),ImmutableMethodParameter("Z",emptySet(),null)),
@@ -35,6 +44,45 @@ internal fun BytecodePatchContext.patchDirectBodySelection(version: String) {
             return v0
         """.trimIndent())
         owner.methods.add(rectangle)
+
+        // RecyclerView scrolls to the focused child's full bounds independently of
+        // TextView.requestRectangleOnScreen. Keep normal focus delivery and skip
+        // only automatic reveals tied to a row entering, adjusting or leaving selection.
+        val recycler = mutableClassDefBy("Landroidx/recyclerview/widget/RecyclerView;")
+        val reveal = recycler.methods.single {
+            it.name == "requestChildOnScreen" &&
+                it.parameterTypes == listOf("Landroid/view/View;", "Landroid/view/View;") &&
+                it.returnType == "V"
+        }
+        val implementation = checkNotNull(reveal.implementation)
+        val first = implementation.instructions.first()
+        // The initial null branch only reads the focused-view parameter and
+        // either branch assigns v0 before the first original use.
+        check(implementation.registerCount > 3 && first.opcode == Opcode.IF_EQZ &&
+            (first as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA ==
+                implementation.registerCount - 1)
+        val childRectangle = recycler.methods.single {
+            it.name == "requestChildRectangleOnScreen" &&
+                it.parameterTypes == listOf("Landroid/view/View;", "Landroid/graphics/Rect;", "Z") &&
+                it.returnType == "Z"
+        }
+        val childImplementation = checkNotNull(childRectangle.implementation)
+        val childFirst = childImplementation.instructions.first()
+        check(childImplementation.registerCount > 4 && childFirst.opcode == Opcode.IGET_OBJECT &&
+            (childFirst as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA == 0)
+        childRectangle.addInstructionsWithLabels(0, """
+            invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/CardTextSelection;->suppressChildRectangle(Landroid/view/View;Landroid/view/View;)Z
+            move-result v0
+            if-eqz v0, :native_child_rectangle
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(), ExternalLabel("native_child_rectangle", childFirst))
+        reveal.addInstructionsWithLabels(0, """
+            invoke-static/range {p0 .. p1}, Lapp/morphe/extension/chmate/CardTextSelection;->suppressChildRectangle(Landroid/view/View;Landroid/view/View;)Z
+            move-result v0
+            if-eqz v0, :native_focus_reveal
+            return-void
+        """.trimIndent(), ExternalLabel("native_focus_reveal", first))
     }
     val original = owner.methods.single { it.name == "dispatchTouchEvent" &&
         it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/MotionEvent;") }

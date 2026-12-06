@@ -109,7 +109,7 @@ class SuggestionCellCollapseTest {
             ImmutableMethodImplementation(
                 2,
                 listOf(
-                    ImmutableInstruction21c(Opcode.CHECK_CAST, 1, ImmutableTypeReference("LX/0l3W;")),
+                    ImmutableInstruction21c(Opcode.CHECK_CAST, 1, ImmutableTypeReference("LX/0mVx;")),
                     ImmutableInstruction10x(Opcode.RETURN_VOID),
                 ),
                 null,
@@ -123,7 +123,7 @@ class SuggestionCellCollapseTest {
         ImmutableMethod(
             "Lcom/ss/android/ugc/aweme/relation/usercard/impl/cell/TitleAreaCell;",
             "onBindItemView",
-            listOf(ImmutableMethodParameter("LX/05u8;", null, null)),
+            listOf(ImmutableMethodParameter("LX/05NA;", null, null)),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null,
@@ -133,7 +133,7 @@ class SuggestionCellCollapseTest {
                 listOf(
                     // if-eqz p0 is 2 code units and the cast 2 more, so +4 is the return.
                     ImmutableInstruction21t(Opcode.IF_EQZ, 1, 4),
-                    ImmutableInstruction21c(Opcode.CHECK_CAST, 1, ImmutableTypeReference("LX/0113;")),
+                    ImmutableInstruction21c(Opcode.CHECK_CAST, 1, ImmutableTypeReference("LX/011F;")),
                     ImmutableInstruction10x(Opcode.RETURN_VOID),
                 ),
                 null,

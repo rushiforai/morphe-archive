@@ -7596,18 +7596,20 @@ try {
             $servedReceipt = $null
         }
 
-        # The census, one fact at a time. Fourteen days old is still a release; fifteen isn't. An
-        # index that doesn't list HushTumblr yet is named in what the release says, not a refusal:
-        # a submission is a public request on someone else's project. The lenient check every other
-        # push runs reads none of it, so a README fix never waits on an audit.
+        # The census, one fact at a time. Fourteen days old is a plain release; fifteen is a release
+        # that names the age and the audit to run. An index that doesn't list HushTumblr yet is
+        # named in what the release says, not a refusal: a submission is a public request on
+        # someone else's project. The lenient check every other push runs reads none of it, so a
+        # README fix never waits on an audit.
         try {
             Save-ReleaseLedger -AgeDays 14
             $said = Invoke-IndexPushCheck $publishedRun
             Assert-True ($said -like '*the Tumblr source census is 14 day(s) old*') `
                 "A release on a census 14 days old did not say so: $said"
             Save-ReleaseLedger -AgeDays 15
-            Assert-Throws { Invoke-IndexPushCheck $publishedRun } '*source census*the census is 15 days old*audit-tumblr-sources.ps1*' `
-                'A release went out on a census 15 days old.'
+            $said = Invoke-IndexPushCheck $publishedRun
+            Assert-True ($said -like '*the census is 15 days old*audit-tumblr-sources.ps1 after this release*') `
+                "A release on a census 15 days old didn't name its age and the audit: $said"
             try {
                 Invoke-ReleaseCheck | Out-Null
             } catch {

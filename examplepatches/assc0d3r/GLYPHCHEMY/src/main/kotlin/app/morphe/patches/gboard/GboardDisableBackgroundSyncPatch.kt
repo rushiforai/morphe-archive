@@ -10,7 +10,7 @@ val gboardDisableBackgroundSyncPatch = bytecodePatch(
     // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
     name = null,
     description = "Stops background downloads and sync to save battery.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 
@@ -236,3 +236,4 @@ val gboardDisableBackgroundSyncPatch = bytecodePatch(
         }
     }
 }
+

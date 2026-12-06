@@ -78,6 +78,7 @@ import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.settings.BaseSettings;
 import app.hushtelegram.extension.shared.settings.BooleanSetting;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
+import app.hushtelegram.extension.shared.settings.IntegerSetting;
 import app.hushtelegram.extension.shared.settings.StringSetting;
 import app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment;
 import app.hushtelegram.extension.shared.settings.preference.ClearLogBufferPreference;
@@ -198,6 +199,10 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     static final String CHAT_LIST_BANNER_ROW = "action_chat_list_banner";
     /** The gallery picker for the chat list banner's picture. */
     static final int CHAT_LIST_BANNER_REQUEST = 7315;
+    /** The Banner opacity row's key. The opacity is saved under {@link Settings#CHAT_LIST_BANNER_OPACITY}. */
+    static final String BANNER_OPACITY_ROW = "action_chat_list_banner_opacity";
+    /** The Banner picture zoom row's key. The zoom is saved under {@link Settings#CHAT_LIST_BANNER_ZOOM}. */
+    static final String BANNER_ZOOM_ROW = "action_chat_list_banner_zoom";
     /** The Font file row's key. The file is kept by {@link CustomFont}, its name under {@link Settings#CUSTOM_FONT}. */
     static final String FONT_FILE_ROW = "action_custom_font";
     /** The file picker for the font file. */
@@ -582,6 +587,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             on(pages, PatchFamily.HIDE_STORIES).addPreference(toggle(context, Settings.HIDE_STORIES, L10n.t("Hide Stories"),
                     PatchFamily.HIDE_STORIES.coverageSummary(L10n.t("Removes the story bar above your chats, the rings around profile pictures and "
                             + "the Post Story button. Profile stories and archives stay."))));
+            if (PatchFamily.Capability.STORY_ROW_MEMBERS.installed()) {
+                on(pages, PatchFamily.HIDE_STORIES).addPreference(toggle(context, Settings.STORIES_JOINED_ONLY,
+                        L10n.t("Only stories from chats you're in"),
+                        L10n.t("Channels and groups you haven't joined, like one you only opened from a link, stay out of the "
+                                + "story bar above your chats. Their profiles still show their stories.")));
+            }
         }
         if (build.contains(PatchFamily.HIDE_CONTACTS_BLOCK)) {
             on(pages, PatchFamily.HIDE_CONTACTS_BLOCK).addPreference(toggle(context, Settings.HIDE_CONTACTS_BLOCK, L10n.t("Hide contacts on Telegram"),
@@ -1151,6 +1162,11 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("Adds a Select all button to the bar that shows while you pick messages, in chats and in a chat's shared media."
                                 + " It selects everything loaded, newest first, up to Telegram's limit of 100.")));
             }
+            if (PatchFamily.Capability.SELECTION_HIDE.installed()) {
+                on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(toggle(context, Settings.SELECTION_HIDE, L10n.t("Hide selected messages"),
+                        L10n.t("Adds a Hide for me button to the bar that shows while you pick messages. Everything you picked leaves the chat"
+                                + " on this phone at once, with nothing sent to Telegram. Works while Add Hide for me to the message menu is on.")));
+            }
         }
         if (build.contains(PatchFamily.KEEP_DELETED_MESSAGES)) {
             on(pages, PatchFamily.KEEP_DELETED_MESSAGES).addPreference(toggle(context, Settings.KEEP_DELETED_MESSAGES, L10n.t("Keep deleted messages"),
@@ -1206,6 +1222,21 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             on(pages, PatchFamily.ASK_BEFORE_STICKER).addPreference(toggle(context, Settings.ASK_BEFORE_ROUND_VIDEO, L10n.t("Ask before sending a round video message"),
                     PatchFamily.ASK_BEFORE_STICKER.coverageSummary(L10n.t("Asks Send or Cancel before a round video message you recorded goes out. "
                             + "The recording pauses first, and Cancel leaves it paused, ready to play, delete or send."))));
+            if (PatchFamily.Capability.HIDE_RECORD.installed()) {
+                on(pages, PatchFamily.ASK_BEFORE_STICKER).addPreference(toggle(context, Settings.HIDE_RECORD_BUTTON, L10n.t("Hide the record button"),
+                        PatchFamily.ASK_BEFORE_STICKER.coverageSummary(L10n.t("The microphone and camera button in a chat's message box goes away, so "
+                                + "no voice or round video message starts by accident. Typing still brings up Send, and attachments work as before."))));
+            }
+            if (PatchFamily.Capability.VOICE_ONLY.installed()) {
+                on(pages, PatchFamily.ASK_BEFORE_STICKER).addPreference(toggle(context, Settings.RECORD_VOICE_ONLY, L10n.t("Record voice messages only"),
+                        PatchFamily.ASK_BEFORE_STICKER.coverageSummary(L10n.t("The record button in a chat's message box stays a microphone. A tap "
+                                + "no longer switches it to round video. Applies to chats you open after turning it on."))));
+            }
+            if (PatchFamily.Capability.ROUND_ONLY.installed()) {
+                on(pages, PatchFamily.ASK_BEFORE_STICKER).addPreference(toggle(context, Settings.RECORD_ROUND_ONLY, L10n.t("Record round video messages only"),
+                        PatchFamily.ASK_BEFORE_STICKER.coverageSummary(L10n.t("The record button in a chat's message box opens on round video, and holding "
+                                + "it never records a voice message. Applies to chats you open after turning it on."))));
+            }
             if (PatchFamily.Capability.ASK_TEXT.installed()) {
                 on(pages, PatchFamily.ASK_BEFORE_STICKER).addPreference(toggle(context, Settings.ASK_BEFORE_MESSAGE, L10n.t("Ask before sending a message"),
                         PatchFamily.ASK_BEFORE_STICKER.coverageSummary(L10n.t("Asks Send or Cancel before the send button or the keyboard's send key sends what "
@@ -1405,6 +1436,15 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("A file Telegram already downloaded, in another account for example, shows as downloaded"
                                 + " here too when its folders hold one with the same name and size. With Keep Telegram's files"
                                 + " in internal storage on, files from before a reinstall count too.")));
+            }
+            // Plus Messenger moves its own folder, behind rows its Play build hides (#125).
+            if (PatchFamily.Capability.PLUS_STORAGE_ROWS.installed() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                on(pages, PatchFamily.SAVE_DOWNLOADS).addPreference(toggle(context, Settings.PLUS_STORAGE_ROWS,
+                        L10n.t("Plus's own storage folder settings"),
+                        L10n.t("Plus Settings > Shared Media shows Use external main folder, Use Telegram data path and Move Files"
+                                + " Now again, which this Plus build hides. Use external main folder moves Plus's files out of"
+                                + " Android/data into Internal storage, where file managers can open them, and asks for All files"
+                                + " access the first time.")));
             }
         }
     }
@@ -1649,6 +1689,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                                 + "person, bot, group or channel shows in place of theirs everywhere in Telegram on this phone. "
                                 + "Telegram and the other person never see it.")));
             }
+            // The menu row rides on the ID rows; the long press on the name needs its own hook.
+            on(pages, PatchFamily.SHOW_LOCAL_IDS).addPreference(toggle(context, Settings.COPY_PROFILE_NAME, L10n.t("Copy profile names"),
+                    PatchFamily.Capability.PROFILE_NAME_PRESS.installed()
+                            ? L10n.t("Long press the name at the top of a person's, bot's, group's or channel's profile to copy it. "
+                                    + "The profile's menu gets Copy name too.")
+                            : L10n.t("A profile's menu gets Copy name, which copies the name of a person, bot, group or channel.")));
         }
         if (build.contains(PatchFamily.HOLIDAY_LOOK)) {
             on(pages, PatchFamily.HOLIDAY_LOOK).addPreference(toggle(context, Settings.HOLIDAY_LOOK, L10n.t("New Year look all year"),
@@ -1665,6 +1711,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             }
             if (PatchFamily.Capability.CHAT_LIST_BANNER.installed()) {
                 on(pages, PatchFamily.HOLIDAY_LOOK).addPreference(chatListBannerRow(context));
+                on(pages, PatchFamily.HOLIDAY_LOOK).addPreference(bannerPercentRow(context, BANNER_OPACITY_ROW,
+                        L10n.t("Banner opacity"), Settings.CHAT_LIST_BANNER_OPACITY, ChatListBanner.OPACITIES,
+                        HushTelegramPreferenceFragment::bannerOpacitySummary));
+                on(pages, PatchFamily.HOLIDAY_LOOK).addPreference(bannerPercentRow(context, BANNER_ZOOM_ROW,
+                        L10n.t("Banner picture zoom"), Settings.CHAT_LIST_BANNER_ZOOM, ChatListBanner.ZOOMS,
+                        HushTelegramPreferenceFragment::bannerZoomSummary));
             }
         }
         if (build.contains(PatchFamily.USE_SYSTEM_FONT)) {
@@ -2005,6 +2057,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("Mini Apps are told your phone's location isn't available, and web pages opened in Telegram are "
                                 + "refused it. A page that already had it keeps it until you close it. Sites can still guess a "
                                 + "rough area from your connection. Sending your location in a chat works as before.")));
+            }
+            if (PatchFamily.Capability.LINK_CONFIRM_SKIP.installed()) {
+                links.addPreference(toggle(context, Settings.SKIP_LINK_CONFIRM, L10n.t("Open links without asking"),
+                        L10n.t("A link hidden behind text, or a bot's link button, opens on the first tap without Telegram's Open Link "
+                                + "question. An address that could pass for another site still asks first. Open links externally still "
+                                + "decides where it opens.")));
             }
         }
         if (build.contains(PatchFamily.STRIP_LINK_TRACKING)) {
@@ -4324,6 +4382,65 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         ChatListBanner.changed();
         Utils.showToastShort(L10n.t("Banner removed."));
         refreshSwitches();
+    }
+
+    /**
+     * One of the chat list banner's percents (#116), saved under [setting]: the row says the one
+     * picked, and a tap lists [choices].
+     */
+    private Preference bannerPercentRow(Context context, String key, String title, IntegerSetting setting, int[] choices,
+            Supplier<String> summary) {
+        Row row = new Row(context);
+        row.setKey(key);
+        row.setTitle(title);
+        row.setPersistent(false);
+        row.setSummary(summary.get());
+        row.setOnPreferenceClickListener(p -> {
+            showBannerPercents(context, p, title, setting, choices, summary);
+            return true;
+        });
+        return row;
+    }
+
+    /** [choices] as percents with the saved one checked. A pick is saved, and the chat list's bar shows it at once. */
+    void showBannerPercents(Context context, Preference row, String title, IntegerSetting setting, int[] choices,
+            Supplier<String> summary) {
+        if (SettingsLock.refuses()) return;
+        CharSequence[] labels = new CharSequence[choices.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = percent(choices[i]);
+        show(new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setSingleChoiceItems(labels, savedPercentChoice(setting, choices), (dialog, which) -> {
+                    boolean started = save((AlertDialog) dialog, () -> setting.saveCommitted(choices[which]), landed -> {
+                        if (landed) {
+                            ChatListBanner.redraw();
+                            row.setSummary(summary.get());
+                            dialog.dismiss();
+                        } else {
+                            ((AlertDialog) dialog).getListView().setItemChecked(savedPercentChoice(setting, choices), true);
+                            Utils.showToastLong(L10n.t("Couldn't save the choice. Try again in a moment."));
+                        }
+                    });
+                    if (!started) ((AlertDialog) dialog).getListView().setItemChecked(savedPercentChoice(setting, choices), true);
+                })
+                .setNegativeButton(L10n.t("Cancel"), null));
+    }
+
+    /** Where [setting]'s saved percent sits among [choices], or -1 for one that's none of them. */
+    static int savedPercentChoice(IntegerSetting setting, int[] choices) {
+        int saved = setting.savedValue();
+        for (int i = 0; i < choices.length; i++) {
+            if (choices[i] == saved) return i;
+        }
+        return -1;
+    }
+
+    static String bannerOpacitySummary() {
+        return L10n.f("%1$s. Lower lets Telegram's bar show through.", percent(Settings.CHAT_LIST_BANNER_OPACITY.savedValue()));
+    }
+
+    static String bannerZoomSummary() {
+        return L10n.f("%1$s. Higher shows the middle of your picture larger.", percent(Settings.CHAT_LIST_BANNER_ZOOM.savedValue()));
     }
 
     /** Android's folder picker, asked for a folder Telegram can keep writing to after a restart. */

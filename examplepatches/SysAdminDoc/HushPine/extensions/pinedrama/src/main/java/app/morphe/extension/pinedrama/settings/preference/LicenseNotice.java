@@ -44,8 +44,12 @@ public final class LicenseNotice {
             "in derivative works and shown to the person using the software, so it is also\n" +
             "reachable in the app itself, under Settings, About, Licenses.\n" +
             "\n" +
+            "The settings screen's look, its cards, pages and help pictures, came from\n" +
+            "HushGram, a sister project under the same licence.\n" +
+            "\n" +
             "  HushPine                https://github.com/SysAdminDoc/HushPine\n" +
             "  Hushfeed                https://github.com/SysAdminDoc/hushfeed\n" +
+            "  HushGram                https://github.com/SysAdminDoc/HushGram\n" +
             "  tiktok-patches-for-morphe  https://github.com/icysymmetra/tiktok-patches-for-morphe\n" +
             "  De-Vanced               https://github.com/RookieEnough/De-Vanced\n" +
             "  morphe-patches          https://github.com/MorpheApp/morphe-patches\n" +

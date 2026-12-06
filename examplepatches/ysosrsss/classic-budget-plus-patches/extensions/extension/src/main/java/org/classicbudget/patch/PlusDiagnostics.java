@@ -3,6 +3,8 @@ package org.classicbudget.patch;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.text.format.DateFormat;
+import app.classicbudget.extension.DropboxTls;
 import java.util.concurrent.TimeUnit;
 
 /** Opt-in breadcrumbs. The enum is the entire event payload, so no budget data is retained. */
@@ -59,6 +61,20 @@ final class PlusDiagnostics {
         String events = prefs(context).getString("events", "");
         if (events.isEmpty()) return "";
         return "YNAB Plus diagnostic events v1\nAndroid API " + Build.VERSION.SDK_INT
+            + "\nDropbox TLS " + DropboxTls.lastProtocol(context)
             + "\nElapsed milliseconds and event\n" + events;
+    }
+
+    /** One line for the Diagnostics screen: TLS version of the last Dropbox connection and when. */
+    static String dropboxTls(Context context) {
+        String protocol = DropboxTls.lastProtocol(context);
+        if (protocol == null) {
+            return PlusLang.tr("Dropbox connection: none recorded yet (sync once).",
+                "Połączenie z Dropboxem: jeszcze nie zapisano (zsynchronizuj raz).");
+        }
+        String version = protocol.replace("TLSv", "TLS ");
+        CharSequence when = DateFormat.format("dd.MM.yyyy HH:mm", DropboxTls.lastTime(context));
+        return PlusLang.tr("Dropbox connection: " + version + " (" + when + ")",
+            "Połączenie z Dropboxem: " + version + " (" + when + ")");
     }
 }

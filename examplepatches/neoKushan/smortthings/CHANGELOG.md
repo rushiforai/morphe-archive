@@ -1,3 +1,37 @@
+## [1.7.1](https://github.com/neoKushan/smortthings/compare/v1.7.0...v1.7.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* log resolveDi scan (dbs, co-located UUIDs) to diagnose unresolved di ([7049589](https://github.com/neoKushan/smortthings/commit/7049589fe4f869b41662e467c8ca9ed6e16589f6))
+
+## [1.7.0](https://github.com/neoKushan/smortthings/compare/v1.6.1...v1.7.0) (2026-12-05)
+
+### ✨ New Features
+
+* match TV/soundbar keys via cloud-deviceId -> OCF di resolution ([78ba91f](https://github.com/neoKushan/smortthings/commit/78ba91fa53924a87c8d917b303989b739ebfdbab))
+
+### 🐛 Bug Fixes
+
+* stop device discovery crashing on Samsung phones ([b675c64](https://github.com/neoKushan/smortthings/commit/b675c64308a081da1f1bcef895d5e3cc94445dd4))
+
+## [1.6.1](https://github.com/neoKushan/smortthings/compare/v1.6.0...v1.6.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* log device id vs stored di(s) when a device shows no key ([c94869f](https://github.com/neoKushan/smortthings/commit/c94869fa8b2aea8962d7b2ed91bf7ed8db0ead8a))
+
+## [1.6.0](https://github.com/neoKushan/smortthings/compare/v1.5.0...v1.6.0) (2026-12-05)
+
+### ✨ New Features
+
+* distinguish non-OCF devices in the no-key message ([f0e6e8b](https://github.com/neoKushan/smortthings/commit/f0e6e8b69852b21cce704ff04f6e735e88d6563b))
+
+## [1.6.0](https://github.com/neoKushan/smortthings/compare/v1.5.0...v1.6.0) (2026-12-05)
+
+### ✨ New Features
+
+* distinguish non-OCF devices in the no-key message ([f0e6e8b](https://github.com/neoKushan/smortthings/commit/f0e6e8b69852b21cce704ff04f6e735e88d6563b))
+
 ## [1.5.0](https://github.com/neoKushan/smortthings/compare/v1.4.0...v1.5.0) (2026-11-27)
 
 ### ✨ New Features

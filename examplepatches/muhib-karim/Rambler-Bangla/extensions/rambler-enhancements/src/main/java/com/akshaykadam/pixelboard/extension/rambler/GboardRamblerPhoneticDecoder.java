@@ -190,16 +190,30 @@ public final class GboardRamblerPhoneticDecoder {
     }
 
     static String joinSuffix(String stemBn, String sufRom, String sufBn) {
+        if (stemBn == null || stemBn.isEmpty()) {
+            return null;
+        }
         char last = stemBn.charAt(stemBn.length() - 1);
-        boolean endsConsonant = isBnConsonant(last) || last == '\u09ce' || last == '\u0982';
+        if (last == '\u09cd') {
+            return null;
+        }
+        boolean endsConsonant = isBnConsonant(last);
         if ("e".equals(sufRom) || "er".equals(sufRom)) {
+            if (last == '\u0982') {
+                // মিটিং + er/e -> মিটিংয়ের / মিটিংয়ে (never illegal মিটিংের)
+                return stemBn + ("er".equals(sufRom) ? "\u09af\u09bc\u09c7\u09b0" : "\u09af\u09bc\u09c7");
+            }
+            if (last == '\u09ce') {
+                // বিদ্যুৎ + er/e -> বিদ্যুতের / বিদ্যুতে (never illegal বিদ্যুৎের)
+                return stemBn.substring(0, stemBn.length() - 1) + "\u09a4" + sufBn;
+            }
             if (!endsConsonant) {
                 return null;
             }
             return stemBn + sufBn;
         }
         if ("r".equals(sufRom)) {
-            if (endsConsonant) {
+            if (endsConsonant || last == '\u09ce' || last == '\u0982') {
                 return null;
             }
             return stemBn + sufBn;
@@ -343,6 +357,8 @@ public final class GboardRamblerPhoneticDecoder {
                 pushVowel(st, pos + 2, "\u09bf\u09af\u09bc\u09c7", "\u0987\u09af\u09bc\u09c7", 0.06, beams); // িয়ে
             } else if ("ay".equals(s2)) {
                 pushVowel(st, pos + 2, "\u09be\u09af\u09bc", "\u0986\u09af\u09bc", 0.06, beams); // ায় / আয়
+            } else if ("ri".equals(s2) && st.prevConsonant) {
+                pushState(st.bn + "\u09c3", pos + 2, st.cost + 0.36, false, beams); // ৃ (krishti -> কৃষ্টি, consumes both r+i)
             }
         }
 
@@ -480,9 +496,6 @@ public final class GboardRamblerPhoneticDecoder {
                 pushConsonant(st, pos + 1, "\u09b0", 0.0, beams); // র
                 pushConsonant(st, pos + 1, "\u09a1\u09bc", 0.16, beams); // ড় (NFC)
                 pushConsonant(st, pos + 1, "\u09a2\u09bc", 0.45, beams); // ঢ় (NFC)
-                if (st.prevConsonant) {
-                    pushState(st.bn + "\u09c3", pos + 1, st.cost + 0.42, false, beams); // ৃ (krishti)
-                }
                 break;
             case 'l':
                 pushConsonant(st, pos + 1, "\u09b2", 0.0, beams);

@@ -1,5 +1,9 @@
 package io.github.forsigh.waze
 
+import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
+import com.android.tools.smali.dexlib2.AccessFlags
+
 /**
  * Builders for the smali blocks injected into Waze's typed config getters.
  *
@@ -88,6 +92,7 @@ internal fun recordBoolean(patchId: String, value: Boolean, vararg keys: String)
     keys.forEach {
         Overrides.booleans[it] = value
         Overrides.nativeBooleans[it] = value
+        Overrides.owners.getOrPut(patchId) { mutableSetOf() } += it
     }
 }
 
@@ -96,6 +101,7 @@ internal fun recordLong(patchId: String, vararg entries: Pair<String, Long>) {
     entries.forEach { (key, value) ->
         Overrides.longs[key] = value
         Overrides.nativeLongs[key] = value
+        Overrides.owners.getOrPut(patchId) { mutableSetOf() } += key
     }
 }
 
@@ -104,28 +110,71 @@ internal fun recordString(patchId: String, vararg entries: Pair<String, String>)
     entries.forEach { (key, value) ->
         Overrides.strings[key] = value
         Overrides.nativeStrings[key] = value
+        Overrides.owners.getOrPut(patchId) { mutableSetOf() } += key
     }
+}
+
+/**
+ * The ConfigManager members the native-config helpers need, resolved from the class instead of
+ * hard-coded: 5.29 dropped `isReady()`/`getInstance()` and re-lettered the setters
+ * (`setConfigValueBool` -> `q`, `setConfigValueLong` -> `s`, `setConfigValueString` -> `t`), so a
+ * literal reference links fine at patch time and throws `NoSuchMethodError` on the device.
+ *
+ * Resolution is by shape, not by name: the singleton is the static field typed as ConfigManager,
+ * and each setter is the one method carrying that key type. Works on 5.28 and 5.29 alike.
+ */
+internal data class ConfigSymbols(
+    val instanceField: String,
+    val boolSetter: String,
+    val longSetter: String,
+    val stringSetter: String,
+)
+
+internal fun BytecodePatchContext.configSymbols(): ConfigSymbols {
+    val manager = mutableClassDefBy("Lcom/waze/ConfigManager;")
+    val instanceField = manager.staticFields
+        .firstOrNull { it.type == "Lcom/waze/ConfigManager;" }?.name
+        ?: throw PatchException(
+            "configSymbols: ConfigManager has no static field of its own type - the singleton " +
+                "cannot be located, refusing to emit a helper that would not link"
+        )
+    // The setter is the public method Waze's own settings screen calls. 5.28 also carries private
+    // synthetic lambdas with the same parameter list (lambda$setConfigValueLong$0(c, J)), and a
+    // plain first-match picked one of those: the emitted `invoke-virtual` then failed verification
+    // on 5.28 with "can't be used on private method", crashing the app on launch. Match on the
+    // shape AND on being a real public method, so the same block links on both builds.
+    fun setter(parameters: List<String>): String = manager.methods
+        .firstOrNull { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.map { it.toString() } == parameters &&
+                (method.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.SYNTHETIC.value)) == 0 &&
+                !method.name.startsWith("lambda$")
+        }?.name
+        ?: throw PatchException("configSymbols: no public setter with parameters $parameters on ConfigManager")
+
+    return ConfigSymbols(
+        instanceField = instanceField,
+        boolSetter = setter(listOf("Lcom/waze/config/b;", "Z")),
+        longSetter = setter(listOf("Lcom/waze/config/c;", "J")),
+        stringSetter = setter(listOf("Lcom/waze/config/d;", "Ljava/lang/String;")),
+    )
 }
 
 /**
  * Body of the static helper that pushes [entries] into Waze's native config store, by calling the
  * same setter Waze's own settings screen uses. Written once per sync hook, never per key.
  *
- * `ConfigManager.isReady()` is checked first: the sync callbacks also fire before the native layer
+ * The singleton static field is checked first: the sync callbacks also fire before the native layer
  * is up, and the setter throws there.
  */
-internal fun nativeSyncBlock(entries: Map<String, Boolean>): String = buildString {
-    appendLine("invoke-static {}, Lcom/waze/ConfigManager;->isReady()Z")
-    appendLine("move-result v0")
+internal fun nativeSyncBlock(entries: Map<String, Boolean>, symbols: ConfigSymbols): String = buildString {
+    appendLine("sget-object v0, Lcom/waze/ConfigManager;->${symbols.instanceField}:Lcom/waze/ConfigManager;")
     appendLine("if-eqz v0, :native_done")
-    appendLine("invoke-static {}, Lcom/waze/ConfigManager;->getInstance()Lcom/waze/ConfigManager;")
-    appendLine("move-result-object v0")
-    appendLine("if-nez v0, :native_done")
     entries.forEach { (key, value) ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/b;")
         appendLine("if-nez v1, :native_done")
         appendLine("const/4 v2, ${if (value) 1 else 0}")
-        appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->setConfigValueBool(Lcom/waze/config/b;Z)V")
+        appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->${symbols.boolSetter}(Lcom/waze/config/b;Z)V")
     }
     appendLine(":native_done")
     appendLine("return-void")
@@ -133,7 +182,10 @@ internal fun nativeSyncBlock(entries: Map<String, Boolean>): String = buildStrin
 
 /** Registers a Boolean key that has to reach the native config store, not just the Java getter. */
 internal fun recordNativeBoolean(prefix: String, value: Boolean, vararg keys: String) {
-    keys.forEach { Overrides.nativeBooleans[it] = value }
+    keys.forEach {
+        Overrides.nativeBooleans[it] = value
+        Overrides.owners.getOrPut(prefix) { mutableSetOf() } += it
+    }
     println("${prefix}Native: native config writes = ${keys.joinToString()}")
 }
 
@@ -147,20 +199,16 @@ internal fun recordNativeBoolean(prefix: String, value: Boolean, vararg keys: St
  *
  * Registers: v0 = ConfigManager, v1 = key, v2/v3 = value.
  */
-internal fun nativeLongSyncBlock(entries: Map<String, Long>): String = buildString {
-    appendLine("invoke-static {}, Lcom/waze/ConfigManager;->isReady()Z")
-    appendLine("move-result v0")
+internal fun nativeLongSyncBlock(entries: Map<String, Long>, symbols: ConfigSymbols): String = buildString {
+    appendLine("sget-object v0, Lcom/waze/ConfigManager;->${symbols.instanceField}:Lcom/waze/ConfigManager;")
     appendLine("if-eqz v0, :nlong_done")
-    appendLine("invoke-static {}, Lcom/waze/ConfigManager;->getInstance()Lcom/waze/ConfigManager;")
-    appendLine("move-result-object v0")
-    appendLine("if-nez v0, :nlong_done")
     entries.forEach { (key, value) ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/c;")
         appendLine("if-nez v1, :nlong_done")
         val load = if (value in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong()) "const-wide/32 v2, $value"
                    else "const-wide v2, ${value}L"
         appendLine(load)
-        appendLine("invoke-virtual {v0, v1, v2, v3}, Lcom/waze/ConfigManager;->setConfigValueLong(Lcom/waze/config/c;J)V")
+        appendLine("invoke-virtual {v0, v1, v2, v3}, Lcom/waze/ConfigManager;->${symbols.longSetter}(Lcom/waze/config/c;J)V")
     }
     appendLine(":nlong_done")
     appendLine("return-void")
@@ -168,23 +216,22 @@ internal fun nativeLongSyncBlock(entries: Map<String, Long>): String = buildStri
 
 /** Registers Long keys that have to reach the native config store with an absolute value. */
 internal fun recordNativeLong(prefix: String, vararg entries: Pair<String, Long>) {
-    entries.forEach { (key, value) -> Overrides.nativeLongs[key] = value }
+    entries.forEach { (key, value) ->
+        Overrides.nativeLongs[key] = value
+        Overrides.owners.getOrPut(prefix) { mutableSetOf() } += key
+    }
     println("${prefix}NativeLong: absolute native writes = ${entries.joinToString { it.first }}")
 }
 
 /** smali block writing String keys into the native config store. v0 = ConfigManager, v1 = key, v2 = value. */
-internal fun nativeStringSyncBlock(entries: Map<String, String>): String = buildString {
-    appendLine("invoke-static {}, Lcom/waze/ConfigManager;->isReady()Z")
-    appendLine("move-result v0")
+internal fun nativeStringSyncBlock(entries: Map<String, String>, symbols: ConfigSymbols): String = buildString {
+    appendLine("sget-object v0, Lcom/waze/ConfigManager;->${symbols.instanceField}:Lcom/waze/ConfigManager;")
     appendLine("if-eqz v0, :nstr_done")
-    appendLine("invoke-static {}, Lcom/waze/ConfigManager;->getInstance()Lcom/waze/ConfigManager;")
-    appendLine("move-result-object v0")
-    appendLine("if-nez v0, :nstr_done")
     entries.forEach { (key, value) ->
         appendLine("sget-object v1, Lcom/waze/config/ConfigValues;->$key:Lcom/waze/config/d;")
         appendLine("if-nez v1, :nstr_done")
         appendLine("const-string v2, \"${value.replace("\"", "\\\"")}\"")
-        appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->setConfigValueString(Lcom/waze/config/d;Ljava/lang/String;)V")
+        appendLine("invoke-virtual {v0, v1, v2}, Lcom/waze/ConfigManager;->${symbols.stringSetter}(Lcom/waze/config/d;Ljava/lang/String;)V")
     }
     appendLine(":nstr_done")
     appendLine("return-void")

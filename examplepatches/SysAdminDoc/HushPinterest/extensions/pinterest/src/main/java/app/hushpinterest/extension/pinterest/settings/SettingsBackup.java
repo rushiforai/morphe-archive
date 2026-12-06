@@ -89,48 +89,50 @@ public final class SettingsBackup {
     static final List<BooleanSetting> ALLOWLIST = Collections.unmodifiableList(Arrays.asList(
             Settings.HIDE_ADS,
             Settings.HIDE_AI_PINS, Settings.HIDE_AI_SELF_DESCRIBED,
-            Settings.HIDE_SHOPPING, Settings.HIDE_VIDEO_PINS, Settings.HIDE_SAVED_PINS, Settings.HIDE_SAVED_PINS_ELSEWHERE,
+            Settings.HIDE_SHOPPING, Settings.HIDE_PAID_LINKS, Settings.HIDE_VIDEO_PINS, Settings.HIDE_SAVED_PINS,
+            Settings.HIDE_SAVED_PINS_ELSEWHERE,
             Settings.HIDE_SEEN_PINS, Settings.HIDE_SEEN_PINS_SEARCH,
             Settings.HIDE_HOME_SUGGESTIONS, Settings.HIDE_REFINE_SEARCH,
             Settings.KEEP_HOME_FEED, Settings.BACK_LEAVES_HOME, Settings.HIDE_REFRESH_PILL,
             Settings.DISABLE_ANALYTICS, Settings.STRIP_LINK_TRACKING, Settings.PLAIN_PIN_LINKS,
             Settings.HIDE_ADVERTISING_ID, Settings.LIKE_COMMENT_HISTORY, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
-            Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW,
+            Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_STAYS,
             Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH,
             Settings.LONG_PRESS_HIDE_SEND_APP, Settings.EXTERNAL_BROWSER, Settings.SYSTEM_SHARE,
             Settings.HIDE_SCREENSHOT_SHARE, Settings.HIDE_ASSISTANT, Settings.HIDE_SEARCH_HISTORY,
             Settings.BLANK_SEARCH_PAGE,
             Settings.HIDE_SEARCH_SUGGESTIONS,
             Settings.HIDE_NAV_CREATE, Settings.HIDE_NAV_NOTIFICATIONS, Settings.HIDE_NAV_SEARCH, Settings.HIDE_HEADER_BUTTONS,
-            Settings.HIDE_HOME_TABS, Settings.SEARCH_TAB_KEYBOARD,
-            Settings.BLACK_BOTTOM_BAR, Settings.BLACK_COMMENTS, Settings.BLACK_PIN_MENU, Settings.BLACK_SAVE_SHEET,
-            Settings.BLACK_SHEETS, Settings.BLACK_BOARDS, Settings.BLACK_TOASTS, Settings.BLACK_BUTTONS,
+            Settings.HIDE_CREATOR_HUB, Settings.HIDE_HOME_TABS, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE,
+            Settings.BLACK_BOTTOM_BAR, Settings.BLACK_GESTURE_STRIP, Settings.BLACK_COMMENTS, Settings.BLACK_PIN_MENU,
+            Settings.BLACK_SAVE_SHEET, Settings.BLACK_SHEETS, Settings.BLACK_BOARDS, Settings.BLACK_TOASTS, Settings.BLACK_BUTTONS, Settings.TRANSPARENT_GESTURE_BAR,
             Settings.HIDE_CLOSEUP_BACK, Settings.HIDE_CLOSEUP_LENS, Settings.HIDE_CLOSEUP_SEARCH_LABEL,
             Settings.HIDE_CLOSEUP_LIKE, Settings.HIDE_CLOSEUP_COMMENTS, Settings.HIDE_CLOSEUP_SHARE,
             Settings.HIDE_CLOSEUP_MORE, Settings.HIDE_CLOSEUP_REMIX, Settings.HIDE_CLOSEUP_SHUFFLES,
-            Settings.HIDE_CLOSEUP_VISIT_SITE, Settings.SMALLER_SAVE_BUTTON, Settings.SAVE_COLOR_ON_RED_BUTTONS,
+            Settings.HIDE_CLOSEUP_REMIXED_FROM, Settings.HIDE_CLOSEUP_VISIT_SITE, Settings.SMALLER_SAVE_BUTTON,
+            Settings.SAVE_COLOR_ON_RED_BUTTONS,
             Settings.HIDE_PIN_MENU_COLLAGE, Settings.HIDE_PIN_MENU_VISUAL_SEARCH, Settings.HIDE_PIN_MENU_PIN_BOOST,
             Settings.HIDE_PIN_MENU_ROWS,
             Settings.HIDE_COMMENTS, Settings.HIDE_SUGGESTED_REPLIES, Settings.HIDE_COMMENT_PREVIEWS,
             Settings.HIDE_TOPIC_SUGGESTIONS, Settings.HIDE_INBOX_UPDATES,
-            Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER,
-            Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT,
+            Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER, Settings.HIDE_TIPS,
+            Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT,
             Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE, Settings.BOARD_TAB_COVERS,
             Settings.HIDE_SAVE_TOASTS, Settings.HIDE_DOWNLOAD_TOASTS, Settings.ORIGINAL_IMAGES, Settings.SHOW_POSTED_DATE,
-            Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.BOARD_ORDER_WHEN_SAVING,
+            Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.SAVE_RIGHT_AWAY, Settings.BOARD_ORDER_WHEN_SAVING,
             Settings.NO_PIN_VIDEO_AUTOPLAY, Settings.START_PIN_VIDEOS_MUTED, Settings.PINCH_TO_ZOOM_ONLY, Settings.DISABLE_UPDATE_NAG,
             Settings.FIX_PUSH_NOTIFICATIONS));
 
     /**
      * The text settings a file carries beside the switches, in the same settings object: the muted
-     * words as an array of strings, and the Save button color as "#RRGGBB", or empty for
-     * Pinterest's red. What a file holds is cleaned the way the setting's own dialog cleans what's
+     * words as an array of strings, and the Save button and Notifications dot colors as "#RRGGBB",
+     * or empty for Pinterest's red. What a file holds is cleaned the way the setting's own dialog cleans what's
      * typed, so a file can't save anything the dialog couldn't, and a color the dialog would turn
      * down makes the whole file refused. A file from before a setting was carried doesn't name it,
      * and an import leaves that setting as it is.
      */
     static final List<StringSetting> TEXTS = Collections.unmodifiableList(Arrays.asList(
-            Settings.MUTED_WORDS, SaveButtonColorSetting.SAVE_BUTTON_COLOR));
+            Settings.MUTED_WORDS, SaveButtonColorSetting.SAVE_BUTTON_COLOR, SaveButtonColorSetting.NAV_BADGE_COLOR));
 
     /**
      * Bounds for the parser, well past anything this class writes, so a file built to be

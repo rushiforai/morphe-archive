@@ -213,7 +213,11 @@
       "confirm_like",
       "confirm_comment_like",
       "confirm_story_like",
-      "confirm_quick_repost"
+      "confirm_quick_repost",
+      "count_likes_follows",
+      "daily_like_limit",
+      "daily_follow_limit",
+      "like_follow_wait"
     ],
     "Copy bio and IDs": [
       "copy_ids",
@@ -445,7 +449,8 @@
       "ghost_hide_typing",
       "ghost_hide_live_views",
       "ghost_live_double_tap",
-      "ghost_local_likes"
+      "ghost_local_likes",
+      "ghost_private_links"
     ],
     "Group likes per comment": [
       "bundle_activity_likes"
@@ -491,6 +496,10 @@
       "hide_inbox_suggested_lives",
       "hide_inbox_suggested_stories",
       "hide_inbox_widget_guide",
+      "hide_inbox_thoughts",
+      "story_tray_shows",
+      "story_circle_size",
+      "story_ring_color",
       "hide_inbox_new_followers",
       "hide_inbox_activity",
       "hide_inbox_archive",
@@ -870,6 +879,9 @@
       "custom_share_domain",
       "expand_short_share_links",
       "morphe_sanitize_sharing_links"
+    ],
+    "Schedule posts": [
+      "schedule_posts"
     ],
     "Settings": [
       "morphe_language",
@@ -1804,6 +1816,12 @@
       "type": "boolean",
       "default": false
     },
+    "count_likes_follows": {
+      "field": "COUNT_LIKES_FOLLOWS",
+      "key": "count_likes_follows",
+      "type": "boolean",
+      "default": false
+    },
     "country_date_opacity": {
       "field": "COUNTRY_DATE_OPACITY",
       "key": "country_date_opacity",
@@ -1881,6 +1899,18 @@
       "key": "custom_speeds",
       "type": "string",
       "default": ""
+    },
+    "daily_follow_limit": {
+      "field": "DAILY_FOLLOW_LIMIT",
+      "key": "daily_follow_limit",
+      "type": "string",
+      "default": "0"
+    },
+    "daily_like_limit": {
+      "field": "DAILY_LIKE_LIMIT",
+      "key": "daily_like_limit",
+      "type": "string",
+      "default": "0"
     },
     "dark_live_panels": {
       "field": "DARK_LIVE_PANELS",
@@ -2586,6 +2616,12 @@
       "type": "boolean",
       "default": false
     },
+    "ghost_private_links": {
+      "field": "GHOST_PRIVATE_LINKS",
+      "key": "ghost_private_links",
+      "type": "boolean",
+      "default": false
+    },
     "glass_bar_height": {
       "field": "GLASS_BAR_HEIGHT",
       "key": "glass_bar_height",
@@ -3091,6 +3127,12 @@
     "hide_inbox_tako": {
       "field": "HIDE_INBOX_TAKO",
       "key": "hide_inbox_tako",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_inbox_thoughts": {
+      "field": "HIDE_INBOX_THOUGHTS",
+      "key": "hide_inbox_thoughts",
       "type": "boolean",
       "default": false
     },
@@ -3889,6 +3931,12 @@
       "key": "lift_length_limits",
       "type": "boolean",
       "default": false
+    },
+    "like_follow_wait": {
+      "field": "LIKE_FOLLOW_WAIT",
+      "key": "like_follow_wait",
+      "type": "string",
+      "default": "0"
     },
     "like_pick": {
       "field": "LIKE_PICK",
@@ -4960,6 +5008,12 @@
       "type": "boolean",
       "default": false
     },
+    "schedule_posts": {
+      "field": "SCHEDULE_POSTS",
+      "key": "schedule_posts",
+      "type": "boolean",
+      "default": false
+    },
     "search_bottom_tab": {
       "field": "SEARCH_BOTTOM_TAB",
       "key": "search_bottom_tab",
@@ -5548,6 +5602,12 @@
       "type": "string",
       "default": "com.android.vending"
     },
+    "story_circle_size": {
+      "field": "STORY_CIRCLE_SIZE",
+      "key": "story_circle_size",
+      "type": "string",
+      "default": "tiktok"
+    },
     "story_like_count": {
       "field": "STORY_LIKE_COUNT",
       "key": "story_like_count",
@@ -5566,11 +5626,23 @@
       "type": "boolean",
       "default": false
     },
+    "story_ring_color": {
+      "field": "STORY_RING_COLOR",
+      "key": "story_ring_color",
+      "type": "string",
+      "default": "stock"
+    },
     "story_seekbar": {
       "field": "STORY_SEEKBAR",
       "key": "story_seekbar",
       "type": "boolean",
       "default": false
+    },
+    "story_tray_shows": {
+      "field": "STORY_TRAY_SHOWS",
+      "key": "story_tray_shows",
+      "type": "string",
+      "default": "all"
     },
     "stretch_video_to_screen": {
       "field": "STRETCH_VIDEO_TO_SCREEN",

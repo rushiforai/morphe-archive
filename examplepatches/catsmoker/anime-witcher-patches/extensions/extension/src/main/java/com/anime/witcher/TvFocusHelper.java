@@ -267,10 +267,9 @@ public class TvFocusHelper implements Application.ActivityLifecycleCallbacks,
                 return false;
             }
             int keyCode = event.getKeyCode();
-            if (keyCode != KeyEvent.KEYCODE_DPAD_UP
-                    && keyCode != KeyEvent.KEYCODE_DPAD_DOWN
-                    && keyCode != KeyEvent.KEYCODE_DPAD_LEFT
-                    && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
+            // Only DPAD_DOWN pulls focus out of the top bar. Swallowing LEFT/RIGHT/UP
+            // trapped focus on the first top-bar button on real TV hardware.
+            if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN) {
                 return false;
             }
             Window window = activity.getWindow();

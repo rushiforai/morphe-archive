@@ -136,7 +136,7 @@ class PineDramaPatchAnchorsMatchFixturesTest {
      * calls the preview bind with the sticker in p2. 47.7.3 appended a Function2 and a Long to
      * that method's parameters, the old whole-list fingerprint stopped matching, and the patch
      * failed at apply with every test green, since nothing here held the fingerprint to a build.
-     * The method is the chat's, so an APK without the DM code (48.0.3's bundle) has none.
+     * The method is the chat's, so an APK without the DM code (48.0.4's bundle) has none.
      */
     @Test
     fun `sticker preview source fingerprint takes one method on every retained fixture`() {
@@ -396,7 +396,7 @@ class PineDramaPatchAnchorsMatchFixturesTest {
      * Show engagement rate hooks the profile grid adapter's bind right after the cell's view count
      * is formatted, and hands the extension the text and the cell's Aweme. One bind per declared
      * build, the item in the register its statistics were asked of, and the text the one the
-     * cell's next setText writes (v11 and v10 on 47.7.3, v14 and v13 on 48.0.3).
+     * cell's next setText writes (v11 and v10 on 47.7.3 and 48.0.4, v14 and v13 on 48.0.3).
      */
     @Test
     fun `profile grid view count site resolves on every declared build`() {
@@ -408,7 +408,7 @@ class PineDramaPatchAnchorsMatchFixturesTest {
             assertEquals("profile grid binds", 1, binds.size)
             val bind = binds.single()
             val site = runCatching { bind.gridCountSite() }.getOrElse { throw AssertionError(it.message, it) }
-            assertEquals("text and item registers", 14 to 13, site.textRegister to site.itemRegister)
+            assertEquals("text and item registers", 11 to 10, site.textRegister to site.itemRegister)
             val instructions = bind.implementation!!.instructions.toList()
             val result = instructions[site.insertAt - 1]
             assertEquals(Opcode.MOVE_RESULT_OBJECT, result.opcode)

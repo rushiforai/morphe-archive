@@ -156,6 +156,42 @@ public final class Compatibility {
         return HushGram.installed();
     }
 
+    /**
+     * HushGram's settings that aren't at their defaults, as stored: it never stores a default, so
+     * everything under its prefix is a change. Empty without HushGram. Never throws.
+     */
+    public static java.util.Map<String, ?> hushGramChanged() {
+        java.util.Map<String, Object> changed = new java.util.HashMap<>();
+        if (!HushGram.installed()) return changed;
+        try {
+            android.content.SharedPreferences prefs = HushGram.preferences();
+            if (prefs == null) return changed;
+            for (java.util.Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+                if (e.getKey() != null && e.getKey().startsWith("hushgram_") && e.getValue() != null) {
+                    changed.put(e.getKey(), e.getValue());
+                }
+            }
+        } catch (Throwable ignored) {
+            // Nothing readable.
+        }
+        return changed;
+    }
+
+    /** The name HushGram's settings show for {@code key}, if it's one of the known clashes; else null. */
+    public static String clashTitle(String key) {
+        for (Clash clash : all()) if (clash.key.equals(key)) return clash.setting;
+        return null;
+    }
+
+    /** Whether HushGram's setting {@code key} is a known clash that's on right now. */
+    public static boolean clashOn(String key) {
+        try {
+            return activeFor(key) != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** HushGram paused or in safe mode, so none of its settings can clash. */
     public static boolean hushGramPaused() {
         return HushGram.installed() && HushGram.paused();

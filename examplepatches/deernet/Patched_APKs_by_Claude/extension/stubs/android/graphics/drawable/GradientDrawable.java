@@ -1,0 +1,2 @@
+package android.graphics.drawable;
+public class GradientDrawable extends Drawable { public static final int RECTANGLE = 0; public GradientDrawable(){throw new RuntimeException();} public void setShape(int s){throw new RuntimeException();} public void setCornerRadius(float r){throw new RuntimeException();} public void setStroke(int w,int c){throw new RuntimeException();} public void setColor(int c){throw new RuntimeException();} }

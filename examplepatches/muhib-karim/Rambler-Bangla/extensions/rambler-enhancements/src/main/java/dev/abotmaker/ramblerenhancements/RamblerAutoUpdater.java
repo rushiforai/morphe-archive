@@ -12,6 +12,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -34,9 +35,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Checks {@code muhib-karim/Rambler-Bangla} GitHub Releases for newer maintainer-signed APKs,
@@ -54,7 +57,7 @@ import java.util.regex.Pattern;
  */
 public final class RamblerAutoUpdater {
     private static final String TAG = "RamblerUpdater";
-    public static final String CURRENT_VERSION = "36.0.0";
+    public static final String CURRENT_VERSION = "37.2.0";
     public static final String REPO_SLUG = "muhib-karim/Rambler-Bangla";
     public static final String RELEASE_API_URL =
             "https://api.github.com/repos/" + REPO_SLUG + "/releases/latest";
@@ -63,9 +66,71 @@ public final class RamblerAutoUpdater {
     public static final String ACTION_INSTALL_RESULT =
             "dev.abotmaker.ramblerenhancements.ACTION_UPDATE_INSTALL_RESULT";
     public static final long AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L; // 12 hours
+    public static final long MAX_APK_BYTES = 250L * 1024L * 1024L;
+    private static final String CACHED_APK_NAME = "rambler-bangla-update.apk";
+    private static final String CACHED_META_NAME = "rambler-bangla-update.meta";
     private static final int CONNECT_TIMEOUT_MS = 15_000;
     private static final int READ_TIMEOUT_MS = 30_000;
+    private static final int MAX_REDIRECTS = 5;
     private static final int INSTALL_REQUEST_CODE = 0x5242;
+    private static final Object CHECK_LOCK = new Object();
+    private static boolean checkInFlight = false;
+    private static final List<CheckCallback> PENDING_CHECK_CALLBACKS =
+            new ArrayList<CheckCallback>();
+    private static final AtomicReference<DownloadAttempt> ACTIVE_ATTEMPT =
+            new AtomicReference<DownloadAttempt>();
+    private static final AtomicReference<HttpURLConnection> ACTIVE_DOWNLOAD_CONN =
+            new AtomicReference<HttpURLConnection>();
+    private static final AtomicBoolean INSTALL_IN_PROGRESS = new AtomicBoolean(false);
+    private static final AtomicReference<VerifiedApkRecord> LAST_VERIFIED_APK =
+            new AtomicReference<VerifiedApkRecord>();
+
+    private static final class DownloadAttempt {
+        final AtomicBoolean cancelled;
+        final AtomicReference<HttpURLConnection> connection =
+                new AtomicReference<HttpURLConnection>();
+
+        DownloadAttempt(AtomicBoolean externalCancelFlag) {
+            this.cancelled = externalCancelFlag != null
+                    ? externalCancelFlag
+                    : new AtomicBoolean(false);
+        }
+
+        boolean isCancelled() {
+            return cancelled.get();
+        }
+
+        void setConnection(HttpURLConnection conn) {
+            connection.set(conn);
+            ACTIVE_DOWNLOAD_CONN.set(conn);
+        }
+
+        void clearConnection(HttpURLConnection conn) {
+            connection.compareAndSet(conn, null);
+            ACTIVE_DOWNLOAD_CONN.compareAndSet(conn, null);
+        }
+
+        void cancel() {
+            cancelled.set(true);
+            HttpURLConnection conn = connection.getAndSet(null);
+            if (conn != null) {
+                ACTIVE_DOWNLOAD_CONN.compareAndSet(conn, null);
+                disconnectAsync(conn);
+            }
+        }
+    }
+
+    private static final class VerifiedApkRecord {
+        final String canonicalPath;
+        final String version;
+        final String sha256Hex;
+
+        VerifiedApkRecord(String canonicalPath, String version, String sha256Hex) {
+            this.canonicalPath = canonicalPath;
+            this.version = version;
+            this.sha256Hex = sha256Hex;
+        }
+    }
 
     public static final class ReleaseInfo {
         public final String tagName;
@@ -173,19 +238,40 @@ public final class RamblerAutoUpdater {
                 && !trimmed.contains("..");
     }
 
+    static boolean isAllowedHost(String host) {
+        if (host == null) {
+            return false;
+        }
+        String lower = host.trim().toLowerCase(Locale.US);
+        return "github.com".equals(lower)
+                || "api.github.com".equals(lower)
+                || "objects.githubusercontent.com".equals(lower)
+                || "release-assets.githubusercontent.com".equals(lower)
+                || "github-releases.githubusercontent.com".equals(lower);
+    }
+
+    static boolean isAllowedRedirectUrl(URL url) {
+        return url != null
+                && "https".equalsIgnoreCase(url.getProtocol())
+                && isAllowedHost(url.getHost());
+    }
+
     private static int parseIntSafe(String part) {
         if (part == null || part.isEmpty()) {
             return 0;
         }
-        int val = 0;
+        long val = 0L;
         for (int i = 0; i < part.length(); i++) {
             char c = part.charAt(i);
             if (c < '0' || c > '9') {
                 break;
             }
-            val = val * 10 + (c - '0');
+            val = val * 10L + (c - '0');
+            if (val >= Integer.MAX_VALUE) {
+                return Integer.MAX_VALUE;
+            }
         }
-        return val;
+        return (int) val;
     }
 
     /**
@@ -206,6 +292,7 @@ public final class RamblerAutoUpdater {
         String apkName = "";
         String apkUrl = "";
         long apkSize = 0L;
+        boolean matchedPrimaryApk = false;
         String sumsUrl = "";
 
         int assetsStart = findTopLevelValueStart(json, "assets");
@@ -247,9 +334,17 @@ public final class RamblerAutoUpdater {
                     if (name != null && dl != null) {
                         String lower = name.toLowerCase(Locale.US);
                         if (lower.endsWith(".apk") && isAllowedDownloadUrl(dl)) {
-                            apkName = name;
-                            apkUrl = dl;
-                            apkSize = size;
+                            boolean isPrimary = name.startsWith("RamblerBangla-");
+                            if (isPrimary && !matchedPrimaryApk) {
+                                apkName = name;
+                                apkUrl = dl;
+                                apkSize = size;
+                                matchedPrimaryApk = true;
+                            } else if (!matchedPrimaryApk && apkName.isEmpty()) {
+                                apkName = name;
+                                apkUrl = dl;
+                                apkSize = size;
+                            }
                         } else if ("sha256sums.txt".equals(lower) && isAllowedDownloadUrl(dl)) {
                             sumsUrl = dl;
                         }
@@ -299,42 +394,207 @@ public final class RamblerAutoUpdater {
         return null;
     }
 
+    static boolean shouldAutoCheckNow(long lastMs, long nowMs) {
+        if (lastMs <= 0L) {
+            return true;
+        }
+        // Trigger a fresh check if the wall clock jumped backward (nowMs < lastMs).
+        if (nowMs < lastMs) {
+            return true;
+        }
+        return (nowMs - lastMs) >= AUTO_CHECK_INTERVAL_MS;
+    }
+
     public static void checkForUpdateAsync(Context context, boolean force, CheckCallback callback) {
         if (callback == null) {
             return;
         }
-        final Context appCtx = context == null ? null : context.getApplicationContext();
+        final Context appCtx = context == null
+                ? null
+                : (context.getApplicationContext() != null
+                        ? context.getApplicationContext()
+                        : context);
         if (!force && appCtx != null) {
             if (!RamblerEnhancementsSettings.readAutoCheckUpdates(appCtx)) {
                 return;
             }
             long lastMs = RamblerEnhancementsSettings.readLastUpdateCheckMs(appCtx);
-            if (lastMs > 0L && (System.currentTimeMillis() - lastMs) < AUTO_CHECK_INTERVAL_MS) {
+            if (!shouldAutoCheckNow(lastMs, System.currentTimeMillis())) {
                 return;
             }
         }
+        synchronized (CHECK_LOCK) {
+            PENDING_CHECK_CALLBACKS.add(callback);
+            if (checkInFlight) {
+                return;
+            }
+            checkInFlight = true;
+        }
         Handler main = new Handler(Looper.getMainLooper());
         Thread worker = new Thread(() -> {
+            ReleaseInfo resultInfo = null;
+            boolean resultNewer = false;
+            String resultError = null;
             try {
+                cleanupStaleCachedApk(appCtx, null);
                 String json = httpGetText(RELEASE_API_URL, "application/vnd.github+json");
                 ReleaseInfo info = parseLatestReleaseJson(json);
                 if (info == null) {
-                    main.post(() -> callback.onResult(null, false, "Could not parse GitHub release metadata."));
-                    return;
+                    resultError = "Could not parse GitHub release metadata.";
+                } else {
+                    if (appCtx != null) {
+                        RamblerEnhancementsSettings.writeLastUpdateCheck(
+                                appCtx, System.currentTimeMillis(), info.tagName);
+                    }
+                    resultInfo = info;
+                    resultNewer = isNewerVersion(info.tagName, CURRENT_VERSION);
+                    if (!resultNewer) {
+                        cleanupStaleCachedApk(appCtx, info);
+                    }
                 }
-                if (appCtx != null) {
-                    RamblerEnhancementsSettings.writeLastUpdateCheck(appCtx, System.currentTimeMillis(), info.tagName);
-                }
-                boolean newer = isNewerVersion(info.tagName, CURRENT_VERSION);
-                main.post(() -> callback.onResult(info, newer, null));
             } catch (Throwable err) {
                 Log.w(TAG, "Update check failed", err);
-                String msg = err.getMessage() == null ? err.getClass().getSimpleName() : err.getMessage();
-                main.post(() -> callback.onResult(null, false, msg));
+                resultError = err.getMessage() == null
+                        ? err.getClass().getSimpleName()
+                        : err.getMessage();
             }
+            final List<CheckCallback> callbacks;
+            synchronized (CHECK_LOCK) {
+                callbacks = new ArrayList<CheckCallback>(PENDING_CHECK_CALLBACKS);
+                PENDING_CHECK_CALLBACKS.clear();
+                checkInFlight = false;
+            }
+            final ReleaseInfo finalInfo = resultInfo;
+            final boolean finalNewer = resultNewer;
+            final String finalError = resultError;
+            main.post(() -> {
+                for (CheckCallback cb : callbacks) {
+                    try {
+                        cb.onResult(finalInfo, finalNewer, finalError);
+                    } catch (Throwable err) {
+                        Log.w(TAG, "Update check callback failed", err);
+                    }
+                }
+            });
         }, "rambler-update-check");
         worker.setDaemon(true);
         worker.start();
+    }
+
+    /** Deletes stale cached update APK if installed version is already >= cached version. */
+    public static void cleanupStaleCachedApk(Context context) {
+        cleanupStaleCachedApk(context, null);
+    }
+
+    private static void cleanupStaleCachedApk(Context context, ReleaseInfo latestRelease) {
+        if (context == null || isDownloadInProgress() || isInstallInProgress()) {
+            return;
+        }
+        try {
+            File cacheDir = context.getCacheDir();
+            if (cacheDir == null) {
+                return;
+            }
+            File cachedApk = new File(cacheDir, CACHED_APK_NAME);
+            File metaFile = new File(cacheDir, CACHED_META_NAME);
+            if (!cachedApk.isFile()) {
+                if (metaFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    metaFile.delete();
+                }
+                return;
+            }
+            boolean stale = false;
+            VerifiedApkRecord meta = readCachedMeta(cachedApk, metaFile);
+            if (meta != null && !meta.version.isEmpty()
+                    && compareVersions(CURRENT_VERSION, meta.version) >= 0) {
+                stale = true;
+            }
+            if (!stale && latestRelease != null
+                    && !isNewerVersion(latestRelease.tagName, CURRENT_VERSION)) {
+                stale = true;
+            }
+            if (!stale) {
+                PackageManager pm = context.getPackageManager();
+                if (pm != null) {
+                    PackageInfo archive = pm.getPackageArchiveInfo(cachedApk.getAbsolutePath(), 0);
+                    PackageInfo installed = pm.getPackageInfo(context.getPackageName(), 0);
+                    if (archive != null && installed != null
+                            && readVersionCode(installed) > readVersionCode(archive)) {
+                        stale = true;
+                    }
+                }
+            }
+            if (stale) {
+                //noinspection ResultOfMethodCallIgnored
+                cachedApk.delete();
+                if (metaFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    metaFile.delete();
+                }
+                LAST_VERIFIED_APK.set(null);
+            }
+        } catch (Throwable ignored) {
+            // Best-effort cache cleanup.
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static long readVersionCode(PackageInfo info) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return info.getLongVersionCode();
+        }
+        return info.versionCode;
+    }
+
+    private static void disconnectAsync(final HttpURLConnection conn) {
+        if (conn == null) {
+            return;
+        }
+        Thread disconnectThread = new Thread(() -> {
+            try {
+                conn.disconnect();
+            } catch (Throwable ignored) {
+            }
+        }, "rambler-update-cancel");
+        disconnectThread.setDaemon(true);
+        disconnectThread.start();
+    }
+
+    /** Cancels an active download and releases the single-flight slot so immediate retry works. */
+    public static void cancelDownload(AtomicBoolean cancelFlag) {
+        if (cancelFlag != null) {
+            cancelFlag.set(true);
+        }
+        DownloadAttempt current = ACTIVE_ATTEMPT.get();
+        if (current != null && (cancelFlag == null || current.cancelled == cancelFlag)) {
+            ACTIVE_ATTEMPT.compareAndSet(current, null);
+            current.cancel();
+            return;
+        }
+        if (cancelFlag == null) {
+            final HttpURLConnection conn = ACTIVE_DOWNLOAD_CONN.getAndSet(null);
+            if (conn != null) {
+                disconnectAsync(conn);
+            }
+        }
+    }
+
+    static boolean isDownloadInProgress() {
+        DownloadAttempt current = ACTIVE_ATTEMPT.get();
+        return current != null && !current.isCancelled();
+    }
+
+    static void setDownloadInProgressForTesting(boolean inProgress) {
+        ACTIVE_ATTEMPT.set(inProgress ? new DownloadAttempt(null) : null);
+    }
+
+    static boolean isInstallInProgress() {
+        return INSTALL_IN_PROGRESS.get();
+    }
+
+    static void setInstallInProgressForTesting(boolean inProgress) {
+        INSTALL_IN_PROGRESS.set(inProgress);
     }
 
     public static void downloadAndVerifyAsync(
@@ -347,47 +607,87 @@ public final class RamblerAutoUpdater {
     public static void downloadAndVerifyAsync(
             Context context,
             ReleaseInfo info,
-            java.util.concurrent.atomic.AtomicBoolean cancelFlag,
+            AtomicBoolean cancelFlag,
             DownloadCallback callback) {
         if (context == null || info == null || callback == null) {
+            return;
+        }
+        if (cancelFlag != null && cancelFlag.get()) {
             return;
         }
         if (!info.hasDirectApk()) {
             callback.onError("No verified direct APK found on release " + info.tagName + ".");
             return;
         }
-        final Context appCtx = context.getApplicationContext();
+        final DownloadAttempt attempt = new DownloadAttempt(cancelFlag);
+        while (true) {
+            DownloadAttempt existing = ACTIVE_ATTEMPT.get();
+            if (existing == null || existing.isCancelled()) {
+                if (ACTIVE_ATTEMPT.compareAndSet(existing, attempt)) {
+                    break;
+                }
+                continue;
+            }
+            callback.onError("An update download is already in progress.");
+            return;
+        }
+        final Context appCtx = context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
         Handler main = new Handler(Looper.getMainLooper());
         Thread worker = new Thread(() -> {
-            File target = new File(appCtx.getCacheDir(), "rambler-bangla-update.apk");
-            File temp = new File(appCtx.getCacheDir(), "rambler-bangla-update.apk.part");
+            File cacheDir = appCtx.getCacheDir();
+            File target = new File(cacheDir, CACHED_APK_NAME);
+            File metaFile = new File(cacheDir, CACHED_META_NAME);
+            File temp = null;
             try {
-                if (cancelFlag != null && cancelFlag.get()) {
+                if (attempt.isCancelled()) {
                     return;
                 }
                 String expectedSha = null;
                 if (isAllowedDownloadUrl(info.sha256SumsUrl)) {
-                    String sums = httpGetText(info.sha256SumsUrl, "text/plain");
+                    String sums = httpGetTextCancellable(
+                            info.sha256SumsUrl, "text/plain", attempt);
                     expectedSha = parseExpectedSha256(sums, info.apkName);
                 }
-                if (cancelFlag != null && cancelFlag.get()) {
+                if (attempt.isCancelled()) {
                     return;
                 }
                 if (expectedSha == null) {
-                    main.post(() -> callback.onError("Release SHA256SUMS.txt missing or invalid; aborting for safety."));
+                    main.post(() -> callback.onError(
+                            "Release SHA256SUMS.txt missing or invalid; aborting for safety."));
                     return;
                 }
 
-                HttpURLConnection conn = openSafeConnection(info.apkDownloadUrl, "application/octet-stream");
+                temp = File.createTempFile("rambler-bangla-update-", ".apk.part", cacheDir);
+                HttpURLConnection conn = openSafeConnectionFollowingRedirects(
+                        info.apkDownloadUrl, "application/octet-stream", attempt);
                 try {
+                    if (attempt.isCancelled()) {
+                        conn.disconnect();
+                        return;
+                    }
                     int code = conn.getResponseCode();
                     if (code != HttpURLConnection.HTTP_OK) {
                         main.post(() -> callback.onError("Download failed (HTTP " + code + ")."));
                         return;
                     }
-                    long total = conn.getContentLengthLong();
-                    if (total <= 0L) {
-                        total = info.apkSizeBytes;
+                    if (!isAllowedRedirectUrl(conn.getURL())) {
+                        main.post(() -> callback.onError(
+                                "Blocked redirect to untrusted host; aborting for safety."));
+                        return;
+                    }
+                    long contentLength = conn.getContentLengthLong();
+                    if (contentLength > MAX_APK_BYTES) {
+                        main.post(() -> callback.onError(
+                                "Update APK exceeds maximum allowed size (250 MB)."));
+                        return;
+                    }
+                    long total = contentLength > 0L ? contentLength : info.apkSizeBytes;
+                    if (total > MAX_APK_BYTES) {
+                        main.post(() -> callback.onError(
+                                "Update APK exceeds maximum allowed size (250 MB)."));
+                        return;
                     }
                     MessageDigest md = MessageDigest.getInstance("SHA-256");
                     long downloaded = 0L;
@@ -397,14 +697,19 @@ public final class RamblerAutoUpdater {
                         byte[] buf = new byte[32 * 1024];
                         int n;
                         while ((n = in.read(buf)) != -1) {
-                            if (cancelFlag != null && cancelFlag.get()) {
-                                //noinspection ResultOfMethodCallIgnored
-                                temp.delete();
+                            if (attempt.isCancelled()) {
+                                conn.disconnect();
+                                return;
+                            }
+                            downloaded += n;
+                            if (downloaded > MAX_APK_BYTES) {
+                                conn.disconnect();
+                                main.post(() -> callback.onError(
+                                        "Update APK exceeds maximum allowed size (250 MB)."));
                                 return;
                             }
                             out.write(buf, 0, n);
                             md.update(buf, 0, n);
-                            downloaded += n;
                             if (total > 0L) {
                                 int pct = (int) Math.min(100L, (downloaded * 100L) / total);
                                 if (pct != lastPct) {
@@ -417,17 +722,15 @@ public final class RamblerAutoUpdater {
                             }
                         }
                     }
-                    if (cancelFlag != null && cancelFlag.get()) {
-                        //noinspection ResultOfMethodCallIgnored
-                        temp.delete();
+                    if (attempt.isCancelled() || ACTIVE_ATTEMPT.get() != attempt) {
+                        conn.disconnect();
                         return;
                     }
                     String actualSha = toHex(md.digest());
                     if (!expectedSha.equalsIgnoreCase(actualSha)) {
                         // Fail closed: delete unverified file immediately
-                        //noinspection ResultOfMethodCallIgnored
-                        temp.delete();
-                        main.post(() -> callback.onError("SHA-256 mismatch! Download aborted for safety."));
+                        main.post(() -> callback.onError(
+                                "SHA-256 mismatch! Download aborted for safety."));
                         return;
                     }
                     if (target.exists()) {
@@ -435,24 +738,35 @@ public final class RamblerAutoUpdater {
                         target.delete();
                     }
                     if (!temp.renameTo(target)) {
-                        //noinspection ResultOfMethodCallIgnored
-                        temp.delete();
                         main.post(() -> callback.onError("Could not stage verified APK in cache."));
                         return;
                     }
+                    VerifiedApkRecord record = new VerifiedApkRecord(
+                            canonicalPathSafely(target),
+                            normalizeVersion(info.tagName),
+                            actualSha);
+                    LAST_VERIFIED_APK.set(record);
+                    writeCachedMeta(metaFile, record);
                     main.post(() -> callback.onReadyToInstall(target, actualSha));
                 } finally {
+                    attempt.clearConnection(conn);
                     conn.disconnect();
                 }
             } catch (Throwable err) {
-                //noinspection ResultOfMethodCallIgnored
-                temp.delete();
-                if (cancelFlag != null && cancelFlag.get()) {
+                if (attempt.isCancelled()) {
                     return;
                 }
                 Log.w(TAG, "Update download failed", err);
-                String msg = err.getMessage() == null ? err.getClass().getSimpleName() : err.getMessage();
+                String msg = err.getMessage() == null
+                        ? err.getClass().getSimpleName()
+                        : err.getMessage();
                 main.post(() -> callback.onError(msg));
+            } finally {
+                if (temp != null && temp.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    temp.delete();
+                }
+                ACTIVE_ATTEMPT.compareAndSet(attempt, null);
             }
         }, "rambler-update-download");
         worker.setDaemon(true);
@@ -485,14 +799,21 @@ public final class RamblerAutoUpdater {
 
     /**
      * Streams a SHA-256-verified APK into Android's {@link PackageInstaller} on a background
-     * thread (never blocking the UI thread) and commits it to an explicit package-scoped
-     * {@link PendingIntent#getBroadcast} receiver so Android 14–16 foreground activities receive
-     * {@link PackageInstaller#STATUS_PENDING_USER_ACTION} cleanly without Background Activity
-     * Launch (BAL) suppression.
+     * thread (never blocking the UI thread), re-verifying its SHA-256 digest during staging
+     * before committing to an explicit package-scoped {@link PendingIntent#getBroadcast} receiver.
      */
     public static void launchPackageInstallerAsync(
             Context context,
             File verifiedApk,
+            InstallStageCallback callback) {
+        String expectedSha = resolveExpectedShaForApk(context, verifiedApk);
+        launchPackageInstallerAsync(context, verifiedApk, expectedSha, callback);
+    }
+
+    public static void launchPackageInstallerAsync(
+            Context context,
+            File verifiedApk,
+            String expectedSha256,
             InstallStageCallback callback) {
         if (context == null || verifiedApk == null || !verifiedApk.isFile()) {
             if (callback != null) {
@@ -500,7 +821,25 @@ public final class RamblerAutoUpdater {
             }
             return;
         }
-        final Context appCtx = context.getApplicationContext();
+        final String normalizedExpectedSha = expectedSha256 == null
+                ? null
+                : expectedSha256.trim().toLowerCase(Locale.US);
+        if (normalizedExpectedSha == null || !normalizedExpectedSha.matches("[0-9a-f]{64}")) {
+            if (callback != null) {
+                callback.onStageError(
+                        "Missing expected SHA-256 digest; refusing to install unverified APK.");
+            }
+            return;
+        }
+        if (!INSTALL_IN_PROGRESS.compareAndSet(false, true)) {
+            if (callback != null) {
+                callback.onStageError("An update installation is already in progress.");
+            }
+            return;
+        }
+        final Context appCtx = context.getApplicationContext() != null
+                ? context.getApplicationContext()
+                : context;
         final Handler main = new Handler(Looper.getMainLooper());
         Thread worker = new Thread(() -> {
             PackageInstaller installer = appCtx.getPackageManager().getPackageInstaller();
@@ -517,6 +856,13 @@ public final class RamblerAutoUpdater {
                 }
 
                 long totalBytes = verifiedApk.length();
+                if (totalBytes <= 0L || totalBytes > MAX_APK_BYTES) {
+                    if (callback != null) {
+                        main.post(() -> callback.onStageError(
+                                "Verified APK size is invalid or exceeds 250 MB limit."));
+                    }
+                    return;
+                }
                 PackageInstaller.SessionParams params =
                         new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(appCtx.getPackageName());
@@ -527,15 +873,20 @@ public final class RamblerAutoUpdater {
                 }
                 int sessionId = installer.createSession(params);
                 session = installer.openSession(sessionId);
+                MessageDigest md = MessageDigest.getInstance("SHA-256");
+                long written = 0L;
                 try (InputStream in = new BufferedInputStream(new FileInputStream(verifiedApk), 256 * 1024);
                      OutputStream out = session.openWrite("base.apk", 0L, totalBytes)) {
                     byte[] buf = new byte[256 * 1024];
-                    long written = 0L;
                     int lastPct = -1;
                     int n;
                     while ((n = in.read(buf)) != -1) {
-                        out.write(buf, 0, n);
                         written += n;
+                        if (written > MAX_APK_BYTES) {
+                            throw new IOException("APK exceeds maximum allowed size (250 MB).");
+                        }
+                        out.write(buf, 0, n);
+                        md.update(buf, 0, n);
                         if (callback != null && totalBytes > 0L) {
                             int pct = (int) Math.min(100L, (written * 100L) / totalBytes);
                             if (pct != lastPct && (pct == 100 || pct - lastPct >= 5)) {
@@ -546,6 +897,21 @@ public final class RamblerAutoUpdater {
                         }
                     }
                     session.fsync(out);
+                }
+                String actualSha = toHex(md.digest());
+                if (written != totalBytes || !normalizedExpectedSha.equalsIgnoreCase(actualSha)) {
+                    try {
+                        session.abandon();
+                    } catch (Throwable ignored) {
+                    }
+                    //noinspection ResultOfMethodCallIgnored
+                    verifiedApk.delete();
+                    LAST_VERIFIED_APK.set(null);
+                    if (callback != null) {
+                        main.post(() -> callback.onStageError(
+                                "SHA-256 re-verification failed before install; aborted for safety."));
+                    }
+                    return;
                 }
 
                 Intent callbackIntent = new Intent(ACTION_INSTALL_RESULT);
@@ -580,10 +946,55 @@ public final class RamblerAutoUpdater {
                     } catch (Throwable ignored) {
                     }
                 }
+                INSTALL_IN_PROGRESS.set(false);
             }
         }, "rambler-update-install");
         worker.setDaemon(true);
         worker.start();
+    }
+
+    static String sanitizeDownloadFileName(String displayName) {
+        if (displayName == null || displayName.trim().isEmpty()) {
+            return "RamblerBangla-update.apk";
+        }
+        String raw = displayName.trim();
+        // Strip any path segments before sanitizing characters.
+        int lastSlash = Math.max(raw.lastIndexOf('/'), raw.lastIndexOf('\\'));
+        if (lastSlash >= 0) {
+            if (lastSlash + 1 >= raw.length()) {
+                return "RamblerBangla-update.apk";
+            }
+            raw = raw.substring(lastSlash + 1);
+        }
+        StringBuilder cleaned = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if ((c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9')
+                    || c == '.'
+                    || c == '-'
+                    || c == '_') {
+                cleaned.append(c);
+            } else if (c == ' ') {
+                cleaned.append('_');
+            }
+        }
+        String sanitized = cleaned.toString();
+        while (sanitized.contains("..")) {
+            sanitized = sanitized.replace("..", "_");
+        }
+        while (sanitized.startsWith(".") || sanitized.startsWith("_")) {
+            sanitized = sanitized.substring(1);
+        }
+        if (sanitized.isEmpty() || ".apk".equalsIgnoreCase(sanitized)
+                || "apk".equalsIgnoreCase(sanitized)) {
+            return "RamblerBangla-update.apk";
+        }
+        if (!sanitized.toLowerCase(Locale.US).endsWith(".apk")) {
+            sanitized = sanitized + ".apk";
+        }
+        return sanitized;
     }
 
     /** Copies the SHA-256-verified APK into the device Downloads folder as a manual fallback. */
@@ -591,37 +1002,56 @@ public final class RamblerAutoUpdater {
         if (context == null || verifiedApk == null || !verifiedApk.isFile()) {
             throw new IOException("Verified APK file missing.");
         }
-        String fileName = (displayName == null || displayName.trim().isEmpty())
-                ? "RamblerBangla-update.apk"
-                : displayName.trim();
+        String fileName = sanitizeDownloadFileName(displayName);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ContentValues cv = new ContentValues();
             cv.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
             cv.put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive");
             cv.put(MediaStore.Downloads.RELATIVE_PATH, "Download/");
+            cv.put(MediaStore.Downloads.IS_PENDING, 1);
             ContentResolver cr = context.getContentResolver();
             Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
             if (uri == null) {
                 throw new IOException("Could not create file in Downloads.");
             }
-            try (InputStream in = new BufferedInputStream(new FileInputStream(verifiedApk));
-                 OutputStream out = cr.openOutputStream(uri)) {
-                if (out == null) {
-                    throw new IOException("Could not open Downloads output stream.");
+            boolean completed = false;
+            try {
+                try (InputStream in = new BufferedInputStream(new FileInputStream(verifiedApk));
+                     OutputStream out = cr.openOutputStream(uri)) {
+                    if (out == null) {
+                        throw new IOException("Could not open Downloads output stream.");
+                    }
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
                 }
-                byte[] buf = new byte[64 * 1024];
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    out.write(buf, 0, n);
+                ContentValues publish = new ContentValues();
+                publish.put(MediaStore.Downloads.IS_PENDING, 0);
+                cr.update(uri, publish, null, null);
+                completed = true;
+                return "Download/" + fileName;
+            } finally {
+                if (!completed) {
+                    try {
+                        cr.delete(uri, null, null);
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
-            return "Download/" + fileName;
         }
         File ext = context.getExternalFilesDir(null);
         if (ext == null) {
             throw new IOException("Storage unavailable.");
         }
         File dst = new File(ext, fileName);
+        String extCanonical = ext.getCanonicalPath();
+        String dstCanonical = dst.getCanonicalPath();
+        if (!dstCanonical.startsWith(extCanonical + File.separator)) {
+            throw new IOException("Invalid destination filename.");
+        }
         try (InputStream in = new BufferedInputStream(new FileInputStream(verifiedApk));
              OutputStream out = new FileOutputStream(dst)) {
             byte[] buf = new byte[64 * 1024];
@@ -633,10 +1063,82 @@ public final class RamblerAutoUpdater {
         return dst.getAbsolutePath();
     }
 
-    private static HttpURLConnection openSafeConnection(String rawUrl, String accept) throws IOException {
-        URL url = new URL(rawUrl);
+    private static String resolveExpectedShaForApk(Context context, File apk) {
+        if (apk == null) {
+            return null;
+        }
+        String canonical = canonicalPathSafely(apk);
+        VerifiedApkRecord mem = LAST_VERIFIED_APK.get();
+        if (mem != null && canonical.equals(mem.canonicalPath)) {
+            return mem.sha256Hex;
+        }
+        if (context != null && context.getCacheDir() != null) {
+            File metaFile = new File(context.getCacheDir(), CACHED_META_NAME);
+            VerifiedApkRecord disk = readCachedMeta(apk, metaFile);
+            if (disk != null && canonical.equals(disk.canonicalPath)) {
+                return disk.sha256Hex;
+            }
+        }
+        return null;
+    }
+
+    private static String canonicalPathSafely(File file) {
+        try {
+            return file.getCanonicalPath();
+        } catch (IOException ignored) {
+            return file.getAbsolutePath();
+        }
+    }
+
+    private static void writeCachedMeta(File metaFile, VerifiedApkRecord record) {
+        if (metaFile == null || record == null) {
+            return;
+        }
+        try (FileOutputStream out = new FileOutputStream(metaFile)) {
+            String payload = record.version + "\n" + record.sha256Hex + "\n";
+            out.write(payload.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+            // Best-effort sidecar metadata.
+        }
+    }
+
+    private static VerifiedApkRecord readCachedMeta(File cachedApk, File metaFile) {
+        if (cachedApk == null || metaFile == null || !metaFile.isFile()) {
+            return null;
+        }
+        try (InputStream in = new BufferedInputStream(new FileInputStream(metaFile))) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] chunk = new byte[512];
+            int n;
+            while ((n = in.read(chunk)) != -1) {
+                buf.write(chunk, 0, n);
+                if (buf.size() > 2048) {
+                    return null;
+                }
+            }
+            String text = new String(buf.toByteArray(), StandardCharsets.UTF_8);
+            String[] lines = text.split("\\r?\\n");
+            if (lines.length < 2) {
+                return null;
+            }
+            String version = lines[0].trim();
+            String sha = lines[1].trim().toLowerCase(Locale.US);
+            if (!sha.matches("[0-9a-f]{64}")) {
+                return null;
+            }
+            return new VerifiedApkRecord(canonicalPathSafely(cachedApk), version, sha);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static HttpURLConnection openSingleHopConnection(URL url, String accept)
+            throws IOException {
+        if (!isAllowedRedirectUrl(url)) {
+            throw new IOException("Blocked request to untrusted host.");
+        }
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setInstanceFollowRedirects(true);
+        conn.setInstanceFollowRedirects(false);
         conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
         conn.setReadTimeout(READ_TIMEOUT_MS);
         conn.setRequestProperty("User-Agent", "Rambler-Bangla/" + CURRENT_VERSION);
@@ -646,9 +1148,67 @@ public final class RamblerAutoUpdater {
         return conn;
     }
 
+    private static HttpURLConnection openSafeConnectionFollowingRedirects(
+            String rawUrl, String accept, DownloadAttempt attempt) throws IOException {
+        URL currentUrl = new URL(rawUrl);
+        for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
+            if (attempt != null && attempt.isCancelled()) {
+                throw new IOException("Cancelled");
+            }
+            HttpURLConnection conn = openSingleHopConnection(currentUrl, accept);
+            boolean keepOpen = false;
+            try {
+                if (attempt != null) {
+                    attempt.setConnection(conn);
+                    if (attempt.isCancelled()) {
+                        throw new IOException("Cancelled");
+                    }
+                }
+                int code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_MOVED_PERM
+                        || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER
+                        || code == 307
+                        || code == 308) {
+                    String location = conn.getHeaderField("Location");
+                    if (location == null || location.trim().isEmpty()) {
+                        throw new IOException("Redirect missing Location header.");
+                    }
+                    URL nextUrl = new URL(currentUrl, location.trim());
+                    if (!isAllowedRedirectUrl(nextUrl)) {
+                        throw new IOException("Blocked redirect to untrusted host.");
+                    }
+                    currentUrl = nextUrl;
+                    continue;
+                }
+                if (!isAllowedRedirectUrl(conn.getURL())) {
+                    throw new IOException("Blocked redirect to untrusted host.");
+                }
+                keepOpen = true;
+                return conn;
+            } finally {
+                if (!keepOpen) {
+                    if (attempt != null) {
+                        attempt.clearConnection(conn);
+                    }
+                    conn.disconnect();
+                }
+            }
+        }
+        throw new IOException("Too many redirects.");
+    }
+
     private static String httpGetText(String rawUrl, String accept) throws IOException {
-        HttpURLConnection conn = openSafeConnection(rawUrl, accept);
+        return httpGetTextCancellable(rawUrl, accept, null);
+    }
+
+    private static String httpGetTextCancellable(
+            String rawUrl, String accept, DownloadAttempt attempt) throws IOException {
+        HttpURLConnection conn = openSafeConnectionFollowingRedirects(rawUrl, accept, attempt);
         try {
+            if (attempt != null && attempt.isCancelled()) {
+                throw new IOException("Cancelled");
+            }
             int code = conn.getResponseCode();
             if (code != HttpURLConnection.HTTP_OK) {
                 throw new IOException("HTTP " + code);
@@ -658,6 +1218,9 @@ public final class RamblerAutoUpdater {
                 byte[] buf = new byte[8192];
                 int n;
                 while ((n = in.read(buf)) != -1) {
+                    if (attempt != null && attempt.isCancelled()) {
+                        throw new IOException("Cancelled");
+                    }
                     out.write(buf, 0, n);
                     if (out.size() > 512 * 1024) {
                         throw new IOException("Response too large");
@@ -666,6 +1229,9 @@ public final class RamblerAutoUpdater {
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } finally {
+            if (attempt != null) {
+                attempt.clearConnection(conn);
+            }
             conn.disconnect();
         }
     }

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Morphe patches project for **Anime Witcher** (`com.anime.witcher`, target version **1.4.9**).
+Morphe patches project for **Anime Witcher** (`com.anime.witcher`, target version **1.5.0**).
 Generates a patch bundle (`.mpp`) that the Morphe patcher applies to the stock APK.
 
 ## Layout
@@ -14,7 +14,13 @@ Generates a patch bundle (`.mpp`) that the Morphe patcher applies to the stock A
   `extensions/extension.mpe` DEX and merged by the patcher. Wire into a patch with
   `extendWith("extensions/extension.mpe")`.
   - `com/anime/witcher/TvFocusHelper.java`, `com/anime/witcher/TvWindowCallback.java` —
-    TV D-pad runtime support used by `tvDpadNavigationPatch`.
+    TV D-pad runtime support used by the Android TV patch.
+  - `com/anime/witcher/MangaReader.java` — in-app manga reader used by the external
+    player patch. It replaces the stock AW Player `startActivity` calls (chapter pages
+    arrive in the `images` string array list extra) and forwards any other intent.
+- `extensions/startio/` — Start.io SDK 4.11.0 and the Home banner (production app ID
+  `211563172`, set in `HomeBanner.java`), packaged in its own `extensions/startio.mpe`
+  so it is only merged when the banner patch is selected.
 
 ## Build commands (PowerShell / Windows)
 
@@ -43,16 +49,17 @@ The `app.morphe.patches` plugin and `morphe-patcher` artifacts come from
 
 ## Conventions
 
-- Every patch: `@Suppress("unused")` (loaded reflectively), `compatibleWith(COMPATIBILITY_ANIME_WITCHER)`,
-  `default = true`, and a KDoc comment describing what/why.
+- Every selectable patch: `@Suppress("unused")` (loaded reflectively), shared
+  compatibility, and a KDoc comment. Android TV is the only default-off patch.
+  Use an unnamed dependency when a patch needs both resources and bytecode.
 - Method hooks: resolve via `XFingerprint.method` inside `execute { }`, then inject smali
   strings with `addInstructions(index, smali)` or `addInstructionsWithLabels` (internal
   labels like `:original` followed by `nop` are supported inside the fragment).
 - Registers: `addInstructions` validates against the method's register count; keep to
   registers the method already declares (e.g. `.locals 5` → v0..v4 free).
 - In Kotlin smali strings, escape `$` in type descriptors as `${'$'}` (Kotlin template).
-- Extension classes must be framework-only: the extension module has no dependency
-  repositories, so no appcompat/androidx imports. Newer android.jar stubs (API 36/37)
+- The TV extension is framework-only. Keep any SDK dependencies in their own
+  extension so deselecting that patch leaves the SDK out of the APK. Newer android.jar stubs (API 36/37)
   dropped some once-public methods (e.g. `AbsListView.setItemsCanFocus`) — call those
   via reflection with try/catch instead.
 - Keep the D-pad fix semantics: only consume a key when `requestFocus()` succeeded and the

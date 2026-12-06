@@ -8,7 +8,7 @@ package app.morphe.patches.protonvpn.delay
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.protonvpn.shared.PROTON_VPN
 import app.morphe.patches.protonvpn.shared.PROTON_VPN_FOSS
 
@@ -20,7 +20,7 @@ private val delayGetters = listOf(
 )
 
 @Suppress("unused")
-val removeServerChangeDelayPatch = bytecodePatch(
+val removeServerChangeDelayPatch = patch(
     name = "Remove Server Change Delay",
     description = "Removes the cooldown timer when switching between free servers.",
 ) {

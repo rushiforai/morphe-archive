@@ -80,7 +80,7 @@ final class GlassStyle {
         }
     }
 
-    private static Canvas canvasFromScope(Object scope) {
+    static Canvas canvasFromScope(Object scope) {
         try {
             return GlassBlur.nativeCanvas(GlassBlur.composeCanvas(scope));
         } catch (Throwable ignored) {
@@ -151,16 +151,16 @@ final class GlassStyle {
     }
 
     static void drawOutline(Canvas canvas, float left, float top, float w, float h, float radius) {
+        drawInnerStroke(canvas, left, top, w, h, radius);
+        drawHairline(canvas, left, top, w, h, radius);
+    }
+
+    static void drawInnerStroke(Canvas canvas, float left, float top, float w, float h, float radius) {
         try {
-            if (canvas == null || w <= 0f || h <= 0f) {
+            if (canvas == null || w <= 0f || h <= 0f || strength() == STRENGTH_CLEAR) {
                 return;
             }
-            int mode = strength();
-            if (mode == STRENGTH_CLEAR) {
-                return;
-            }
-            float density = GlassNavPatch.getDensity();
-            float strokeWidth = GlassBlur.EDGE_DP * density;
+            float strokeWidth = GlassBlur.EDGE_DP * GlassNavPatch.getDensity();
             float halfStroke = strokeWidth / 2f;
             boolean isDark = GlassNavPatch.glassIsDark();
 
@@ -180,7 +180,25 @@ final class GlassStyle {
                     float iRadius = Math.max(0f, radius - halfStroke);
                     canvas.drawRoundRect(iLeft, iTop, iRight, iBottom, iRadius, iRadius, innerPaint);
                 }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
+    static void drawHairline(Canvas canvas, float left, float top, float w, float h, float radius) {
+        try {
+            if (canvas == null || w <= 0f || h <= 0f) {
+                return;
+            }
+            int mode = strength();
+            if (mode == STRENGTH_CLEAR) {
+                return;
+            }
+            float strokeWidth = GlassBlur.EDGE_DP * GlassNavPatch.getDensity();
+            float halfStroke = strokeWidth / 2f;
+            boolean isDark = GlassNavPatch.glassIsDark();
+
+            synchronized (DRAW_LOCK) {
                 if (outerPaint == null) {
                     outerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                     outerPaint.setStyle(Paint.Style.STROKE);

@@ -1,6 +1,7 @@
 package app.morphe.patches.vix.misc
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,11 +28,10 @@ internal object RequireUpgradeCheckFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Lcom/univision/descarga/presentation/viewmodels/config/states/a\$b;", "L"),
     filters = listOf(
-        methodCall(
-            definingClass = "Lcom/univision/descarga/ui/views/base/m;",
-            name = "W6",
-            returnType = "V",
-            parameters = listOf("Ljava/lang/Boolean;"),
+        string("ClientConfigScreen"),
+        fieldAccess(
+            definingClass = "Lcom/univision/descarga/domain/dtos/VersionStatusType;",
+            name = "REQUIRE_UPGRADE",
         ),
     ),
 )
@@ -53,6 +53,17 @@ internal object DevToolsPasscodeVerifyFingerprint : Fingerprint(
     filters = listOf(
         methodCall(definingClass = "Lcom/univision/descarga/domain/delegates/b;", name = "D"),
         methodCall(definingClass = "Lkotlin/jvm/internal/Intrinsics;", name = "areEqual"),
-        methodCall(definingClass = "Lcom/univision/descarga/domain/repositories/l;", name = "h1"),
+        methodCall(definingClass = "Lkotlin/jvm/functions/Function0;", name = "invoke"),
+    ),
+)
+
+internal object SkipSplashVideoFingerprint : Fingerprint(
+    definingClass = "Lcom/univision/descarga/mobile/ui/splash/SplashScreenFragment;",
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        string("videoAppIntro"),
+        methodCall(definingClass = "Lcom/univision/descarga/helpers/SplashVideoHelper;", name = "f"),
     ),
 )

@@ -48,7 +48,8 @@ public final class GboardRamblerScriptFix {
             "ber", "বের", "dar", "দার", "dei", "দেই", "doi", "দই",
             "hai", "হায়", "kara", "কারা", "mana", "মানা", "mere", "মেরে",
             "pete", "পেতে", "sara", "সারা", "ses", "শেষ", "soho", "সহ",
-            "uni", "উনি", "val", "ভালো", "fire", "ফিরে", "sale", "সালে"
+            "uni", "উনি", "val", "ভালো", "fire", "ফিরে", "sale", "সালে",
+            "jay", "যায়", "hay", "হয়"
         };
         for (int i = 0; i + 1 < kv.length; i += 2) {
             m.put(kv[i], kv[i + 1]);
@@ -56,7 +57,7 @@ public final class GboardRamblerScriptFix {
         return java.util.Collections.unmodifiableMap(m);
     }
 
-    private static final java.util.HashSet<java.lang.String> FORCE_BANGLA = new java.util.HashSet<>(java.util.Arrays.asList("aj", "na", "to", "re", "ta", "te", "ke", "je", "se", "bo", "lo", "ami", "ki", "rat", "bangladesh", "dhaka", "boi", "ek", "do", "de", "dei", "office"));
+    private static final java.util.HashSet<java.lang.String> FORCE_BANGLA = new java.util.HashSet<>(java.util.Arrays.asList("aj", "na", "to", "re", "ta", "te", "ke", "je", "se", "bo", "lo", "ami", "ki", "bangladesh", "dhaka", "boi", "ek", "de", "dei"));
     private static final java.lang.String HASANTA = "্";
     private static final java.util.HashSet<java.lang.String> JHA_WORDS;
     private static final java.util.HashSet<java.lang.String> JOIN_PAIRS;
@@ -172,6 +173,53 @@ public final class GboardRamblerScriptFix {
         return mode + " [" + loc + lay + "]";
     }
 
+    /**
+     * Returns a live formatted engine metrics summary (lexicon count, LM vocab/bigrams/
+     * skip-bigrams/trigrams, loan table count, banglish count) without blocking the caller.
+     */
+    public static java.lang.String activeEngineMetricsSummary() {
+        try {
+            GboardRamblerBanglaLexicon.preload();
+            GboardRamblerLoanSpell.preload();
+            GboardRamblerBanglaLM.preload();
+        } catch (java.lang.Throwable ignored) {
+        }
+        int lexLoaded = GboardRamblerBanglaLexicon.loadedValidWordCount();
+        java.lang.String lexPart = lexLoaded >= 0
+                ? java.lang.String.format(java.util.Locale.US, "%,d", lexLoaded)
+                : ("loading (" + java.lang.String.format(java.util.Locale.US, "%,d", GboardRamblerBanglaLexiconData.VALID_COUNT) + ")");
+
+        java.lang.String lmPart = java.lang.String.format(
+                java.util.Locale.US,
+                "%,d vocab / %,d bigrams / %,d skip / %,d trigrams / %,d merges%s",
+                GboardRamblerBanglaLM.vocabCount(),
+                GboardRamblerBanglaLM.bigramCount(),
+                GboardRamblerBanglaLM.skipBigramCount(),
+                GboardRamblerBanglaLM.trigramCount(),
+                GboardRamblerBanglaLM.mergeCount(),
+                GboardRamblerBanglaLM.isLoaded() ? "" : " (loading…)");
+
+        int loanLoaded = GboardRamblerLoanSpell.loadedLoanTableSize();
+        int curatedLoans = GboardRamblerLoanSpell.curatedLoanCount();
+        java.lang.String loanPart = loanLoaded >= 0
+                ? java.lang.String.format(java.util.Locale.US, "%,d (+%d curated)", loanLoaded, curatedLoans)
+                : java.lang.String.format(java.util.Locale.US, "loading… (+%d curated)", curatedLoans);
+
+        int banglishLoaded = GboardRamblerLoanSpell.loadedBanglishTableSize();
+        java.lang.String banglishPart = banglishLoaded >= 0
+                ? java.lang.String.format(java.util.Locale.US, "%,d", banglishLoaded)
+                : "loading…";
+
+        java.lang.String mlPart = "CS-CRF:" + (GboardRamblerCodeSwitchModel.isLoaded() ? "ready" : "lazy")
+                + " · Punct:" + (GboardRamblerPunctuation.isLoaded() ? "ready" : "lazy");
+
+        return "Lexicon: " + lexPart
+                + " · LM: " + lmPart
+                + " · Loans: " + loanPart
+                + " · Banglish: " + banglishPart
+                + " · " + mlPart;
+    }
+
     static int classifyLayout3(java.lang.String str, java.lang.String str2, int i) {
         if ((str == null ? "" : str.toLowerCase(java.util.Locale.US)).startsWith("bn")) {
             return ((str2 == null ? "" : str2.toLowerCase(java.util.Locale.US)).startsWith("en") || i == -486158728) ? 2 : 1;
@@ -211,6 +259,179 @@ public final class GboardRamblerScriptFix {
             return com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.exitText(str, process(str, null, true));
         } finally {
             com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.exitVoice();
+        }
+    }
+
+    /**
+     * Pure, 100% side-effect-free voice pipeline trace for the Playground and diagnostics UI.
+     * Never increments counters, never bumps diag metrics, and never mutates global layout state.
+     */
+    public static dev.abotmaker.ramblerenhancements.RamblerTextPipeline.PipelineTrace traceVoice(
+            java.lang.String input, int forcedLayout3, boolean banglaDigits) {
+        return traceVoice(
+                input,
+                forcedLayout3,
+                banglaDigits,
+                GboardRamblerScriptFixSettings.isBanglaItnEnabled(),
+                GboardRamblerScriptFixSettings.isAutoPunctuationEnabled(),
+                GboardRamblerScriptFixSettings.getAutoPunctuationMode());
+    }
+
+    /**
+     * Pure, 100% side-effect-free voice pipeline trace with explicit ITN and Auto-Punctuation toggles.
+     */
+    public static dev.abotmaker.ramblerenhancements.RamblerTextPipeline.PipelineTrace traceVoice(
+            java.lang.String input,
+            int forcedLayout3,
+            boolean banglaDigits,
+            boolean banglaItnEnabled,
+            boolean autoPunctEnabled,
+            java.lang.String autoPunctMode) {
+        long totalStartNs = java.lang.System.nanoTime();
+        java.lang.String raw = input == null ? "" : input;
+        java.util.ArrayList<dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep> steps =
+                new java.util.ArrayList<>();
+        int layout = (forcedLayout3 >= 1 && forcedLayout3 <= 3) ? forcedLayout3 : currentLayout3();
+        java.lang.String layoutLabel = (layout == 1)
+                ? ("All Bangla (বাংলা)" + (banglaDigits ? " · ০-৯" : " · 0-9"))
+                : (layout == 2) ? "Mixed Bangla + English (abc → বাংলা)"
+                : "English / Phonetic Latin";
+
+        if (raw.isEmpty() || layout == 3) {
+            steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                    "Keyboard Mode", raw, raw,
+                    layout == 3 ? (layoutLabel + " (pass-through)") : (layoutLabel + " (empty)"),
+                    false, (java.lang.System.nanoTime() - totalStartNs) / 1000L));
+            return new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.PipelineTrace(
+                    raw, raw, "", (java.lang.System.nanoTime() - totalStartNs) / 1000L, 0, steps);
+        }
+
+        boolean prevSuppress = GboardRamblerScriptFixSettings.isSuppressingSideEffects();
+        GboardRamblerScriptFixSettings.setSuppressSideEffectsForCurrentThread(true);
+        GboardRamblerLoanSpell.enterVoice();
+        try {
+            boolean banglaOnly = (layout == 1);
+            boolean voiceMultilingual = (layout == 2);
+            java.lang.String curr = raw;
+
+            steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                    "Keyboard Mode", raw, raw, layoutLabel, false, 0L));
+
+            boolean hasLatin = containsLatin(curr);
+            if (hasLatin && ensureDictionary() > 0) {
+                long t0 = java.lang.System.nanoTime();
+                java.lang.String pre = curr;
+                curr = joinSplitPhrases(curr);
+                boolean cliticExpanded = false;
+                if (banglaOnly) {
+                    java.lang.String afterClitic = expandBanglaNumericClitics(curr);
+                    cliticExpanded = !afterClitic.equals(curr);
+                    curr = afterClitic;
+                }
+                steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                        "Phrase Join & Numeric Clitics", pre, curr,
+                        cliticExpanded ? "Expanded Bangla numeric clitics" : (curr.equals(pre) ? "Unchanged" : "Joined split phrase"),
+                        !curr.equals(pre), (java.lang.System.nanoTime() - t0) / 1000L));
+
+                long tConv = java.lang.System.nanoTime();
+                java.lang.String beforeConv = curr;
+                if (voiceMultilingual) {
+                    curr = GboardRamblerSegmentLock.process(curr);
+                    steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                            "Mixed SegmentLock", beforeConv, curr,
+                            curr.equals(beforeConv) ? "English/protected kept" : "Converted Bangla spans",
+                            !curr.equals(beforeConv), (java.lang.System.nanoTime() - tConv) / 1000L));
+                } else {
+                    LatinPassResult pass = convertLatinTokens(curr, true, true);
+                    if (pass.convertedCount > 0) {
+                        curr = pass.output;
+                    } else if (!cliticExpanded) {
+                        curr = raw;
+                    }
+                    steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                            "Script & Loanword Conversion", beforeConv, curr,
+                            pass.convertedCount > 0 ? ("Converted " + pass.convertedCount + " token(s)") : "No Latin converted",
+                            !curr.equals(beforeConv), (java.lang.System.nanoTime() - tConv) / 1000L));
+                }
+            }
+
+            if (containsBengali(curr)) {
+                long tNorm = java.lang.System.nanoTime();
+                java.lang.String beforeNorm = curr;
+                curr = GboardRamblerBanglaNormalizer.normalizeInternal(curr, banglaOnly, false);
+                steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                        "Orthography & Context LM", beforeNorm, curr,
+                        curr.equals(beforeNorm) ? "Clean" : "Repaired spelling / LM context",
+                        !curr.equals(beforeNorm), (java.lang.System.nanoTime() - tNorm) / 1000L));
+
+                long tItn = java.lang.System.nanoTime();
+                java.lang.String beforeItn = curr;
+                if (banglaItnEnabled) {
+                    curr = GboardRamblerBanglaITN.normalize(curr, banglaOnly && banglaDigits);
+                }
+                steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                        "Bangla ITN", beforeItn, curr,
+                        !banglaItnEnabled ? "Disabled" : (curr.equals(beforeItn) ? "No spoken currency/time/OTP" : "Normalized spoken numbers"),
+                        !curr.equals(beforeItn), (java.lang.System.nanoTime() - tItn) / 1000L));
+            }
+
+            if (banglaOnly && banglaDigits && containsAsciiDigit(curr)) {
+                long tDig = java.lang.System.nanoTime();
+                java.lang.String beforeDig = curr;
+                curr = convertAsciiDigitsToBengali(curr);
+                if (curr.indexOf('.') >= 0) {
+                    curr = GboardRamblerBanglaNormalizer.normalizeSentencePeriodsToDari(curr);
+                }
+                steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                        "Bengali Numerals & Dari", beforeDig, curr,
+                        curr.equals(beforeDig) ? "Protected spans kept ASCII" : "Converted digits to ০-৯",
+                        !curr.equals(beforeDig), (java.lang.System.nanoTime() - tDig) / 1000L));
+            }
+
+            if (containsBengali(curr)) {
+                long tPunct = java.lang.System.nanoTime();
+                java.lang.String beforePunct = curr;
+                java.lang.String mode = GboardRamblerScriptFixSettings.normalizeAutoPunctuationMode(autoPunctMode);
+                boolean punctActive = autoPunctEnabled && !GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF.equals(mode);
+                if (punctActive) {
+                    curr = GboardRamblerBanglaNormalizer.runAutoPunctuationUnchecked(curr, mode);
+                    if (curr.indexOf('.') >= 0) {
+                        curr = GboardRamblerBanglaNormalizer.normalizeSentencePeriodsToDari(curr);
+                    }
+                }
+                steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                        "Auto-Punctuation", beforePunct, curr,
+                        !punctActive
+                                ? "Off"
+                                : (curr.equals(beforePunct) ? ("Mode: " + mode + " (unchanged)") : ("Mode: " + mode + " (applied)")),
+                        !curr.equals(beforePunct), (java.lang.System.nanoTime() - tPunct) / 1000L));
+            }
+
+            long tExit = java.lang.System.nanoTime();
+            java.lang.String beforeExit = curr;
+            curr = GboardRamblerLoanSpell.exitText(raw, curr);
+            if (curr == null) {
+                curr = beforeExit;
+            }
+            if (!curr.equals(beforeExit)) {
+                steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                        "NFC & Tag Restore", beforeExit, curr,
+                        "Restored NFC / #tags / @handles", true,
+                        (java.lang.System.nanoTime() - tExit) / 1000L));
+            }
+
+            long totalUs = (java.lang.System.nanoTime() - totalStartNs) / 1000L;
+            return new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.PipelineTrace(
+                    raw, curr, "", totalUs, 0, steps);
+        } catch (java.lang.Throwable err) {
+            long totalUs = (java.lang.System.nanoTime() - totalStartNs) / 1000L;
+            steps.add(new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.StageStep(
+                    "Voice Pipeline Error", raw, raw, err.getClass().getSimpleName(), false, totalUs));
+            return new dev.abotmaker.ramblerenhancements.RamblerTextPipeline.PipelineTrace(
+                    raw, raw, "", totalUs, 0, steps);
+        } finally {
+            GboardRamblerLoanSpell.exitVoice();
+            GboardRamblerScriptFixSettings.setSuppressSideEffectsForCurrentThread(prevSuppress);
         }
     }
 
@@ -378,7 +599,7 @@ public final class GboardRamblerScriptFix {
         hashMap.put("toto", "তত");
         hashMap.put("oto", "অত");
         hashMap.put("shoto", "শত");
-        hashMap.put("mota", "মত");
+        hashMap.put("mota", "মোটা");
         hashMap.put("howa", "হওয়া");
         hashMap.put("kew", "কেউ");
         hashMap.put("keu", "কেউ");
@@ -573,6 +794,9 @@ public final class GboardRamblerScriptFix {
         hashMap.put("karon", "কারণ");
         hashMap.put("banglate", "বাংলাতে");
         hashMap.put("banglay", "বাংলায়");
+        hashMap.put("saler", "সালের");
+        hashMap.put("shaler", "সালের");
+        hashMap.put("colabe", "কোল্যাবে");
         hashMap.put("moto", "মতো");
         hashMap.put("kobe", "কবে");
         hashMap.put("tor", "তোর");
@@ -611,12 +835,28 @@ public final class GboardRamblerScriptFix {
         hashMap.put("naam", "নাম");
         hashMap.put("naame", "নামে");
         hashMap.put("namey", "নামে");
+        hashMap.put("eksho", "একশো");
+        hashMap.put("duisho", "দুইশো");
+        hashMap.put("tinsho", "তিনশো");
+        hashMap.put("charsho", "চারশো");
+        hashMap.put("panchsho", "পাঁচশো");
+        hashMap.put("pachsho", "পাঁচশো");
+        hashMap.put("choysho", "ছয়শো");
+        hashMap.put("satsho", "সাতশো");
+        hashMap.put("atsho", "আটশো");
+        hashMap.put("noysho", "নয়শো");
+        hashMap.put("hajar", "হাজার");
+        hashMap.put("hazar", "হাজার");
+        hashMap.put("poune", "পৌনে");
+        hashMap.put("lakh", "লাখ");
+        hashMap.put("koti", "কোটি");
         JOIN_PAIRS = new java.util.HashSet<>(java.util.Arrays.asList("kk", "tt", "dd", "nn", "pp", "mm", "bb", "gg", "jj", "ll", "ss", "cc", "TT", "DD", "NN", "chchh", "chch", "cchh", "chhchh", "kr", "gr", "tr", "dr", "pr", "br", "sr", "Sr", "ky", "gy", "cy", "ty", "py", "by", "ny", "ly", "tn", "tv", "db", "nd", "ndh", "nt", "nT", "nD", "nDh", "nk", "ng", "ns", "nsh", "mp", "mb", "lp", "sk", "st", "sth", "sT", "sTh", "sp", "sm", "sn", "ShT", "ShTh", "ShN", "kt", "pt", "bd", "ddh", "gd", "gdh", "Ngk", "Ngg", "NYc", "NYch", "NYjh", "NTh", "ND", "NDh", "rn", "rT", "rg"));
         JHA_WORDS = new java.util.HashSet<>(java.util.Arrays.asList("aj", "ajke", "ajker", "laj", "kaj", "kaje", "kajer", "kajta", "kajei", "kajgulo", "baje", "bajey", "bajano", "sahaj", "sahaje", "nijer", "nijei", "nije", "nij", "nijke", "nijeder", "nijera", "taja", "tajar", "sajano", "sajai", "sajiye", "sajan", "dujon", "dujone", "dujonke", "bijoy", "bijoyer", "gajor", "jamai", "jani", "jano", "jana", "jante", "jantam", "janen", "janbe", "janiye", "janiyechi", "janlam", "janlen", "janano", "janai", "januk", "janey", "jiniser", "jinishgulo", "jibon", "jibone", "jayga", "jaygay", "jol", "jole", "jal", "jala", "jobab", "jobabe", "jotil", "joruri", "jomi", "jomin", "jomir", "jama", "jamar", "janala", "janalay", "joy", "jago", "jaga", "jagte", "jagche", "jagiye", "jagchhe", "jaglam", "jorimana", "joriman"));
         KEEP_TOKENS = new java.util.HashSet<>(java.util.Arrays.asList("melbourne", "sydney", "australia", "london", "dubai", "singapore", "tokyo", "paris", "perth", "brisbane", "adelaide", "america", "canada", "victoria"));
         VOWELS = new java.lang.String[][]{new java.lang.String[]{"aa", "আ", "া"}, new java.lang.String[]{"a", "আ", "া"}, new java.lang.String[]{"ee", "ই", "ি"}, new java.lang.String[]{"ii", "ঈ", "ী"}, new java.lang.String[]{"I", "ঈ", "ী"}, new java.lang.String[]{"i", "ই", "ি"}, new java.lang.String[]{"uu", "ঊ", "ু"}, new java.lang.String[]{"oo", "উ", "ু"}, new java.lang.String[]{"U", "ঊ", "ূ"}, new java.lang.String[]{"u", "উ", "ু"}, new java.lang.String[]{"E", "এ", "ে"}, new java.lang.String[]{"e", "এ", "ে"}, new java.lang.String[]{"oi", "ঐ", "ৈ"}, new java.lang.String[]{"OI", "ঐ", "ৈ"}, new java.lang.String[]{"ou", "ঔ", "ৌ"}, new java.lang.String[]{"OU", "ঔ", "ৌ"}, new java.lang.String[]{"ow", "ঔ", "ৌ"}, new java.lang.String[]{"O", "ও", O_KAR}, new java.lang.String[]{"o", "অ", ""}};
         CONSONANTS = new java.lang.String[][]{new java.lang.String[]{"kSh", "ক্ষ"}, new java.lang.String[]{"chh", "ছ"}, new java.lang.String[]{"Ng", "ঙ"}, new java.lang.String[]{"kh", "খ"}, new java.lang.String[]{"k", "ক"}, new java.lang.String[]{"gh", "ঘ"}, new java.lang.String[]{"g", "গ"}, new java.lang.String[]{"sh", "শ"}, new java.lang.String[]{"ch", "চ"}, new java.lang.String[]{"jh", "ঝ"}, new java.lang.String[]{"j", "য"}, new java.lang.String[]{"NY", "ঞ"}, new java.lang.String[]{"Th", "ঠ"}, new java.lang.String[]{"T", "ট"}, new java.lang.String[]{"Dh", "ঢ"}, new java.lang.String[]{"D", "ড"}, new java.lang.String[]{"N", "ণ"}, new java.lang.String[]{"th", "থ"}, new java.lang.String[]{"t", "ত"}, new java.lang.String[]{"dh", "ধ"}, new java.lang.String[]{"d", "দ"}, new java.lang.String[]{"n", "ন"}, new java.lang.String[]{"ph", "ফ"}, new java.lang.String[]{"p", "প"}, new java.lang.String[]{"f", "ফ"}, new java.lang.String[]{"bh", "ভ"}, new java.lang.String[]{"b", "ব"}, new java.lang.String[]{"v", "ভ"}, new java.lang.String[]{"m", "ম"}, new java.lang.String[]{"z", "জ"}, new java.lang.String[]{"r", "র"}, new java.lang.String[]{"l", "ল"}, new java.lang.String[]{"Sh", "ষ"}, new java.lang.String[]{"S", "শ"}, new java.lang.String[]{"s", "স"}, new java.lang.String[]{"h", "হ"}, new java.lang.String[]{"Rh", "\u09a2\u09bc"}, new java.lang.String[]{"R", "\u09a1\u09bc"}, new java.lang.String[]{"Y", "\u09af\u09bc"}, new java.lang.String[]{"y", "\u09af\u09bc"}, new java.lang.String[]{"q", "ক"}, new java.lang.String[]{"w", "ও"}};
-        URL_SPAN = java.util.regex.Pattern.compile("https?://\\S+|\\S+@\\S+\\.[A-Za-z]{2,}|(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?:[/?#]\\S*)?");
+        URL_SPAN = java.util.regex.Pattern.compile(
+                "(?i:https?://)\\S+|(?i:www\\.)[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+(?:[/?#]\\S*)?|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}|(?<![A-Za-z0-9])(?:[A-Za-z0-9-]+\\.)+(?:com|org|net|io|dev|ai|co|edu|gov|bd|uk|in|app|me|tv|gg|xyz|info|biz|sh|to|ly|gl|be|de|fr|jp|cn|ru|us|ca|au|nl|se|ch|es|it|br|kr|sg|my|pk|np|lk|ae|sa|qa|page|site|cloud|tech|store|shop|online|news|blog|pro|int|mil|ac|COM|ORG|NET|IO|DEV|AI|CO|EDU|GOV|BD|UK|IN|APP)(?![A-Za-z0-9])(?:[/?#]\\S*)?");
         jvmLayoutKind = 0;
         PHRASE_JOINS = new java.lang.String[][]{
                 new java.lang.String[]{"kal ke", "kalke"},
@@ -646,6 +886,16 @@ public final class GboardRamblerScriptFix {
         return processInternal;
     }
 
+    private static final class LatinPassResult {
+        final java.lang.String output;
+        final int convertedCount;
+
+        LatinPassResult(java.lang.String output, int convertedCount) {
+            this.output = output;
+            this.convertedCount = convertedCount;
+        }
+    }
+
     private static java.lang.String processInternal(java.lang.String input, java.util.Locale locale, boolean isVoice) {
         if (input == null || input.isEmpty()) {
             return input;
@@ -665,20 +915,27 @@ public final class GboardRamblerScriptFix {
             }
             boolean banglaOnlyLayout = (layout == 1);
             boolean voiceMultilingual = isVoice && (layout == 2);
+            boolean banglaDigitsOn = banglaOnlyLayout && GboardRamblerScriptFixSettings.isBanglaDigitsEnabled();
+            boolean itnEnabled = isVoice && GboardRamblerScriptFixSettings.isBanglaItnEnabled();
+
             if (!containsLatin(input)) {
                 if (containsBengali(input) && (banglaOnlyLayout || voiceMultilingual)) {
                     java.lang.String normalizedBn = GboardRamblerBanglaNormalizer.normalize(input, banglaOnlyLayout);
-                    if (banglaOnlyLayout && containsAsciiDigit(normalizedBn)
-                            && GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()) {
+                    if (itnEnabled) {
+                        normalizedBn = GboardRamblerBanglaITN.normalize(normalizedBn, banglaDigitsOn);
+                    }
+                    if (banglaDigitsOn && containsAsciiDigit(normalizedBn)) {
                         normalizedBn = convertAsciiDigitsToBengali(normalizedBn);
+                        if (normalizedBn.indexOf('.') >= 0) {
+                            normalizedBn = GboardRamblerBanglaNormalizer.normalizeSentencePeriodsToDari(normalizedBn);
+                        }
                     }
                     if (!normalizedBn.equals(input)) {
                         GboardRamblerScriptFixSettings.incrementConverted();
                     }
                     return normalizedBn;
                 }
-                if (banglaOnlyLayout && containsAsciiDigit(input)
-                        && GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()) {
+                if (banglaDigitsOn && containsAsciiDigit(input)) {
                     java.lang.String digitConverted = convertAsciiDigitsToBengali(input);
                     if (!digitConverted.equals(input)) {
                         GboardRamblerScriptFixSettings.incrementConverted();
@@ -692,9 +949,67 @@ public final class GboardRamblerScriptFix {
             }
             text = joinSplitPhrases(input);
             if (voiceMultilingual) {
-                return GboardRamblerBanglaNormalizer.normalize(GboardRamblerSegmentLock.process(text), false);
+                java.lang.String mixedOut = GboardRamblerBanglaNormalizer.normalize(
+                        GboardRamblerSegmentLock.process(text), false);
+                if (itnEnabled && containsBengali(mixedOut)) {
+                    mixedOut = GboardRamblerBanglaITN.normalize(mixedOut, false);
+                }
+                return mixedOut;
+            }
+            boolean numericCliticExpanded = false;
+            if (banglaOnlyLayout) {
+                java.lang.String expanded = expandBanglaNumericClitics(text);
+                numericCliticExpanded = !expanded.equals(text);
+                text = expanded;
             }
 
+            LatinPassResult pass = convertLatinTokens(text, banglaOnlyLayout, isVoice);
+            if (pass.convertedCount == 0 && !numericCliticExpanded) {
+                if (!text.equals(input)) {
+                    GboardRamblerDiag.bump("diag_join_only");
+                }
+                if (banglaOnlyLayout && (containsBengali(input) || containsAsciiDigit(input))) {
+                    java.lang.String out = containsBengali(input)
+                            ? GboardRamblerBanglaNormalizer.normalize(input, true)
+                            : input;
+                    if (itnEnabled && containsBengali(out)) {
+                        out = GboardRamblerBanglaITN.normalize(out, banglaDigitsOn);
+                    }
+                    if (banglaDigitsOn && containsAsciiDigit(out)) {
+                        out = convertAsciiDigitsToBengali(out);
+                        if (out.indexOf('.') >= 0) {
+                            out = GboardRamblerBanglaNormalizer.normalizeSentencePeriodsToDari(out);
+                        }
+                    }
+                    if (!out.equals(input)) {
+                        GboardRamblerScriptFixSettings.incrementConverted();
+                    }
+                    return out;
+                }
+                return input;
+            }
+            java.lang.String rawOut = pass.convertedCount > 0 ? pass.output : text;
+            java.lang.String result = GboardRamblerBanglaNormalizer.normalize(rawOut, banglaOnlyLayout);
+            if (itnEnabled && containsBengali(result)) {
+                result = GboardRamblerBanglaITN.normalize(result, banglaDigitsOn);
+            }
+            if (banglaDigitsOn && containsAsciiDigit(result)) {
+                result = convertAsciiDigitsToBengali(result);
+                if (result.indexOf('.') >= 0) {
+                    result = GboardRamblerBanglaNormalizer.normalizeSentencePeriodsToDari(result);
+                }
+            }
+            logi("converted=" + pass.convertedCount + " inLen=" + text.length() + " outLen=" + result.length());
+            GboardRamblerScriptFixSettings.incrementConverted();
+            return result;
+        } catch (java.lang.Throwable th) {
+            logw(th);
+            return text;
+        }
+    }
+
+    private static LatinPassResult convertLatinTokens(
+            java.lang.String text, boolean banglaOnlyLayout, boolean isVoice) {
             int len = text.length();
             boolean[] protectedChar = new boolean[len];
             markSpan(protectedChar, URL_SPAN.matcher(text), len);
@@ -735,27 +1050,27 @@ public final class GboardRamblerScriptFix {
                     } else {
                         java.lang.String lo = tok.toLowerCase(java.util.Locale.US).replace('\u2019', '\'');
                         if (lo.indexOf('\'') >= 0) {
-                            java.lang.String curatedContraction =
-                                    com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.get(lo);
-                            if (curatedContraction != null) {
-                                conv = curatedContraction;
-                                k = 1;
+                            java.lang.String contrBn =
+                                    com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.convertEnglishContraction(lo);
+                            if (contrBn != null) {
+                                conv = contrBn;
+                                k = 2;
                             }
                         } else if (!hasInternalUpper(tok)) {
                             boolean apostropheBefore = idx > 0 && (text.charAt(idx - 1) == '\'' || text.charAt(idx - 1) == '\u2019');
                             boolean apostropheAfter = end < len && (text.charAt(end) == '\'' || text.charAt(end) == '\u2019');
                             if (!apostropheBefore && !apostropheAfter) {
-                                if (banglaOnlyLayout && FORCE_BANGLA.contains(lo)) {
+                                if (banglaOnlyLayout && FORCE_BANGLA.contains(lo) && !"to".equals(lo)) {
                                     conv = convertToken(isVoice ? lo : tok, lo);
                                     k = conv != null ? 1 : 0;
                                 } else if (ENGLISH.contains(lo)) {
                                     if (KEEP_TOKENS.contains(lo)) {
-                                        k = FORCE_BANGLA.contains(lo) ? 3 : 2;
+                                        k = FORCE_BANGLA.contains(lo) && !"to".equals(lo) ? 3 : 2;
                                     } else {
                                         k = 2;
                                     }
                                 } else if (KEEP_TOKENS.contains(lo)) {
-                                    k = FORCE_BANGLA.contains(lo) ? 3 : 2;
+                                    k = FORCE_BANGLA.contains(lo) && !"to".equals(lo) ? 3 : 2;
                                 } else {
                                     conv = convertToken(isVoice ? lo : tok, lo);
                                     k = conv != null ? 1 : 0;
@@ -793,10 +1108,7 @@ public final class GboardRamblerScriptFix {
                 shouldConvert = bnTotal >= 1 && bnTotal >= enCount;
             }
             if (!shouldConvert) {
-                if (!text.equals(input)) {
-                    GboardRamblerDiag.bump("diag_join_only");
-                }
-                return input;
+                return new LatinPassResult(text, 0);
             }
 
             java.lang.StringBuilder sb = new java.lang.StringBuilder(len + 16);
@@ -827,7 +1139,8 @@ public final class GboardRamblerScriptFix {
                     java.lang.String lo = tok.toLowerCase(java.util.Locale.US);
                     boolean afterHyphen = i > 0 && isHyphenOrDashToken(tokens.get(i - 1));
                     if (lo.equals("a")) {
-                        outTok = "\u0986";
+                        outTok = (isFollowedByDigitToken(tokens, i) || (banglaOnlyLayout && isEnglishDominantClause(tokens, kind, i)))
+                                ? "\u098f" : "\u0986";
                     } else if (lo.equals("e")) {
                         outTok = "\u098f";
                     } else if (lo.equals("i")) {
@@ -840,8 +1153,25 @@ public final class GboardRamblerScriptFix {
                     }
                 } else if (outTok == null) {
                     java.lang.String lo = tok.toLowerCase(java.util.Locale.US).replace('\u2019', '\'');
-                    if (banglaOnlyLayout && "to".equals(lo)) {
-                        outTok = hasAdjacentEnglishToken(tokens, kind, i) ? "\u099f\u09c1" : "\u09a4\u09cb";
+                    if (lo.indexOf('\'') >= 0) {
+                        java.lang.String contrOut = mapped.get(i);
+                        if (contrOut == null) {
+                            contrOut = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.convertEnglishContraction(lo);
+                        }
+                        if (contrOut != null) {
+                            outTok = contrOut;
+                            wasLoanConverted = true;
+                        }
+                    }
+                    if (outTok == null && banglaOnlyLayout && "to".equals(lo)) {
+                        boolean prevIsBn = hasImmediateBanglaNeighborLeft(tokens, kind, i);
+                        if (prevIsBn) {
+                            outTok = "\u09a4\u09cb";
+                        } else {
+                            outTok = (hasImmediatePureEnglishLeft(tokens, kind, i)
+                                    || (isEnglishDominantClause(tokens, kind, i) && hasAdjacentEnglishToken(tokens, kind, i)))
+                                    ? "\u099f\u09c1" : "\u09a4\u09cb";
+                        }
                     }
                     if (banglaOnlyLayout && ("ta".equals(lo) || "ti".equals(lo)) && i > 0) {
                         java.lang.String enclOut = "\u099f\u09be";
@@ -933,36 +1263,7 @@ public final class GboardRamblerScriptFix {
                     prevConvertedLoanEndIdx = -1;
                 }
             }
-            if (convertedCount == 0) {
-                if (!text.equals(input)) {
-                    GboardRamblerDiag.bump("diag_join_only");
-                }
-                if (banglaOnlyLayout && (containsBengali(input) || containsAsciiDigit(input))) {
-                    java.lang.String out = containsBengali(input)
-                            ? GboardRamblerBanglaNormalizer.normalize(input, true)
-                            : input;
-                    if (containsAsciiDigit(out) && GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()) {
-                        out = convertAsciiDigitsToBengali(out);
-                    }
-                    if (!out.equals(input)) {
-                        GboardRamblerScriptFixSettings.incrementConverted();
-                    }
-                    return out;
-                }
-                return input;
-            }
-            java.lang.String result = GboardRamblerBanglaNormalizer.normalize(sb.toString(), banglaOnlyLayout);
-            if (banglaOnlyLayout && containsAsciiDigit(result)
-                    && GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()) {
-                result = convertAsciiDigitsToBengali(result);
-            }
-            logi("converted=" + convertedCount + " inLen=" + text.length() + " outLen=" + result.length());
-            GboardRamblerScriptFixSettings.incrementConverted();
-            return result;
-        } catch (java.lang.Throwable th) {
-            logw(th);
-            return text;
-        }
+            return new LatinPassResult(sb.toString(), convertedCount);
     }
 
     private static boolean gateOpen(java.util.Locale locale) {
@@ -1285,43 +1586,57 @@ public final class GboardRamblerScriptFix {
             englishLoading = true;
         }
         try {
-            Thread t = new Thread(GboardRamblerScriptFix::ensureDictionary, "rambler-en-dict");
+            Thread t = new Thread(() -> {
+                try {
+                    ensureDictionary();
+                } catch (Throwable ignored) {
+                }
+            }, "rambler-en-dict");
             t.setDaemon(true);
             t.setPriority(Thread.NORM_PRIORITY);
             t.start();
         } catch (Throwable ignored) {
-            englishLoading = false;
+            synchronized (GboardRamblerScriptFix.class) {
+                englishLoading = false;
+            }
         }
     }
 
     static int ensureDictionary() {
-        com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.preload();
-        java.util.HashSet<java.lang.String> existing = ENGLISH;
-        if (existing == null) {
-            synchronized (GboardRamblerScriptFix.class) {
-                existing = ENGLISH;
-                if (existing == null) {
-                    java.lang.String joined = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerEnglishWords.join();
-                    java.util.HashSet<java.lang.String> built = new java.util.HashSet<>(32768);
-                    int len = joined.length();
-                    int start = 0;
-                    for (int i = 0; i < len; i++) {
-                        if (joined.charAt(i) == ' ') {
-                            if (i > start) {
-                                built.add(joined.substring(start, i));
+        try {
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.preload();
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerCodeSwitchModel.preload();
+            java.util.HashSet<java.lang.String> existing = ENGLISH;
+            if (existing == null) {
+                synchronized (GboardRamblerScriptFix.class) {
+                    existing = ENGLISH;
+                    if (existing == null) {
+                        java.lang.String joined = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerEnglishWords.join();
+                        java.util.HashSet<java.lang.String> built = new java.util.HashSet<>(32768);
+                        int len = joined.length();
+                        int start = 0;
+                        for (int i = 0; i < len; i++) {
+                            if (joined.charAt(i) == ' ') {
+                                if (i > start) {
+                                    built.add(joined.substring(start, i));
+                                }
+                                start = i + 1;
                             }
-                            start = i + 1;
                         }
+                        if (start < len) {
+                            built.add(joined.substring(start));
+                        }
+                        ENGLISH = built;
+                        existing = built;
                     }
-                    if (start < len) {
-                        built.add(joined.substring(start));
-                    }
-                    ENGLISH = built;
-                    existing = built;
                 }
             }
+            return existing.size();
+        } finally {
+            synchronized (GboardRamblerScriptFix.class) {
+                englishLoading = false;
+            }
         }
-        return existing.size();
     }
 
     static java.lang.String convertTokenOrig(java.lang.String str, java.lang.String str2) {
@@ -1344,6 +1659,10 @@ public final class GboardRamblerScriptFix {
         java.lang.String decoded = GboardRamblerPhoneticDecoder.decode(str2, prevBn, nextBn);
         if (decoded != null) {
             return decoded;
+        }
+        java.lang.String loanHit = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.loanTableDirect(str2);
+        if (loanHit != null) {
+            return loanHit;
         }
         if (GboardRamblerEnglishG2P.isEnglishOrInflected(str2, ENGLISH)) {
             java.lang.String g2p = GboardRamblerEnglishG2P.transliterate(str2, ENGLISH);
@@ -1379,12 +1698,8 @@ public final class GboardRamblerScriptFix {
                     z = false;
                 }
                 str2 = null;
-            } else if (matchAt(str, i, "ri") && (i == 0 || z)) {
-                if (z) {
-                    sb.append("ৃ");
-                } else {
-                    sb.append("ঋ");
-                }
+            } else if (matchAt(str, i, "ri") && i == 0) {
+                sb.append("ঋ");
                 i += 2;
                 z = false;
                 str2 = null;
@@ -1505,14 +1820,92 @@ public final class GboardRamblerScriptFix {
         return strArr;
     }
 
-    private static final java.util.regex.Pattern EMAIL_SPAN =
-            java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+");
+    static final java.util.regex.Pattern EMAIL_SPAN =
+            java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     private static final java.util.regex.Pattern HASHTAG_SPAN =
             java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])#[A-Za-z0-9_]+");
     private static final java.util.regex.Pattern DIGIT_TIME_SPAN =
             java.util.regex.Pattern.compile("(?i)\\b\\d{1,2}(?::\\d{2})?\\s*[ap]m\\b");
-    private static final java.util.regex.Pattern ALPHANUM_CODE_SPAN =
-            java.util.regex.Pattern.compile("\\b[A-Za-z]+\\d+(?:\\.\\d+)*\\b|\\b\\d+[A-Za-z][A-Za-z0-9]*\\b");
+    static final java.util.regex.Pattern SEMVER_OR_IP_SPAN =
+            java.util.regex.Pattern.compile("\\b\\d+\\.\\d+\\.\\d+(?:\\.\\d+(?::\\d{1,5})?)?\\b");
+    static final java.util.regex.Pattern ALPHANUM_CODE_SPAN =
+            java.util.regex.Pattern.compile(
+                    "\\b[A-Za-z]+\\d+[A-Za-z0-9]*(?:\\.\\d+)*\\b"
+                    + "|\\b\\d+\\.\\d+\\.\\d+(?:\\.\\d+(?::\\d{1,5})?)?\\b"
+                    + "|\\b\\d+(?!(?:ta|ti|tar|tay)\\b)[A-Za-z][A-Za-z0-9]*\\b");
+    private static final java.util.regex.Pattern BANGLA_NUMERIC_CLITIC_SPAN =
+            java.util.regex.Pattern.compile(
+                    "(?i)(?<![A-Za-z0-9_.\\-])(\\d+)(jon|jone|joner|tk|taka|tarikh|tarikhe|gulo|gula|gulor|din|bar|bochor|mash|mas|ghonta|minit)(?![A-Za-z0-9_])");
+
+    /**
+     * Expands Bangla numeric-clitic hybrids (e.g. {@code 5jon -> 5 জন}, {@code 500tk -> 500 টাকা},
+     * {@code 3tarikh -> 3 তারিখ}, {@code 2gulo -> 2 গুলো}) in Pure Bangla mode while protecting
+     * URLs, emails, handles, hashtags, semver/IP spans, and technical codes ({@code 500mg},
+     * {@code mp3}, {@code v37.0.1}).
+     */
+    static java.lang.String expandBanglaNumericClitics(java.lang.String text) {
+        if (text == null || text.isEmpty() || !containsAsciiDigit(text)) {
+            return text;
+        }
+        java.util.regex.Matcher m = BANGLA_NUMERIC_CLITIC_SPAN.matcher(text);
+        if (!m.find()) {
+            return text;
+        }
+        int n = text.length();
+        boolean[] prot = new boolean[n];
+        markSpan(prot, URL_SPAN.matcher(text), n);
+        markSpan(prot, EMAIL_SPAN.matcher(text), n);
+        markSpan(prot, GboardRamblerSegmentLock.HANDLE_SPAN.matcher(text), n);
+        markSpan(prot, HASHTAG_SPAN.matcher(text), n);
+        markSpan(prot, SEMVER_OR_IP_SPAN.matcher(text), n);
+
+        java.lang.StringBuilder sb = null;
+        int last = 0;
+        do {
+            if (prot[m.start()]) {
+                continue;
+            }
+            java.lang.String cliticBn = renderNumericClitic(m.group(2));
+            if (cliticBn == null) {
+                continue;
+            }
+            if (sb == null) {
+                sb = new java.lang.StringBuilder(n + 16);
+            }
+            sb.append(text, last, m.start()).append(m.group(1)).append(' ').append(cliticBn);
+            last = m.end();
+        } while (m.find());
+
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, last, n);
+        return sb.toString();
+    }
+
+    private static java.lang.String renderNumericClitic(java.lang.String raw) {
+        java.lang.String lo = raw.toLowerCase(java.util.Locale.US);
+        switch (lo) {
+            case "jon": return "জন";
+            case "jone": return "জনে";
+            case "joner": return "জনের";
+            case "tk":
+            case "taka": return "টাকা";
+            case "tarikh": return "তারিখ";
+            case "tarikhe": return "তারিখে";
+            case "gulo": return "গুলো";
+            case "gula": return "গুলা";
+            case "gulor": return "গুলোর";
+            case "din": return "দিন";
+            case "bar": return "বার";
+            case "bochor": return "বছর";
+            case "mash":
+            case "mas": return "মাস";
+            case "ghonta": return "ঘণ্টা";
+            case "minit": return "মিনিট";
+            default: return null;
+        }
+    }
 
     private static boolean containsAsciiDigit(java.lang.String text) {
         if (text == null) {
@@ -1562,6 +1955,83 @@ public final class GboardRamblerScriptFix {
                 prot[i] = true;
             }
         }
+    }
+
+    private static boolean hasImmediateBanglaNeighborLeft(
+            java.util.ArrayList<java.lang.String> tokens,
+            java.util.ArrayList<java.lang.Integer> kind,
+            int idx) {
+        for (int j = idx - 1; j >= 0; j--) {
+            java.lang.String t = tokens.get(j);
+            if (isHorizontalWhitespace(t)) {
+                continue;
+            }
+            if (containsBengali(t)) {
+                java.lang.String lastBn = extractLastBengaliWord(t);
+                return lastBn != null && !com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.isKnownLoanOutput(lastBn);
+            }
+            int k = kind.get(j);
+            if (k == 1 || k == 3) {
+                return true;
+            }
+            return false;
+        }
+        return false;
+    }
+
+    private static boolean hasImmediatePureEnglishLeft(
+            java.util.ArrayList<java.lang.String> tokens,
+            java.util.ArrayList<java.lang.Integer> kind,
+            int idx) {
+        for (int j = idx - 1; j >= 0; j--) {
+            java.lang.String t = tokens.get(j);
+            if (isHorizontalWhitespace(t)) {
+                continue;
+            }
+            return isPureEnglishNeighbor(t, kind.get(j));
+        }
+        return false;
+    }
+
+    private static boolean isEnglishDominantClause(
+            java.util.ArrayList<java.lang.String> tokens,
+            java.util.ArrayList<java.lang.Integer> kind,
+            int idx) {
+        int en = 0;
+        int bn = 0;
+        int start = idx;
+        while (start > 0) {
+            java.lang.String t = tokens.get(start - 1);
+            if (t.length() == 1 && ".?!\u0964\n,;:".indexOf(t.charAt(0)) >= 0) {
+                break;
+            }
+            start--;
+        }
+        int end = idx;
+        while (end < tokens.size()) {
+            java.lang.String t = tokens.get(end);
+            if (t.length() == 1 && ".?!\u0964\n,;:".indexOf(t.charAt(0)) >= 0) {
+                break;
+            }
+            end++;
+        }
+        for (int j = start; j < end; j++) {
+            java.lang.String t = tokens.get(j);
+            int k = kind.get(j);
+            if (containsBengali(t)) {
+                bn++;
+            } else if (k == 1 || k == 3) {
+                bn++;
+            } else if (k == 2) {
+                java.lang.String lo = t.toLowerCase(java.util.Locale.US).replace('\u2019', '\'');
+                if (lo.indexOf('\'') >= 0 || (!COLLISION_BANGLA.containsKey(lo) && !EXCEPTIONS.containsKey(lo))) {
+                    en++;
+                }
+            } else if (k == 4 && "i".equalsIgnoreCase(t)) {
+                en++;
+            }
+        }
+        return bn == 0 && en >= 2;
     }
 
     private static boolean hasAdjacentEnglishToken(
@@ -1733,11 +2203,11 @@ public final class GboardRamblerScriptFix {
                 clauseBn++;
             }
         }
+        if (clauseBn == 0 && (leftPureEn || rightPureEn || isEnglishDominantClause(tokens, kind, idx))) {
+            return loanCand;
+        }
         if (!leftPureEn && !rightPureEn) {
             return bnCand;
-        }
-        if (clauseBn == 0 && (leftPureEn || rightPureEn)) {
-            return loanCand;
         }
         if (leftBn || rightBn || clauseBn >= 1) {
             if (GboardRamblerBanglaLM.isLoaded()) {
@@ -1748,6 +2218,23 @@ public final class GboardRamblerScriptFix {
             return bnCand;
         }
         return loanCand;
+    }
+
+    private static boolean isFollowedByDigitToken(
+            java.util.ArrayList<java.lang.String> tokens,
+            int idx) {
+        for (int j = idx + 1; j < tokens.size(); j++) {
+            java.lang.String t = tokens.get(j);
+            if (isHorizontalWhitespace(t)) {
+                continue;
+            }
+            if (t.isEmpty()) {
+                return false;
+            }
+            char c = t.charAt(0);
+            return (c >= '0' && c <= '9') || (c >= '\u09e6' && c <= '\u09ef');
+        }
+        return false;
     }
 
     private static boolean isHyphenOrDashToken(java.lang.String s) {
@@ -1782,15 +2269,28 @@ public final class GboardRamblerScriptFix {
         if (("a".equals(lo) || "e".equals(lo)) && !tok.equals(lo)) {
             return false;
         }
+        if (("i".equals(lo) || "o".equals(lo)) && (!tok.equals(lo) || prev.length() < 3)) {
+            return false;
+        }
         return "i".equals(lo) || "o".equals(lo) || "e".equals(lo) || "a".equals(lo)
                 || "ta".equals(lo) || "ti".equals(lo) || "te".equals(lo) || "ke".equals(lo)
-                || "er".equals(lo) || "ra".equals(lo) || "gulo".equals(lo) || "gula".equals(lo)
+                || "er".equals(lo) || "ra".equals(lo) || "der".equals(lo)
+                || "tay".equals(lo) || "tar".equals(lo) || "tuku".equals(lo)
+                || "take".equals(lo) || "tate".equals(lo)
+                || "gulo".equals(lo) || "gula".equals(lo)
+                || "gulor".equals(lo) || "gulote".equals(lo) || "guloke".equals(lo)
                 || "to".equals(lo) || "na".equals(lo);
     }
 
     private static boolean isEnglishHyphenCompound(java.lang.String left, java.lang.String right) {
-        if (("up".equals(left) || "go".equals(left) || "how".equals(left) || "one".equals(left) || "day".equals(left))
+        if (("up".equals(left) || "go".equals(left) || "how".equals(left) || "one".equals(left) || "day".equals(left)
+                || "face".equals(left) || "end".equals(left) || "peer".equals(left) || "door".equals(left)
+                || "step".equals(left) || "side".equals(left) || "back".equals(left) || "head".equals(left))
                 && "to".equals(right)) {
+            return true;
+        }
+        if (("double".equals(left) || "re".equals(left) || "in".equals(left) || "out".equals(left) || "up".equals(left))
+                && "take".equals(right)) {
             return true;
         }
         return ("e".equals(left) && "mail".equals(right))
@@ -1815,8 +2315,17 @@ public final class GboardRamblerScriptFix {
         if ("ke".equals(lo)) return "\u0995\u09c7";
         if ("er".equals(lo)) return "\u098f\u09b0";
         if ("ra".equals(lo)) return "\u09b0\u09be";
+        if ("der".equals(lo)) return "\u09a6\u09c7\u09b0";
+        if ("tay".equals(lo)) return "\u099f\u09be\u09af\u09bc";
+        if ("tar".equals(lo)) return "\u099f\u09be\u09b0";
+        if ("tuku".equals(lo)) return "\u099f\u09c1\u0995\u09c1";
+        if ("take".equals(lo)) return "\u099f\u09be\u0995\u09c7";
+        if ("tate".equals(lo)) return "\u099f\u09be\u09a4\u09c7";
         if ("gulo".equals(lo)) return "\u0997\u09c1\u09b2\u09cb";
         if ("gula".equals(lo)) return "\u0997\u09c1\u09b2\u09be";
+        if ("gulor".equals(lo)) return "\u0997\u09c1\u09b2\u09cb\u09b0";
+        if ("gulote".equals(lo)) return "\u0997\u09c1\u09b2\u09cb\u09a4\u09c7";
+        if ("guloke".equals(lo)) return "\u0997\u09c1\u09b2\u09cb\u0995\u09c7";
         if ("to".equals(lo)) return "\u09a4\u09cb";
         if ("na".equals(lo)) return "\u09a8\u09be";
         return null;

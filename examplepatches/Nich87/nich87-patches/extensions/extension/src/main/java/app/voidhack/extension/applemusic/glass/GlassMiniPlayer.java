@@ -14,6 +14,16 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
         ViewTreeObserver.OnPreDrawListener {
     // This resource ID exists in the host APK and is stable for the life of the process.
     private static int playerSheetId = View.NO_ID;
+    private static final String[] CONTROL_NAMES = {
+            "button_shuffle",
+            "mini_player_back_btn",
+            "mini_player_play_btn",
+            "mini_player_next_btn",
+            "button_repeat",
+            "overflow_button",
+            "lyrics_button",
+            "queue_button",
+    };
 
     private final View root;
     private final View target;
@@ -22,6 +32,7 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
     private final int contentId;
     private final GlassPlayerControlsTouch controlsTouch;
     private final int[] location = new int[2];
+    private final View[] controls = new View[CONTROL_NAMES.length];
     private int screenX = Integer.MIN_VALUE;
     private int screenY = Integer.MIN_VALUE;
     private ViewTreeObserver observer;
@@ -31,8 +42,6 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
     private GlassDrawable material;
     private GlassSurfaceMotion motion;
     private GlassMiniTouch touch;
-    private View play;
-    private View next;
     private GlassPlayerTransition transition;
     private ViewGroup transitionPlayer;
     private final View.OnLayoutChangeListener transitionLayout =
@@ -108,20 +117,26 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
             release();
             content = current;
             if (content != null) {
-                for (ViewParent parent = content.getParent(); parent instanceof ViewGroup && parent != root; parent = parent.getParent()) {
-                    ((ViewGroup) parent).setClipChildren(false);
-                    ((ViewGroup) parent).setClipToPadding(false);
+                for (ViewParent parent = content.getParent(); parent instanceof ViewGroup group; parent = parent.getParent()) {
+                    group.setClipChildren(false);
+                    group.setClipToPadding(false);
+                    if (parent == root) break;
                 }
                 material = new GlassDrawable(content, LiquidGlass.backdrop(target, content));
+                if (material.backdrop != null) {
+                    content.setClipToOutline(false);
+                    content.setElevation(0f);
+                }
                 originalMiniBackground = content.getBackground();
                 content.setBackground(material);
                 motion = new GlassSurfaceMotion(content, material);
                 touch = new GlassMiniTouch(content, motion);
                 content.setOnTouchListener(touch);
-                play = LiquidGlass.find(content, "mini_player_play_btn");
-                next = LiquidGlass.find(content, "mini_player_next_btn");
-                if (play != null) play.setOnTouchListener(touch);
-                if (next != null) next.setOnTouchListener(touch);
+                for (int i = 0; i < CONTROL_NAMES.length; i++) {
+                    View control = LiquidGlass.find(content, CONTROL_NAMES[i]);
+                    controls[i] = control;
+                    if (control != null) control.setOnTouchListener(touch);
+                }
                 View label = LiquidGlass.find(content, "mini_player_title");
                 title = label instanceof TextView ? (TextView) label : null;
                 View player = sheet == null ? null : LiquidGlass.find(sheet, "player_root");
@@ -152,7 +167,16 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
             if (material.backdrop != null && blur != null) blur.setAlpha(0f);
             if (transition != null && framePending) updateTransition();
             if (transition == null || !transition.isRunning()) {
-                motion.hover(content.isShown() && (content.isHovered() || (play != null && play.isHovered()) || (next != null && next.isHovered())));
+                boolean hovering = content.isShown() && content.isHovered();
+                if (content.isShown() && !hovering) {
+                    for (View control : controls) {
+                        if (control != null && control.isHovered()) {
+                            hovering = true;
+                            break;
+                        }
+                    }
+                }
+                motion.hover(hovering);
                 if (!content.isShown()) touch.cancel();
             }
         }
@@ -186,6 +210,10 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
         if (motion != null) motion.stop();
         if (material != null && material.backdrop != null) material.backdrop.release();
         if (content != null && content.getBackground() == material) content.setBackground(originalMiniBackground);
+        for (int i = 0; i < controls.length; i++) {
+            if (controls[i] != null) controls[i].setOnTouchListener(null);
+            controls[i] = null;
+        }
         content = null;
         originalMiniBackground = null;
         title = null;
@@ -195,7 +223,6 @@ final class GlassMiniPlayer implements View.OnAttachStateChangeListener,
         transition = null;
         transitionPlayer = null;
         framePending = false;
-        play = next = null;
         screenX = screenY = Integer.MIN_VALUE;
     }
 }

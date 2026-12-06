@@ -55,7 +55,7 @@ internal const val SEARCH_REWARDS_SERVICE =
  * since the feature ships as an optional module, so null is the answer an account without
  * rewards already gets. The accessor's class is renamed on every build (0OHX, 0OS5, 0OID, 0HgS,
  * 0IgL); its return type is a real name and nothing else returns it from a static no-argument
- * method, except on 48.0.3 the banner's own getter in the same class (LX/0EBJ;->LIZIZ), which the
+ * method, except on 48.0.4 the banner's own getter in the same class (LX/0FNb;->LIZIZ), which the
  * accessor calls. That one asks pluggableSpi for the service, and the accessor never does.
  */
 internal fun isSearchRewardsAccessor(method: Method): Boolean =
@@ -139,8 +139,8 @@ private object LynxFirstScreenCacheFingerprint : Fingerprint(
  *
  * <p>Four statics together name it: the reader this hooks, the two that answer with a name and a
  * map, and one that writes a value into a gson object. That last signature is what makes the set
- * specific, and exactly one class in the app carries all four on each of the three builds. 48.0.3
- * (`LX/09qi;`) swapped the writer's value and name.
+ * specific, and exactly one class in the app carries all four on each of the three builds. 48.0.4
+ * (`LX/06yw;`) swapped the writer's value and name.
  */
 private val LYNX_PARAMETER_SHAPES = setOf(
     "Ljava/lang/String;[]",
@@ -388,7 +388,7 @@ internal fun MutableMethod.hookReentryVisibility() {
     val read = instructions.getOrNull(keyIndex + 1)
     val reference = read?.getReference<MethodReference>()
     val result = instructions.getOrNull(keyIndex + 2)
-    // The settings reader was named here as LX/0EZp;->LJIIJJI, both of which R8 assigns. Its
+    // The settings reader was named here as LX/0816;->LJIIJJI, both of which R8 assigns. Its
     // signature is what identifies it at this call site: two ints, the key this method just
     // loaded, a boolean, and an int back.
     if (read !is FiveRegisterInstruction || read.registerCount != 5 || read.registerF != keyRegister ||

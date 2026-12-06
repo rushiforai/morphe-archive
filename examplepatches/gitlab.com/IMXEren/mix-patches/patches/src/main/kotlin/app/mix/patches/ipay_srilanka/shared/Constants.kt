@@ -1,3 +1,10 @@
+/*
+ * Copyright 2026 IMXEren.
+ * https://gitlab.com/IMXEren/mix-patches
+ *
+ * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
+ */
+
 package app.mix.patches.ipay_srilanka.shared
 
 import app.morphe.patcher.patch.ApkFileType

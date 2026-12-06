@@ -4,9 +4,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -125,7 +125,7 @@ private fun processClass(classDef: ClassDef, spoofBuild: Boolean) {
 }
 
 @Suppress("unused")
-val spoofRootedEnvironmentPatch = bytecodePatch(
+val spoofRootedEnvironmentPatch = patch(
     name = "Spoof rooted environment",
     description = "Spoofs root checks and Build fields.",
     default = false,

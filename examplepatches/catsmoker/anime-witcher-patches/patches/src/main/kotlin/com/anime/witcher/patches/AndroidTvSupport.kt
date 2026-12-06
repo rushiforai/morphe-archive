@@ -30,17 +30,10 @@ private const val TV_FOCUS_HELPER = "Lcom/anime/witcher/TvFocusHelper;"
  *   wrapper right before each Dialog.show() / AlertDialog.show() / AppCompatDialog.show()
  *   call site, so D-pad navigation works inside dialogs too.
  *
- * Only runs when "Android TV" is enabled: enabling that patch auto-applies this one.
+ * Only runs when the Android TV support patch is selected.
  * The runtime classes live in the "extensions/extension.mpe" DEX merged by the patcher.
  */
-@Suppress("unused")
-val tvDpadNavigationPatch = bytecodePatch(
-    name = "Android TV: D-pad navigation",
-    description = "Part of Android TV: makes the app fully navigable with a TV / Fire TV remote (focusable content rows, D-pad focus out of the top bar, dialog focus). Original APK: https://www.animewitcher.com/",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_ANIME_WITCHER)
-
+private val tvDpadNavigationPatch = bytecodePatch {
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -145,7 +138,7 @@ val tvDpadNavigationPatch = bytecodePatch(
  */
 @Suppress("unused")
 val androidTvSupportPatch = resourcePatch(
-    name = "Android TV",
+    name = "Android TV support and D-pad navigation",
     description = "Adds full Android TV / Fire TV support: manifest declarations, TV launcher entry and D-pad remote navigation (focusable content rows, focus out of the top bar, dialog focus). Original APK: https://www.animewitcher.com/",
     default = false
 ) {

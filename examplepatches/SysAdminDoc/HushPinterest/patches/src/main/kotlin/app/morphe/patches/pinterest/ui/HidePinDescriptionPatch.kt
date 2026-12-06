@@ -41,7 +41,6 @@ private const val SHORT_TITLES = "enabled_suppress_short_titles"
 
 /** The grid footer's actions step reads both; it is the one that picks the button beside the title. */
 private const val OVERFLOW_PADDING = "overflow_top_padding"
-private const val OVERFLOW_TOOLTIP = "android_see_more_overflow_tooltip"
 
 /**
  * The static step that answers a grid pin's title. The grid cell calls it with its own two
@@ -73,9 +72,12 @@ private class MenuButtonCheck(val method: Method, val index: Int, val register: 
  * The actions step picks one button for the footer: Organize, then "...", then Favorite. The
  * "..." branch is the `if-eqz` right in front of the first read of the Overflow constant, on the
  * answer Pinterest itself clears for a hidden pin. Zero there takes Pinterest's own path without it.
+ * The step is the one method naming both the "..." button's top padding and [SHORT_TITLES]
+ * (14.45.0's `e30/j.n`, 14.46.0's `nl0.C`); 14.46.0 dropped the overflow tooltip experiment that
+ * marked it before.
  */
 private fun BytecodePatchContext.gridMenuButtonCheck(): MenuButtonCheck {
-    val step = methodsWithString(OVERFLOW_PADDING).filter { OVERFLOW_TOOLTIP in it.strings() }
+    val step = methodsWithString(OVERFLOW_PADDING).filter { SHORT_TITLES in it.strings() }
         .one("$DESCRIPTION_PATCH: the grid footer's actions step")
     val body = step.instructions()
     val overflow = body.indexOfFirst {

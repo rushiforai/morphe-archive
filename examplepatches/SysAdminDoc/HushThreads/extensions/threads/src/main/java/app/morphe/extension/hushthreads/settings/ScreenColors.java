@@ -4,6 +4,9 @@
  *
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
+ *
+ * The 52 by 32 dp pill switch follows HushGram's settings screen
+ * (https://github.com/SysAdminDoc/HushGram).
  */
 package app.morphe.extension.hushthreads.settings;
 
@@ -20,6 +23,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
@@ -64,8 +68,14 @@ final class ScreenColors {
     final int heading;
     /** A switch that's on, and the filled button of a dialog. */
     final int accent;
-    /** A switch that's off. */
+    /** A switch that's off: its track, which its lighter knob reads on at 3:1. */
     final int switchOff;
+    /** The track of a switch that's on: a green the white knob reads on at 3.4:1. */
+    final int switchOn;
+    /** The hairline between two rows of one card, and the pinned chips' lower edge. */
+    final int divider;
+    /** The red of the ! a switch Meta can see wears, and its line. */
+    final int danger;
     /** Rows, the search box and choice cards, and their edge. */
     final int card;
     final int outline;
@@ -102,8 +112,13 @@ final class ScreenColors {
         heading = 0xFF6AA7FF;
         // 3.66 on the card, 3.12 on the dialog; white reads on it at 4.85.
         accent = 0xFF236BE7;
-        // 5.32 on the card, 4.53 on the dialog; the white thumb reads on it at 3.34.
-        switchOff = 0xFF858D9C;
+        // 3.7 on the card, 4.5 on the page; the light grey knob reads on it at 3.4.
+        switchOff = 0xFF737379;
+        // 5.2 on the card; the white knob reads on it at 3.4.
+        switchOn = 0xFF2E9E4C;
+        divider = 0xFF2E2E2E;
+        // 5.6 on the card, 6.3 on the page.
+        danger = 0xFFFF5449;
         // 1.31 on the card: an edge, not a control's boundary. A focused row's outline is the
         // heading, 7.26.
         outline = 0xFF2E2E2E;
@@ -115,7 +130,7 @@ final class ScreenColors {
      * clears the 3:1 a control's state needs there.
      */
     int offThumb() {
-        return onAccent;
+        return 0xFFD9D9DE;
     }
 
     /**
@@ -158,21 +173,14 @@ final class ScreenColors {
             int[][] states = {{-android.R.attr.state_enabled, android.R.attr.state_checked},
                     {-android.R.attr.state_enabled}, {android.R.attr.state_checked}, {}};
             Switch toggle = (Switch) widget;
-            GradientDrawable thumb = new GradientDrawable();
-            thumb.setShape(GradientDrawable.RECTANGLE);
-            thumb.setCornerRadius(dp(row, INNER_RADIUS));
-            thumb.setSize(dp(row, 20), dp(row, 20));
-            thumb.setColor(Color.WHITE);
-            GradientDrawable track = new GradientDrawable();
-            track.setCornerRadius(dp(row, 6));
-            track.setSize(dp(row, 40), dp(row, 24));
-            track.setColor(Color.WHITE);
-            toggle.setThumbDrawable(thumb);
-            toggle.setTrackDrawable(track);
-            toggle.setSwitchMinWidth(dp(row, 40));
+            // A round knob in a 52 by 32 pill: green under a white knob while on, grey under a
+            // lighter one while off.
+            toggle.setThumbDrawable(pillThumb(row));
+            toggle.setTrackDrawable(pillTrack(row));
+            toggle.setSwitchMinWidth(dp(row, TRACK_WIDTH_DP));
             toggle.setSplitTrack(false);
             toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(offThumb()), onAccent, offThumb()}));
-            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(accent), half(switchOff), accent, switchOff}));
+            toggle.setTrackTintList(new ColorStateList(states, new int[]{half(switchOn), half(switchOff), switchOn, switchOff}));
             // Long titles use the whole column, with the switch beside the description.
             ViewGroup frame = row.findViewById(android.R.id.widget_frame);
             if (title != null && summary != null && title.getParent() instanceof android.widget.RelativeLayout
@@ -196,21 +204,33 @@ final class ScreenColors {
         // Decoration: the row's title already says what it is, so a screen reader skips the icon.
         if (icon != null) icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         if (icon != null && preference.getIcon() != null) {
+            // The main page's rows wear a colored tile with the glyph in white; every other row
+            // keeps its line icon.
+            int tile = CategoryTiles.color(preference);
+            int size = tile != 0 ? CategoryTiles.TILE_DP : 24;
             ViewGroup.LayoutParams imageSize = icon.getLayoutParams();
-            imageSize.width = dp(row, 24);
-            imageSize.height = dp(row, 24);
+            imageSize.width = dp(row, size);
+            imageSize.height = dp(row, size);
             icon.setLayoutParams(imageSize);
-            icon.setPadding(0, 0, 0, 0);
+            int glyph = tile != 0 ? dp(row, CategoryTiles.GLYPH_INSET_DP) : 0;
+            icon.setPadding(glyph, glyph, glyph, glyph);
             icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            icon.setBackground(null);
-            icon.setImageTintList(dimmedWhenDisabled(heading));
+            if (tile != 0) {
+                icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                icon.setBackground(CategoryTiles.tile(row.getContext(), tile, CategoryTiles.RADIUS_DP));
+                icon.setImageAlpha(preference.isEnabled() ? 0xFF : 0x80);
+            } else {
+                icon.setImageTintList(dimmedWhenDisabled(heading));
+                icon.setBackground(null);
+                icon.setImageAlpha(0xFF);
+            }
             if (icon.getParent() instanceof ViewGroup) {
                 ViewGroup frame = (ViewGroup) icon.getParent();
                 frame.setPaddingRelative(0, 0, dp(row, 14), 0);
                 frame.setMinimumWidth(0);
-                ViewGroup.LayoutParams size = frame.getLayoutParams();
-                size.width = dp(row, 38);
-                frame.setLayoutParams(size);
+                ViewGroup.LayoutParams frameSize = frame.getLayoutParams();
+                frameSize.width = dp(row, size + 14);
+                frame.setLayoutParams(frameSize);
             }
         }
         paintSurface(row, preference);
@@ -242,43 +262,159 @@ final class ScreenColors {
      * text wraps at any font size and the row grows to fit.
      */
     void paintSurface(View row, Preference preference, boolean first, boolean last, boolean overview) {
-        float radius = overview ? 0 : dp(row, 10);
+        float top = dp(row, first ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
+        float bottom = dp(row, last ? CARD_RADIUS_DP : JOIN_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(card);
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? interactionOutline(outline)
-                : ColorStateList.valueOf(outline));
-        surface.setCornerRadii(new float[]{
-                first ? radius : 0, first ? radius : 0,
-                first ? radius : 0, first ? radius : 0,
-                last ? radius : 0, last ? radius : 0,
-                last ? radius : 0, last ? radius : 0});
-        int side = overview ? -dp(row, 1) : dp(row, 18);
-        Drawable inset = new InsetDrawable(surface, side, overview ? -dp(row, 1) : first ? dp(row, 4) : -dp(row, 1),
-                side, !overview && last ? dp(row, 4) : 0);
+        // The card's own color until focus outlines the row. Dimmed with a greyed-out row, the
+        // half of the stroke outside the fill let the black page through as a seam.
+        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(card));
+        surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
+        // Cards keep clear of both screen edges, so no stroke runs along one.
+        int side = dp(row, CARD_SIDE_DP);
+        int above = first ? 6 : 0;
+        int below = last ? 6 : 0;
+        Drawable inset = new InsetDrawable(surface, side, dp(row, above), side, dp(row, below));
         row.setBackground(preference.isSelectable()
                 ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
         // Explicit padding after the inset background prevents its padding from moving the text.
-        // 8 dp above and below; a section's row puts its 2 dp more, and the card's 4 dp of room,
-        // on its parts, which stay centred on the card.
-        int horizontal = overview ? 20 : 30;
-        row.setPaddingRelative(dp(row, horizontal), dp(row, 8), dp(row, horizontal), dp(row, 8));
-        int above = overview ? 0 : 2 + (first ? 4 : 0);
-        int below = overview ? 0 : 2 + (last ? 4 : 0);
+        int horizontal = overview ? 32 : 30;
+        int vertical = overview ? 6 : 10;
+        row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + above),
+                dp(row, horizontal), dp(row, vertical + below));
         if (row instanceof LinearLayout && ((LinearLayout) row).getOrientation() == LinearLayout.HORIZONTAL) {
             ViewGroup parts = (ViewGroup) row;
             for (int index = 0; index < parts.getChildCount(); index++) {
                 ViewGroup.LayoutParams place = parts.getChildAt(index).getLayoutParams();
                 if (!(place instanceof ViewGroup.MarginLayoutParams)) continue;
-                ((ViewGroup.MarginLayoutParams) place).topMargin = dp(row, above);
-                ((ViewGroup.MarginLayoutParams) place).bottomMargin = dp(row, below);
+                ((ViewGroup.MarginLayoutParams) place).topMargin = 0;
+                ((ViewGroup.MarginLayoutParams) place).bottomMargin = 0;
                 parts.getChildAt(index).setLayoutParams(place);
             }
         }
-        row.setMinimumHeight(dp(row, overview ? 52 : 64));
+        row.setMinimumHeight(dp(row, (overview ? 56 : 64) + above + below));
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) title.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 15 : 16);
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
+        // Two rows of one card meet at a hairline that starts where the text does.
+        if (first) {
+            row.setForeground(null);
+        } else {
+            int lead = 0;
+            View icon = row.findViewById(android.R.id.icon);
+            if (icon != null && icon.getParent() instanceof View) {
+                View frame = (View) icon.getParent();
+                ViewGroup.LayoutParams size = frame.getLayoutParams();
+                if (frame.getVisibility() == View.VISIBLE && size != null && size.width > 0) lead = size.width;
+            }
+            row.setForeground(new Hairline(divider, row.getPaddingStart() + lead, side, Math.max(1, dp(row, 1) / 2)));
+        }
+    }
+
+    /**
+     * A card row's edge: the card's own color until focus outlines it. A greyed-out row keeps that
+     * color too, so it meets its neighbors without a seam.
+     */
+    ColorStateList rowOutline() {
+        return interactionOutline(card, heading, card);
+    }
+
+    /**
+     * A group's name over its card: quiet small capitals outside any card, lined up with the
+     * card's text edge.
+     */
+    void paintGroupLabel(View row) {
+        TextView title = row.findViewById(android.R.id.title);
+        if (title != null) {
+            title.setTextColor(summary);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            title.setLetterSpacing(0.06f);
+            title.setAllCaps(true);
+        }
+        row.setBackground(null);
+        row.setForeground(null);
+        int side = CARD_SIDE_DP + 14;
+        row.setPaddingRelative(dp(row, side), dp(row, 22), dp(row, side), dp(row, 8));
+        row.setMinimumHeight(0);
+    }
+
+    /** A card's outer corners. The rows inside one meet square, with a hairline between them. */
+    static final int CARD_RADIUS_DP = 14;
+    static final int JOIN_RADIUS_DP = 0;
+    /** How far a card keeps from either side of the screen. */
+    static final int CARD_SIDE_DP = 18;
+    /** A switch: a 52 by 32 pill with a round 24 dp knob 4 dp in from its ends. */
+    static final int TRACK_WIDTH_DP = 52;
+    static final int TRACK_HEIGHT_DP = 32;
+    static final int KNOB_DP = 24;
+    /**
+     * The knob's side padding. Switch slides a thumb its width less this padding, so the knob
+     * counts as 20 wide: two of them and the track's padding fill the 52 pill, and it travels 20.
+     */
+    private static final int KNOB_SIDE_DP = 2;
+
+    /**
+     * The round knob, kept at its own size in the middle of the pill's height so the pill shows
+     * around it. A layer of a set size reports no optical insets, which Switch would trim its track by.
+     */
+    private static Drawable pillThumb(View row) {
+        GradientDrawable knob = new GradientDrawable();
+        knob.setShape(GradientDrawable.OVAL);
+        knob.setColor(Color.WHITE);
+        LayerDrawable thumb = new LayerDrawable(new Drawable[]{knob});
+        int size = dp(row, KNOB_DP);
+        thumb.setLayerSize(0, size, size);
+        thumb.setLayerGravity(0, android.view.Gravity.CENTER);
+        int side = dp(row, KNOB_SIDE_DP);
+        thumb.setPadding(side, 0, side, 0);
+        return thumb;
+    }
+
+    /** The pill, with side padding that makes the knob stop 4 dp short of either end. */
+    private static Drawable pillTrack(View row) {
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(row, TRACK_HEIGHT_DP / 2));
+        int width = dp(row, TRACK_WIDTH_DP);
+        pill.setSize(width, dp(row, TRACK_HEIGHT_DP));
+        pill.setColor(Color.WHITE);
+        LayerDrawable track = new LayerDrawable(new Drawable[]{pill});
+        int slid = dp(row, KNOB_DP) - 2 * dp(row, KNOB_SIDE_DP);
+        int side = (width - 2 * slid) / 2;
+        track.setPadding(side, 0, side, 0);
+        return track;
+    }
+
+    /**
+     * The line across the top of a row that shares a card with the one above, from [start] in from
+     * the reading start to [end] in from the other side, so it never touches the card's edge.
+     */
+    static final class Hairline extends Drawable {
+        private final Paint paint = new Paint();
+        private final int start;
+        private final int end;
+        private final int height;
+
+        Hairline(int color, int start, int end, int height) {
+            paint.setColor(color);
+            this.start = start;
+            this.end = end;
+            this.height = height;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            int left = bounds.left + (rtl ? end : start);
+            int right = bounds.right - (rtl ? start : end);
+            if (right > left) canvas.drawRect(left, bounds.top, right, bounds.top + height, paint);
+        }
+
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(@Nullable ColorFilter filter) { paint.setColorFilter(filter); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     /** Keep keyboard selection visible after replacing a framework background. */
@@ -321,24 +457,6 @@ final class ScreenColors {
             title.setAllCaps(true);
         }
         row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
-    }
-
-    /**
-     * The restart row, drawn as the button it is: a card on the 18 dp line with 8 dp of page above
-     * and below, rounded 12 dp and outlined in the heading colour, at least 56 dp tall. It stays a
-     * row of the list, at its top, so it shows on whatever page is open the moment a change waits.
-     */
-    void paintRestartBar(View row) {
-        GradientDrawable surface = new GradientDrawable();
-        surface.setColor(card);
-        surface.setCornerRadius(dp(row, CONTAINER_RADIUS));
-        surface.setStroke(dp(row, 1), interactionOutline(heading, title));
-        Drawable inset = new InsetDrawable(surface, dp(row, 18), dp(row, 8), dp(row, 18), dp(row, 8));
-        row.setBackground(new RippleDrawable(interactionRipple(heading), inset, null).mutate());
-        row.setPaddingRelative(dp(row, 18 + 16), dp(row, 8 + 6), dp(row, 18 + 20), dp(row, 8 + 6));
-        row.setMinimumHeight(dp(row, 8 + 56 + 8));
-        TextView title = row.findViewById(android.R.id.title);
-        if (title != null) title.setTextColor(dimmedWhenDisabled(this.title));
     }
 
     /** Marks the chevron a row was given, so a recycled row's can be found and taken off. */
@@ -766,12 +884,16 @@ final class ScreenColors {
     }
 
     private static ColorStateList interactionOutline(int normal, int focused) {
+        return interactionOutline(normal, focused,
+                (normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24));
+    }
+
+    private static ColorStateList interactionOutline(int normal, int focused, int disabled) {
         return new ColorStateList(new int[][]{
                 {-android.R.attr.state_enabled}, {android.R.attr.state_focused},
                 {android.R.attr.state_hovered}, {android.R.attr.state_selected},
                 {android.R.attr.state_activated}, {android.R.attr.state_checked}, {}},
-                new int[]{(normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24),
-                        focused, focused, focused, focused, focused, normal});
+                new int[]{disabled, focused, focused, focused, focused, focused, normal});
     }
 
     /** A press ripple in [color] at 20%, and none on a disabled control. */

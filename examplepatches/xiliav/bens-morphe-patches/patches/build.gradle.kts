@@ -18,13 +18,14 @@ kotlin {
     }
 }
 
-// Separate configuration so gson is available at runtime for the
-// generatePatchesList task but never bundled into the APK.
+// The catalog generator needs Gson and full Kotlin type names at runtime.
+// These dependencies stay on its classpath and out of the patch bundle.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
 dependencies {
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
+    patchListGeneratorClasspath(kotlin("reflect", "2.4.21"))
     testImplementation("junit:junit:4.13.2")
 }
 

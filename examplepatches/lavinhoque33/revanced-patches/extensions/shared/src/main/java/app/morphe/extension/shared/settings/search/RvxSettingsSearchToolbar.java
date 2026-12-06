@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.extension.shared.settings.search;
@@ -14,11 +15,18 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.SearchView;
 import android.widget.Toolbar;
 
 /** The idle search affordance is a button; only the existing search overlay edits text. */
 final class RvxSettingsSearchToolbar {
+    /** The height of the idle pill and of the search field that replaces it, so tapping does not resize it. */
+    private static final int FIELD_HEIGHT_DP = 40;
+    /** Half the height, a fully rounded end for both. */
+    private static final int FIELD_CORNER_RADIUS_DP = FIELD_HEIGHT_DP / 2;
+
     private final Toolbar toolbar;
     private final Button pill;
 
@@ -44,7 +52,7 @@ final class RvxSettingsSearchToolbar {
         int rgb = foreground & 0x00ffffff;
         // Tonal overlay against the actual toolbar, including pure black and custom themes.
         var background = new GradientDrawable();
-        background.setCornerRadius(dp(20));
+        background.setCornerRadius(dp(FIELD_CORNER_RADIUS_DP));
         background.setColor(rgb | 0x20000000);
         pill.setBackgroundTintList(null);
         pill.setBackground(new RippleDrawable(
@@ -53,7 +61,7 @@ final class RvxSettingsSearchToolbar {
         pill.setOnClickListener(view -> openSearch.run());
 
         Toolbar.LayoutParams params = new Toolbar.LayoutParams(
-                Toolbar.LayoutParams.MATCH_PARENT, dp(40), Gravity.START | Gravity.CENTER_VERTICAL
+                Toolbar.LayoutParams.MATCH_PARENT, dp(FIELD_HEIGHT_DP), Gravity.START | Gravity.CENTER_VERTICAL
         );
         params.setMarginEnd(dp(8));
         toolbar.addView(pill, params);
@@ -62,6 +70,20 @@ final class RvxSettingsSearchToolbar {
     void setSearching(boolean searching) {
         pill.setVisibility(searching ? View.GONE : View.VISIBLE);
         toolbar.getMenu().setGroupVisible(Menu.NONE, !searching);
+    }
+
+    /**
+     * Gives the search field the height and corner radius of the idle pill. Left alone, the field takes what
+     * remains of the toolbar after its margins, which is a little shorter than the pill.
+     */
+    void sizeSearchField(SearchView searchField) {
+        ViewGroup.LayoutParams params = searchField.getLayoutParams();
+        params.height = dp(FIELD_HEIGHT_DP);
+        searchField.setLayoutParams(params);
+
+        if (searchField.getBackground() instanceof GradientDrawable background) {
+            background.setCornerRadius(dp(FIELD_CORNER_RADIUS_DP));
+        }
     }
 
     private int dp(int value) {

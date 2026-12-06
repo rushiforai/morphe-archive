@@ -527,8 +527,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	以清单显示主页帖子
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	打开他人主页时，直接以可卷动的完整帖子清单显示。返回即可查看网格。自己的主页仍使用网格。
 Jump a profile's posts to a date	跳到主页帖子的某个日期
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	在主页顶栏加上日历。选一天，帖子格状画面就会回到那天。往下拉可再看最新的。
-Open the profile's posts first	请先打开主页的帖子
 Still loading, try again	仍在加载，请再试一次
 Going to that date	正在前往该日期
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -990,13 +988,13 @@ Couldn't copy the username	无法复制用户名
 Media link is the %1$d × %2$d file	媒体链接指向 %1$d × %2$d 的文件
 Username	用户名
 Username copied	已复制用户名
-Adds Save to the menu you get by holding a voice message in a chat. Saves the recording as an audio file. One sent to be played once never gets it.	在聊天中长按语音频息的菜单内添加“保存”，将录音保存为音频文件。只能播放一次的语音不会提供此选项。
-Cancel saving this voice message	取消保存此语音频息
-Download voice messages	下载语音频息
+Adds Save to the menu you get by holding a voice message in a chat. Saves the recording as an audio file. One sent to be played once never gets it.	在聊天中长按语音消息的菜单内添加“保存”，将录音保存为音频文件。只能播放一次的语音不会提供此选项。
+Cancel saving this voice message	取消保存此语音消息
+Download voice messages	下载语音消息
 Following each other	互相已关注
 Hide the comment bar on reposted reels	隐藏转发 Reels 的评论栏
 Puts the answer in a chip under the profile's posts, followers and following counts instead, and says Following each other when you follow them too. Tap the chip to see everything else Instagram has said about you two, like Close Friends, mutes and restrictions.	改在主页的帖子、粉丝与已关注数量下方，以标签显示关注状态。若你也关注对方，会显示“互相已关注”。点一下标签，即可查看 Instagram 提供的你们之间其他所有状态，例如密友、静音和限制。
-Saving a voice message	正在保存语音频息
+Saving a voice message	正在保存语音消息
 Show it as a chip	以标签显示
 Follow label	关注状态标签
 Under the counts	各项数量下方
@@ -1009,9 +1007,9 @@ Turn on Show if a profile follows you to use this choice.	请启用“显示账�
 Show it as an icon at the top	以图标显示在顶部
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	对方关注你时，在主页顶部的菜单旁加绿色勾勾，没有时加红色叉叉，取代文字或标签。点一下可查看 Instagram 提供的你们之间的其他信息.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	隐藏从主页转发标签页打开的 Reel 下方的“添加评论”列。仍可通过评论按钮打开评论。
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	隐藏从主页转发标签页打开的 Reel 下方的“添加评论”列。仍可通过评论按钮打开评论。
 Hide the comment bar on all reels	隐藏所有 Reels 的评论栏
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	隐藏每则 Reel 下方的“添加评论”列，包括 Reels 标签页中的视频。仍可通过评论按钮打开评论。
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	隐藏每则 Reel 下方的“添加评论”列，包括 Reels 标签页中的视频。仍可通过评论按钮打开评论。
 Keep the comment bar's space	保留评论栏的空间
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	在 Reels 标签页以外的 Reel 上，例如从探索或主页打开的，于隐藏的评论栏原处留下一条黑色空白带，让 Reel、按钮和进度条不会往下移。
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	在他人主页的菜单中添加“复制用户名”、“复制全名”与“复制个人简介”，依账户原文完整复制.
@@ -1716,11 +1714,11 @@ Takes the banner reminding you to be respectful off the bottom of a chat.	移除
 Buttons in the message box	消息输入框按钮
 Every button in the message box shows. Untick the ones you don't use. The text box and Send always stay.	消息输入框中的所有按钮皆会显示。取消勾选用不到的按钮，文字输入框与发送按钮一律保留。
 Left off the message box: %1$s. The text box and Send stay.	消息输入框中已隐藏：%1$s。文字输入框与发送按钮仍会保留。
-Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send always stay.	启用“相册与麦克风放进加号菜单”时，相册与语音频息会在加号菜单中。文字输入框与发送按钮一律保留。
-Left off the message box: %1$s. Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send stay.	消息输入框中已隐藏：%1$s。启用“相册与麦克风放进加号菜单”时，相册与语音频息会在加号菜单中。文字输入框与发送按钮仍会保留。
+Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send always stay.	启用“相册与麦克风放进加号菜单”时，相册与语音消息会在加号菜单中。文字输入框与发送按钮一律保留。
+Left off the message box: %1$s. Gallery and Voice message are in the plus menu while Gallery and microphone in the plus menu is on. The text box and Send stay.	消息输入框中已隐藏：%1$s。启用“相册与麦克风放进加号菜单”时，相册与语音消息会在加号菜单中。文字输入框与发送按钮仍会保留。
 Gallery	相册
 Stickers	贴图
-Voice message	语音频息
+Voice message	语音消息
 Not interested button on reels	Reels 的不感兴趣按钮
 Puts a Not interested icon beside a reel, so one tap does what Not interested in its menu does.	在 Reel 旁加入不感兴趣图标，点击即可运行与菜单中“不感兴趣”相同的操作。
 Not interested	不感兴趣
@@ -1943,8 +1941,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	快拍的复制文字按钮
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	在快拍顶端的三个点旁加入智能镜头图标。点击后，Google 智能镜头会打开目前的画面，让你选取并复制其中的文字。
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	快拍按钮移到下方
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	将标记为已读和下载按钮移到快拍右下角，放在赞和分享旁边，拇指就按得到。没有赞和分享的快拍仍会放在顶端。
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	复制文字
@@ -3696,3 +3692,63 @@ Turn on Expand captions on reels to use this choice.	请启用“展开 Reels �
 Endless carousel	无限轮播
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	在轮播帖子的最后一页继续滑动可回到第一页，在第一页往回滑动可到最后一页。
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	在搜索中隐藏最近快拍
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	在你输入前，从搜索中移除“最近”的快拍圆圈行，连同标题。以列表显示的最近搜索会保留。
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	快拍按钮的位置
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	在标题栏
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	在拇指旁
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	在快拍菜单中
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	标记为已读和下载位于快拍顶部，三个点旁边。
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	标记为已读和下载会离开快拍，变成三个点菜单中的项目，标记为已读在最上方。
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	开启“标记为已读按钮”或“快拍的下载按钮”即可使用这个选项。
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	取消标记为已读
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	已标记为已读
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	已取消标记为已读
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	快拍菜单，@1 个提及
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	标签会离开快拍。数量会成为快拍三个点菜单的第一行，例如 @1 个提及，清单会从画面底部打开。没有提及任何人的快拍不会有这一行。
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	菜单顺序
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	按你自己的顺序排列三点菜单中的项目。目前每个菜单都保持 Instagram 的顺序.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	帖子和 Reels 以 %1$s 开头.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	快拍以 %1$s 开头.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	帖子和 Reels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	然后按 Instagram 的顺序
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	上移 %1$s
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	下移 %1$s
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	将项目上移即可排在最前面。你没有移动的项目会按 Instagram 的顺序排在后面.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	请先打开主页的帖子或 Reels
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	在主页顶栏加上日历。选一天，帖子格状画面就会回到那天，或 Reels 标签页会往下滚到那天。在帖子上往下拉可再看最新的。
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	这个主页没有 Reels
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	这是对方最早的 Reel
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	花太久了，停在这里
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	保存聊天照片和视频
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	在聊天中长按照片或视频的菜单内添加“保存”。以只能看一次或可重播方式发送的照片与视频不会提供此选项，即使开启了“保留在聊天”也一样。

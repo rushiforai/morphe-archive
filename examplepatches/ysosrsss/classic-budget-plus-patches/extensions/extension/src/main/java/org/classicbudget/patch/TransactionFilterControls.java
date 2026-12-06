@@ -106,7 +106,7 @@ final class TransactionFilterControls {
         body.addView(amount);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(body);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(tr("Transaction filters", "Filtry transakcji"))
+        AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(tr("Transaction filters", "Filtry transakcji"))
             .setView(scroll).setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Apply", "Zastosuj"), null).create();
         dialog.show();
@@ -211,7 +211,7 @@ final class TransactionFilterControls {
         choices.addAll(names);
         choices.add(tr("Save current filter…", "Zapisz bieżący filtr…"));
         if (!names.isEmpty()) choices.add(tr("Delete a saved filter…", "Usuń zapisany filtr…"));
-        new AlertDialog.Builder(activity).setTitle(tr("Saved filters", "Zapisane filtry"))
+        new PlusTheme.Alert(activity).setTitle(tr("Saved filters", "Zapisane filtry"))
             .setItems(choices.toArray(new String[0]), (dialog, which) -> {
                 if (which < 2) {
                     TransactionFilter shortcut = new TransactionFilter();
@@ -235,7 +235,7 @@ final class TransactionFilterControls {
         name.setSingleLine(true);
         name.setHint(tr("Filter name", "Nazwa filtra"));
         name.setContentDescription("transaction-filter-name");
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(tr("Save filter", "Zapisz filtr"))
+        AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(tr("Save filter", "Zapisz filtr"))
             .setView(name).setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Save", "Zapisz"), null).create();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
@@ -248,7 +248,7 @@ final class TransactionFilterControls {
             }
             JSONObject values = stored();
             if (values.has(key)) {
-                new AlertDialog.Builder(activity).setTitle(tr("Replace saved filter?", "Zastąpić zapisany filtr?"))
+                new PlusTheme.Alert(activity).setTitle(tr("Replace saved filter?", "Zastąpić zapisany filtr?"))
                     .setMessage(key).setNegativeButton(tr("Cancel", "Anuluj"), null)
                     .setPositiveButton(tr("Replace", "Zastąp"), (confirm, ignored) -> store(values, key, filter, dialog)).show();
             } else {
@@ -268,10 +268,10 @@ final class TransactionFilterControls {
     }
 
     private void delete(List<String> names) {
-        new AlertDialog.Builder(activity).setTitle(tr("Delete a saved filter", "Usuń zapisany filtr"))
+        new PlusTheme.Alert(activity).setTitle(tr("Delete a saved filter", "Usuń zapisany filtr"))
             .setItems(names.toArray(new String[0]), (picker, index) -> {
                 String name = names.get(index);
-                new AlertDialog.Builder(activity).setTitle(tr("Delete saved filter?", "Usunąć zapisany filtr?"))
+                new PlusTheme.Alert(activity).setTitle(tr("Delete saved filter?", "Usunąć zapisany filtr?"))
                     .setMessage(name).setNegativeButton(tr("Cancel", "Anuluj"), null)
                     .setPositiveButton(tr("Delete", "Usuń"), (confirm, ignored) -> {
                         JSONObject values = stored();

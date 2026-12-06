@@ -328,6 +328,7 @@ public final class GboardSpacebarLanguageNavigator {
         int listSize = entries.size();
         E targetEntry = null;
         S verifiedSubtype = null;
+        E inProcessFallbackEntry = null;
         for (int attempt = 1; attempt < listSize; attempt++) {
             int candidateIndex = resolveTargetIndex(effectiveIndex, listSize, step * attempt);
             if (candidateIndex < 0) {
@@ -338,6 +339,9 @@ public final class GboardSpacebarLanguageNavigator {
                     || candidateEntry == effectiveCurrentEntry
                     || candidateEntry.equals(effectiveCurrentEntry)) {
                 continue;
+            }
+            if (inProcessFallbackEntry == null) {
+                inProcessFallbackEntry = candidateEntry;
             }
             S candidateSubtype = backend.extractSubtype(candidateEntry);
             if (candidateSubtype == null) {
@@ -357,6 +361,16 @@ public final class GboardSpacebarLanguageNavigator {
         }
 
         if (targetEntry == null || verifiedSubtype == null) {
+            // On Android 11 / OEM ROMs (e.g. MIUI) or Gboard-internal multi-language setups,
+            // Gboard's Lpga/Lrek rotation list can hold distinct Lpev entries (e.g. English +
+            // Arabic) that do not map to separate enabled IMMS subtypes. Switch strictly in-process
+            // via Gboard's own Lpga.l(targetEntry) without ever touching external IMEs.
+            if (inProcessFallbackEntry != null
+                    && isSameImePackage(
+                            backend.getServicePackageName(), backend.getTargetImePackageName())
+                    && backend.trySwitchInProcess(inProcessFallbackEntry, effectiveCurrentEntry)) {
+                return true;
+            }
             logWarn(directionLabel
                     + " aborted: no distinct enabled Gboard subtype found in rotation list", null);
             return false;

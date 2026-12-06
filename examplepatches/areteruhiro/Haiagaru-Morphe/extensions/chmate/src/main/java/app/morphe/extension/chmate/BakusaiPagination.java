@@ -6,10 +6,15 @@ import java.io.IOException;import java.util.*;import java.util.regex.*;import or
 final class BakusaiPagination {
  interface Fetch {String get(String url)throws IOException;}
  static SiteBoardProtocol.ThreadPage thread(SiteBoardProtocol.Board board,String id,String initial,Fetch fetch)throws IOException{
+  return thread(board,id,initial,fetch,pages->{});
+ }
+ static SiteBoardProtocol.ThreadPage thread(SiteBoardProtocol.Board board,String id,String initial,Fetch fetch,
+         java.util.function.IntConsumer remaining)throws IOException{
   String origin=board.threadUrl(id);Pattern route=Pattern.compile("https://bakusai\\.com/thr_res/acode=[0-9]{1,3}/"+Pattern.quote(board.path.replaceFirst("^acode=[0-9]+/","")+"tid="+id+"/")+"p=([1-9][0-9]{0,2})/tp=[0-9]{1,3}/");
   TreeMap<Integer,SiteBoardProtocol.Entry> responses=new TreeMap<>();Set<String> visited=new HashSet<>(),unavailableCodes=new TreeSet<>();ArrayDeque<String> pending=new ArrayDeque<>();pending.add(origin);String title=null;int expected=0;boolean initialLatest=true,emptySource=false,repeatedPage=false;BakusaiAccessError initialError=null;
   while(!pending.isEmpty()){
    String url=pending.removeFirst();if(!visited.add(url))continue;if(visited.size()>200)throw new IOException("爆サイのページ数が取得上限を超えました");
+   if(!url.equals(origin))remaining.accept(pending.size()+1);
    Document doc=Jsoup.parse(url.equals(origin)?initial:fetch.get(url),url);doc.outputSettings().prettyPrint(false);
    if(url.equals(origin)){Element selected=doc.selectFirst("form select[name=p] option[selected]");if(selected!=null&&selected.attr("value").matches("[1-9][0-9]{0,2}")){initialLatest=selected.attr("value").equals("1");visited.add(origin+"p="+selected.attr("value")+"/tp=1/");}}
    String errorCode=BakusaiAccessError.code(doc);
@@ -46,12 +51,28 @@ final class BakusaiPagination {
   // Preserve their slots without inventing content or declaring the posts deleted.
   boolean omittedNumbers=!repeatedPage&&expected>0&&responses.containsKey(0)&&responses.lastKey()==expected;
   if((emptySource||!unavailableCodes.isEmpty()||omittedNumbers)&&title!=null&&responses.containsKey(0)&&responses.lastKey()<=expected){
-   String notice=(!unavailableCodes.isEmpty()?"元サイトのエラー（"+String.join("、",unavailableCodes)+"）により":emptySource?"元サイトがレス数を表示しながらレス一覧を空で返しているため":"元サイトの取得済みページにこの番号のレスが含まれていないため")+"、このレスはまだ取得できていません。再取得して確認してください。";
-   for(int number=1;number<=expected;number++)responses.putIfAbsent(number,new SiteBoardProtocol.Entry(Integer.toString(number),"未取得","",notice,Collections.emptyList()));
-   SiteBoardProtocol.Entry opening=responses.get(0);responses.put(0,new SiteBoardProtocol.Entry(opening.original,opening.name,opening.date,opening.body+"<br><b>一部のレスが未取得です。該当レスに取得できなかった理由を表示しています。</b>",opening.media));
-   return new SiteBoardProtocol.ThreadPage(title,new ArrayList<>(responses.values()));
+   return fillMissingResponses(title,responses,expected,unavailableCodes,emptySource);
   }
   throw new IOException("爆サイのレスを全件取得できませんでした。再取得してください");
+ }
+
+ private static SiteBoardProtocol.ThreadPage fillMissingResponses(String title,
+         TreeMap<Integer,SiteBoardProtocol.Entry> responses,int expected,Set<String> errorCodes,boolean emptySource){
+  int missing=expected+1-responses.size();
+  String reason=!errorCodes.isEmpty()?"元サイトのエラー（"+String.join("、",errorCodes)+"）"
+          :emptySource?"元サイトが空のレス一覧を返しました":"元サイトの取得済みページに欠けている番号があります";
+  // ChMate can collapse identical bodies as copy-pasted posts. Include the original
+  // number in each placeholder, and report the detailed cause once on the opening post.
+  for(int number=1;number<=expected;number++){
+   if(responses.containsKey(number))continue;
+   String original=Integer.toString(number);
+   responses.put(number,new SiteBoardProtocol.Entry(original,"未取得","",
+           "元サイトからレス No."+original+" を取得できませんでした。",Collections.emptyList()));
+  }
+  SiteBoardProtocol.Entry opening=responses.get(0);
+  responses.put(0,new SiteBoardProtocol.Entry(opening.original,opening.name,opening.date,
+          opening.body+"<br><b>"+missing+"件のレスが未取得です。"+reason+"。再取得して確認してください。</b>",opening.media));
+  return new SiteBoardProtocol.ThreadPage(title,new ArrayList<>(responses.values()));
  }
  private BakusaiPagination(){}
 }

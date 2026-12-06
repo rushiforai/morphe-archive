@@ -4,6 +4,29 @@ import java.util.*;
 
 /** Board identification uses the actual request URL/form, never the most recently opened tab. */
 final class BoardCookiePolicy {
+    static boolean beAccountHost(String address) {
+        try {
+            URI uri = URI.create(address);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && "be.5ch.io".equalsIgnoreCase(uri.getHost())
+                    && uri.getUserInfo() == null && (uri.getPort() == -1 || uri.getPort() == 443);
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
+    }
+
+    static boolean fiveChIoRequest(String address) {
+        try {
+            URI uri = URI.create(address);
+            String host = uri.getHost();
+            return "https".equalsIgnoreCase(uri.getScheme()) && host != null
+                    && (host.equalsIgnoreCase("5ch.io") || host.toLowerCase(Locale.ROOT).endsWith(".5ch.io"))
+                    && uri.getUserInfo() == null && (uri.getPort() == -1 || uri.getPort() == 443);
+        } catch (IllegalArgumentException invalid) {
+            return false;
+        }
+    }
+
     static String board(String address,String formBoard){
         try{
             URI uri=URI.create(address);String host=uri.getHost();

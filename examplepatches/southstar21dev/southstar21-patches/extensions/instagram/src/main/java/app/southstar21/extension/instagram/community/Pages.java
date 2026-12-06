@@ -1,0 +1,1384 @@
+package app.southstar21.extension.instagram.community;
+
+import android.animation.ValueAnimator;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.PathInterpolator;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TimeZone;
+
+import app.southstar21.extension.instagram.liquidglass.Builds;
+import app.southstar21.extension.instagram.settings.Fluid;
+
+/**
+ * Community's pages in the settings menu: the gallery, a theme, the leaderboards, a creator and
+ * Profile, and the bug report pages ({@link BugPages}). A page is built again when you come back to it, so everything it shows is kept here and
+ * the network only fills in what isn't yet.
+ */
+public final class Pages {
+    private static final PathInterpolator EASE = new PathInterpolator(0.25f, 1f, 0.35f, 1f);
+
+    private final Ui ui;
+    private final Host host;
+    private final Sheets sheets;
+    private final BugPages bugs;
+
+    // What's been loaded.
+    private static final String TRENDING = "Trending", NEW = "New", TOP = "Top";
+    private static final String[] TABS = {TRENDING, NEW, TOP};
+    private String tab = TRENDING;
+    private final Map<String, List<Api.Theme>> lists = new HashMap<>();
+    private final Map<String, Integer> listPage = new HashMap<>();
+    private final Map<String, Boolean> listMore = new HashMap<>();
+    private Api.Theme featured;
+    private boolean featuredLoaded;
+    private String search = "";
+    private List<Api.Theme> results;
+    private List<Api.Theme> monthTop, allTop;
+    private List<Api.Creator> creators;
+    private List<Api.Theme> mine;
+    private boolean leadersCreators;
+    private boolean leadersAllTime;
+    private boolean refreshed;
+
+    public Pages(android.app.Activity activity, Host host) {
+        this.ui = new Ui(activity);
+        this.host = host;
+        this.sheets = new Sheets(ui, () -> {
+            mine = null;
+            host.refresh();
+        });
+        this.bugs = new BugPages(ui, host, sheets);
+    }
+
+    /**
+     * From the menu's Report a bug row: the notice and the privacy policy until they're agreed to
+     * (or what changed, if an older policy was), then Report a bug and your reports.
+     */
+    public void openBugs() {
+        try {
+            if (!Api.consented()) {
+                sheets.agreeBugs(bugs::openReports);
+                return;
+            }
+            bugs.openReports();
+        } catch (Throwable t) {
+            android.util.Log.e("southstar21", "Bug reports failed to open", t);
+        }
+    }
+
+    /** From a patch's page: a new report about {@code patch}, agreeing first if needed. */
+    public void reportBug(String patch) {
+        try {
+            if (!Api.consented()) {
+                sheets.agreeBugs(() -> bugs.openForm(patch, false));
+                return;
+            }
+            bugs.openForm(patch, false);
+        } catch (Throwable t) {
+            android.util.Log.e("southstar21", "Bug report failed to open", t);
+        }
+    }
+
+    /**
+     * From the menu's Community row: the notice and the privacy policy until they're agreed to
+     * (or what changed, if an older policy was), then the gallery.
+     */
+    public void open() {
+        if (!Api.consented()) {
+            sheets.agreeFirst(this::openGallery);
+            return;
+        }
+        openGallery();
+    }
+
+    private void openGallery() {
+        host.push(this::gallery);
+        if (!refreshed && Api.account() != null) {
+            refreshed = true;
+            Api.refresh((a, e) -> {
+            });
+        }
+        if (!Api.askedAboutAccount() && Api.account() == null) {
+            ui.activity.getWindow().getDecorView().postDelayed(sheets::accountQuestion, 450);
+        }
+    }
+
+    /**
+     * Without the Community patch: what it is, and how to get it. On the kit like the rest,
+     * for the menu's Community row.
+     */
+    static View unavailable(android.app.Activity activity, Runnable back) {
+        Ui ui = new Ui(activity);
+        LinearLayout list = ui.list();
+        list.addView(ui.title("Community", "Glass bar themes made by other people: try them on your bar, add "
+                + "the ones you like and share your own builds.", true));
+        LinearLayout card = ui.card();
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(ui.dp(20), ui.dp(24), ui.dp(20), ui.dp(22));
+        ImageView icon = new ImageView(activity);
+        icon.setImageDrawable(app.southstar21.extension.instagram.settings.PatchIcons.tile(
+                app.southstar21.extension.instagram.settings.Icons.Glyph.COMMUNITY, Ui.PURPLE, ui.density, 56));
+        card.addView(icon, new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)));
+        TextView t = ui.text("Not in this build", 18, ui.text1, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, ui.dp(14), 0, 0);
+        card.addView(t);
+        TextView s = ui.text("To use it, patch Instagram again with the Community patch turned on. "
+                + "Nothing goes to the server until you open Community and agree.", 14, ui.text2, false);
+        s.setGravity(Gravity.CENTER);
+        s.setPadding(0, ui.dp(6), 0, 0);
+        card.addView(s);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = ui.dp(16);
+        list.addView(card, lp);
+        return ui.page("Community", list, back);
+    }
+
+    /**
+     * The still stages shown in lists, kept across rebuilds: the menu builds a page again when
+     * you come back to it, and a new stage would blank and fade in again.
+     */
+    private final Map<String, Builds.Stage> stills = new HashMap<>();
+
+    private View still(String spot, String code, float cornerDp) {
+        return still(spot, code, cornerDp, 360);
+    }
+
+    /** {@code virtualDp}: how wide the stage is laid out before it's scaled to fit. */
+    private View still(String spot, String code, float cornerDp, float virtualDp) {
+        String key = spot + "|" + code + "|" + virtualDp;
+        Builds.Stage stage = stills.get(key);
+        if (stage == null) {
+            stage = Builds.stage(ui.activity, code, virtualDp, ui.dp(cornerDp), false);
+            if (stage == null) return null;
+            // A poster behind the bar, its colors from the code: the same theme looks the same everywhere.
+            stage.poster(Math.floorMod(code.hashCode(), 8));
+            if (stills.size() >= 80) stills.clear();
+            stills.put(key, stage);
+        }
+        View view = stage.view;
+        if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+        return view;
+    }
+
+    /**
+     * Swaps what {@code box} shows without the page jumping: it keeps its height while it's
+     * refilled, then eases down to the new one if that's shorter.
+     */
+    private static final Map<View, ValueAnimator> HOLDS = new java.util.WeakHashMap<>();
+
+    private static void holdHeight(View box, Runnable fill) {
+        int h = box.getHeight();
+        ValueAnimator old = HOLDS.remove(box);
+        if (old != null) old.cancel();
+        box.setMinimumHeight(h);
+        fill.run();
+        if (h <= 0) return;
+        ValueAnimator shrink = ValueAnimator.ofInt(h, 0);
+        shrink.setStartDelay(60);
+        shrink.setDuration(360);
+        shrink.setInterpolator(EASE);
+        shrink.addUpdateListener(a -> box.setMinimumHeight((int) a.getAnimatedValue()));
+        shrink.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (HOLDS.get(box) == shrink) HOLDS.remove(box);
+            }
+        });
+        HOLDS.put(box, shrink);
+        shrink.start();
+    }
+
+    // region Gallery (board 24)
+
+    private View gallery() {
+        LinearLayout list = ui.list();
+        list.addView(ui.title("Community", "Give your bar a new look today.", true));
+
+        // Search: a theme's name or a whole code.
+        list.addView(searchField(), sized(ViewGroup.LayoutParams.MATCH_PARENT, 48, 14));
+
+        LinearLayout body = new LinearLayout(ui.activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        if (search.isEmpty()) {
+            // Trending, New, Top: the same pill as the rest of the menu, the list under it keeps
+            // its height while it changes.
+            Fluid.Segmented tabs = new Fluid.Segmented(ui.activity, ui.p, TABS, indexOf(TABS, tab), 40, 14);
+            tabs.setListener(i -> {
+                tab = TABS[i];
+                holdHeight(body, () -> fillGallery(body));
+            });
+            list.addView(tabs, topMargin(16));
+        }
+        list.addView(body);
+        fillGallery(body);
+
+        // What the first open said, to read again, and the privacy policy.
+        list.addView(ui.heading("About", null, null));
+        LinearLayout about = ui.card();
+        LinearLayout what = ui.iconRow(Ui.INFO, ui.text1, "About Community", ui.text1, null, ui.chevron());
+        what.setOnClickListener(v -> sheets.firstOpen(() -> {
+        }));
+        about.addView(what);
+        about.addView(ui.hairline(Ui.indent(true)));
+        LinearLayout privacy = ui.iconRow(Ui.SHIELD, ui.text1, "Privacy policy", ui.text1, null, ui.chevron());
+        privacy.setOnClickListener(v -> sheets.policy(null));
+        about.addView(privacy);
+        list.addView(about);
+        list.addView(ui.footer("Community is in beta, so things may still change."));
+
+        // Share yours (your bar or a saved build; signs in first if needed), and Profile.
+        View share = ui.roundButton(ui.topIcon("share"), "Share a build", sheets::pickBuild);
+        Api.Account me = Api.account();
+        View you;
+        if (me != null) {
+            ImageView a = new ImageView(ui.activity);
+            a.setImageDrawable(Avatars.drawable(me.avatar));
+            a.setContentDescription("Profile");
+            a.setClickable(true);
+            a.setOnClickListener(v -> openYou());
+            Fluid.press(a, 0.92f, 0.92f);
+            you = a;
+        } else {
+            you = ui.roundButton(ui.topIcon("person"), "Profile", this::openYou);
+        }
+        return ui.page("Community", list, host::back, share, you);
+    }
+
+    private void openYou() {
+        mine = null; // Fresh each visit: a theme may have gone live or been declined since.
+        host.push(this::you);
+    }
+
+    private static int indexOf(String[] all, String one) {
+        for (int i = 0; i < all.length; i++) if (all[i].equals(one)) return i;
+        return 0;
+    }
+
+    private View searchField() {
+        EditText field = ui.field("Themes or a code");
+        field.setText(search);
+        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        field.setCompoundDrawablesRelativeWithIntrinsicBounds(sized(ui.icon(Ui.SEARCH, ui.text2), 20), null, null, null);
+        field.setCompoundDrawablePadding(ui.dp(10));
+        // A card colored pill on the page, like the menu's search; a field's grey with a ring while typing.
+        GradientDrawable idle = Fluid.card(ui.activity, ui.p, 24);
+        idle.setCornerRadius(10000f);
+        GradientDrawable focused = Fluid.pill(ui.field);
+        focused.setStroke(Math.max(1, ui.dp(1.5f)), Ui.ACCENT);
+        field.setBackground(idle);
+        field.setOnFocusChangeListener((v, has) -> field.setBackground(has ? focused : idle));
+        field.setOnEditorActionListener((v, action, event) -> {
+            boolean go = action == EditorInfo.IME_ACTION_SEARCH
+                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER);
+            if (!go) return false;
+            hideKeyboard(field);
+            runSearch(field.getText().toString().trim());
+            return true;
+        });
+        return field;
+    }
+
+    private android.graphics.drawable.Drawable sized(android.graphics.drawable.Drawable d, int dp) {
+        d.setBounds(0, 0, ui.dp(dp), ui.dp(dp));
+        return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{d}) {
+            @Override
+            public int getIntrinsicWidth() {
+                return ui.dp(dp);
+            }
+
+            @Override
+            public int getIntrinsicHeight() {
+                return ui.dp(dp);
+            }
+        };
+    }
+
+    private void runSearch(String q) {
+        search = q;
+        results = null;
+        if (q.isEmpty()) {
+            host.refresh();
+            return;
+        }
+        Api.themes("-adds", q, 1, (page, error) -> {
+            results = page != null ? page.items : new ArrayList<>();
+            if (error != null) sheets.toast(error);
+            host.refresh();
+        });
+        host.refresh();
+    }
+
+    private void fillGallery(LinearLayout body) {
+        body.removeAllViews();
+        if (!search.isEmpty()) {
+            body.addView(ui.heading("Results for “" + search + "”", "Clear", () -> runSearch("")));
+            if (results == null) {
+                body.addView(ui.loading("Searching"));
+            } else if (results.isEmpty()) {
+                String why = Builds.looksLikeCode(search) && Builds.canonical(search) == null
+                        ? Builds.problem(search) : "No themes found. Try another name, or paste a whole code.";
+                body.addView(ui.problem(why, null));
+            } else {
+                body.addView(grid(results, "search"));
+            }
+            return;
+        }
+
+        // Theme of the Month, on Trending.
+        if (TRENDING.equals(tab)) {
+            LinearLayout featuredBox = new LinearLayout(ui.activity);
+            featuredBox.setOrientation(LinearLayout.VERTICAL);
+            body.addView(featuredBox);
+            Api.Callback<Api.Theme> show = (t, error) -> {
+                featuredBox.removeAllViews();
+                if (t == null) return;
+                featuredBox.addView(ui.heading("Theme of the month", null, null));
+                featuredBox.addView(featuredCard(t));
+            };
+            if (featuredLoaded) {
+                show.done(featured, null);
+            } else {
+                Api.featured((t, error) -> {
+                    featuredLoaded = error == null;
+                    featured = t;
+                    show.done(t, error);
+                });
+            }
+        }
+
+        body.addView(TRENDING.equals(tab) ? ui.heading("Trending this week", "See all", () -> host.push(this::leaders))
+                : NEW.equals(tab) ? ui.heading("Just shared", null, null)
+                : ui.heading("Most added", "See all", () -> host.push(this::leaders)));
+        LinearLayout themes = new LinearLayout(ui.activity);
+        themes.setOrientation(LinearLayout.VERTICAL);
+        body.addView(themes);
+        List<Api.Theme> loaded = lists.get(tab);
+        if (loaded != null) {
+            showThemes(themes, tab);
+        } else {
+            themes.addView(ui.loading("Loading themes"));
+            load(tab, 1, themes);
+        }
+    }
+
+    private void load(String which, int page, LinearLayout themes) {
+        Api.Callback<List<Api.Theme>> done = (items, error) -> {
+            if (error != null) {
+                themes.removeAllViews();
+                themes.addView(ui.problem(error, () -> {
+                    themes.removeAllViews();
+                    themes.addView(ui.loading("Loading themes"));
+                    load(which, page, themes);
+                }));
+                return;
+            }
+            List<Api.Theme> all = page == 1 || lists.get(which) == null ? new ArrayList<>() : lists.get(which);
+            all.addAll(items);
+            lists.put(which, all);
+            listPage.put(which, page);
+            if (which.equals(tab)) showThemes(themes, which);
+        };
+        if (TRENDING.equals(which)) {
+            Api.top("week", (items, error) -> {
+                // A server without rankings yet: the most added instead.
+                if (error != null) {
+                    Api.top("all", (all, e2) -> {
+                        listMore.put(which, false);
+                        done.done(all, e2);
+                    });
+                    return;
+                }
+                listMore.put(which, false);
+                done.done(items, null);
+            });
+        } else {
+            Api.themes(NEW.equals(which) ? "-created" : "-adds", null, page, (p, error) -> {
+                if (p != null) listMore.put(which, p.more);
+                done.done(p != null ? p.items : null, error);
+            });
+        }
+    }
+
+    private void showThemes(LinearLayout themes, String which) {
+        themes.removeAllViews();
+        List<Api.Theme> items = lists.get(which);
+        if (items == null) return;
+        if (items.isEmpty()) {
+            themes.addView(ui.problem("No themes here yet. Share yours with the share button at the top.", null));
+            return;
+        }
+        themes.addView(grid(items, "tile"));
+        if (Boolean.TRUE.equals(listMore.get(which))) {
+            TextView more = ui.button("Show more", Ui.CARD, null);
+            more.setOnClickListener(v -> {
+                more.setEnabled(false);
+                more.setText("Loading");
+                Integer page = listPage.get(which);
+                load(which, (page != null ? page : 1) + 1, themes);
+            });
+            themes.addView(more, topMarginButton(14));
+        }
+    }
+
+    private View featuredCard(Api.Theme t) {
+        LinearLayout card = new LinearLayout(ui.activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Fluid.card(ui.activity, ui.p, 26));
+        card.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
+        FrameLayout top = picture(still("featured", t.code, 0), 360, 0);
+        top.addView(addButton(t), corner(Gravity.TOP | Gravity.END));
+        card.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(180)));
+
+        LinearLayout row = new LinearLayout(ui.activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(8), ui.dp(12), ui.dp(6), ui.dp(6));
+        row.addView(ui.avatar(t.avatar, 36));
+        LinearLayout labels = new LinearLayout(ui.activity);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(ui.dp(12), 0, ui.dp(8), 0);
+        labels.addView(ui.line(t.name, 17, ui.text1, true));
+        TextView by = ui.line(t.handle + stats(t), 13, ui.text2, false);
+        by.setPadding(0, ui.dp(3), 0, 0);
+        labels.addView(by);
+        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(ui.smallButton("Try", true, () -> tryTheme(t)),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.dp(36)));
+        card.addView(row);
+        card.setContentDescription(t.name + " by " + t.handle + ". Opens it.");
+        card.setOnClickListener(v -> openTheme(t));
+        Fluid.press(card, 0.98f, 0.98f);
+        return card;
+    }
+
+    private static String stats(Api.Theme t) {
+        StringBuilder s = new StringBuilder();
+        if (t.ratingCount > 0) s.append(", ★ ").append(Ui.rating(t.rating()));
+        s.append(", ").append(Ui.count(t.adds)).append(t.adds == 1 ? " add" : " adds");
+        return s.toString();
+    }
+
+    /**
+     * A stage as a picture: its feed and bar, without the post's header at the top (58dp of a
+     * stage laid out {@code virtualDp} wide), {@code ratio} times as tall as wide, or as tall as
+     * it's given if 0. Rounded like the garage's.
+     */
+    private FrameLayout picture(View stage, float virtualDp, float ratio) {
+        FrameLayout box = new FrameLayout(ui.activity) {
+            @Override
+            protected void onMeasure(int widthSpec, int heightSpec) {
+                int w = MeasureSpec.getSize(widthSpec);
+                int h = ratio > 0 ? Math.round(w * ratio) : MeasureSpec.getSize(heightSpec);
+                if (stage != null && stage.getParent() == this) {
+                    int cut = Math.round(w * 58f / virtualDp);
+                    LayoutParams lp = (LayoutParams) stage.getLayoutParams();
+                    lp.topMargin = -cut;
+                    lp.height = h + cut;
+                }
+                super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+            }
+        };
+        if (stage != null) box.addView(stage, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        box.setBackground(ui.round(ui.inner, ui.dp(20)));
+        box.setClipToOutline(true);
+        return box;
+    }
+
+    private FrameLayout.LayoutParams corner(int gravity) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ui.dp(32), ui.dp(32), gravity);
+        lp.setMargins(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
+        return lp;
+    }
+
+    /** A round button over a theme's picture: adds it to your builds, a tick once it's there. */
+    private View addButton(Api.Theme t) {
+        ImageView b = new ImageView(ui.activity);
+        boolean saved = Builds.isSaved(t.code);
+        b.setImageDrawable(ui.icon(saved ? Ui.CHECK : Ui.PLUS_SMALL, Ui.ACCENT));
+        b.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(0xEBFFFFFF);
+        b.setBackground(bg);
+        b.setClickable(true);
+        b.setContentDescription(saved ? "In your builds" : "Add to your builds");
+        b.setOnClickListener(v -> {
+            if (Builds.isSaved(t.code)) {
+                sheets.toast("It's in your builds in the Glass garage.");
+                return;
+            }
+            Builds.save(t.name, t.code);
+            b.setImageDrawable(ui.icon(Ui.CHECK, Ui.ACCENT));
+            b.setContentDescription("In your builds");
+            sheets.toast("Added to your builds in the garage");
+            if (!Api.added(t.id)) {
+                Api.add(t.id, (adds, error) -> {
+                    if (adds != null && adds > 0) t.adds = adds;
+                });
+            }
+        });
+        Fluid.press(b, 0.9f, 0.9f);
+        return b;
+    }
+
+    /** Themes two by two, as the garage's builds. */
+    private View grid(List<Api.Theme> items, String spot) {
+        LinearLayout rows = new LinearLayout(ui.activity);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < items.size(); i += 2) {
+            LinearLayout row = new LinearLayout(ui.activity);
+            row.setBaselineAligned(false);
+            for (int k = 0; k < 2; k++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (k == 1) lp.leftMargin = ui.dp(12);
+                row.addView(i + k < items.size() ? tile(items.get(i + k), spot) : new View(ui.activity), lp);
+            }
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) rowLp.topMargin = ui.dp(12);
+            rows.addView(row, rowLp);
+        }
+        return rows;
+    }
+
+    private View tile(Api.Theme t, String spot) {
+        LinearLayout tile = new LinearLayout(ui.activity);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setBackground(Fluid.card(ui.activity, ui.p, 26));
+        tile.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(10));
+        FrameLayout picture = picture(still(spot, t.code, 0, 260), 260, 1.08f);
+        picture.addView(addButton(t), corner(Gravity.TOP | Gravity.END));
+        tile.addView(picture);
+
+        TextView name = ui.line(t.name, 15, ui.text1, true);
+        name.setPadding(ui.dp(8), ui.dp(10), ui.dp(6), 0);
+        tile.addView(name);
+        LinearLayout by = new LinearLayout(ui.activity);
+        by.setGravity(Gravity.CENTER_VERTICAL);
+        by.setPadding(ui.dp(8), ui.dp(5), ui.dp(6), 0);
+        by.addView(ui.avatar(t.avatar, 16));
+        TextView handle = ui.line(t.handle, 12, ui.text2, false);
+        handle.setPadding(ui.dp(6), 0, ui.dp(6), 0);
+        by.addView(handle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        String numbers = (t.ratingCount > 0 ? "★ " + Ui.rating(t.rating()) + "  " : "") + "+" + Ui.count(t.adds);
+        by.addView(ui.line(numbers, 12, ui.text2, false));
+        tile.addView(by);
+        tile.setContentDescription(t.name + " by " + t.handle + ", " + Ui.count(t.adds)
+                + (t.adds == 1 ? " add" : " adds") + ". Opens it.");
+        tile.setOnClickListener(v -> openTheme(t));
+        Fluid.press(tile, 0.97f, 0.97f);
+        return tile;
+    }
+
+    private void openTheme(Api.Theme t) {
+        host.push(() -> themePage(t));
+    }
+
+    private void tryTheme(Api.Theme t) {
+        Builds.tryInGarage(ui.activity, t.name, t.code, null);
+    }
+
+    // endregion
+
+    // region A theme (board 25)
+
+    private View themePage(Api.Theme t) {
+        LinearLayout list = ui.list();
+        list.addView(ui.title(t.name, null));
+        // Who made it (to their page), and its badges.
+        LinearLayout by = new LinearLayout(ui.activity);
+        by.setGravity(Gravity.CENTER_VERTICAL);
+        by.setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(4));
+        LinearLayout who = new LinearLayout(ui.activity);
+        who.setGravity(Gravity.CENTER_VERTICAL);
+        who.addView(ui.avatar(t.avatar, 24));
+        TextView handle = ui.line(t.handle, 15, ui.text1, true);
+        handle.setPadding(ui.dp(8), 0, ui.dp(2), 0);
+        who.addView(handle);
+        who.addView(ui.iconView(Ui.CHEVRON, ui.text2, 14));
+        who.setContentDescription("By " + t.handle + ". Opens their page.");
+        who.setOnClickListener(v -> host.push(() -> creatorPage(t.creator, t.handle, t.avatar)));
+        Fluid.press(who, 0.96f, 0.96f);
+        by.addView(who);
+        LinearLayout badges = new LinearLayout(ui.activity);
+        badges.setGravity(Gravity.CENTER_VERTICAL);
+        by.addView(badges);
+        list.addView(by);
+
+        // The bar, live, on what it sits over.
+        Builds.Stage stage = Builds.stage(ui.activity, t.code, 360, ui.dp(20), true);
+        if (stage != null) {
+            LinearLayout card = new LinearLayout(ui.activity);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(Fluid.card(ui.activity, ui.p, 26));
+            card.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(8));
+            card.addView(stage.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(220)));
+            String[] names = {"Photos", "Colors", "White", "Black"};
+            int[][] looks = {{0, 1}, {2, 1}, {1, 0}, {1, 1}};
+            Fluid.Segmented over = new Fluid.Segmented(ui.activity, ui.p, names, 0, 36, 13);
+            over.setListener(i -> stage.backdrop(looks[i][0], looks[i][1] == 1));
+            over.setContentDescription("What the bar sits over");
+            LinearLayout.LayoutParams overLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            overLp.setMargins(ui.dp(4), ui.dp(8), ui.dp(4), 0);
+            card.addView(over, overLp);
+            list.addView(card, topMargin(14));
+        }
+
+        // Adds, rating, place this month.
+        LinearLayout numbers = ui.card();
+        numbers.setOrientation(LinearLayout.HORIZONTAL);
+        numbers.setPadding(0, ui.dp(14), 0, ui.dp(14));
+        LinearLayout addsBox = stat(Ui.count(t.adds), t.adds == 1 ? "Add" : "Adds");
+        numbers.addView(addsBox, statLp());
+        numbers.addView(statDivider());
+        numbers.addView(stat(t.ratingCount > 0 ? Ui.rating(t.rating()) : "–",
+                t.ratingCount == 1 ? "1 rating" : t.ratingCount + " ratings"), statLp());
+        numbers.addView(statDivider());
+        LinearLayout rankBox = stat("–", "This month");
+        numbers.addView(rankBox, statLp());
+        list.addView(numbers, topMargin(12));
+        fillRank(t, rankBox, badges);
+
+        // Try it, add it.
+        LinearLayout buttons = new LinearLayout(ui.activity);
+        buttons.addView(ui.button("Try on my bar", Ui.PRIMARY, () -> tryTheme(t)), ui.buttonLp(1.3f));
+        View gap = new View(ui.activity);
+        buttons.addView(gap, new LinearLayout.LayoutParams(ui.dp(10), 1));
+        boolean saved = Builds.isSaved(t.code);
+        TextView add = ui.button(saved ? "In your builds" : "Add", Ui.CARD, null);
+        add.setOnClickListener(v -> {
+            if (Builds.isSaved(t.code)) {
+                sheets.toast("It's in your builds in the Glass garage.");
+                return;
+            }
+            Builds.save(t.name, t.code);
+            add.setText("In your builds");
+            sheets.toast("Added to your builds in the garage");
+            if (!Api.added(t.id)) {
+                Api.add(t.id, (adds, error) -> {
+                    if (adds == null || adds <= 0) return;
+                    t.adds = adds;
+                    ((TextView) addsBox.getChildAt(0)).setText(Ui.count(adds));
+                    ((TextView) addsBox.getChildAt(1)).setText(adds == 1 ? "Add" : "Adds");
+                });
+            }
+        });
+        buttons.addView(add, ui.buttonLp(1f));
+        list.addView(buttons, topMargin(16));
+        list.addView(ui.footer("Try opens the garage with it as the draft: nothing changes until you tap Apply. "
+                + "Add keeps it in your builds."));
+
+        // Your rating.
+        Api.Account me = Api.account();
+        boolean own = me != null && me.id.equals(t.creator);
+        if (!own) {
+            list.addView(ui.heading("Your rating", null, null));
+            LinearLayout rateCard = ui.card();
+            rateCard.setGravity(Gravity.CENTER_HORIZONTAL);
+            rateCard.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
+            LinearLayout stars = new LinearLayout(ui.activity);
+            stars.setGravity(Gravity.CENTER);
+            rateCard.addView(stars);
+            list.addView(rateCard);
+            fillStars(t, stars, 0, null);
+            if (me != null) {
+                Api.myRating(t.id, (r, error) -> {
+                    if (r != null) fillStars(t, stars, Integer.parseInt(r[1]), r[0]);
+                });
+            }
+        }
+
+        // The code, the link, report.
+        list.addView(ui.heading("This theme", null, null));
+        LinearLayout card = ui.card();
+        // As long as fits, shortened in the middle so both ends show.
+        TextView code = ui.line(t.code, 13, ui.text2, false);
+        code.setTypeface(Typeface.MONOSPACE);
+        code.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        LinearLayout codeRow = ui.iconRow(Ui.COPY, ui.text1, "Copy the code", ui.text1, null, null);
+        ((LinearLayout) codeRow.getChildAt(1)).addView(code);
+        code.setPadding(0, ui.dp(3), 0, 0);
+        codeRow.setOnClickListener(v -> {
+            copy(t.code);
+            sheets.toast("Code copied");
+        });
+        card.addView(codeRow);
+        card.addView(ui.hairline(Ui.indent(true)));
+        LinearLayout linkRow = ui.iconRow(Ui.LINK, ui.text1, "Share a link", ui.text1, null, ui.chevron());
+        linkRow.setOnClickListener(v -> shareLink(t));
+        card.addView(linkRow);
+        if (!own) {
+            card.addView(ui.hairline(Ui.indent(true)));
+            LinearLayout reportRow = ui.iconRow(Ui.FLAG, Ui.RED, "Report", Ui.RED, null, null);
+            reportRow.setOnClickListener(v -> sheets.report(t));
+            card.addView(reportRow);
+        }
+        list.addView(card);
+        return ui.page(t.name, list, host::back,
+                ui.roundButton(ui.topIcon("share"), "Share a link to " + t.name, () -> shareLink(t)));
+    }
+
+    private void fillStars(Api.Theme t, LinearLayout stars, int mine, String ratingId) {
+        stars.removeAllViews();
+        for (int i = 1; i <= 5; i++) {
+            ImageView star = ui.iconView(i <= mine ? Ui.STAR : Ui.STAR_OUTLINE, i <= mine ? Ui.GOLD : ui.text3, 34);
+            star.setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) star.getLayoutParams();
+            lp.width = lp.height = ui.dp(44);
+            star.setContentDescription(i == 1 ? "1 star" : i + " stars");
+            int stars5 = i;
+            star.setOnClickListener(v -> {
+                if (Api.account() == null) {
+                    sheets.signIn("Sign in to rate", () -> rate(t, stars, stars5, null));
+                    return;
+                }
+                rate(t, stars, stars5, ratingId);
+            });
+            Fluid.press(star, 0.9f, 0.9f);
+            stars.addView(star);
+        }
+    }
+
+    private void rate(Api.Theme t, LinearLayout stars, int value, String ratingId) {
+        Api.Account me = Api.account();
+        if (me != null && me.id.equals(t.creator)) {
+            sheets.toast("You can't rate your own theme.");
+            return;
+        }
+        fillStars(t, stars, value, ratingId);
+        Api.rate(t.id, ratingId, value, (id, error) -> {
+            if (error != null) {
+                sheets.toast(error);
+                return;
+            }
+            fillStars(t, stars, value, id);
+        });
+    }
+
+    private void fillRank(Api.Theme t, LinearLayout rankBox, LinearLayout badges) {
+        if (monthTop == null) {
+            Api.top("month", (items, error) -> {
+                if (items == null) return;
+                monthTop = items;
+                fillRank(t, rankBox, badges);
+            });
+            return;
+        }
+        badges.removeAllViews();
+        for (Api.Theme r : monthTop) {
+            if (!r.id.equals(t.id) || r.periodAdds == 0) continue;
+            ((TextView) rankBox.getChildAt(0)).setText("#" + r.rank);
+            if (r.rank <= 10) badges.addView(badge("Top 10", Ui.ORANGE, 8));
+        }
+        if (!t.month.isEmpty()) badges.addView(badge("Theme of the Month", Ui.PURPLE, 8));
+    }
+
+    private LinearLayout stat(String value, String label) {
+        LinearLayout box = new LinearLayout(ui.activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        TextView v = ui.text(value, 20, ui.text1, true);
+        v.setGravity(Gravity.CENTER);
+        box.addView(v);
+        TextView l = ui.line(label, 12, ui.text2, false);
+        l.setGravity(Gravity.CENTER);
+        l.setPadding(ui.dp(4), ui.dp(4), ui.dp(4), 0);
+        box.addView(l);
+        return box;
+    }
+
+    private LinearLayout.LayoutParams statLp() {
+        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    }
+
+    private View statDivider() {
+        View line = new View(ui.activity);
+        line.setBackgroundColor(ui.divider);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, ui.dp(1)), ui.dp(30));
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        line.setLayoutParams(lp);
+        return line;
+    }
+
+    private void shareLink(Api.Theme t) {
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, "A glass bar for Instagram: “" + t.name + "” by " + t.handle
+                + "\n" + Api.BASE + "/t/" + t.id);
+        try {
+            ui.activity.startActivity(Intent.createChooser(send, "Share " + t.name));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void copy(String text) {
+        ClipboardManager cm = (ClipboardManager) ui.activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Build code", text));
+    }
+
+    // endregion
+
+    // region Leaderboards (board 26)
+
+    private View leaders() {
+        LinearLayout list = ui.list();
+        list.addView(ui.title("Leaderboards", null));
+        String[] kinds = {"Themes", "Creators"};
+        Fluid.Segmented kind = new Fluid.Segmented(ui.activity, ui.p, kinds, leadersCreators ? 1 : 0, 40, 14);
+        list.addView(kind, topMargin(14));
+        String[] periods = {"This month", "All time"};
+        Fluid.Segmented period = new Fluid.Segmented(ui.activity, ui.p, periods, leadersAllTime ? 1 : 0, 36, 13);
+        LinearLayout.LayoutParams periodLp = topMargin(10);
+        periodLp.leftMargin = periodLp.rightMargin = ui.dp(36);
+        list.addView(period, periodLp);
+        period.setVisibility(leadersCreators ? View.GONE : View.VISIBLE);
+
+        LinearLayout box = new LinearLayout(ui.activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        list.addView(box, topMargin(14));
+        TextView footer = (TextView) ui.footer(leadersFooter());
+        list.addView(footer);
+        fillLeaders(box);
+        kind.setListener(i -> {
+            leadersCreators = i == 1;
+            period.setVisibility(leadersCreators ? View.GONE : View.VISIBLE);
+            footer.setText(leadersFooter());
+            holdHeight(box, () -> fillLeaders(box));
+        });
+        period.setListener(i -> {
+            leadersAllTime = i == 1;
+            footer.setText(leadersFooter());
+            holdHeight(box, () -> fillLeaders(box));
+        });
+        return ui.page("Leaderboards", list, host::back);
+    }
+
+    private String leadersFooter() {
+        return leadersCreators
+                ? "Ranked by every add of their themes, one per install."
+                : leadersAllTime ? "Ranked by adds, one per install."
+                : "Ranked by adds this month, one per install. The top theme on the 1st becomes Theme of the Month.";
+    }
+
+    private void fillLeaders(LinearLayout box) {
+        box.removeAllViews();
+        if (leadersCreators) {
+            if (creators == null) {
+                box.addView(ui.loading("Loading creators"));
+                Api.creators((items, error) -> {
+                    if (!leadersCreators) return;
+                    if (error != null) {
+                        box.removeAllViews();
+                        box.addView(ui.problem(error, () -> fillLeaders(box)));
+                        return;
+                    }
+                    creators = items;
+                    fillLeaders(box);
+                });
+                return;
+            }
+            if (creators.isEmpty()) {
+                box.addView(ui.problem("No creators yet. Share a build and be the first.", null));
+                return;
+            }
+            LinearLayout card = ui.card();
+            for (int i = 0; i < creators.size(); i++) {
+                Api.Creator c = creators.get(i);
+                if (i > 0) card.addView(ui.hairline(16 + 28 + 8 + 40 + 12));
+                LinearLayout row = ui.row(64);
+                row.setPadding(ui.dp(16), ui.dp(8), ui.dp(18), ui.dp(8));
+                row.addView(rankNumber(c.rank));
+                row.addView(ui.avatar(c.avatar, 40));
+                LinearLayout labels = new LinearLayout(ui.activity);
+                labels.setOrientation(LinearLayout.VERTICAL);
+                labels.setPadding(ui.dp(12), 0, ui.dp(8), 0);
+                labels.addView(ui.line(c.handle, 16, ui.text1, true));
+                TextView sub = ui.line(c.themes + (c.themes == 1 ? " theme" : " themes"), 13, ui.text2, false);
+                sub.setPadding(0, ui.dp(3), 0, 0);
+                labels.addView(sub);
+                row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(addsLabel(c.adds));
+                row.setOnClickListener(v -> host.push(() -> creatorPage(c.id, c.handle, c.avatar)));
+                card.addView(row);
+            }
+            box.addView(card);
+            return;
+        }
+        boolean allTime = leadersAllTime;
+        List<Api.Theme> items = allTime ? allTop : monthTop;
+        if (items == null) {
+            box.addView(ui.loading("Loading themes"));
+            Api.top(allTime ? "all" : "month", (loaded, error) -> {
+                if (error != null) {
+                    if (leadersCreators || leadersAllTime != allTime) return;
+                    box.removeAllViews();
+                    box.addView(ui.problem(allTime ? error
+                            : "This month's ranking isn't on the server yet. All time works.", () -> fillLeaders(box)));
+                    return;
+                }
+                if (allTime) allTop = loaded;
+                else monthTop = loaded;
+                if (!leadersCreators && leadersAllTime == allTime) fillLeaders(box);
+            });
+            return;
+        }
+        List<Api.Theme> shown = new ArrayList<>();
+        for (Api.Theme t : items) if (allTime || t.periodAdds > 0) shown.add(t);
+        if (shown.isEmpty()) {
+            box.addView(ui.problem(allTime ? "No themes yet." : "No adds this month yet.", null));
+            return;
+        }
+        LinearLayout card = ui.card();
+        for (int i = 0; i < shown.size(); i++) {
+            Api.Theme t = shown.get(i);
+            if (i > 0) card.addView(ui.hairline(16 + 28 + 8 + 72 + 12));
+            LinearLayout row = ui.row(66);
+            row.setPadding(ui.dp(16), ui.dp(8), ui.dp(18), ui.dp(8));
+            row.addView(rankNumber(t.rank));
+            View stage = still("row", t.code, 10);
+            if (stage != null) row.addView(stage, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(44)));
+            LinearLayout labels = new LinearLayout(ui.activity);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            labels.setPadding(ui.dp(12), 0, ui.dp(8), 0);
+            labels.addView(ui.line(t.name, 16, ui.text1, true));
+            TextView sub = ui.line(t.handle, 13, ui.text2, false);
+            sub.setPadding(0, ui.dp(3), 0, 0);
+            labels.addView(sub);
+            row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(addsLabel(allTime ? t.adds : t.periodAdds));
+            row.setOnClickListener(v -> openTheme(t));
+            card.addView(row);
+        }
+        box.addView(card);
+    }
+
+    private View addsLabel(int adds) {
+        TextView t = ui.text("+" + Ui.count(adds), 14, ui.text2, true);
+        t.setContentDescription(Ui.count(adds) + (adds == 1 ? " add" : " adds"));
+        return t;
+    }
+
+    private View rankNumber(int rank) {
+        int color = rank == 1 ? Ui.GOLD : rank == 2 ? 0xFFA1A1AA : rank == 3 ? 0xFFCD7F32 : ui.text3;
+        TextView n = ui.text(String.valueOf(rank), 17, color, true);
+        n.setGravity(Gravity.CENTER);
+        n.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(28), ViewGroup.LayoutParams.WRAP_CONTENT));
+        ((LinearLayout.LayoutParams) n.getLayoutParams()).rightMargin = ui.dp(8);
+        return n;
+    }
+
+    // endregion
+
+    // region A creator (board 27)
+
+    private final Map<String, Api.Creator> creatorInfo = new HashMap<>();
+    private final Map<String, List<Api.Theme>> creatorThemes = new HashMap<>();
+
+    private View creatorPage(String id, String handle, int avatar) {
+        LinearLayout list = ui.list();
+        LinearLayout head = new LinearLayout(ui.activity);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), 0);
+        ImageView picture = ui.avatar(avatar, 72);
+        head.addView(picture);
+        TextView name = Fluid.title(ui.activity, handle, ui.p);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setTag("bar_anchor");
+        name.setPadding(0, ui.dp(14), 0, 0);
+        head.addView(name);
+        TextView since = ui.text("", 14, ui.text2, false);
+        since.setPadding(0, ui.dp(6), 0, 0);
+        head.addView(since);
+        LinearLayout badges = new LinearLayout(ui.activity);
+        LinearLayout.LayoutParams badgesLp = topMargin(10);
+        head.addView(badges, badgesLp);
+        list.addView(head);
+
+        LinearLayout numbers = ui.card();
+        numbers.setOrientation(LinearLayout.HORIZONTAL);
+        numbers.setPadding(0, ui.dp(14), 0, ui.dp(14));
+        LinearLayout themesStat = stat("–", "Themes"), addsStat = stat("–", "Adds"),
+                rankStat = stat("–", "Creators");
+        numbers.addView(themesStat, statLp());
+        numbers.addView(statDivider());
+        numbers.addView(addsStat, statLp());
+        numbers.addView(statDivider());
+        numbers.addView(rankStat, statLp());
+        list.addView(numbers, topMargin(16));
+        list.addView(ui.heading("Themes", null, null));
+        LinearLayout grid = new LinearLayout(ui.activity);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        list.addView(grid);
+
+        Runnable fill = () -> {
+            Api.Creator c = creatorInfo.get(id);
+            List<Api.Theme> themes = creatorThemes.get(id);
+            if (c != null) since.setText(sinceText(c.created));
+            since.setVisibility(since.getText().length() == 0 ? View.GONE : View.VISIBLE);
+            if (themes != null) {
+                int adds = 0;
+                boolean totm = false;
+                for (Api.Theme t : themes) {
+                    adds += t.adds;
+                    totm |= !t.month.isEmpty();
+                }
+                ((TextView) themesStat.getChildAt(0)).setText(String.valueOf(themes.size()));
+                ((TextView) addsStat.getChildAt(0)).setText(Ui.count(adds));
+                badges.removeAllViews();
+                if (totm) badges.addView(badge("Theme of the Month", Ui.PURPLE, 0));
+                if (adds >= 10_000) badges.addView(badge("10k adds", Ui.ACCENT, badges.getChildCount() > 0 ? 6 : 0));
+                else if (adds >= 1_000) badges.addView(badge("1k adds", Ui.ACCENT, badges.getChildCount() > 0 ? 6 : 0));
+                if (c != null && early(c.created)) badges.addView(badge("Early", Ui.GREEN, badges.getChildCount() > 0 ? 6 : 0));
+                badges.setVisibility(badges.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+                grid.removeAllViews();
+                if (themes.isEmpty()) grid.addView(ui.problem("No themes in Community yet.", null));
+                else grid.addView(grid(themes, "creator:" + id));
+            }
+            if (creators != null) {
+                for (Api.Creator r : creators) {
+                    if (r.id.equals(id)) ((TextView) rankStat.getChildAt(0)).setText("#" + r.rank);
+                }
+            }
+        };
+        badges.setVisibility(View.GONE);
+        if (!creatorThemes.containsKey(id)) grid.addView(ui.loading("Loading themes"));
+        fill.run();
+        if (!creatorInfo.containsKey(id)) {
+            Api.creator(id, (c, e) -> {
+                if (c != null) creatorInfo.put(id, c);
+                fill.run();
+            });
+        }
+        if (!creatorThemes.containsKey(id)) {
+            Api.creatorThemes(id, (page, e) -> {
+                if (page != null) creatorThemes.put(id, page.items);
+                else grid.removeAllViews();
+                fill.run();
+            });
+        }
+        if (creators == null) {
+            Api.creators((items, e) -> {
+                if (items != null) creators = items;
+                fill.run();
+            });
+        }
+        return ui.page(handle, list, host::back);
+    }
+
+    private View badge(String label, int color, int leftDp) {
+        TextView p = ui.pill(label, color);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = ui.dp(leftDp);
+        p.setLayoutParams(lp);
+        return p;
+    }
+
+    private static Date parse(String created) {
+        try {
+            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT);
+            f.setTimeZone(TimeZone.getTimeZone("UTC"));
+            return f.parse(created.length() >= 19 ? created.substring(0, 19) : created);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String sinceText(String created) {
+        Date d = parse(created);
+        if (d == null) return "";
+        return "Making glass since " + new SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(d);
+    }
+
+    /** Joined in Community's first three months. */
+    private static boolean early(String created) {
+        Date d = parse(created);
+        Date end = parse("2027-03-01 00:00:00");
+        return d != null && end != null && d.before(end);
+    }
+
+    // endregion
+
+    // region Profile (board 30, once You)
+
+    private View you() {
+        LinearLayout list = ui.list();
+        Api.Account me = Api.account();
+        list.addView(ui.title("Profile", null));
+        if (me == null) {
+            LinearLayout card = ui.card();
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setPadding(ui.dp(20), ui.dp(24), ui.dp(20), ui.dp(20));
+            card.addView(ui.avatar(4, 56));
+            TextView t = ui.text("Sign in to rate and share", 20, ui.text1, true);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, ui.dp(14), 0, 0);
+            card.addView(t);
+            TextView s = ui.text("With Google or GitHub. You pick your name and picture here, and your Instagram "
+                    + "account is never used.", 14, ui.text2, false);
+            s.setGravity(Gravity.CENTER);
+            s.setPadding(0, ui.dp(6), 0, ui.dp(18));
+            card.addView(s);
+            card.addView(ui.button("Sign in", Ui.PRIMARY, () -> sheets.signIn(null, this::replaceYou)),
+                    ui.buttonLp(0));
+            list.addView(card, topMargin(14));
+            list.addView(ui.footer("Browsing, trying and adding themes works without an account."));
+            addPrivacy(list, false);
+            return ui.page("Profile", list, host::back);
+        }
+
+        LinearLayout profile = ui.card();
+        LinearLayout row = ui.row(76);
+        row.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
+        row.addView(ui.avatar(me.avatar, 48));
+        LinearLayout labels = new LinearLayout(ui.activity);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(ui.dp(14), 0, ui.dp(8), 0);
+        labels.addView(ui.line(me.handle, 17, ui.text1, true));
+        TextView with = ui.line("Signed in with " + ("github".equals(me.provider) ? "GitHub" : "Google"), 13,
+                ui.text2, false);
+        with.setPadding(0, ui.dp(3), 0, 0);
+        labels.addView(with);
+        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Runnable edit = () -> sheets.profile(false, this::replaceYou);
+        row.addView(ui.smallButton("Edit", false, edit),
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ui.dp(36)));
+        row.setOnClickListener(v -> edit.run());
+        profile.addView(row);
+        list.addView(profile, topMargin(14));
+
+        list.addView(ui.heading("Your themes", null, null));
+        LinearLayout themes = ui.card();
+        list.addView(themes);
+        fillMine(themes);
+        list.addView(ui.footer("You'll see here when a theme goes live, or why it didn't. "
+                + "Hold one to take it out of Community."));
+
+        list.addView(ui.heading("Account", null, null));
+        LinearLayout account = ui.card();
+        LinearLayout out = ui.iconRow(Ui.OUT, ui.text1, "Sign out", ui.text1, null, null);
+        out.setOnClickListener(v -> {
+            Api.signOut();
+            mine = null;
+            sheets.toast("Signed out");
+            replaceYou();
+        });
+        account.addView(out);
+        list.addView(account);
+        addPrivacy(list, true);
+        return ui.page("Profile", list, host::back);
+    }
+
+    /**
+     * Profile's Privacy section (the policy and when it was agreed to, the server's code, what this
+     * phone sends and why) and its Danger zone: stop using Community and bug reports, and delete
+     * the account if signed in. Each asks first.
+     */
+    private void addPrivacy(LinearLayout list, boolean signedIn) {
+        list.addView(ui.heading("Privacy", null, null));
+        LinearLayout privacy = ui.card();
+        LinearLayout end = new LinearLayout(ui.activity);
+        end.setGravity(Gravity.CENTER_VERTICAL);
+        end.addView(ui.pill("Agreed", Ui.GREEN));
+        View chevron = ui.chevron();
+        LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(ui.dp(16), ui.dp(16));
+        chevronLp.leftMargin = ui.dp(8);
+        end.addView(chevron, chevronLp);
+        String since = Sheets.since();
+        LinearLayout policy = ui.iconRow(Ui.SHIELD, ui.text1, "Privacy policy", ui.text1,
+                since.isEmpty() ? "Opens here, in a sheet." : "Agreed" + since + ".", end);
+        policy.setOnClickListener(v -> sheets.policy(null));
+        privacy.addView(policy);
+        privacy.addView(ui.hairline(Ui.indent(true)));
+        LinearLayout code = ui.iconRow("code", ui.text1, "Server code", ui.text1,
+                "Open source, on GitHub. See exactly what Community keeps.", ui.iconView("external", ui.text3, 18));
+        code.setOnClickListener(v -> sheets.openUrl(Privacy.REPO));
+        privacy.addView(code);
+        privacy.addView(ui.hairline(Ui.indent(true)));
+        privacy.addView(ui.infoRow("hash", ui.text1, "What this phone sends", ui.text1, signedIn
+                ? "A random id made for this install, when you add a theme, so each install counts once in its "
+                + "adds. Your sign-in, when you share or rate, so your themes show your handle and each account "
+                + "rates a theme once. A bug report, only when you send one, with what Review showed you."
+                : "A random id made for this install, when you add a theme, so each install counts once in its "
+                + "adds, and with a bug report, so this phone can list yours. A bug report, only when you send "
+                + "one, with what Review showed you. Nothing else.", null));
+        list.addView(privacy);
+
+        LinearLayout dangerHeading = (LinearLayout) ui.heading("Danger zone", null, null);
+        ((TextView) dangerHeading.getChildAt(0)).setTextColor(Ui.RED);
+        list.addView(dangerHeading);
+        LinearLayout zone = ui.card();
+        zone.addView(ui.infoRow("stop", Ui.RED, "Stop using Community", Ui.RED, signedIn
+                ? "Turns off Community and bug reports: signs you out and takes back your agreement. Nothing more "
+                + "is sent until you agree again. Your account stays until you delete it."
+                : "Turns off Community and bug reports: takes back your agreement. Nothing more is sent until you "
+                + "agree again; themes you added stay.",
+                () -> sheets.stopUsing(this::leave)));
+        if (signedIn) {
+            zone.addView(ui.hairline(Ui.indent(true)));
+            zone.addView(ui.infoRow(Ui.TRASH, Ui.RED, "Delete my account and themes", Ui.RED,
+                    "Your account, the themes you shared, your ratings and your bug reports, all at once. Asks "
+                    + "first. They leave the backups within 14 days.", () -> sheets.deleteAccount(() -> {
+                        mine = null;
+                        replaceYou();
+                    })));
+        }
+        list.addView(zone);
+    }
+
+    /** Out of Community, back to the menu, once it's stopped: Profile, then the gallery. */
+    private void leave() {
+        mine = null;
+        bugs.reset();
+        lists.clear();
+        featured = null;
+        featuredLoaded = false;
+        host.back();
+        ui.activity.getWindow().getDecorView().postDelayed(host::back, 380);
+    }
+
+    private void replaceYou() {
+        host.refresh();
+    }
+
+    private void fillMine(LinearLayout card) {
+        card.removeAllViews();
+        // Share one of your builds, first.
+        LinearLayout share = ui.iconRow(Ui.PLUS, ui.ink, "Share one of your builds", ui.ink, null, null);
+        share.setOnClickListener(v -> sheets.pickBuild());
+        card.addView(share);
+        if (mine == null) {
+            card.addView(ui.loading("Loading your themes"));
+            Api.myThemes((items, error) -> {
+                if (error != null) {
+                    card.removeViewAt(card.getChildCount() - 1);
+                    card.addView(ui.problem(error, () -> fillMine(card)));
+                    return;
+                }
+                mine = items;
+                fillMine(card);
+            });
+            return;
+        }
+        for (Api.Theme t : mine) {
+            card.addView(ui.hairline(20 + 72 + 12));
+            LinearLayout row = ui.row(68);
+            View stage = still("row", t.code, 10);
+            if (stage != null) row.addView(stage, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(44)));
+            LinearLayout labels = new LinearLayout(ui.activity);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            labels.setPadding(ui.dp(12), 0, ui.dp(8), 0);
+            labels.addView(ui.line(t.name, 16, ui.text1, true));
+            String sub;
+            TextView pill;
+            if ("approved".equals(t.status)) {
+                sub = Ui.count(t.adds) + (t.adds == 1 ? " add" : " adds")
+                        + (t.ratingCount > 0 ? ", ★ " + Ui.rating(t.rating()) : "");
+                pill = ui.pill("Live", Ui.GREEN);
+                row.setOnClickListener(v -> openTheme(t));
+            } else if ("rejected".equals(t.status)) {
+                sub = t.note.isEmpty() ? "Not accepted" : t.note;
+                pill = ui.pill("Not accepted", Ui.RED);
+            } else {
+                sub = "Sent " + ago(t.created);
+                pill = ui.pill("In review", Ui.ORANGE);
+            }
+            TextView subView = ui.text(sub, 13, ui.text2, false);
+            subView.setMaxLines(2);
+            subView.setEllipsize(TextUtils.TruncateAt.END);
+            subView.setPadding(0, ui.dp(3), 0, 0);
+            labels.addView(subView);
+            row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(pill);
+            row.setOnLongClickListener(v -> {
+                takeOut(t);
+                return true;
+            });
+            if (!"approved".equals(t.status)) row.setOnClickListener(v -> takeOut(t));
+            card.addView(row);
+        }
+    }
+
+    private void takeOut(Api.Theme t) {
+        sheets.confirm("Take “" + t.name + "” out of Community?",
+                "It's deleted from Community with its adds and ratings. Your saved build stays.", "Take it out",
+                () -> Api.deleteTheme(t.id, (ok, error) -> {
+                    if (error != null) {
+                        sheets.toast(error);
+                        return;
+                    }
+                    mine = null;
+                    lists.clear();
+                    replaceYou();
+                }));
+    }
+
+    private static String ago(String created) {
+        Date d = parse(created);
+        if (d == null) return "";
+        long days = (System.currentTimeMillis() - d.getTime()) / 86_400_000L;
+        if (days <= 0) return "today";
+        if (days == 1) return "yesterday";
+        return days + " days ago";
+    }
+
+    // endregion
+
+    private LinearLayout.LayoutParams topMargin(int dp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = ui.dp(dp);
+        return lp;
+    }
+
+    private LinearLayout.LayoutParams sized(int width, int heightDp, int topDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, ui.dp(heightDp));
+        lp.topMargin = ui.dp(topDp);
+        return lp;
+    }
+
+    private LinearLayout.LayoutParams topMarginButton(int dp) {
+        LinearLayout.LayoutParams lp = ui.buttonLp(0);
+        lp.topMargin = ui.dp(dp);
+        return lp;
+    }
+
+    private void hideKeyboard(View view) {
+        InputMethodManager imm = (InputMethodManager) ui.activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+    }
+
+    /** Sheets on their own, outside the menu: sharing a build from the garage. */
+    static Sheets sheets(android.app.Activity activity) {
+        return new Sheets(new Ui(activity), null);
+    }
+}

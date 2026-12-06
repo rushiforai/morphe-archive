@@ -140,7 +140,7 @@ public class SettingsNavigationTest {
 
     /** Each task has its own section that opens in place, while search still reaches every original control. */
     @Test public void pauseBackupAndDiagnosticsSectionsOpenInPlaceInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}};
+        String[][] languages = {{"en", null}, {"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}};
         for (String[] language : languages) {
             controller.close();
             org.robolectric.RuntimeEnvironment.setQualifiers("+" + language[0]);
@@ -178,7 +178,7 @@ public class SettingsNavigationTest {
     /** The screen title is spoken once as a heading, each section keeps its localized name, and every control wraps at either text size. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void groupedPagesKeepTheirHeadingsAndAllControlsAtNormalAndDoubleText() {
-        String[] languages = {"en", "bg", "de", "es", "in-rID", "it", "pt-rBR", "tr"};
+        String[] languages = {"en", "bg", "de", "es", "in-rID", "it", "pt-rBR", "ru", "tr"};
         try {
             for (String language : languages) for (float scale : new float[]{1f, 2f}) {
                 controller.close();
@@ -282,6 +282,8 @@ public class SettingsNavigationTest {
             }
             assertEquals(expected, headings);
         }
+        page.navigation.navigate(PatchFamily.Page.CHAT_LIST.title);
+        assertEquals(position(Settings.HIDE_STORIES.key) + 1, position(Settings.STORIES_JOINED_ONLY.key));
         page.navigation.navigate(PatchFamily.Page.CONVERSATIONS.title);
         assertEquals(position(Settings.HIDE_TRANSLATE_BAR.key) + 1, position(Settings.HIDE_PINNED_BAR.key));
         assertEquals(position(Settings.HIDE_PINNED_BAR.key) + 1, position(Settings.ALWAYS_SHOW_TRANSLATE_BAR.key));
@@ -305,6 +307,8 @@ public class SettingsNavigationTest {
         assertEquals(position(TitleEmojiEditor.KEY) + 1, position(Settings.CHAT_LIST_TITLE.key));
         assertEquals(position(Settings.CHAT_LIST_TITLE.key) + 1, position(TitleEmojiEditor.TITLE_KEY));
         assertEquals(position(TitleEmojiEditor.TITLE_KEY) + 1, position(HushTelegramPreferenceFragment.CHAT_LIST_BANNER_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.CHAT_LIST_BANNER_ROW) + 1, position(HushTelegramPreferenceFragment.BANNER_OPACITY_ROW));
+        assertEquals(position(HushTelegramPreferenceFragment.BANNER_OPACITY_ROW) + 1, position(HushTelegramPreferenceFragment.BANNER_ZOOM_ROW));
         assertEquals(position(Settings.AMOLED_BLACK.key) - 1, titles().indexOf("Theme"));
         // The two background picture rows take Android 13, so this phone doesn't list them.
         assertEquals(-1, position(Settings.LIST_BACKGROUND.key));
@@ -1829,13 +1833,14 @@ public class SettingsNavigationTest {
             assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, export.intent.getAction());
             while (page.navigation.back()) { }
 
-            // Every chooser: sticker and avatar size, the chat list banner, the font file, both filter lists, the title
+            // Every chooser: sticker and avatar size, the chat list banner with its opacity and zoom, the font file, both filter lists, the title
             // emoji and title text, the translation service and language, the push app, Open a chat by ID, the proxy
             // lists, the V2Ray links and server, the device in Active sessions and the link preview rules. The background
             // picture row takes Android 13, so HushTelegramPreferenceFragmentTest tries it locked there.
             for (String key : Arrays.asList(HushTelegramPreferenceFragment.STICKER_SIZE_ROW, HushTelegramPreferenceFragment.STICKER_PANEL_ROW,
                     HushTelegramPreferenceFragment.AVATAR_SIZE_ROW,
-                    HushTelegramPreferenceFragment.CHAT_LIST_BANNER_ROW,
+                    HushTelegramPreferenceFragment.CHAT_LIST_BANNER_ROW, HushTelegramPreferenceFragment.BANNER_OPACITY_ROW,
+                    HushTelegramPreferenceFragment.BANNER_ZOOM_ROW,
                     HushTelegramPreferenceFragment.FONT_FILE_ROW, FilterEditor.GROUPS,
                     FilterEditor.CHANNELS, TitleEmojiEditor.KEY, TitleEmojiEditor.TITLE_KEY, StorageFolderEditor.KEY, TranslateServiceEditor.KEY, TranslateTargetPicker.KEY,
                     UnifiedPushPicker.KEY, OpenByIdEditor.KEY, ProxyListsEditor.KEY, V2RayEditor.LINKS_KEY, V2RayEditor.SERVER_KEY,
@@ -2170,7 +2175,7 @@ public class SettingsNavigationTest {
      * all three in search.
      */
     @Test public void theAccountScopeIsSearchableInEveryShippedLanguage() {
-        String[][] languages = {{"en", null}, {"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}};
+        String[][] languages = {{"en", null}, {"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}};
         for (String[] language : languages) {
             controller.close();
             org.robolectric.RuntimeEnvironment.setQualifiers("+" + language[0]);

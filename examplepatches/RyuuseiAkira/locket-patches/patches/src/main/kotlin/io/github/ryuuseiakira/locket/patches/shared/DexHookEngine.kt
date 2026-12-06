@@ -7,12 +7,18 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal const val LOCKET_PATCHES_SETTINGS_CLASS =
     "Lio/github/ryuuseiakira/locket/extension/LocketPatchesSettings;"
@@ -22,6 +28,22 @@ internal const val LOCKET_PATCHES_RUNTIME_CLASS =
     "Lio/github/ryuuseiakira/locket/extension/LocketPatchesRuntime;"
 internal const val LOCKET_VIDEO_HELPER_CLASS =
     "Lio/github/ryuuseiakira/locket/extension/LocketVideoHelper;"
+internal const val LOCKET_GRID_DRAWABLE_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketGridDrawable;"
+internal const val LOCKET_REMOTE_CONFIG_STORE_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketRemoteConfigStore;"
+internal const val LOCKET_WIDGET_CONTROLLER_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketWidgetController;"
+internal const val LOCKET_BRIDGE_DISPATCHER_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketBridgeDispatcher;"
+internal const val LOCKET_NUDGE_SILENCER_CLASS =
+    "Lio/github/ryuuseiakira/locket/extension/LocketNudgeSilencer;"
+internal const val VOLUME_BUTTON_MODULE_CLASS =
+    "Lcom/locket/Locket/Volume/VolumeButtonModule;"
+internal const val PREVIEW_VIEW_MANAGER_CLASS =
+    "Lcom/margelo/nitro/camera/views/HybridPreviewViewManager;"
+internal const val MAIN_ACTIVITY_CLASS =
+    "Lcom/locket/Locket/MainActivity;"
 
 private const val REACT_PROMISE_TYPE = "Lcom/facebook/react/bridge/Promise;"
 
@@ -45,9 +67,16 @@ internal object PatchFeatureId {
     const val VIDEO_PASSTHROUGH = "video_passthrough"
     const val SMOOTH_CAMERA_RENDER = "smooth_camera_render"
     const val PREVENT_DOUBLE_SHUTTER = "prevent_double_shutter"
+    const val CAMERA_GRID_OVERLAY = "camera_grid_overlay"
+    const val ZOOM_TAP_STOPS = "zoom_tap_stops"
+    const val VOLUME_ZOOM_AND_TIMER = "volume_zoom_and_timer"
+    const val FORCE_SILENT_SHUTTER = "force_silent_shutter"
     const val GHOST_MODE = "ghost_mode"
     const val CHAT_GHOST_MODE = "chat_ghost_mode"
     const val UNSEND_DELETE = "unsend_delete"
+    const val ANTI_UNSEND = "anti_unsend"
+    const val COPY_TEXT = "copy_text"
+    const val FULL_RES_AVATAR_SAVE = "full_res_avatar_save"
     const val UNLOCK_CATCH_UP = "unlock_catch_up"
     const val CUSTOM_QUICK_REACTIONS = "custom_quick_reactions"
     const val ACCOUNT_EXPORT_LINK = "account_export_link"
@@ -57,6 +86,10 @@ internal object PatchFeatureId {
     const val BYPASS_UPDATES = "bypass_updates"
     const val DISABLE_TRACKING = "disable_tracking"
     const val FIX_HISTORY_REACTIONS = "fix_history_reactions"
+    const val EXACT_TIMESTAMPS = "exact_timestamps"
+    const val REMOTE_CONFIG_EXPLORER = "remote_config_explorer"
+    const val WIDGET_CONTROL = "widget_control"
+    const val STREAK_NUDGE_SILENCER = "streak_nudge_silencer"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -74,6 +107,23 @@ internal object PatchOptionId {
     const val QUICK_REACTIONS_PIN_ORDER = "quick_reactions_pin_order"
     const val CATCH_UP_ALWAYS_OPEN = "catch_up_always_open"
     const val UNSEND_SKIP_CONFIRMATION = "unsend_skip_confirmation"
+    const val GRID_STYLE = "grid_style"
+    const val GRID_OPACITY_PCT = "grid_opacity_pct"
+    const val GRID_QUICK_TOGGLE = "grid_quick_toggle"
+    const val ZOOM_TAP_STOPS_LIST = "zoom_tap_stops_list"
+    const val TIMESTAMPS_24_HOUR = "timestamps_24_hour"
+    const val TIMESTAMPS_ALWAYS_IN_CHAT = "timestamps_always_in_chat"
+    const val WIDGET_REFRESH_MINUTES = "widget_refresh_minutes"
+    const val ANTI_UNSEND_MODE = "anti_unsend_mode"
+    const val ANTI_UNSEND_RETENTION_HOURS = "anti_unsend_retention_hours"
+    const val ANTI_UNSEND_SHOW_BADGE = "anti_unsend_show_badge"
+    const val VOLUME_KEY_ACTION = "volume_key_action"
+    const val CAMERA_SELF_TIMER_SEC = "camera_self_timer_sec"
+    const val TIMER_QUICK_TOGGLE = "timer_quick_toggle"
+    const val SILENCE_DAILY_STREAK_REMINDERS = "silence_daily_streak_reminders"
+    const val SILENCE_ROLLCALL_PROMPTS = "silence_rollcall_prompts"
+    const val HIDE_STREAK_COUNTERS_UI = "hide_streak_counters_ui"
+    const val WIDGET_STEALTH_OPEN = "widget_stealth_open"
 }
 
 internal val mainApplicationOnCreateFingerprint = Fingerprint(
@@ -350,4 +400,133 @@ internal fun MutableMethod.guardReturnFirstObjectArgEarly(featureId: String) {
             :cond_stock
         """.trimIndent(),
     )
+}
+
+/**
+ * Idempotently hooks `HybridPreviewViewManager.createViewInstance(...)View` and
+ * `onDropViewInstance(View)V` to attach/detach `LocketGridDrawable` on `PreviewView.getOverlay()`.
+ * Safe to invoke from both `cameraGridOverlayPatch` and `volumeZoomAndTimerPatch`.
+ */
+internal fun ensurePreviewGridDrawableHooked(managerClass: MutableClass) {
+    val androidViewType = "Landroid/view/View;"
+    val createMethod = managerClass.methods.firstOrNull { method ->
+        method.name == "createViewInstance" &&
+            method.returnType == androidViewType &&
+            method.parameterTypes.size == 1 &&
+            method.implementation != null
+    } ?: throw PatchException(
+        "Could not locate createViewInstance(...)View on $PREVIEW_VIEW_MANAGER_CLASS.",
+    )
+
+    val alreadyAttached = createMethod.instructions.any { insn ->
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.definingClass == LOCKET_GRID_DRAWABLE_CLASS && ref.name == "attach"
+    }
+    if (!alreadyAttached) {
+        val returnIndices = createMethod.instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+            .map { it.index }
+            .reversed()
+        if (returnIndices.isEmpty()) {
+            throw PatchException("Expected return-object in $PREVIEW_VIEW_MANAGER_CLASS->createViewInstance.")
+        }
+        for (retIdx in returnIndices) {
+            val reg = (createMethod.instructions[retIdx] as? OneRegisterInstruction)?.registerA
+                ?: throw PatchException("Unable to inspect return register in createViewInstance.")
+            val regName = createMethod.smaliRegisterName(reg)
+            createMethod.addInstructions(
+                retIdx,
+                "invoke-static {$regName}, $LOCKET_GRID_DRAWABLE_CLASS->attach($androidViewType)V",
+            )
+        }
+    }
+
+    val dropMethod = managerClass.methods.firstOrNull { method ->
+        method.name == "onDropViewInstance" &&
+            method.returnType == "V" &&
+            method.parameterTypes.size == 1 &&
+            method.parameterTypes[0].toString() == androidViewType &&
+            method.implementation != null
+    } ?: throw PatchException(
+        "Could not locate onDropViewInstance(View)V on $PREVIEW_VIEW_MANAGER_CLASS.",
+    )
+    val alreadyDetached = dropMethod.instructions.any { insn ->
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        ref != null && ref.definingClass == LOCKET_GRID_DRAWABLE_CLASS && ref.name == "detach"
+    }
+    if (!alreadyDetached) {
+        dropMethod.addInstructions(
+            0,
+            "invoke-static {p1}, $LOCKET_GRID_DRAWABLE_CLASS->detach($androidViewType)V",
+        )
+    }
+}
+
+/**
+ * Idempotently hooks `MainActivity.dispatchTouchEvent(MotionEvent)Z` so:
+ * 1. `LocketBridgeDispatcher.onActivityTouch(Activity, MotionEvent)` passively tracks finger up/move/cancel
+ *    for passive avatar `onTouchStart` long-press without ever stealing taps.
+ * 2. `LocketGridDrawable.dispatchActivityTouch(Activity, MotionEvent)` intercepts taps/holds on the
+ *    viewfinder quick-grid toggle button before `RNGestureHandlerRootView`.
+ */
+internal fun ensureMainActivityTouchHooked(mainActivity: MutableClass) {
+    val motionEventType = "Landroid/view/MotionEvent;"
+    val existing = mainActivity.methods.firstOrNull { method ->
+        method.name == "dispatchTouchEvent" &&
+            method.returnType == "Z" &&
+            method.parameterTypes.size == 1 &&
+            method.parameterTypes[0].toString() == motionEventType &&
+            method.implementation != null
+    }
+    if (existing != null) {
+        val alreadyHooked = existing.instructions.any { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref != null && ref.definingClass == LOCKET_BRIDGE_DISPATCHER_CLASS && ref.name == "onActivityTouch"
+        }
+        if (alreadyHooked) return
+        if (existing.localRegisterCount() < 1) {
+            throw PatchException("$MAIN_ACTIVITY_CLASS->dispatchTouchEvent needs >= 1 local register.")
+        }
+        existing.addInstructions(
+            0,
+            """
+                invoke-static {p0, p1}, $LOCKET_BRIDGE_DISPATCHER_CLASS->onActivityTouch(Landroid/app/Activity;$motionEventType)V
+                invoke-static {p0, p1}, $LOCKET_GRID_DRAWABLE_CLASS->dispatchActivityTouch(Landroid/app/Activity;$motionEventType)Z
+                move-result v0
+                if-eqz v0, :cond_grid_touch_stock
+                const/4 v0, 0x1
+                return v0
+                :cond_grid_touch_stock
+            """.trimIndent(),
+        )
+        return
+    }
+
+    val superClass = mainActivity.superclass ?: "Landroid/app/Activity;"
+    val overrideDispatch = ImmutableMethod(
+        MAIN_ACTIVITY_CLASS,
+        "dispatchTouchEvent",
+        listOf(ImmutableMethodParameter(motionEventType, null, null)),
+        "Z",
+        AccessFlags.PUBLIC.value,
+        null,
+        null,
+        MutableMethodImplementation(3),
+    ).toMutable()
+    overrideDispatch.addInstructions(
+        0,
+        """
+            invoke-static {p0, p1}, $LOCKET_BRIDGE_DISPATCHER_CLASS->onActivityTouch(Landroid/app/Activity;$motionEventType)V
+            invoke-static {p0, p1}, $LOCKET_GRID_DRAWABLE_CLASS->dispatchActivityTouch(Landroid/app/Activity;$motionEventType)Z
+            move-result v0
+            if-eqz v0, :cond_grid_touch_stock
+            const/4 v0, 0x1
+            return v0
+            :cond_grid_touch_stock
+            invoke-super {p0, p1}, $superClass->dispatchTouchEvent($motionEventType)Z
+            move-result v0
+            return v0
+        """.trimIndent(),
+    )
+    mainActivity.methods.add(overrideDispatch)
 }

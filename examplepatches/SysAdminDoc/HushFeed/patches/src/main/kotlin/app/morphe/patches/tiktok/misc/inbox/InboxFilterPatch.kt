@@ -66,8 +66,8 @@ internal fun MutableMethod.installInboxLayoutFilter() {
 val inboxFilterPatch = bytecodePatch(
     name = "Hide inbox items",
     description = "Lets you hide Inbox rows you don't use, like message requests, TikTok Shop, " +
-        "the stories row and the On this day memory in it, plus call buttons and sticker suggestions in chats. Each has its own " +
-        "switch, and kinds of notification you pick, like LIVE or system notices, can stay out of the Inbox. Also offers search in loaded Activity notifications and TikTok's Main, Requests, " +
+        "the stories row and the On this day memory and Thoughts in it, plus call buttons and sticker suggestions in chats. Each has its own " +
+        "switch, and kinds of notification you pick, like LIVE or system notices, can stay out of the Inbox. The stories trays at the top of the Inbox and the Following feed can show only stories or only LIVEs, with smaller or larger circles, and the ring around an unseen story can take another color. Also offers search in loaded Activity notifications and TikTok's Main, Requests, " +
         "Unread and Starred tabs on any account, a way to rebuild message search, room to pin " +
         "more than 5 chats, the time under each chat message and a way to keep your place in a " +
         "chat you scrolled up in. Starts off. " +
@@ -105,7 +105,7 @@ val inboxFilterPatch = bytecodePatch(
             println("[$PATCH_NAME] Left out the On this day switch on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
-        // The tray's LIVE circles and its Widget circle (#449), held the same way by InboxTrayCellsAnchorsTest.
+        // The tray's LIVE circles, its Widget circle and its Thoughts (#449), held the same way by InboxTrayCellsAnchorsTest.
         val liveBinds = try {
             listOf(InboxLiveBindFingerprint.method, InboxLiveDoubleBindFingerprint.method)
         } catch (problem: Exception) {
@@ -138,6 +138,32 @@ val inboxFilterPatch = bytecodePatch(
         } catch (problem: Exception) {
             if (packageMetadata.versionName in declaredVersions()) throw problem
             println("[$PATCH_NAME] Left out the Widget circle switch on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        val thoughts = try {
+            ThoughtInboxBindFingerprint.method
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out the Thoughts switch on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        // The LIVE circles in the Following feed's tray, for Stories tray shows and Story circle
+        // size (#449), held the same way by InboxTrayCellsAnchorsTest.
+        val followingLives = try {
+            FollowingLiveBindFingerprints.map { it.method }
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out the Following tray's LIVEs on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        // The color of the ring around an unseen story (#449), held the same way by
+        // StoryRingColorAnchorsTest. The ring and the resolver that reads its colors go in
+        // together or not at all: a picked ring holds colors only the hooked resolver can read.
+        val storyRing = try {
+            StoryRingColorsFingerprint.method to StoryColorResolveFingerprint.method
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[$PATCH_NAME] Left out Story ring color on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
         // Show inbox filters, held the same way by InboxFilterTabsAnchorsTest.
@@ -268,6 +294,32 @@ val inboxFilterPatch = bytecodePatch(
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
                 "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableInboxWidgetGuide()V",
+            )
+        }
+        if (thoughts != null) {
+            thoughts.reportThoughtBind(PATCH_NAME)
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableInboxThoughts()V",
+            )
+        }
+
+        // What the trays show and how big their circles are (#449). The story and LIVE cells hooked
+        // above carry it, and the Following tray's LIVE circles are handed over here.
+        if (liveBinds != null || storyBind != null || storyViewer != null) {
+            followingLives?.forEach { it.reportTrayLiveBind(PATCH_NAME) }
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableStoryTrayLayout()V",
+            )
+        }
+
+        if (storyRing != null) {
+            storyRing.first.recolorStoryRing(PATCH_NAME)
+            storyRing.second.passOwnRingColors(PATCH_NAME)
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableStoryRingColor()V",
             )
         }
 

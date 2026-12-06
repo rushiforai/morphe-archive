@@ -50,7 +50,7 @@ val gboardClipboardReorderPatch = bytecodePatch(
     description = "Enables tap-and-hold drag-to-reorder on Gboard 18.5.4's clipboard grid/list " +
         "(rearranges within Pinned or Recent and persists across reopens/reboots) while preserving " +
         "stationary long-press Pin/Delete popup, swipe-to-delete with Undo, and a live Settings toggle.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -71,7 +71,7 @@ val ramblerToolbarExtrasPatch = bytecodePatch(
     description = "Enables Gboard 18.5.4's floating Rambler toolbar overflow menu, keeps rewritten " +
         "text when reverting from the full transcript, and activates one-tap direct clipboard " +
         "quick-paste. Ported from nl-morphe-patches for Gboard 18.5.4.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -92,7 +92,7 @@ val gboardHiddenFlagsOverridePatch = bytecodePatch(
         "entry, UI persistence, emoji skin-tone replacement, email provider completion) through " +
         "Gboard's own OVERRIDE flag store with live toggles inside Settings. Ported from " +
         "nl-morphe-patches for Gboard 18.5.4.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -114,7 +114,7 @@ val ramblerAtMentionSuggestionsPatch = bytecodePatch(
         "@mentions (e.g. @grok, @claude) without fixed standalone defaults, supports native " +
         "drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito " +
         "fields for Gboard 18.5.4.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -633,3 +633,4 @@ internal fun applyClipboardDragReorder(targets: ClipboardTouchCallbackTargets) {
     )
     owner.methods.add(clearView)
 }
+

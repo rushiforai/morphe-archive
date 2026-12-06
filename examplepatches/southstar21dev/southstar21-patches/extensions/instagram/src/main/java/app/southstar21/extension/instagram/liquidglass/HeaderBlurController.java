@@ -244,6 +244,15 @@ final class HeaderBlurController {
      * @return whether the layout changed, so the frame about to be drawn is stale
      */
     boolean onPreDraw(boolean dark) {
+        return onPreDraw(dark, true);
+    }
+
+    /**
+     * @param live whether what's under the headers may have changed this frame: if not, the
+     *             blurs keep what they recorded, unless a copy of a video plays under one
+     */
+    boolean onPreDraw(boolean dark, boolean live) {
+        this.live = live;
         relaidOut = false;
         long now = SystemClock.uptimeMillis();
         if (now - lastScan > SCAN_INTERVAL_MS || now < scanEveryFrameUntil) {
@@ -270,6 +279,14 @@ final class HeaderBlurController {
             enforce(h, dark);
         }
         return relaidOut;
+    }
+
+    /** Whether a page with a frosted header was invalidated, scrolled or moved since its last frame. */
+    boolean pagesDirty() {
+        for (Header h : headers.values()) {
+            if (h != null && h.page.isDirty()) return true;
+        }
+        return false;
     }
 
     private void collectHeaders(View view) {
@@ -358,6 +375,8 @@ final class HeaderBlurController {
 
         // The blur covers the status bar and the camera cutout, and fades out just below them.
         // The header row sits over the content itself (its buttons have their glass circles).
+        // Its tail follows the Glass studio's Reach, so read that before sizing it.
+        h.blur.syncLook();
         int height = inset + cameraBottom(h.page) + h.blur.extraTop;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) h.blur.getLayoutParams();
         if ((wrapper.getHeight() > 0 && lp.height != height) || lp.topMargin != -inset) {
@@ -387,9 +406,13 @@ final class HeaderBlurController {
         if (tray != 0) return;
         h.blur.setBackgroundColorBehind(colorBehind(h.page, dark));
         h.snapshotRegion.set(0, -inset, h.page.getWidth(), -inset + height);
+        if (!live && !h.snapshots.copying(h.snapshotRegion)) return;
         h.snapshots.update(h.snapshotRegion);
         h.blur.invalidate();
     }
+
+    /** See {@link #onPreDraw(boolean, boolean)}. */
+    private boolean live = true;
 
     /**
      * iOS 26 puts each header icon on a glass circle. Instagram may swap a button's background
@@ -418,7 +441,10 @@ final class HeaderBlurController {
         float rightShift = rightEdge == -Float.MAX_VALUE ? 0 : Math.min(0, width - margin - rightEdge);
         for (View button : h.buttons) {
             float shift = restingCenterX(button) < width / 2f ? leftShift : rightShift;
-            if (button.getTranslationX() != shift) button.setTranslationX(shift);
+            // Within a pixel is where it is: the window position the shift is measured from is in
+            // whole pixels, so the shift came out half a pixel apart every other frame, and
+            // following it moved the button (and redrew the window) on every frame.
+            if (Math.abs(button.getTranslationX() - shift) >= 1f) button.setTranslationX(shift);
         }
         float reveal = updateReveal(h, now);
         boolean live = reveal > 0.01f;

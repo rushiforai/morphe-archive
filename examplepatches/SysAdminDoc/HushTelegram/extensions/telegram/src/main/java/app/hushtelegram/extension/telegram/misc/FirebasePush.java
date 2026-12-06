@@ -49,7 +49,7 @@ public final class FirebasePush {
     static final String ACCEPTED = "accepted";
     static final String REFUSED = "refused";
     static final String NO_ANSWER = "none since start";
-    /** Telegram's servers have no push key for the app: set up on their side, not on the phone. */
+    /** Telegram's servers have no push key for the app's API ID, which is the case for your own (#123). */
     static final String API_KEY_MISSING = "APP_PUSH_APIKEY_MISSING";
     /** Telegram's token type for a Firebase token. A UnifiedPush address goes out as {@link UnifiedPush#WEB_PUSH}. */
     static final int FIREBASE = 2;
@@ -116,10 +116,17 @@ public final class FirebasePush {
             return transport == FIREBASE ? "Firebase" : transport == UnifiedPush.WEB_PUSH ? "UnifiedPush" : null;
         }
 
+        /** Whether this reply was a refusal naming [error]. */
+        private boolean refusedWith(String error) {
+            return answer.startsWith(REFUSED + " " + error + " ") || answer.equals(REFUSED + " " + error);
+        }
+
         private String shown() {
             String who = account == 0 ? L10n.t("Unknown") : Integer.toString(account);
             String over = transportName() == null ? L10n.t("Unknown") : transportName();
+            // The missing push key is the one refusal people meet on purpose, so it's said in words.
             String what = ACCEPTED.equals(answer) ? L10n.t("Accepted") : REFUSED.equals(answer) ? L10n.t("Refused")
+                    : refusedWith(API_KEY_MISSING) ? L10n.t("Refused for your own API ID")
                     : L10n.f("Refused (%1$s)", answer.substring(REFUSED.length() + 1));
             String when = age < 60_000L ? L10n.t("less than a minute ago")
                     : age < 3_600_000L ? L10n.f("%1$s min ago", age / 60_000L) : L10n.f("%1$s h ago", age / 3_600_000L);
@@ -153,11 +160,13 @@ public final class FirebasePush {
         public final boolean ownConnectionTurnedOnHere;
         /** Whether UnifiedPush is what turned them on. */
         public final boolean ownConnectionBesideUnifiedPush;
+        /** Whether Android refused to run the Keep-Alive Service in front since Telegram started. */
+        public final boolean keepAliveRefused;
 
         private LocalStatus(Boolean notificationPermission, Boolean backgroundRestricted, Boolean batteryOptimized,
                             String unifiedPush, Boolean tokenPresent, int activeAccounts, int acknowledgedAccounts,
                             List<Reply> pushReplies, Boolean ownConnection, boolean ownConnectionTurnedOnHere,
-                            boolean ownConnectionBesideUnifiedPush) {
+                            boolean ownConnectionBesideUnifiedPush, boolean keepAliveRefused) {
             this.notificationPermission = notificationPermission;
             this.backgroundRestricted = backgroundRestricted;
             this.batteryOptimized = batteryOptimized;
@@ -169,6 +178,7 @@ public final class FirebasePush {
             this.ownConnection = ownConnection;
             this.ownConnectionTurnedOnHere = ownConnectionTurnedOnHere;
             this.ownConnectionBesideUnifiedPush = ownConnectionBesideUnifiedPush;
+            this.keepAliveRefused = keepAliveRefused;
         }
 
         /**
@@ -189,9 +199,10 @@ public final class FirebasePush {
                     + "\n" + L10n.f("Accounts Telegram confirmed for notifications: %1$s", count(acknowledgedAccounts))
                     + "\n" + replyLines();
             if (refusedWith(API_KEY_MISSING)) {
-                telegram += "\n" + L10n.t("APP_PUSH_APIKEY_MISSING means Telegram's servers have no push key set up for "
-                        + "this app. That's configured on Telegram's side, so no setting on this phone fixes it.");
+                telegram += "\n" + L10n.t("Telegram's servers have no push key for your own API ID, so they turn this "
+                        + "sign-up down (APP_PUSH_APIKEY_MISSING). That's expected, and no setting on this phone changes it.");
             }
+            boolean ownConnectionInUse = false;
             if (pushReplies != null) {
                 telegram += "\n" + L10n.f("Keep-Alive Service and Background Connection on: %1$s",
                         ownConnection == null ? L10n.t("Unknown") : ownConnection ? L10n.t("Yes") : L10n.t("No"));
@@ -200,7 +211,20 @@ public final class FirebasePush {
                     // and the two switches sit under Other. Our own Notifications page is a different one.
                     telegram += "\n" + L10n.t("Without push, turn both on to get messages on time. They're in "
                             + "Telegram's own Settings > Notifications, under Other.");
+                } else if (firebaseRefused() && Boolean.TRUE.equals(ownConnection)) {
+                    ownConnectionInUse = true;
+                    telegram += "\n" + L10n.t("Your notifications come over Telegram's own connection instead, so they "
+                            + "still arrive while Telegram is closed.");
                 }
+            }
+            if (keepAliveRefused) {
+                telegram += "\n" + L10n.t("Android kept the Keep-Alive Service from starting while Telegram was in the "
+                        + "background, so some messages may have waited until you opened Telegram.");
+            }
+            // The button under the details opens the page where that's changed.
+            if ((ownConnectionInUse || keepAliveRefused) && androidLimitsBackground()) {
+                telegram += "\n" + L10n.t("Android may stop Telegram's own connection after you leave the app. To keep it "
+                        + "running, let Telegram use the battery without limits. The button below opens that setting.");
             }
             return phone + "\n\n" + push + "\n\n" + telegram + "\n\n"
                     + L10n.t("This only shows what's saved on this phone. It doesn't prove notifications will arrive.");
@@ -225,7 +249,7 @@ public final class FirebasePush {
         private boolean refusedWith(String error) {
             if (pushReplies == null) return false;
             for (Reply reply : pushReplies) {
-                if (reply.answer.startsWith(REFUSED + " " + error + " ") || reply.answer.equals(REFUSED + " " + error)) return true;
+                if (reply.refusedWith(error)) return true;
             }
             return false;
         }
@@ -268,6 +292,7 @@ public final class FirebasePush {
                     : ownConnection ? "on" + (ownConnectionBesideUnifiedPush ? " (beside UnifiedPush)"
                             : ownConnectionTurnedOnHere ? " (after a refused sign-up)" : "")
                     : "off"));
+            lines.add("keep-alive refused in the background: " + (keepAliveRefused ? "yes" : "no"));
             lines.add("local state only; notification delivery is unverified");
             return lines;
         }
@@ -473,6 +498,7 @@ public final class FirebasePush {
         Boolean ownConnection = null;
         boolean ownConnectionHere = false;
         boolean ownConnectionBeside = false;
+        boolean keepAliveRefused = false;
         if (Utils.settingsReady() && PatchFamily.REPAIR_FIREBASE_PUSH.inBuild()
                 && PatchFamily.Capability.FIREBASE_LOCAL_STATUS.installed()) {
             try {
@@ -481,6 +507,7 @@ public final class FirebasePush {
             ownConnection = OwnConnection.bothOn(context);
             ownConnectionHere = OwnConnection.turnedOnHere(context);
             ownConnectionBeside = OwnConnection.turnedOnBesideUnifiedPush(context);
+            keepAliveRefused = KeepAlive.refusedSinceStart();
             try {
                 int presence = nativeTokenPresence();
                 if (presence == 0 || presence == 1) token = presence == 1;
@@ -496,7 +523,7 @@ public final class FirebasePush {
             } catch (Throwable unreadable) { }
         }
         return new LocalStatus(permission, restricted, optimized, unifiedPush, token, active, acknowledged, replies,
-                ownConnection, ownConnectionHere, ownConnectionBeside);
+                ownConnection, ownConnectionHere, ownConnectionBeside, keepAliveRefused);
     }
 
     /** Replaced only after the patch verifies the retained native fields and their local readers. */

@@ -129,6 +129,11 @@ public final class FeatureSwitches {
         // update prompt. With the flag off it logs "not today" and stops there.
         claim(claims, "DISABLE_UPDATE_PROMPTS", FamilyNames.DISABLE_UPDATE_PROMPTS,
                 "IN_APP_UPDATE");
+        // Tumblr's new dashboard header (47.3.0.110): a menu button that opens a side drawer
+        // listing every tab plus TumblrMart and Go Premium. With the flag off the dashboard keeps
+        // its classic header and nothing builds the drawer.
+        claim(claims, "HIDE_SIDE_MENU", FamilyNames.HIDE_SIDE_MENU,
+                "SIDE_NAVIGATION_DRAWER");
         return Collections.unmodifiableMap(claims);
     }
 

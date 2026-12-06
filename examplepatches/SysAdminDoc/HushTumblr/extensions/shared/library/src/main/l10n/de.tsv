@@ -547,6 +547,9 @@ About a screen	Etwa ein Bildschirm
 About two screens	Etwa zwei Bildschirme
 %1$s. Tap to change.	%1$s. Tippe zum Ändern.
 Couldn't save the length. Try again.	Länge nicht gespeichert. Versuche es erneut.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	Langen Text aufklappen
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Zeigt ganze Beiträge statt Weiterlesen oder Beitrag ansehen und den vollen Text von Blogbeschreibungen, Tumblr-TV-Texten und Antwortvorschauen.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Videolink teilen
 Copy video link	Videolink kopieren
@@ -582,3 +585,19 @@ The word filter would keep this post. None of the words to hide are in the selec
 Other filters can still hide it.	Andere Filter können ihn trotzdem ausblenden.
 Hide posts with these words is off, so the word filter hides nothing yet.	„Beiträge mit diesen Wörtern ausblenden“ ist aus, deshalb blendet der Wortfilter noch nichts aus.
 HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr ist pausiert, deshalb blendet der Wortfilter gerade nichts aus.
+Hide the side menu	Seitenmenü ausblenden
+the side menu's rows	die Zeilen des Seitenmenüs
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Behält den klassischen Kopfbereich des Dashboards statt des neuen mit Menütaste. Solange das Menü bleibt, fehlen darin die Tabs und TumblrMart, die du ausgeblendet hast.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+Hide community posts	Community-Beiträge ausblenden
+Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Entfernt alle Beiträge, die in einer Community geteilt wurden, aus deinem Dashboard. Communitys zeigen ihre eigenen Beiträge weiterhin.
+Hide posts from communities you haven't joined	Beiträge aus Communitys ausblenden, denen du nicht beigetreten bist
+Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	Entfernt Beiträge aus Communitys, in denen du nicht bist, aus deinem Dashboard und behält die aus Communitys, denen du beigetreten bist. Bewirkt nichts zusätzlich, solange „Community-Beiträge ausblenden“ an ist.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	Textbeiträge nur von Blogs, denen du folgst
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Behält Textbeiträge in deinem Dashboard nur von Blogs, denen du folgst, deinen eigenen Blogs und Communitys, in denen du bist. Funktioniert auch ohne „Textbeiträge ausblenden“.
+Hide text posts in communities	Textbeiträge in Communitys ausblenden
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	Entfernt Textbeiträge, die in einer Community geteilt wurden, aus deinem Dashboard und behält die Foto- und Videobeiträge der Community.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	Beitreten-Buttons ausblenden
+Takes the Join button out of the header of community posts in your feeds.	Entfernt den Beitreten-Button aus dem Kopf von Community-Beiträgen in deinen Feeds.

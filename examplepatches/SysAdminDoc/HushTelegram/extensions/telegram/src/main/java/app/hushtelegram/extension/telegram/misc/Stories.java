@@ -65,6 +65,35 @@ public final class Stories {
         }
     }
 
+    /**
+     * A chat the story bar is about to take in, right after Telegram looked it up. Telegram adds a
+     * channel or group whose stories it got, joined or not, so one you only opened or previewed
+     * stays in the bar. Null is what Telegram gets for a chat it can't find, and it skips that one.
+     */
+    public static Object rowChat(Object chat) {
+        if (chat == null) return null;
+        HookStatus.invoked(FamilyNames.HIDE_STORIES);
+        try {
+            if (!Utils.settingsReady() || !Settings.STORIES_JOINED_ONLY.get()) return chat;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HIDE_STORIES, "joined only read", t);
+            return chat;
+        }
+        try {
+            if (memberOf(chat)) return chat;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.HIDE_STORIES, "chat membership", t);
+            return chat;
+        }
+        HookStatus.counted(FamilyNames.HIDE_STORIES, "story from a chat you aren't in left out of the bar");
+        return null;
+    }
+
+    /** Rewritten to ChatObject.isInChat, Telegram's own test for a chat you're in. */
+    static boolean memberOf(Object chat) {
+        return true;
+    }
+
     /** Rewritten to recognize the discovered DialogCell params and exempt Share to Story cells. */
     static boolean isDialogAvatar(Object params) {
         return false;

@@ -46,8 +46,9 @@ fun playServicesBypassPatch(
     earlyReturnFingerprints: Set<Fingerprint> = setOf(),
     block: PatchDefinition.() -> Unit = {},
 ) = patch(
-    name = "Run without Google Play Services",
-    description = "Changes the package name so the patched app installs next to the original one, " +
+    name = "Change package name",
+    description = "Changes the package name so the patched app can be installed next to the original YouTube TV app " +
+            "(most Android TVs will not allow installing it with the default package name) " +
             "and keeps it running when Google Play Services rejects the new package name. " +
             "Sign in with an activation code (yt.be/activate).",
 ) {

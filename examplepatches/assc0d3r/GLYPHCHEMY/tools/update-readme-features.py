@@ -70,7 +70,7 @@ GROUPS = [
         "Developer options",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
-        "Hidden Flags Override", "Suggested Settings",
+        "Hidden Flags Override", "Suggested Settings", "Install a Copy",
     ]),
 ]
 

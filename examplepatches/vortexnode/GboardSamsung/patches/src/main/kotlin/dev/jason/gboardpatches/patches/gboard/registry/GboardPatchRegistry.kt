@@ -77,6 +77,7 @@ import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gbo
 import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomSoundsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.typingstats.gboardTypingStatsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
@@ -360,6 +361,22 @@ val gboardCustomSoundsPatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardCustomSoundsFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardTypingStatsPatch = gboardPublicResourcePatch(
+    featureId = "typing_stats",
+    name = "Typing Statistics & Typo Analyze",
+    description = "Inspired by Samsung Keys Cafe: local typing statistics dashboard (WPM speed, word count, accuracy %, Today/7-day toggle), visual mini-keyboard Typo Analyze heatmap (Typo vs Expected), Top-3 frequent typos, and a quick-access tile in the toolbar grid. Strictly privacy-first: never logs typed text and auto-pauses in passwords and Incognito mode.\n" +
+        "Вдохновлено Samsung Keys Cafe: локальная статистика набора (скорость WPM, счётчик слов, точность %, переключатель Сегодня/7 дней), мини-клавиатура анализа опечаток (опечатка vs нужная клавиша), топ-3 частых опечаток и плитка быстрого доступа в сетке значков. Без сохранения текста, с автопаузой в паролях и Инкогнито.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardTypingStatsFeatureMarkerPatch,
     )
 }
 
@@ -882,6 +899,7 @@ object GboardPublishedPatchCatalog {
         gboardSmoothSuggestionsPatch,
         gboardKeyEffectsPatch,
         gboardCustomSoundsPatch,
+        gboardTypingStatsPatch,
         gboardWhatsAppEnterKeyPatch,
         gboardCustomAppIconPatch,
         gboardAdvancedVoiceTypingPatch,

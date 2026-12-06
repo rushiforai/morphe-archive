@@ -37,6 +37,7 @@ public final class FamilyNames {
     public static final String TAP_TO_PLAY_FEED_VIDEOS = "Tap to play feed videos";
     public static final String SHARPER_IMAGES = "Sharper images";
     public static final String COLLAPSE_LONG_POSTS = "Collapse long posts";
+    public static final String UNFOLD_LONG_TEXT = "Unfold long text";
     public static final String SHOW_POST_TIMESTAMPS = "Show post timestamps";
     public static final String HIDE_ADS = "Hide ads";
     public static final String DISABLE_ANALYTICS = "Disable analytics";
@@ -89,6 +90,7 @@ public final class FamilyNames {
     public static final String DARK_BACKGROUND = "Dark background color";
     public static final String HIDE_EXPLORE_TAB = "Hide the Explore tab";
     public static final String HIDE_NOTIFICATIONS_TAB = "Hide the Notifications tab";
+    public static final String HIDE_SIDE_MENU = "Hide the side menu";
     public static final String REORDER_TABS = "Reorder the bottom bar";
     public static final String FIX_PUSH_NOTIFICATIONS = "Fix push notifications";
     public static final String FILTER_ACTIVITY_NOTIFICATIONS = "Filter activity notifications";

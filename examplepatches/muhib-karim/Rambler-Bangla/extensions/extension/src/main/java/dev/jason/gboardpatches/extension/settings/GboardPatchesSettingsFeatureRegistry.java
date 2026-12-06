@@ -12,12 +12,12 @@ import dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettin
 import dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettingsFeature;
 import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAiVoiceSettingsGroupFeature;
-import dev.jason.gboardpatches.extension.keyboard.GboardAmoledDarkKeyboardSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAtMentionSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardAppearanceSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardLayoutSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardLauncherIconSettingsFeature;
+import dev.jason.gboardpatches.extension.keyboard.GboardRamblerEnhancementsSettingsFeature;
 import dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature;
 import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettingsFeature;
@@ -42,14 +42,13 @@ public final class GboardPatchesSettingsFeatureRegistry {
     public static List<GboardPatchesSettingsContract.Feature> allFeatures(Context context) {
         return Collections.unmodifiableList(Arrays.asList(
                 // Keyboard
-                new GboardAmoledDarkKeyboardSettingsFeature(context),
                 new GboardSwiftKeySettingsFeature(context),
                 new GboardKeyboardAppearanceSettingsGroupFeature(context),
                 new GboardKeyboardLayoutSettingsGroupFeature(context),
                 new GboardKeyboardToolsSettingsGroupFeature(context),
                 new GboardAtMentionSettingsFeature(context),
-                new GboardLauncherIconSettingsFeature(context),
                 // Voice & Smart Input
+                new GboardRamblerEnhancementsSettingsFeature(context),
                 new GboardAiVoiceSettingsGroupFeature(context),
                 new GboardLanguageModelSettingsFeature(context),
                 // Clipboard & Sharing
@@ -57,6 +56,7 @@ public final class GboardPatchesSettingsFeatureRegistry {
                 new GboardLanFtpSettingsFeature(context),
                 // System & Preferences
                 new GboardSettingsHomepageSettingsFeature(),
+                new GboardLauncherIconSettingsFeature(context),
                 new GboardBackupRestoreSettingsFeature(context),
                 new GboardDeveloperOptionsSettingsFeature(context)));
     }

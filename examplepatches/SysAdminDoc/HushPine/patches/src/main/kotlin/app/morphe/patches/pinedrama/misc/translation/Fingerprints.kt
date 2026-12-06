@@ -57,7 +57,7 @@ internal object CommentListLoadedFingerprint : Fingerprint(
 
 /**
  * PineDrama's reads of feed_translation_reverse (#143): the lazy that keeps it for the process, and
- * on 48.0.3 the synchronized getter that reads it instead while `kt_lazy_load_exp` is below zero.
+ * on 48.0.3 the synchronized getter that read it instead while `kt_lazy_load_exp` was below zero.
  */
 internal object FeedTranslationReverseFingerprint : Fingerprint(
     strings = listOf(FEED_TRANSLATION_REVERSE),

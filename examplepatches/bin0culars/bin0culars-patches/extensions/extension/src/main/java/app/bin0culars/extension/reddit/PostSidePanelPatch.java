@@ -1,5 +1,6 @@
 package app.bin0culars.extension.reddit;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
@@ -7,24 +8,39 @@ import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.hardware.display.DisplayManager;
+import android.os.Build;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import app.bin0culars.extension.reddit.settings.BinocularsMods;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class PostSidePanelPatch {
 
-    private static final Map<Object, Boolean> DECISIONS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final int MODE_FULL_SCREEN = 0;
+    private static final int MODE_SIDE_PANEL = 1;
+    private static final int MODE_SHEET = 2;
+
+    private static final Map<Object, Integer> DECISIONS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, Boolean> REQUESTED_SCREENS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static WeakReference<View> requestedPanelView;
+    private static final Map<View, Integer> OPEN_PANEL_VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
     private static Context appContext;
 
     private static Context getApplicationContext() {
@@ -40,42 +56,123 @@ public final class PostSidePanelPatch {
         return appContext;
     }
 
+    private static boolean isWideScreen() {
+        Context context = getApplicationContext();
+        if (context == null) {
+            return false;
+        }
+        DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+        if (dm == null) {
+            return false;
+        }
+        Display display = dm.getDisplay(Display.DEFAULT_DISPLAY);
+        if (display == null) {
+            return false;
+        }
+        DisplayMetrics metrics = new DisplayMetrics();
+        display.getRealMetrics(metrics);
+        float widthDp = metrics.widthPixels / metrics.density;
+        return widthDp >= 840;
+    }
+
+    private static int resolveMode(Object screen) {
+        try {
+            if (screen == null) {
+                return MODE_FULL_SCREEN;
+            }
+            Integer existing = DECISIONS.get(screen);
+            if (existing != null) {
+                return existing;
+            }
+            int mode = MODE_FULL_SCREEN;
+            if (BinocularsMods.isEnabled("post_side_panel") && isWideScreen()) {
+                mode = MODE_SIDE_PANEL;
+            } else if (BinocularsMods.isEnabled("post_bottom_sheet")) {
+                mode = MODE_SHEET;
+            }
+            DECISIONS.put(screen, mode);
+            return mode;
+        } catch (Throwable ignored) {
+            return MODE_FULL_SCREEN;
+        }
+    }
+
+    public static void requestPanel(Object screen) {
+        if (screen != null) {
+            REQUESTED_SCREENS.put(screen, Boolean.TRUE);
+        }
+    }
+
+    public static boolean usePanelIfRequested(Object screen) {
+        return screen != null && REQUESTED_SCREENS.containsKey(screen) && usePanel(screen);
+    }
+
     public static boolean usePanel(Object screen) {
+        return resolveMode(screen) != MODE_FULL_SCREEN;
+    }
+
+    public static boolean useSheet(Object screen) {
+        return resolveMode(screen) == MODE_SHEET;
+    }
+
+    public static boolean usePanelOverOpenPanel(Object screen) {
         try {
             if (screen == null) {
                 return false;
             }
-            Boolean existing = DECISIONS.get(screen);
+            Integer existing = DECISIONS.get(screen);
             if (existing != null) {
-                return existing;
+                return existing != MODE_FULL_SCREEN;
             }
-            boolean enabled = BinocularsMods.isEnabled("post_side_panel");
-            Context context = getApplicationContext();
-            if (context == null) {
-                return false;
+            List<Map.Entry<View, Integer>> entries;
+            synchronized (OPEN_PANEL_VIEWS) {
+                entries = new ArrayList<>(OPEN_PANEL_VIEWS.entrySet());
             }
-            DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
-            if (dm == null) {
-                return false;
+            for (Map.Entry<View, Integer> entry : entries) {
+                View panel = entry.getKey();
+                Integer mode = entry.getValue();
+                if (panel != null && mode != null && panel.isAttachedToWindow()) {
+                    DECISIONS.put(screen, mode);
+                    return true;
+                }
             }
-            Display display = dm.getDisplay(Display.DEFAULT_DISPLAY);
-            if (display == null) {
-                return false;
-            }
-            DisplayMetrics metrics = new DisplayMetrics();
-            display.getRealMetrics(metrics);
-            float widthDp = metrics.widthPixels / metrics.density;
-            boolean decision = enabled && widthDp >= 840;
-            DECISIONS.put(screen, decision);
-            return decision;
+            DECISIONS.put(screen, MODE_FULL_SCREEN);
+            return false;
         } catch (Throwable ignored) {
             return false;
         }
     }
 
+    static boolean isSheetScreen(Object screen) {
+        Integer mode = screen != null ? DECISIONS.get(screen) : null;
+        return mode != null && mode == MODE_SHEET;
+    }
+
+    public static boolean pushAsMainScreen(boolean main) {
+        if (!main) {
+            return false;
+        }
+        View panel = requestedPanelView == null ? null : requestedPanelView.get();
+        return panel == null || !panel.isAttachedToWindow();
+    }
+
     public static void onScreenViewCreated(Object screen, View root) {
         try {
-            if (!Boolean.TRUE.equals(DECISIONS.get(screen)) || !(root instanceof ViewGroup)) {
+            Integer mode = DECISIONS.get(screen);
+            if (mode == null || !(root instanceof ViewGroup)) {
+                return;
+            }
+            if (mode != MODE_FULL_SCREEN) {
+                OPEN_PANEL_VIEWS.put(root, mode);
+            }
+            if (mode != MODE_FULL_SCREEN && REQUESTED_SCREENS.containsKey(screen)) {
+                requestedPanelView = new WeakReference<>(root);
+            }
+            if (mode == MODE_SHEET) {
+                setupBottomSheet(root);
+                return;
+            }
+            if (mode != MODE_SIDE_PANEL) {
                 return;
             }
 
@@ -309,6 +406,140 @@ public final class PostSidePanelPatch {
         }
     }
 
+    private static void setupBottomSheet(View root) {
+        Context context = root.getContext();
+        Resources res = context.getResources();
+        String packageName = context.getPackageName();
+        int sheetId = res.getIdentifier("screen_modal_bottomsheet_layout", "id", packageName);
+        int containerId = res.getIdentifier("screen_modal_container", "id", packageName);
+        if (sheetId == 0 || containerId == 0) {
+            return;
+        }
+
+        View sheet = root.findViewById(sheetId);
+        View containerView = root.findViewById(containerId);
+        if (sheet == null || !(containerView instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup container = (ViewGroup) containerView;
+        View child = container.getChildAt(0);
+        if (child == null) {
+            return;
+        }
+
+        Activity activity = PostSheetDragLayout.findActivity(root.getContext());
+        Window window = activity != null ? activity.getWindow() : null;
+        if (window != null) {
+            final boolean lightStatusBar = isLightStatusBar(window);
+            // The feed stays attached behind the sheet, so it does not restore the icon colour that the post changed.
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    v.removeOnAttachStateChangeListener(this);
+                    setLightStatusBar(window, lightStatusBar);
+                }
+            });
+        }
+
+        final float density = res.getDisplayMetrics().density;
+        final int topStripPx = Math.round(40f * density);
+        if (root.isAttachedToWindow()) {
+            applyBottomSheetTopGap(root, sheet, topStripPx);
+        } else {
+            root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    v.removeOnAttachStateChangeListener(this);
+                    applyBottomSheetTopGap(v, sheet, topStripPx);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                }
+            });
+        }
+
+        final int sheetRadius = Math.round(32f * density);
+        sheet.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight() + sheetRadius, sheetRadius);
+            }
+        });
+        sheet.setClipToOutline(true);
+        sheet.invalidateOutline();
+
+        sheet.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (v.getPaddingBottom() != 0) {
+                v.post(() -> v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), 0));
+            }
+        });
+
+        container.removeView(child);
+        PostSheetDragLayout wrapper = new PostSheetDragLayout(context, sheet);
+        wrapper.addView(
+                child,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT);
+        container.addView(
+                wrapper,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT);
+
+        final int touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        final float[] downX = new float[1];
+        final float[] downY = new float[1];
+        root.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                downX[0] = event.getX();
+                downY[0] = event.getY();
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP) {
+                float x = event.getX();
+                float y = event.getY();
+                float dx = x - downX[0];
+                float dy = y - downY[0];
+                boolean movedLessThanSlop = dx * dx + dy * dy < (float) touchSlop * touchSlop;
+                boolean outsideSheet = y < sheet.getTop() + sheet.getTranslationY()
+                        || x < sheet.getLeft()
+                        || x > sheet.getRight();
+                if (movedLessThanSlop && outsideSheet) {
+                    wrapper.dismissAnimated();
+                }
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private static void applyBottomSheetTopGap(View root, View sheet, int topStripPx) {
+        WindowInsets wi = root.getRootWindowInsets();
+        int top = 0;
+        if (wi != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                top = wi.getInsets(WindowInsets.Type.statusBars()).top;
+            } else {
+                top = wi.getSystemWindowInsetTop();
+            }
+        }
+        root.setPadding(
+                root.getPaddingLeft(),
+                top + topStripPx,
+                root.getPaddingRight(),
+                root.getPaddingBottom());
+        sheet.setPadding(
+                sheet.getPaddingLeft(),
+                sheet.getPaddingTop(),
+                sheet.getPaddingRight(),
+                0);
+    }
+
     private static int resolveColor(Context context, int attr) {
         TypedValue typedValue = new TypedValue();
         if (context.getTheme().resolveAttribute(attr, typedValue, true)) {
@@ -392,5 +623,37 @@ public final class PostSidePanelPatch {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static boolean isLightStatusBar(Window window) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = window.getInsetsController();
+            return controller != null
+                    && (controller.getSystemBarsAppearance()
+                            & WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0;
+        }
+        return (window.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void setLightStatusBar(Window window, boolean light) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsAppearance(
+                        light ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            }
+            return;
+        }
+        View decorView = window.getDecorView();
+        int flags = decorView.getSystemUiVisibility();
+        if (light) {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        } else {
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        }
+        decorView.setSystemUiVisibility(flags);
     }
 }

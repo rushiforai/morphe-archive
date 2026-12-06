@@ -111,7 +111,7 @@ final class ClashBadge {
         pill.setContentDescription(title + ". " + summary);
 
         pill.setOnClickListener(v -> {
-            if (fixed) SettingsMenu.restartApp(activity);
+            if (fixed) app.southstar21.extension.instagram.settings.RestartSplash.restart(activity);
             else SettingsMenu.showCompatibility(activity);
         });
 

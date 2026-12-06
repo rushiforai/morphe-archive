@@ -70,7 +70,7 @@ val gboardAtMentionSuggestionsPatch = bytecodePatch(
     name = "At-mention suggestions",
     description = "Learn the @handles and email domains you type and offer them in Gboard's own " +
         "suggestion strip. Ported from Rambler Bangla (MIT).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8())
 
@@ -625,3 +625,4 @@ private val STRING_BINDING_FIELDS = listOf(
     "AT_MENTION_CANDIDATE_CLASS",
     "AT_MENTION_CANDIDATE_BUILDER_CLASS",
 ).map { it to "Ljava/lang/String;" }
+

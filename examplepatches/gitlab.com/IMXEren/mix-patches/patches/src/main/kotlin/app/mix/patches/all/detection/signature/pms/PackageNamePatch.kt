@@ -6,15 +6,15 @@
 
 package app.mix.patches.all.detection.signature.pms
 
-import app.morphe.patcher.patch.resourcePatch
 import app.mix.patches.shared.resource.MANIFEST_NODE
 import app.mix.patches.shared.resource.androidManifest
 import app.mix.util.get
+import app.morphe.patcher.patch.patch
 
 internal lateinit var appPackageName: String
     private set
 
-val packageNamePatch = resourcePatch(
+val packageNamePatch = patch(
     description = "Extracts the package name of the app."
 ) {
     execute {

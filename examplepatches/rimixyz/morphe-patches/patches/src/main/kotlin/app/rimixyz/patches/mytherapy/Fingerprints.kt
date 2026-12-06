@@ -6,10 +6,11 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 
 /**
- * Fingerprints para MyTherapy 4.16.2 / versionCode 4016002 (eu.smartpatient.mytherapy).
+ * Fingerprints para MyTherapy 4.18.3 / versionCode 4018003 (eu.smartpatient.mytherapy).
  *
  * Todas as âncoras foram confirmadas nos DEX extraídos do base.apk analisado
- * (SHA-256 do bundle 953265d0c5b12b3cc40ac81765acd3c0123b13369b820940352cc865e8a855a2).
+ * (SHA-256 do bundle 0a0958266aa671454e32ab5cec6fc3bb80a0eb002634a096b8c9d525ff7ff302,
+ * base.apk e9836051ebae911b6f7d1badeba302476210535515d9ce869dd7a38344ea67c3).
  * Nenhuma usa ordinal puro ou offset: combinam classe, assinatura e chamadas ou campos estáveis.
  */
 
@@ -34,7 +35,7 @@ private const val IS_CONSENT_ACCEPTED =
 
 /**
  * Consulta de consentimento de analytics. A string da chave legal e as duas interfaces do
- * repositório ancoram o método de forma única em classes3.dex.
+ * repositório ancoram o método de forma única em classes11.dex.
  */
 internal object HasAnalyticsConsentFingerprint : Fingerprint(
     definingClass = HAS_ANALYTICS_CONSENT,
@@ -185,7 +186,7 @@ internal object NativeAdRequestFingerprint : Fingerprint(
     parameters = listOf(AD_PLACEMENT, "Lkotlin/coroutines/Continuation;"),
     filters = listOf(
         methodCall(definingClass = MOBILE_ADS_COMPANION, name = "isInitialized"),
-        fieldAccess(definingClass = NATIVE_AD_MANAGER, name = "f", type = "Ljava/util/Map;"),
+        fieldAccess(definingClass = NATIVE_AD_MANAGER, name = "e", type = "Ljava/util/Map;"),
         methodCall(definingClass = NATIVE_AD_LOADER_COMPANION, name = "load"),
     ),
 )
@@ -211,7 +212,7 @@ internal object BannerLoadFingerprint : Fingerprint(
 )
 
 private const val SHOULD_SHOW_ADS =
-    "Leu/smartpatient/mytherapy/multiplatform/feature/appmonetization/infrastructure/usecase/ShouldShowAdsUseCaseImpl;"
+    "Leu/smartpatient/mytherapy/multiplatform/feature/appmonetization/infrastructure/usecase/ShouldShowAdsUseCase;"
 private const val ARE_ADS_ENABLED =
     "Leu/smartpatient/mytherapy/multiplatform/feature/appmonetization/api/usecase/AreAdsEnabledUseCase;"
 private const val GET_ADS_FREE_API =
@@ -286,7 +287,7 @@ internal object RewardedAdRequestFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(AD_PLACEMENT),
     filters = listOf(
-        fieldAccess(definingClass = REWARDED_AD_MANAGER, name = "e", type = "Ljava/util/Map;"),
+        fieldAccess(definingClass = REWARDED_AD_MANAGER, name = "d", type = "Ljava/util/Map;"),
         methodCall(definingClass = SESSION_SCOPE, name = "launch\$default"),
     ),
 )

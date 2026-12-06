@@ -17,7 +17,16 @@ pluginManagement {
 }
 
 plugins {
-    id("app.morphe.patches") version "1.3.4"
+    id("app.morphe.patches") version "2.1.2"
+}
+
+dependencyResolutionManagement {
+    versionCatalogs {
+        // Libraries bundled in Sync.
+        create("syncForRedditLibs") {
+            from(files("extensions/reddit/sync/libs.versions.toml"))
+        }
+    }
 }
 
 settings {

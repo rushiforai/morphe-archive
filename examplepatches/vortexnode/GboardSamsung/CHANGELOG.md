@@ -1,3 +1,9 @@
+## [4.21.0](https://github.com/vortexnode/GboardSamsung/compare/v4.20.0...v4.21.0) (2026-12-05)
+
+### ✨ New Features
+
+* Typing Statistics & Typo Analyze, full Key Effects & Sounds backup with 20-locale UI, redesigned Support & What's New, and Frosted Glass/AMOLED/Keys Cafe/Clipboard/RTL fixes ([#49](https://github.com/vortexnode/GboardSamsung/issues/49), [#51](https://github.com/vortexnode/GboardSamsung/issues/51), [#52](https://github.com/vortexnode/GboardSamsung/issues/52), [#54](https://github.com/vortexnode/GboardSamsung/issues/54), [#56](https://github.com/vortexnode/GboardSamsung/issues/56), [#58](https://github.com/vortexnode/GboardSamsung/issues/58), [#60](https://github.com/vortexnode/GboardSamsung/issues/60)) ([89c9dee](https://github.com/vortexnode/GboardSamsung/commit/89c9deed689cc4cc37fe01c096c9fff3f424ff16))
+
 ## [4.20.0](https://github.com/vortexnode/GboardSamsung/compare/v4.19.0...v4.20.0) (2026-12-03)
 
 ### ✨ New Features

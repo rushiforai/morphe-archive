@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-11-05.
  * Written by lavinhoque33, 2026-10-31.
  */
@@ -65,8 +66,9 @@ final class OfflineSubtitlePicker {
         Runnable updateFormat = () -> format.setText(
                 str("revanced_offline_subtitles_format", catalog.format.toUpperCase(Locale.ROOT)));
         updateFormat.run();
-        format.setOnClickListener(v -> OfflineUi.showChoices(activity, str("revanced_offline_subtitles_format_title"),
-                new String[]{"SRT", "VTT"}, "vtt".equals(catalog.format) ? 1 : 0, foreground, which -> {
+        format.setOnClickListener(v -> OfflineChoiceSheet.show(activity,
+                str("revanced_offline_subtitles_format_title"), null, new String[]{"SRT", "VTT"},
+                "vtt".equals(catalog.format) ? 1 : 0, foreground, false, which -> {
                     catalog.format = which == 1 ? "vtt" : "srt";
                     catalog.remember();
                     updateFormat.run();

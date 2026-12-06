@@ -18,6 +18,7 @@ import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 internal const val EXPERIMENT_HOOK = "$EXTENSION_PACKAGE/ui/Experiments;->group(Ljava/lang/String;)Ljava/lang/String;"
 
@@ -33,18 +34,22 @@ internal const val PROFILE_PHOTO_EXPERIMENT = "ce_android_enlarge_other_user_pro
 /** Videos play at the largest size Pinterest has instead of its usual cap (#48). */
 internal const val VIDEO_SIZE_EXPERIMENT = "android_video_remove_track_selector_max_video_size"
 
+/** Pages run under a see-through gesture bar and the bottom bar keeps clear of it (#56). */
+internal const val TRANSPARENT_NAV_EXPERIMENT = "hfp_global_nav_transparent_navbar_android"
+
 /**
- * Pinterest's one lookup of an experiment's group, an instance `(String, mode, Z)String` and the
- * only method naming [EXPERIMENT_ACTIVATED]. Every experiment check reaches it with the
+ * Pinterest's one lookup of an experiment's group, the only method naming [EXPERIMENT_ACTIVATED]:
+ * an instance `(String, mode, Z)String` through 14.45.0 (`du0/z.f`), `(String, mode)String` on
+ * 14.46.0 (`jng.f`), which dropped the flag. Every experiment check reaches it with the
  * experiment's name first. Nothing is changed here.
  */
 internal fun BytecodePatchContext.experimentGroupLookup(): Method {
     val lookup = methodsWithString(EXPERIMENT_ACTIVATED).toList().one("the experiment group lookup")
     val parameters = lookup.parameters()
     if (AccessFlags.STATIC.isSet(lookup.accessFlags) || lookup.returnType != "Ljava/lang/String;" ||
-        parameters.size != 3 || parameters[0] != "Ljava/lang/String;" || parameters[2] != "Z"
+        parameters.size !in 2..3 || parameters[0] != "Ljava/lang/String;" || parameters.getOrNull(2).let { it != null && it != "Z" }
     ) {
-        throw PatchException("The experiment group lookup is no longer an instance (String, mode, Z)String: $lookup")
+        throw PatchException("The experiment group lookup is no longer an instance (String, mode)String or (String, mode, Z)String: $lookup")
     }
     return lookup
 }
@@ -58,20 +63,31 @@ internal fun BytecodePatchContext.requireExperiment(patch: String, experiment: S
 
 /**
  * Asks the extension first in Pinterest's experiment group lookup. A group it answers goes back
- * as the lookup's own answer; null runs the lookup as usual. Shared by the patches that turn on a
- * feature Pinterest keeps behind an experiment.
+ * as the lookup's own answer; null runs the lookup as usual. A lookup that already asks is left
+ * alone, so any number of callers put in one ask.
+ */
+internal fun BytecodePatchContext.askExtensionFirstForExperiments() {
+    val lookup = mutable(experimentGroupLookup())
+    val first = lookup.getInstruction(0)
+    if ((first as? ReferenceInstruction)?.reference?.toString() == EXPERIMENT_HOOK) return
+    val answer = lookup.freeLocalsAt("Experiment group lookup", 0, 1, highest = 255).single()
+    lookup.addInstructionsWithLabels(0, """
+        invoke-static/range { p1 .. p1 }, $EXPERIMENT_HOOK
+        move-result-object v$answer
+        if-eqz v$answer, :hush_pinterest_group
+        return-object v$answer
+    """, ExternalLabel("hush_pinterest_group", first))
+}
+
+/**
+ * The shared experiment hook, for the patches that turn on a feature Pinterest keeps behind an
+ * experiment. AMOLED black's gesture bar puts the same one ask in itself, so a lookup that changes
+ * costs it that one surface instead of the whole patch.
  */
 internal val experimentHookPatch = bytecodePatch {
     dependsOn(pinterestExtensionPatch)
 
     execute {
-        val lookup = mutable(experimentGroupLookup())
-        val answer = lookup.freeLocalsAt("Experiment group lookup", 0, 1, highest = 255).single()
-        lookup.addInstructionsWithLabels(0, """
-            invoke-static/range { p1 .. p1 }, $EXPERIMENT_HOOK
-            move-result-object v$answer
-            if-eqz v$answer, :hush_pinterest_group
-            return-object v$answer
-        """, ExternalLabel("hush_pinterest_group", lookup.getInstruction(0)))
+        askExtensionFirstForExperiments()
     }
 }

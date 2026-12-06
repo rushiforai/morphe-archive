@@ -249,6 +249,18 @@ final class LiquidGlassLens extends View {
     private boolean tracking;
     private boolean dragging;
     private View lastSelected;
+    /** Since when no tab has been marked selected (uptime ms), 0 while one is. */
+    private long noneSince;
+    /** Whether this spell with none marked was already looked at. */
+    private boolean noneHandled;
+    /** How long no tab may be marked before it's taken as YouTube Music's own state. */
+    private static final long NONE_GRACE_MS = 300;
+    /**
+     * How much of each tab's icon is painted, as YouTube Music shows it on the tab shown (its
+     * filled icon, index 0) and on the others (index 1); NaN until seen.
+     */
+    private final java.util.Map<View, float[]> inks = new java.util.WeakHashMap<>();
+    private android.graphics.Bitmap inkBitmap;
     private View dragTarget;
     /** The tab a press landed on, to tell a tap on another tab from one on the selected tab. */
     private View pressedTab;
@@ -521,6 +533,25 @@ final class LiquidGlassLens extends View {
         if (getAlpha() != bar.getAlpha()) setAlpha(bar.getAlpha());
 
         View selected = selectedTab();
+        // Back from Search YouTube Music marks no tab selected, though it shows a tab's page
+        // again (Home's, whichever tab Search was opened from) with that tab's filled icon. Once
+        // none has been marked for longer than a switch between tabs takes, the lens goes to the
+        // tab whose icon is filled, told by how much of it is painted.
+        if (selected != null) {
+            noneSince = 0;
+            noneHandled = false;
+        } else if (lastSelected != null && !noneHandled) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (noneSince == 0) {
+                noneSince = now;
+                // Nothing else may draw meanwhile: a frame to look again.
+                postInvalidateDelayed(NONE_GRACE_MS + 20);
+            } else if (now - noneSince >= NONE_GRACE_MS) {
+                noneHandled = true;
+                View filled = filledTab();
+                if (filled != null) selected = filled;
+            }
+        }
         // While YouTube Music switches tabs there can be a frame with none selected. Keep the lens
         // where it is instead of hiding it and then snapping it onto the new tab.
         if (selected == null && lastSelected != null && tabs.views().contains(lastSelected)
@@ -555,6 +586,7 @@ final class LiquidGlassLens extends View {
                 }
             }
             lastSelected = selected;
+            if (selected != null) noteInksSoon(selected);
             startAnimating();
         } else if (selected != null && !tracking && returnAt == 0 && !(southstar21 && pendingClick != null)) {
             // (In the southstar21 style a released drop waits on the tab it went to, for the
@@ -701,6 +733,82 @@ final class LiquidGlassLens extends View {
             previous = child;
         }
         return previous;
+    }
+
+    /**
+     * Once YouTube Music has had time to swap the icons, notes how much of each tab's icon is
+     * painted: filled on the tab shown, outlined on the others.
+     */
+    private void noteInksSoon(View shown) {
+        postDelayed(() -> {
+            try {
+                if (lastSelected != shown || !isAttachedToWindow()) return;
+                for (View tab : tabs.views()) {
+                    float ink = ink(tab);
+                    if (ink < 0f) continue;
+                    float[] known = inks.get(tab);
+                    if (known == null) {
+                        known = new float[]{Float.NaN, Float.NaN};
+                        inks.put(tab, known);
+                    }
+                    known[tab == shown ? 0 : 1] = ink;
+                }
+            } catch (Throwable ignored) {
+                // Only a hint for later: without it the lens stays where it is.
+            }
+        }, 500);
+    }
+
+    /** The one tab whose icon is its filled one now, or null if that can't be told. */
+    private View filledTab() {
+        View found = null;
+        for (View tab : tabs.views()) {
+            if (tab.getVisibility() == GONE) continue;
+            float[] known = inks.get(tab);
+            if (known == null || Float.isNaN(known[0]) || Float.isNaN(known[1])
+                    || Math.abs(known[0] - known[1]) < 0.02f) continue;
+            float ink = ink(tab);
+            if (ink < 0f) continue;
+            if (Math.abs(ink - known[0]) < Math.abs(ink - known[1])) {
+                if (found != null) return null;
+                found = tab;
+            }
+        }
+        return found;
+    }
+
+    /** How much of a tab's icon is painted (0 to 1), from a small copy of it; -1 without one. */
+    private float ink(View tab) {
+        android.widget.ImageView icon = iconOf(tab);
+        android.graphics.drawable.Drawable drawable = icon == null ? null : icon.getDrawable();
+        android.graphics.drawable.Drawable.ConstantState state = drawable == null ? null : drawable.getConstantState();
+        if (state == null) return -1f;
+        // A copy: the icon itself keeps its bounds.
+        android.graphics.drawable.Drawable copy = state.newDrawable(icon.getResources());
+        final int size = 32;
+        if (inkBitmap == null) inkBitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ALPHA_8);
+        inkBitmap.eraseColor(Color.TRANSPARENT);
+        copy.setBounds(0, 0, size, size);
+        copy.draw(new Canvas(inkBitmap));
+        java.nio.ByteBuffer pixels = java.nio.ByteBuffer.allocate(inkBitmap.getByteCount());
+        inkBitmap.copyPixelsToBuffer(pixels);
+        long sum = 0;
+        for (byte b : pixels.array()) sum += b & 0xFF;
+        return sum / (255f * size * size);
+    }
+
+    private static android.widget.ImageView iconOf(View view) {
+        if (view instanceof android.widget.ImageView && ((android.widget.ImageView) view).getDrawable() != null) {
+            return (android.widget.ImageView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                android.widget.ImageView found = iconOf(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /** The first visible tab once it's laid out, or null. */

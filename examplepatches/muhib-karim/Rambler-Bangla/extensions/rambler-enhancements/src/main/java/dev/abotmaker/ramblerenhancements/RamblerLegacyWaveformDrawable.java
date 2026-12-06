@@ -20,9 +20,11 @@ final class RamblerLegacyWaveformDrawable extends Drawable {
 
     private volatile boolean active;
     private volatile boolean processing;
+    private volatile boolean sessionStopped;
     private volatile long lastActivityMs;
 
     void start() {
+        sessionStopped = false;
         active = true;
         touch();
         invalidateSelf();
@@ -33,10 +35,31 @@ final class RamblerLegacyWaveformDrawable extends Drawable {
         lastActivityMs = SystemClock.uptimeMillis();
     }
 
+    /** Updates activity timestamp and triggers a single redraw when reduceMotion pauses the loop. */
+    void notifySpeechLevel() {
+        touch();
+        if (active && !sessionStopped && RamblerWaveformRuntime.isReduceMotionForDrawable(this)) {
+            invalidateSelf();
+        }
+    }
+
     void stop() {
         active = false;
         processing = false;
         invalidateSelf();
+    }
+
+    void markSessionStopped() {
+        sessionStopped = true;
+        stop();
+    }
+
+    void resetSessionStopped() {
+        sessionStopped = false;
+    }
+
+    boolean isSessionStopped() {
+        return sessionStopped;
     }
 
     boolean isActive() {
@@ -58,7 +81,7 @@ final class RamblerLegacyWaveformDrawable extends Drawable {
 
     @Override
     public void draw(Canvas canvas) {
-        if (!active) {
+        if (!active || sessionStopped) {
             return;
         }
         if (SystemClock.uptimeMillis() - lastActivityMs > IDLE_STOP_MS) {
@@ -67,8 +90,11 @@ final class RamblerLegacyWaveformDrawable extends Drawable {
             return;
         }
         RamblerWaveformRuntime.maybeDraw(this, canvas);
-        // The Hex simulations advance per frame; keep frames coming while the session is live.
-        invalidateSelf();
+        // The Hex simulations advance per frame; stop self-invalidation under reduceMotion
+        // so static frames do not spin at 60-120fps.
+        if (!RamblerWaveformRuntime.isReduceMotionForDrawable(this)) {
+            invalidateSelf();
+        }
     }
 
     @Override

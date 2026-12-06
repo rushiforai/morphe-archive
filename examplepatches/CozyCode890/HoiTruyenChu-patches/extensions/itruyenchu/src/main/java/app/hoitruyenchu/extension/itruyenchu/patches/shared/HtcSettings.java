@@ -100,7 +100,6 @@ public final class HtcSettings {
     public static final String SYNC_ON_START = "sync.onStart";
     public static final String SYNC_ON_LOGIN = "sync.onLogin";
     public static final String SYNC_ON_RESUME = "sync.onResume";
-    public static final String SYNC_RECORD_FREE = "sync.recordFree";
     public static final String SYNC_TOASTS = "sync.toasts";
 
     /** Not a setting: result of the last Google login, shown in the menu (time in "login.statusAt"). */
@@ -150,7 +149,6 @@ public final class HtcSettings {
         DEFAULTS.put(SYNC_ON_START, true);
         DEFAULTS.put(SYNC_ON_LOGIN, true);
         DEFAULTS.put(SYNC_ON_RESUME, true);
-        DEFAULTS.put(SYNC_RECORD_FREE, true);
         DEFAULTS.put(SYNC_TOASTS, "all");
         ExtensionHooks.registerSettings(DEFAULTS);
     }
@@ -185,6 +183,8 @@ public final class HtcSettings {
         try {
             // Before 2.2.5 the hold time went up to 400 ms; now 0-100 ms.
             if (p.getInt(TAP_MIN_PRESS, 0) > TAP_MIN_PRESS_MAX) p.edit().putInt(TAP_MIN_PRESS, TAP_MIN_PRESS_MAX).apply();
+            // Up to 2.2.5 free chapters were recorded on the server (each call used up a daily chapter read).
+            if (p.contains("sync.recordFree")) p.edit().remove("sync.recordFree").apply();
         } catch (Throwable ignored) {
         }
     }

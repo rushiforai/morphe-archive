@@ -92,11 +92,7 @@ public abstract class EnhancedBufferPhraseFilter extends Filter {
     protected final StringFilterGroup containsFilter = new StringFilterGroup(
             null,
             "modern_type_shelf_header_content.e",
-            "shorts_lockup_cell.e",
-            "video_card.e",
-            "compact_video.e",
-            "cell_video.e",
-            "grid_video_wrapper.e"
+            "shorts_lockup_cell.e"
     );
 
     private final StringTrieSearch exceptions = new StringTrieSearch(

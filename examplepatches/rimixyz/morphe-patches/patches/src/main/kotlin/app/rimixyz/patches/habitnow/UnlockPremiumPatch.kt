@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_HABITNOW
+import app.rimixyz.patches.shared.verifyTarget
 
 /**
  * Concede o estado premium local consultado pelo HabitNow 2.5.5.
@@ -33,7 +34,7 @@ val unlockPremiumInHabitNowPatch = patch(
     compatibleWith(COMPATIBILITY_HABITNOW)
 
     execute {
-        verifyHabitNowTarget()
+        verifyTarget(COMPATIBILITY_HABITNOW)
 
         // 1. Árbitro único das telas e das cotas.
         PremiumFlagFingerprint.method.returnEarly(true)

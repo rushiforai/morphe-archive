@@ -246,7 +246,14 @@ public final class DownloadHistoryPreference extends DialogPreference {
             names.add(L10n.t(getContext(), "Open pin"));
             details.add(job.state == DownloadLedger.State.FAILED
                     ? L10n.t(getContext(), "Open the pin again to get a fresh download link.") : null);
-            actions.add(() -> DownloadLedger.reopenPin(getContext(), job));
+            actions.add(() -> {
+                // Pinterest shows the pin in the activity these screens sit over, so they close for it.
+                if (!DownloadLedger.reopenPin(getContext(), job)) return;
+                Context context = getContext();
+                if (jobDialog != null) jobDialog.dismiss();
+                if (dialog != null) dialog.dismiss();
+                SettingsDialog.closeOver(context);
+            });
             opens.add(true);
             names.add(L10n.t(getContext(), "Remove from history"));
             details.add(L10n.t(getContext(), "Removes this history entry. Files and active downloads are kept."));

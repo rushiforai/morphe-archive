@@ -20,44 +20,44 @@ class StoryLongPressBridgeTest {
     fun nativeTimerUsesItsViewAndKeepsTheOriginalPausePathWhenUnhandled() {
         // Clean 46.2.3 LX/0Qet.LIZ, including its monitor/interceptor branches.
         val method = MutableMethod(ImmutableMethod(
-            "LX/0Qet;", "LIZ", emptyList(), "V",
+            "LX/0XLy;", "LIZ", emptyList(), "V",
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
             ImmutableMethodImplementation(4, emptyList(), null, null),
         )).apply {
             addInstructionsWithLabels(0, """
-                iget-object v1, p0, LX/0Qet;->LL:LX/0Jfd;
-                iget-object v0, v1, LX/0Jfd;->LLJIJIL:LX/08LC;
+                iget-object v1, p0, LX/0XLy;->LL:LX/0MJm;
+                iget-object v0, v1, LX/0MJm;->LLJIJIL:LX/0FxG;
                 const/4 v2, 0x1
                 if-eqz v0, :listener
-                iput-boolean v2, v1, LX/0Jfd;->LLJJ:Z
-                invoke-interface { v0 }, LX/08LC;->Mf()V
-                iget-object v0, p0, LX/0Qet;->LL:LX/0Jfd;
+                iput-boolean v2, v1, LX/0MJm;->LLJJ:Z
+                invoke-interface { v0 }, LX/0FxG;->Mf()V
+                iget-object v0, p0, LX/0XLy;->LL:LX/0MJm;
                 invoke-virtual { v0 }, Landroid/view/View;->getParent()Landroid/view/ViewParent;
                 move-result-object v0
                 if-eqz v0, :listener
                 invoke-interface { v0, v2 }, Landroid/view/ViewParent;->requestDisallowInterceptTouchEvent(Z)V
                 :listener
-                iget-object v1, p0, LX/0Qet;->LL:LX/0Jfd;
-                iget-object v0, v1, LX/0Jfd;->LLIZLLLIL:LX/0KSu;
+                iget-object v1, p0, LX/0XLy;->LL:LX/0MJm;
+                iget-object v0, v1, LX/0MJm;->LLIZLLLIL:LX/0msH;
                 if-eqz v0, :done
-                iget-object v0, v1, LX/0Jfd;->LLJILJIL:LX/08OF;
+                iget-object v0, v1, LX/0MJm;->LLJILJIL:LX/0Esj;
                 if-eqz v0, :notify
-                invoke-interface { v0 }, LX/08OF;->gi()Z
+                invoke-interface { v0 }, LX/0Esj;->gi()Z
                 move-result v0
                 if-eqz v0, :notify
                 return-void
                 :notify
-                iget-object v0, p0, LX/0Qet;->LL:LX/0Jfd;
+                iget-object v0, p0, LX/0XLy;->LL:LX/0MJm;
                 invoke-virtual { v0 }, Landroid/view/View;->getParent()Landroid/view/ViewParent;
                 move-result-object v0
                 if-eqz v0, :coordinates
                 invoke-interface { v0, v2 }, Landroid/view/ViewParent;->requestDisallowInterceptTouchEvent(Z)V
                 :coordinates
-                iget-object v0, p0, LX/0Qet;->LL:LX/0Jfd;
-                iget-object v2, v0, LX/0Jfd;->LLIZLLLIL:LX/0KSu;
-                iget v1, v0, LX/0Jfd;->LL:F
-                iget v0, v0, LX/0Jfd;->LLILLL:F
-                invoke-interface { v2, v1, v0 }, LX/0KSu;->LIZ(FF)V
+                iget-object v0, p0, LX/0XLy;->LL:LX/0MJm;
+                iget-object v2, v0, LX/0MJm;->LLIZLLLIL:LX/0msH;
+                iget v1, v0, LX/0MJm;->LL:F
+                iget v0, v0, LX/0MJm;->LLILLL:F
+                invoke-interface { v2, v1, v0 }, LX/0msH;->LIZ(FF)V
                 :done
                 return-void
             """)

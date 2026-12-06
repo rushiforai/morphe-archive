@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 
 /**
  * Names every method a patched APK does not share with the clean one it was built from, and prints
@@ -108,6 +109,19 @@ public class DexDiff {
 
     /** Anything under here is the bundle's own code rather than the host's. */
     private static final String OWN = "Lapp/hushpinterest/extension/";
+
+    private static final List<String> PLATFORM_PACKAGES =
+        List.of("Ljava/", "Ljavax/", "Landroid/", "Landroidx/", "Lkotlin/", "Lkotlinx/", "Ldalvik/");
+
+    /**
+     * A class type that isn't the platform's or a runtime library's, the patches' isAppClass. R8 moves
+     * Pinterest's obfuscated classes between packages (14.46.0 flattened the pin model from
+     * com/pinterest/api/model into the root package), so a model is never told by its package.
+     */
+    private static boolean appClass(CharSequence type) {
+        String name = type.toString();
+        return name.startsWith("L") && name.endsWith(";") && PLATFORM_PACKAGES.stream().noneMatch(name::startsWith);
+    }
 
     private static final class RemovalAllowlist {
         final Set<String> methods = new TreeSet<>();
@@ -277,18 +291,20 @@ public class DexDiff {
             Map.entry("feed", 4), Map.entry("views", 3), Map.entry("guard", 2), Map.entry("refresh", 2), Map.entry("draw", 2), Map.entry("drawWash", 4), Map.entry("builtView", 3),
             Map.entry("navigation", 2), Map.entry("menu", 2), Map.entry("downloads", 2), Map.entry("comments", 7), Map.entry("closeupModule", 4),
             Map.entry("links", 6), Map.entry("analytics", 5), Map.entry("answers", 4), Map.entry("imageOrder", 1), Map.entry("closeupImage", 2), Map.entry("pageImage", 1), Map.entry("originalRetry", 1), Map.entry("topicSuggestions", 2), Map.entry("inboxUpdates", 3), Map.entry("feedbackFlyout", 2), Map.entry("recentSearchRows", 2), Map.entry("recentSearchHeading", 2), Map.entry("boardMenu", 1), Map.entry("settings", 4),
-            Map.entry("longPress", 4), Map.entry("surveyPrompts", 2), Map.entry("popupBanners", 1), Map.entry("relatedPins", 3), Map.entry("creatorName", 1), Map.entry("saveSound", 1), Map.entry("pinInvites", 2), Map.entry("browserId", 2), Map.entry("likeHistory", 2), Map.entry("commentHistory", 2), Map.entry("signInFailure", 3), Map.entry("saveAndDownload", 3), Map.entry("homePage", 3), Map.entry("seenPins", 4),
+            Map.entry("longPress", 4), Map.entry("surveyPrompts", 2), Map.entry("popupBanners", 1), Map.entry("relatedPins", 3), Map.entry("creatorName", 1), Map.entry("saveSound", 1), Map.entry("pinInvites", 2), Map.entry("browserId", 2), Map.entry("likeHistory", 2), Map.entry("commentHistory", 2), Map.entry("signInFailure", 3), Map.entry("saveAndDownload", 3), Map.entry("homePage", 2), Map.entry("seenPins", 3),
             Map.entry("firebaseCertificate", 1), Map.entry("closeupButtons", 3), Map.entry("closeupSearchLabel", 1),
-            Map.entry("closeupRemix", 2), Map.entry("closeupActionBar", 2), Map.entry("closeupVisitSite", 2), Map.entry("closeupSaveButton", 1), Map.entry("postedDate", 1),
-            Map.entry("saveSheet", 1), Map.entry("suggestedBoard", 1), Map.entry("boardListHeight", 1), Map.entry("boardOrder", 2),
+            Map.entry("closeupRemix", 2), Map.entry("closeupShuffles", 1), Map.entry("closeupRemixedFrom", 1), Map.entry("closeupActionBar", 2), Map.entry("closeupVisitSite", 2), Map.entry("closeupSaveButton", 1), Map.entry("postedDate", 1),
+            Map.entry("saveSheet", 1), Map.entry("suggestedBoard", 3), Map.entry("creatorHub", 3), Map.entry("boardListHeight", 2), Map.entry("boardOrder", 2),
+            Map.entry("aiLabel", 1), Map.entry("gridTitles", 1), Map.entry("gridMenuButton", 1), Map.entry("boardSaveSound", 2), Map.entry("boardSavePause", 1),
             Map.entry("pinVideoAutoplay", 1), Map.entry("pinVideoSound", 1), Map.entry("pinchZoom", 1),
             Map.entry("blackSheets", 3), Map.entry("blackBoards", 7),
-            Map.entry("longPressChoices", 1), Map.entry("longPressView", 2), Map.entry("savedElsewhere", 3), Map.entry("homeBack", 1), Map.entry("offlineBanner", 1), Map.entry("refreshPill", 1),
+            Map.entry("longPressChoices", 1), Map.entry("longPressView", 2), Map.entry("longPressStays", 2), Map.entry("savedElsewhere", 3), Map.entry("homeBack", 1), Map.entry("offlineBanner", 1), Map.entry("refreshPill", 1),
             Map.entry("downloadToasts", 1),
             Map.entry("blackToasts", 1), Map.entry("blackButtons", 1), Map.entry("blackSearchGuides", 1), Map.entry("blackSettingsCard", 1), Map.entry("blackSearchBubbles", 1),
             Map.entry("homeTabs", 1),
-            Map.entry("searchLanding", 1), Map.entry("searchSuggestions", 1), Map.entry("experimentGroup", 1),
+            Map.entry("searchLanding", 2), Map.entry("searchSuggestions", 1), Map.entry("experimentGroup", 1), Map.entry("pinPageArrows", 2),
             Map.entry("searchKeyboard", 1),
+            Map.entry("navBadge", 1), Map.entry("tips", 2),
             Map.entry("pinMenuRows", 2),
             Map.entry("boardTabHeader", 1),
             Map.entry("boardTabCovers", 1),
@@ -2376,6 +2392,7 @@ public class DexDiff {
         static final String RELATED_REFINEMENT_GETTER = "getCloseupRefinementPresenterDelegate";
         static final String CREATOR_ATTRIBUTION = "Lcom/pinterest/activity/pin/view/PinCloseupCreatorAttributionView;";
         static final String GESTALT_AVATAR = "Lcom/pinterest/gestalt/avatar/GestaltAvatar;";
+        static final String GESTALT_INDICATOR = "Lcom/pinterest/gestalt/indicator/GestaltIndicator;";
         static final long HOME_AWAY_MS = 300_000L;
         static final Set<String> SAVE_TOAST_STRINGS = Set.of("saved_to", "saved_onto_board_bold", "pinned", "pinned_multiple", "pinned_multiple_to_board",
                 "multi_board_save_saved_to_profile", "saved_onto_board", "saved_to_board_section", "saved_multiple_to_board_section", "pin_saved");
@@ -2508,6 +2525,15 @@ public class DexDiff {
                 fail(what + " has duplicate clean definitions"); return null;
             }
             return m;
+        }
+
+        /**
+         * The one clean target of a piece its patch leaves out when the build doesn't have it (each
+         * AMOLED surface, the closeup Save button's styling): none is no finding, since the piece's
+         * capability then has to be off, and more than one still fails as in unique.
+         */
+        Method uniqueIfAny(List<Method> targets, String what) {
+            return targets.isEmpty() ? null : unique(targets, what);
         }
 
         ClassDef uniqueClass(List<ClassDef> targets, String what) {
@@ -2901,7 +2927,7 @@ public class DexDiff {
                     MethodReference r = (MethodReference) reference(i);
                     if (r.getDefiningClass().equals("Lcom/pinterest/navigation/Navigation;") && descriptor(r).equals(
                             "(Lcom/pinterest/framework/screens/ScreenLocation;Ljava/lang/String;)Lcom/pinterest/navigation/NavigationImpl;")) navigation.add(r.toString());
-                    if (r.getDefiningClass().startsWith("Lcom/pinterest/api/model/") && descriptor(r).equals("()Ljava/lang/String;")) getters.add(r.toString());
+                    if (appClass(r.getDefiningClass()) && descriptor(r).equals("()Ljava/lang/String;")) getters.add(r.toString());
                 }
                 if (navigation.size() != 1 || getters.size() != 1) { fail("profile website anchors changed"); return false; }
                 String nav = navigation.iterator().next(), getter = getters.iterator().next();
@@ -2974,7 +3000,7 @@ public class DexDiff {
                 String pin = "";
                 ClassDef menu = clean.classes.get(PIN_MENU);
                 List<String> pins = new ArrayList<>();
-                if (menu != null) for (Field field : menu.getFields()) if (field.getName().equals("pin") && field.getType().startsWith("Lcom/pinterest/api/model/")) pins.add(field.getType());
+                if (menu != null) for (Field field : menu.getFields()) if (field.getName().equals("pin") && appClass(field.getType())) pins.add(field.getType());
                 if (pins.size() != 1) fail("Visit has no unique native pin model field"); else pin = pins.get(0);
                 for (Method m : clean.holding("com.pinterest.EXTRA_URL")) if (clean.texts.get(m.toString()).contains("_url")
                         && m.getReturnType().equals("V") && m.getParameterTypes().size() >= 2
@@ -2989,8 +3015,7 @@ public class DexDiff {
             } else if (selector.equals("update")) {
                 targets.addAll(updateTargets());
                 if (targets.isEmpty()) {
-                    boolean play = clean.classes.keySet().stream().anyMatch(t -> t.startsWith("Lcom/google/android/play/core/appupdate/"));
-                    if (play || flag(owners.get(c.callee))) fail("update prompt is absent but its family is installed or Play Core remains");
+                    if (playCoreUpdates() || flag(owners.get(c.callee))) fail("update prompt is absent but its family is installed or Play Core remains");
                     return false;
                 }
             } else if (selector.equals("email")) {
@@ -3032,12 +3057,12 @@ public class DexDiff {
                 List<Method> reads = new ArrayList<>();
                 for (Method m : clean.holding("android_ad_interstitial_killswitch")) if (!m.getDefiningClass().startsWith(OWN)
                         && !AccessFlags.STATIC.isSet(m.getAccessFlags()) && descriptor(m).equals("()Z")) reads.add(m);
-                // The experiment check: an instance (kind, Z)Z naming both the house and the Google interstitial.
+                // The experiment check: an instance (kind, Z)Z naming the house interstitial. Through 14.45.0
+                // it named the Google one too; 14.46.0's answers yes for the Google kinds without asking.
                 List<Method> checks = new ArrayList<>();
                 for (Method m : clean.holding("android_ad_house_interstitial")) if (!m.getDefiningClass().startsWith(OWN)
                         && !AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getReturnType().equals("Z")
-                        && m.getParameterTypes().size() == 2 && m.getParameterTypes().get(1).toString().equals("Z")
-                        && clean.texts.get(m.toString()).contains("android_ad_gma_interstitial")) checks.add(m);
+                        && m.getParameterTypes().size() == 2 && m.getParameterTypes().get(1).toString().equals("Z")) checks.add(m);
                 // The patch answers both questions or neither. Without exactly one of each in one class it
                 // only warns, so the capability stays off and none of these methods carries either hook.
                 if (reads.size() != 1 || checks.size() != 1 || !reads.get(0).getDefiningClass().equals(checks.get(0).getDefiningClass())) {
@@ -3551,6 +3576,14 @@ public class DexDiff {
             return out;
         }
 
+        /**
+         * Whether Play Core's in-app update client is in the build. 14.46.0 flattened its classes out of
+         * com/google/android/play/core/appupdate, so it's told by the call it logs, as the patch does.
+         */
+        boolean playCoreUpdates() {
+            return !clean.classesHolding("requestUpdateInfo(%s)").isEmpty();
+        }
+
         static Set<String> fieldNames(Method m) {
             Set<String> names = new HashSet<>();
             for (Instruction i : instructions(m)) if (reference(i) instanceof FieldReference) names.add(((FieldReference) reference(i)).getName());
@@ -3575,7 +3608,7 @@ public class DexDiff {
                         && ((MethodReference) reference(i)).getDefiningClass().equals(model)
                         && descriptor((MethodReference) reference(i)).equals("(" + TOAST_CONTAINER + ")" + TOAST_VIEW))) targets.add(m);
             }
-            return unique(targets, "toast container show method");
+            return uniqueIfAny(targets, "toast container show method");
         }
 
         /** True when a method of the clean app reads the text shown after a picture or video finishes downloading. */
@@ -3716,7 +3749,8 @@ public class DexDiff {
         static final String EXPERIMENT_ACTIVATED = "_activated";
 
         /**
-         * Swipe down to close pins and Full-size profile photos (#48): Pinterest's one experiment
+         * Swipe down to close pins, Full-size profile photos, Best video quality (#48) and Transparent
+         * gesture bar (#56): Pinterest's one experiment
          * group lookup, the only method naming "_activated", asks the extension first with the
          * experiment's name. A group it answers is returned; null runs the lookup as it was.
          */
@@ -3728,9 +3762,11 @@ public class DexDiff {
                 if (clean.texts.getOrDefault(m.toString(), Set.of()).contains(EXPERIMENT_ACTIVATED)) lookups.add(m);
             }
             Method original = lookups.size() == 1 ? lookups.get(0) : null;
+            // (String, mode, Z)String through 14.45.0; 14.46.0 dropped the flag, (String, mode)String.
+            int arity = original == null ? 0 : original.getParameterTypes().size();
             if (original == null || AccessFlags.STATIC.isSet(original.getAccessFlags()) || !original.getReturnType().equals("Ljava/lang/String;")
-                    || original.getParameterTypes().size() != 3 || !original.getParameterTypes().get(0).toString().equals("Ljava/lang/String;")
-                    || !original.getParameterTypes().get(2).toString().equals("Z")) { capability(c.callee, false); return; }
+                    || arity < 2 || arity > 3 || !original.getParameterTypes().get(0).toString().equals("Ljava/lang/String;")
+                    || arity == 3 && !original.getParameterTypes().get(2).toString().equals("Z")) { capability(c.callee, false); return; }
             Method m = actual(original);
             List<Integer> sites = calls(m, hook, 1);
             boolean hooked = m != null && sites.size() == 1;
@@ -3747,6 +3783,35 @@ public class DexDiff {
                 else fail(hook + " doesn't answer first in the experiment group lookup " + m);
             }
             capability(c.callee, hooked);
+        }
+
+        /**
+         * Arrows on pin pages (#48): every screen class the pin pager location's constructor names
+         * hands its view to the hook first thing in its own onViewCreated. A location that names no
+         * screen, or a screen without exactly one onViewCreated of its own, leaves the switch out.
+         */
+        void pinPageArrows(Contract c) {
+            String hook = c.strings.get(0);
+            ClassDef location = clean.classes.get(c.strings.get(1));
+            Set<String> screens = new TreeSet<>();
+            if (location != null) for (Method m : location.getMethods()) if (m.getName().equals("<init>"))
+                for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.CONST_CLASS) screens.add(String.valueOf(reference(i)));
+            List<Method> created = new ArrayList<>();
+            for (String screen : screens) {
+                ClassDef owner = clean.classes.get(screen);
+                List<Method> found = new ArrayList<>();
+                if (owner != null) for (Method m : owner.getMethods())
+                    if (m.getName().equals("onViewCreated") && descriptor(m).equals("(Landroid/view/View;Landroid/os/Bundle;)V")
+                            && m.getImplementation() != null && !AccessFlags.STATIC.isSet(m.getAccessFlags())) found.add(m);
+                if (found.size() != 1) { created = null; break; }
+                created.add(found.get(0));
+            }
+            if (screens.isEmpty() || created == null) { capability(c.callee, false); return; }
+            for (Method original : created) {
+                Method m = actual(original);
+                if (m != null) prefix(m, hook, List.of(parameter(m, 0)), false);
+            }
+            capability(c.callee, true);
         }
 
         void searchLanding(Contract c) {
@@ -3767,7 +3832,39 @@ public class DexDiff {
                 if (!placed) fail(hook + " isn't the first call, on the root view, in " + m);
                 else remove(m, 0, 1);
             }
-            capability(c.callee, placed);
+            capability(c.callee, placed && searchBarKept(pages.iterator().next(), c.strings.get(1)));
+        }
+
+        static final String HEADER_BAR = "Lcom/pinterest/gestalt/headerBar/GestaltHeaderBar;";
+
+        /**
+         * The Search page's one (GestaltHeaderBar)V setup hands its ()Z answer, whether the search
+         * bar sits in the bottom bar, to the extension right after reading it, and tests what comes
+         * back. Blank Search page and Hide Search button turn it to no, which keeps Pinterest's own
+         * search bar at the top of the page (#43).
+         */
+        boolean searchBarKept(String page, String hook) {
+            List<Method> setups = new ArrayList<>();
+            ClassDef owner = clean.classes.get(page);
+            if (owner != null) for (Method s : owner.getMethods())
+                if (s.getReturnType().equals("V") && s.getParameterTypes().size() == 1
+                        && s.getParameterTypes().get(0).toString().equals(HEADER_BAR)) setups.add(s);
+            Method m = setups.size() == 1 ? actual(setups.get(0)) : null;
+            if (m == null) { fail("the Search page has no single header setup to take " + hook); return false; }
+            List<Integer> sites = calls(m, hook, 1);
+            if (sites.size() != 1) return false;
+            List<Instruction> body = instructions(m);
+            int at = sites.get(0);
+            int answer = at + 1 < body.size() ? firstRegister(body.get(at + 1)) : -1;
+            boolean placed = at >= 2 && answer >= 0
+                    && body.get(at - 1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(at - 1)) == answer
+                    && reference(body.get(at - 2)) instanceof MethodReference q && q.getReturnType().equals("Z")
+                    && q.getParameterTypes().isEmpty()
+                    && arguments(body.get(at)).equals(List.of(answer))
+                    && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT;
+            if (!placed) fail(hook + " doesn't take the page's bottom search bar answer right after it's read in " + m);
+            else remove(m, at, at + 2);
+            return placed;
         }
 
         /** The bottom bar's click handler lets the extension take a press before it reads anything. */
@@ -3883,6 +3980,7 @@ public class DexDiff {
 
         Method boardTabCoverBinding() {
             Method binding = boardTabBinding();
+            if (binding == null) return null;
             String data = binding.getParameterTypes().get(0).toString();
             Set<String> inner = new TreeSet<>();
             for (Field header : clean.classes.get(binding.getDefiningClass()).getInstanceFields()) {
@@ -4462,6 +4560,109 @@ public class DexDiff {
                 }
             }
             capability(c.callee, built && paired);
+        }
+
+        /**
+         * Keep the long-press menu open (#48): right after the onTouch listener the round menu hands every
+         * touch to casts to the menu, a copy of the event into a free local and one call that makes the
+         * listener answer true when the extension took the touch, plus two stubs naming the menu's own
+         * pick of a button and its close. A menu without that touch shape leaves both stubs as the
+         * extension wrote them, no call (the unclaimed call check), and the switch out.
+         */
+        void longPressStays(Contract c) {
+            String hook = c.strings.get(0), menuType = c.strings.get(1), item = "Lcom/pinterest/ui/menu/ContextMenuItemView;";
+            String own = BASE + "actions/LongPressDownload;->", onTouch = "(Landroid/view/View;Landroid/view/MotionEvent;)Z";
+            String choiceKey = own + "menuChoice(Ljava/lang/Object;II)Ljava/lang/Object;", closeKey = own + "closeMenu(Ljava/lang/Object;Z)V";
+            ClassDef menu = clean.classes.get(menuType);
+            List<Method> closes = new ArrayList<>(), chooses = new ArrayList<>();
+            Method detach = null, intercept = null;
+            if (menu != null) for (Method method : menu.getMethods()) {
+                List<String> parameters = method.getParameterTypes().stream().map(Object::toString).toList();
+                boolean instance = !AccessFlags.STATIC.isSet(method.getAccessFlags()) && AccessFlags.PUBLIC.isSet(method.getAccessFlags())
+                        && method.getImplementation() != null;
+                if (instance && method.getReturnType().equals("V") && parameters.equals(List.of("Z"))) closes.add(method);
+                if (instance && method.getReturnType().equals(item) && parameters.equals(List.of("I", "I"))) chooses.add(method);
+                if (method.getName().equals("onDetachedFromWindow") && parameters.isEmpty() && method.getImplementation() != null) detach = method;
+                if (method.getName().equals("onInterceptTouchEvent") && parameters.equals(List.of("Landroid/view/MotionEvent;"))
+                        && method.getImplementation() != null) intercept = method;
+            }
+            String closeSig = closes.size() == 1 ? closes.get(0).toString() : null, chooseSig = chooses.size() == 1 ? chooses.get(0).toString() : null;
+            boolean closesOnDetach = detach != null && closeSig != null
+                    && instructions(detach).stream().anyMatch(i -> String.valueOf(reference(i)).equals(closeSig));
+            Set<String> listeners = new TreeSet<>();
+            if (intercept != null) for (Instruction i : instructions(intercept))
+                if (reference(i) instanceof MethodReference call && call.getName().equals("onTouch") && descriptor(call).equals(onTouch))
+                    listeners.add(call.getDefiningClass());
+            ClassDef listener = listeners.size() == 1 ? clean.classes.get(listeners.iterator().next()) : null;
+            List<Method> touches = new ArrayList<>();
+            if (listener != null) for (Method method : listener.getMethods())
+                if (method.getName().equals("onTouch") && descriptor(method).equals(onTouch) && method.getImplementation() != null) touches.add(method);
+            Method touch = touches.size() == 1 ? touches.get(0) : null;
+            int castAt = -1, menuRegister = -1;
+            if (touch != null && closesOnDetach && chooseSig != null) {
+                List<Instruction> body = instructions(touch);
+                List<Integer> casts = new ArrayList<>();
+                for (int at = 0; at < body.size(); at++)
+                    if (body.get(at).getOpcode() == Opcode.CHECK_CAST && String.valueOf(reference(body.get(at))).equals(menuType)) casts.add(at);
+                boolean both = body.stream().anyMatch(i -> String.valueOf(reference(i)).equals(chooseSig))
+                        && body.stream().anyMatch(i -> String.valueOf(reference(i)).equals(closeSig));
+                if (casts.size() == 1 && both && firstRegister(body.get(casts.get(0))) <= 15 && casts.get(0) + 1 < body.size()) {
+                    int cast = casts.get(0);
+                    // Only the cast leads on to the instruction after it, so the call runs for the menu's case alone.
+                    FeatureFlow into = new FeatureFlow(touch);
+                    boolean alone = true;
+                    for (int at = 0; at < into.normal.size(); at++)
+                        if (at != cast && (into.normal.get(at).contains(cast + 1) || into.handlers.get(at).contains(cast + 1))) alone = false;
+                    if (alone) { castAt = cast; menuRegister = firstRegister(body.get(cast)); }
+                }
+            }
+            if (castAt < 0) {
+                stub(choiceKey, List.of(Opcode.CONST_4, Opcode.RETURN_OBJECT), Arrays.asList(null, null));
+                // stub() looks for a cast in a stub's second instruction, and the extension's close has one instruction.
+                Method closing = actual(closeKey);
+                if (closing != null && !instructions(closing).stream().map(Instruction::getOpcode).toList().equals(List.of(Opcode.RETURN_VOID)))
+                    fail(closeKey + " is not the stub the patch writes");
+                capability(c.callee, false);
+                return;
+            }
+            Method m = actual(touch);
+            List<Integer> sites = calls(m, hook, 1);
+            if (m != null && sites.size() == 1) {
+                List<Instruction> body = instructions(m);
+                Layout layout = new Layout(m.getImplementation());
+                int at = sites.get(0);
+                Instruction copy = at > 0 ? body.get(at - 1) : null;
+                int scratch = copy == null ? -1 : firstRegister(copy);
+                boolean placed = at == castAt + 2 && at + 5 < body.size() && body.get(castAt).getOpcode() == Opcode.CHECK_CAST
+                        && String.valueOf(reference(body.get(castAt))).equals(menuType) && firstRegister(body.get(castAt)) == menuRegister
+                        && copy.getOpcode() == Opcode.MOVE_OBJECT_FROM16 && ((TwoRegisterInstruction) copy).getRegisterB() == parameter(m, 1)
+                        && scratch != menuRegister && arguments(body.get(at)).equals(List.of(menuRegister, scratch));
+                if (!placed) fail(hook + " is not the menu touch's first act after its cast, with the menu and the event, in " + m);
+                else {
+                    Instruction result = body.get(at + 1), branch = body.get(at + 2), constant = body.get(at + 3), done = body.get(at + 4);
+                    if (result.getOpcode() != Opcode.MOVE_RESULT || firstRegister(result) != scratch || branch.getOpcode() != Opcode.IF_EQZ
+                            || firstRegister(branch) != scratch || !(branch instanceof OffsetInstruction)
+                            || layout.addresses.get(at + 2) + ((OffsetInstruction) branch).getCodeOffset() != layout.addresses.get(at + 5))
+                        fail(hook + " has no false branch to the menu's own touch handling in " + m);
+                    if (constant.getOpcode() != Opcode.CONST_4 || firstRegister(constant) != scratch
+                            || ((NarrowLiteralInstruction) constant).getNarrowLiteral() != 1
+                            || done.getOpcode() != Opcode.RETURN || firstRegister(done) != scratch)
+                        fail(hook + " does not answer true only when the extension took the touch in " + m);
+                    remove(m, castAt + 1, castAt + 7);
+                }
+            }
+            Method choice = stub(choiceKey, List.of(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+                    Arrays.asList(menuType, chooseSig, null, null));
+            if (choice != null) {
+                List<Instruction> body = instructions(choice);
+                if (!arguments(body.get(1)).equals(List.of(parameter(choice, 0), parameter(choice, 1), parameter(choice, 2)))
+                        || firstRegister(body.get(2)) != firstRegister(body.get(3)))
+                    fail("long-press menu choice stub asks the menu with the wrong registers");
+            }
+            Method closing = stub(closeKey, List.of(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID), Arrays.asList(menuType, closeSig, null));
+            if (closing != null && !arguments(instructions(closing).get(1)).equals(List.of(parameter(closing, 0), parameter(closing, 1))))
+                fail("long-press menu close stub closes with the wrong registers");
+            capability(c.callee, true);
         }
 
         /**
@@ -5581,7 +5782,7 @@ public class DexDiff {
          * the invite link to an instance call of the invite logger's shape. Nothing between the start
          * and that call is entered from elsewhere or writes either value, nothing between the builder
          * and the start writes the intent, and the start itself is reached only by falling through.
-         * The three registers are distinct and at most v15.
+         * The three registers are distinct, and the intent's is at most v15.
          */
         List<DirectShare> directShares() {
             List<DirectShare> out = new ArrayList<>();
@@ -5598,7 +5799,10 @@ public class DexDiff {
                     List<Integer> logged = arguments(body.get(log));
                     if (logged.size() != 7) continue;
                     int shared = logged.get(1), url = logged.get(6), intent = started.get(1);
-                    if (shared > 15 || url > 15 || intent > 15 || new HashSet<>(List.of(shared, url, intent)).size() != 3) continue;
+                    // The intent is an app start's argument, so within v0 to v15. The shared object and
+                    // the link may sit higher (14.46.0's hx3.invoke keeps the link in v17); the patch
+                    // copies those into free locals first.
+                    if (intent > 15 || new HashSet<>(List.of(shared, url, intent)).size() != 3) continue;
                     if (!enteredOnlyFrom(graph, start - 1, start) || !enteredOnlyFrom(graph, start, log)) continue;
                     boolean written = false;
                     for (int k = start + 1; k < log; k++) if (writes(body.get(k), shared) || writes(body.get(k), url)) written = true;
@@ -5730,16 +5934,35 @@ public class DexDiff {
             List<Integer> shareSites = calls(sharer, direct, 1);
             boolean shared = false;
             if (sharer != null && shareSites.size() == 1) {
-                int at = shareSites.get(0);
+                int at = shareSites.get(0), first = share.at();
                 List<Instruction> body = instructions(sharer);
-                Instruction start = instructions(share.method()).get(share.at());
-                shared = at == share.at() && at + 1 < body.size()
-                        && arguments(body.get(at)).equals(List.of(share.shared(), share.url(), share.intent()))
+                List<Instruction> stock = instructions(share.method());
+                Instruction start = stock.get(share.at());
+                // A shared object or link above v15 is first copied into a local nothing reads from the
+                // app start on, one move-object/from16 each, in that order; the hook names the copies.
+                List<Integer> named = new ArrayList<>();
+                boolean copied = true;
+                int k = first;
+                FeatureFlow shareGraph = new FeatureFlow(share.method());
+                for (int from : new int[]{share.shared(), share.url()}) {
+                    if (from <= 15) { named.add(from); continue; }
+                    Instruction move = k < body.size() ? body.get(k) : null;
+                    int to = move != null && move.getOpcode() == Opcode.MOVE_OBJECT_FROM16 ? firstRegister(move) : -1;
+                    copied &= to >= 0 && ((TwoRegisterInstruction) move).getRegisterB() == from && to <= 15 && to < parameter(sharer, -1)
+                            && to != share.intent() && to != share.shared() && to != share.url() && !named.contains(to)
+                            && unread(shareGraph, stock, first, to);
+                    named.add(to);
+                    k++;
+                }
+                named.add(share.intent());
+                shared = copied && at == k && at + 1 < body.size()
+                        && arguments(body.get(at)).equals(named)
                         && START_ACTIVITY.equals(String.valueOf(reference(body.get(at + 1))))
                         && arguments(body.get(at + 1)).equals(arguments(start))
-                        && onlyFrom(sharer, at + 1, at) && (at == 0 || onlyFrom(sharer, at, at - 1));
+                        && onlyFrom(sharer, at + 1, at) && (first == 0 || onlyFrom(sharer, first, first - 1));
+                for (int n = first + 1; shared && n <= at; n++) shared = onlyFrom(sharer, n, n - 1);
                 if (!shared) fail(direct + " is not the shared object, invite link and intent passed right in front of the app start in " + sharer);
-                remove(sharer, at, at + 1);
+                remove(sharer, first, at + 1);
             }
 
             boolean stubs = false;
@@ -5858,7 +6081,7 @@ public class DexDiff {
          * The pin's "See more like this?" answer. The pin model is the outer class of the classes that
          * load the JSON name, the one holding a Boolean field annotated with it, and the getter is its
          * one instance method taking nothing and answering a Boolean that reads the field. The hook takes
-         * the register the getter's one return hands back, right before that return, and its answer
+         * the register each of the getter's returns hands back, right before that return, and its answer
          * replaces it, and the return is reached only through the hook. Found in the clean target, never
          * from the hook.
          */
@@ -5892,18 +6115,24 @@ public class DexDiff {
                 List<Integer> returns = new ArrayList<>();
                 List<Instruction> was = getter == null ? List.of() : instructions(getter);
                 for (int at = 0; at < was.size(); at++) if (was.get(at).getOpcode() == Opcode.RETURN_OBJECT) returns.add(at);
-                if (getter != null && returns.size() != 1) fail(getter + " has " + returns.size() + " returns, expected 1");
-                Method m = returns.size() == 1 ? actual(getter) : null;
-                List<Integer> sites = calls(m, hook, 1);
-                if (m != null && sites.size() == 1) {
-                    int handed = firstRegister(was.get(returns.get(0))), at = sites.get(0);
+                // 14.45.0's getter had one return; 14.46.0's answers FALSE early when the field is
+                // unset, so every return carries the answer out through the hook.
+                if (getter != null && returns.isEmpty()) fail(getter + " never returns");
+                Method m = returns.isEmpty() ? null : actual(getter);
+                List<Integer> sites = calls(m, hook, returns.size());
+                if (m != null && sites.size() == returns.size()) {
                     List<Instruction> body = instructions(m);
-                    found = at == returns.get(0) && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(handed))
-                            && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && firstRegister(body.get(at + 1)) == handed
-                            && body.get(at + 2).getOpcode() == Opcode.RETURN_OBJECT && firstRegister(body.get(at + 2)) == handed
-                            && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
-                    if (!found) fail(hook + " does not stand between every path and the return in " + m);
-                    else remove(m, at, at + 2);
+                    found = true;
+                    for (int n = 0; n < returns.size(); n++) {
+                        int handed = firstRegister(was.get(returns.get(n))), at = sites.get(n);
+                        boolean here = at == returns.get(n) + 2 * n && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(handed))
+                                && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && firstRegister(body.get(at + 1)) == handed
+                                && body.get(at + 2).getOpcode() == Opcode.RETURN_OBJECT && firstRegister(body.get(at + 2)) == handed
+                                && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
+                        if (here) remove(m, at, at + 2);
+                        found &= here;
+                    }
+                    if (!found) fail(hook + " does not stand between every path and each return in " + m);
                 }
             }
             capability(c.callee, found);
@@ -5920,7 +6149,7 @@ public class DexDiff {
 
         /**
          * Pinterest's topic suggestion row. The binder that logs the row's presenter error reads an
-         * int field of its own class from this and packed-switches on it. Every arm the switch starts,
+         * int field (a byte tag on 14.46.0) of its own class from this and packed-switches on it. Every arm the switch starts,
          * the fall-through or a case, begins by casting the binder's view parameter to an interface, and
          * the row's arm is the one whose code reaches that log line (the fall-through in 14.39.0 and
          * 14.43.0, a case in 14.40.0). The row hook goes right after that arm's cast with the view
@@ -5944,7 +6173,9 @@ public class DexDiff {
                 }
                 String face = null;
                 int arm = -1;
-                if (arms.size() != 1 || writes(was.get(0), view) || writes(was.get(1), view)) {
+                boolean viewWritten = false;
+                for (int k = 0; k <= topicSwitchAt(was); k++) viewWritten |= writes(was.get(k), view);
+                if (arms.size() != 1 || viewWritten) {
                     fail("the topic row binder " + binder + " has no one arm reaching its log line that casts its untouched view parameter");
                 } else {
                     arm = arms.get(0);
@@ -5973,9 +6204,10 @@ public class DexDiff {
         /** Where the binder's switch starts an arm: right after the switch, then at each of its cases. */
         List<Integer> topicArms(Method m) {
             Layout layout = new Layout(m.getImplementation());
-            List<Integer> starts = new ArrayList<>(List.of(2));
-            int switchAt = layout.addresses.get(1);
-            Instruction payload = layout.byAddress.get(switchAt + ((OffsetInstruction) layout.instructions.get(1)).getCodeOffset());
+            int at = topicSwitchAt(layout.instructions);
+            List<Integer> starts = new ArrayList<>(List.of(at + 1));
+            int switchAt = layout.addresses.get(at);
+            Instruction payload = layout.byAddress.get(switchAt + ((OffsetInstruction) layout.instructions.get(at)).getCodeOffset());
             if (payload instanceof SwitchPayload) for (SwitchElement element : ((SwitchPayload) payload).getSwitchElements()) {
                 int index = layout.addresses.indexOf(switchAt + element.getOffset());
                 if (index >= 0 && !starts.contains(index)) starts.add(index);
@@ -6021,15 +6253,36 @@ public class DexDiff {
             return opcodes.subList(size - 4, size).equals(List.of(Opcode.INVOKE_DIRECT, Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID));
         }
 
-        /** The topic row binder's shape, as the patch finds it. */
+        /**
+         * The topic row binder's shape, as the patch finds it: its discriminator read from this first,
+         * an int field through 14.45.0 or R8's byte tag on 14.46.0, then the switch topicSwitchAt finds.
+         */
         boolean topicBinder(Method m) {
             if (m.getImplementation() == null || AccessFlags.STATIC.isSet(m.getAccessFlags()) || !m.getReturnType().equals("V")
                     || m.getParameterTypes().isEmpty() || !m.getParameterTypes().get(0).toString().startsWith("L")) return false;
             List<Instruction> body = instructions(m);
-            if (body.size() <= 2 || body.get(0).getOpcode() != Opcode.IGET || !(reference(body.get(0)) instanceof FieldReference f)
-                    || !f.getDefiningClass().equals(m.getDefiningClass()) || !f.getType().equals("I")
+            if (body.isEmpty() || !(reference(body.get(0)) instanceof FieldReference f)
+                    || !(body.get(0).getOpcode() == Opcode.IGET && f.getType().equals("I") || body.get(0).getOpcode() == Opcode.IGET_BYTE && f.getType().equals("B"))
+                    || !f.getDefiningClass().equals(m.getDefiningClass())
                     || ((TwoRegisterInstruction) body.get(0)).getRegisterB() != parameter(m, -1)) return false;
-            return body.get(1).getOpcode() == Opcode.PACKED_SWITCH && firstRegister(body.get(1)) == firstRegister(body.get(0));
+            int switchAt = topicSwitchAt(body);
+            return switchAt > 0 && switchAt + 1 < body.size();
+        }
+
+        /**
+         * Where the binder's packed-switch sits: the first one after the discriminator's read at 0, on
+         * the register that read wrote, with only constant loads into other registers between (none
+         * through 14.45.0, a const/4 on 14.46.0). -1 when there's none.
+         */
+        static int topicSwitchAt(List<Instruction> body) {
+            if (body.isEmpty() || !(body.get(0) instanceof TwoRegisterInstruction read)) return -1;
+            for (int at = 1; at < body.size(); at++) {
+                Instruction i = body.get(at);
+                if (i.getOpcode() == Opcode.PACKED_SWITCH) return firstRegister(i) == read.getRegisterA() ? at : -1;
+                if (!List.of(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16).contains(i.getOpcode())
+                        || firstRegister(i) == read.getRegisterA()) return -1;
+            }
+            return -1;
         }
 
         /**
@@ -6244,6 +6497,84 @@ public class DexDiff {
 
         static final String CLOSEUP_REMIX_ID = "collages_remix_closeup_button", CLOSEUP_COMMENTS_ID = "action_module_comments_icon",
                 CLOSEUP_VISIT_SITE_ID = "clickthrough_button", BUTTON_GROUP = "/GestaltButtonGroup;";
+        static final String CLOSEUP_SHUFFLES_LABEL = "shuffles_closeup_made_with_shuffles",
+                CLOSEUP_REMIXED_FROM_ID = "collages_remix_attribution_button";
+
+        /**
+         * The Made with Shuffles chip: every step reading its label asks a static ()Z-returning
+         * check about the pin and adds the chip on a yes. The last such move-result before the label
+         * hands its register to the hook, which answers into the same register right after.
+         */
+        void closeupShuffles(Contract c) {
+            String hook = c.strings.get(0);
+            boolean placed = false, all = true;
+            for (Method old : clean.methods.values()) {
+                if (old.getDefiningClass().startsWith(OWN) || old.getImplementation() == null) continue;
+                List<Instruction> was = instructions(old);
+                int label = -1;
+                for (int k = 0; k < was.size() && label < 0; k++) if (readsId(was.get(k), CLOSEUP_SHUFFLES_LABEL)) label = k;
+                if (label < 0) continue;
+                int answer = -1;
+                for (int k = label - 1; k >= 1 && answer < 0; k--) {
+                    Opcode call = was.get(k - 1).getOpcode();
+                    if (was.get(k).getOpcode() == Opcode.MOVE_RESULT && (call == Opcode.INVOKE_STATIC || call == Opcode.INVOKE_STATIC_RANGE)
+                            && reference(was.get(k - 1)) instanceof MethodReference r && r.getReturnType().equals("Z")) answer = k;
+                }
+                if (answer < 0) continue;
+                Method m = actual(old);
+                calls(m, hook, 1);
+                List<Instruction> body = m == null ? List.of() : instructions(m);
+                int at = m == null ? -1 : sameCall(was, answer - 1, body);
+                int register = firstRegister(was.get(answer));
+                boolean ok = at >= 0 && at + 3 < body.size() && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT
+                        && firstRegister(body.get(at + 1)) == register
+                        && hook.equals(String.valueOf(reference(body.get(at + 2)))) && arguments(body.get(at + 2)).equals(List.of(register))
+                        && body.get(at + 3).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(at + 3)) == register
+                        && onlyFrom(m, at + 2, at + 1) && onlyFrom(m, at + 3, at + 2);
+                if (!ok) { fail(hook + " doesn't take the pin's Made with Shuffles answer right after it's read in " + m); all = false; }
+                else { remove(m, at + 2, at + 4); placed = true; }
+            }
+            capability(c.callee, placed && all);
+        }
+
+        /**
+         * The Remixed from row under a remixed pin's picture: every step reading its id puts a
+         * literal yes or no in a register first, and the first if-eqz above the id that jumps past it
+         * tests that. The hook sits on the test's label, so every path that reached the test goes
+         * through it, and answers into the tested register.
+         */
+        void closeupRemixedFrom(Contract c) {
+            String hook = c.strings.get(0);
+            boolean placed = false, all = true;
+            for (Method old : clean.methods.values()) {
+                if (old.getDefiningClass().startsWith(OWN) || old.getImplementation() == null) continue;
+                List<Instruction> was = instructions(old);
+                int id = -1;
+                for (int k = 0; k < was.size() && id < 0; k++) if (readsId(was.get(k), CLOSEUP_REMIXED_FROM_ID)) id = k;
+                if (id < 0) continue;
+                Layout layout = new Layout(old.getImplementation());
+                int test = -1;
+                for (int k = 0; k < id && test < 0; k++)
+                    if (was.get(k).getOpcode() == Opcode.IF_EQZ
+                            && layout.addresses.get(k) + ((OffsetInstruction) was.get(k)).getCodeOffset() > layout.addresses.get(id)) test = k;
+                if (test < 0) continue;
+                int register = firstRegister(was.get(test)), answer = -1;
+                for (int k = test - 1; k >= 0 && answer < 0; k--)
+                    if (was.get(k).getOpcode().setsRegister() && was.get(k) instanceof OneRegisterInstruction w && w.getRegisterA() == register) answer = k;
+                if (answer < 0 || was.get(answer).getOpcode() != Opcode.CONST_4) continue;
+                Method m = actual(old);
+                List<Integer> sites = calls(m, hook, 1);
+                List<Instruction> body = m == null ? List.of() : instructions(m);
+                int at = sites.size() == 1 ? sites.get(0) : -1;
+                boolean ok = at >= 0 && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(register))
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(at + 1)) == register
+                        && body.get(at + 2).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(at + 2)) == register
+                        && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
+                if (!ok) { fail(hook + " doesn't answer for the Remixed from test, on its label, in " + m); all = false; }
+                else { remove(m, at, at + 2); placed = true; }
+            }
+            capability(c.callee, placed && all);
+        }
 
         /**
          * The Remix button, made by a call (see madeButtons). Right after the call's move-result-object
@@ -6423,7 +6754,7 @@ public class DexDiff {
                         && params.size() == 2 && params.get(0).toString().equals(params.get(1).toString())
                         && params.get(0).toString().startsWith("L")) looks.add(m);
             }
-            Method look = unique(looks, "The search guide's look method");
+            Method look = uniqueIfAny(looks, "The search guide's look method");
             int ends = 0;
             if (look != null) for (Instruction i : instructions(look)) if (i.getOpcode() == Opcode.RETURN_VOID) ends++;
             Method m = actual(look);
@@ -6470,7 +6801,7 @@ public class DexDiff {
                     }
                 }
             }
-            Method old = unique(stores, "The account card store");
+            Method old = uniqueIfAny(stores, "The account card store");
             hookAfter(c, old, old == null ? -1 : storeAt.get(old), "store the account card");
         }
 
@@ -6487,7 +6818,7 @@ public class DexDiff {
                 for (Method m : cd.getMethods()) if (instructions(m).stream().anyMatch(i -> reference(i) instanceof FieldReference f
                         && f.getName().equals(SEARCH_BUBBLE_FILL) && f.getType().equals("I"))) builders.add(m);
             }
-            Method old = unique(builders, "The Refine your search row builder");
+            Method old = uniqueIfAny(builders, "The Refine your search row builder");
             int at = -1;
             if (old != null) {
                 List<Instruction> body = instructions(old);
@@ -6553,7 +6884,7 @@ public class DexDiff {
                 for (Instruction i : body) kept &= !branchesBack(i);
                 if (kept) { styles.add(m); padAt.put(m, pads.get(0)); }
             }
-            Method style = unique(styles, "the GestaltButton style method that pads its icon on itself");
+            Method style = uniqueIfAny(styles, "the GestaltButton style method that pads its icon on itself");
             Method m = actual(style);
             List<Integer> sites = calls(m, hook, 1);
             boolean placed = false;
@@ -7232,7 +7563,139 @@ public class DexDiff {
                 if (!swapped) fail(hook + " doesn't take the suggested board's add, on the same list and cell, in " + m);
                 else edits.computeIfAbsent(m.toString(), k -> new FeatureEdits()).replacements.put(at, was);
             }
+            boolean listed = suggestedBoardNames(c.strings.get(1), c.strings.get(2));
+            capability(c.callee, swapped && listed);
+        }
+
+        static final String PROFILE_ROW = "PROFILE_PINS", COLLAGE_ROW = "COLLAGE_DRAFTS";
+
+        /**
+         * The list Save to sheet's suggested names (#32): the list's row types (the one
+         * getItemViewType(I)I loading both row ids) gate the names' row on a count of the
+         * presenter's own, read and tested with if-lez. That count is written in one place, and the
+         * nearest call before it on the same presenter taking a List and answering nothing adds the
+         * names. The names hook goes in front of that add on its list, and the count hook in front of
+         * the write on the count, which answers it back.
+         */
+        boolean suggestedBoardNames(String namesHook, String countHook) {
+            List<Method> rowTypes = new ArrayList<>();
+            for (Method m : clean.holding(COLLAGE_ROW)) if (m.getName().equals("getItemViewType") && descriptor(m).equals("(I)I")
+                    && clean.texts.get(m.toString()).contains(PROFILE_ROW)) rowTypes.add(m);
+            Method rows = unique(rowTypes, "board list row types");
+            if (rows == null) return false;
+            List<Instruction> rowBody = instructions(rows);
+            Set<String> counts = new TreeSet<>();
+            for (int k = 0; k + 1 < rowBody.size(); k++) {
+                Instruction read = rowBody.get(k), test = rowBody.get(k + 1);
+                if (read.getOpcode() == Opcode.IGET && reference(read) instanceof FieldReference f && f.getDefiningClass().equals(rows.getDefiningClass())
+                        && f.getType().equals("I") && test.getOpcode() == Opcode.IF_LEZ && firstRegister(test) == firstRegister(read)) counts.add(f.toString());
+            }
+            if (counts.size() != 1) { fail("suggested board name count has " + counts.size() + " clean fields, expected 1"); return false; }
+            String count = counts.iterator().next();
+            List<Method> writers = new ArrayList<>();
+            int store = -1;
+            for (Method m : clean.methods.values()) {
+                if (m.getDefiningClass().startsWith(OWN)) continue;
+                List<Instruction> body = instructions(m);
+                for (int k = 0; k < body.size(); k++) if (body.get(k).getOpcode() == Opcode.IPUT && count.equals(String.valueOf(reference(body.get(k))))) {
+                    writers.add(m);
+                    store = k;
+                }
+            }
+            Method loader = unique(writers, "suggested board name count write");
+            if (loader == null) return false;
+            List<Instruction> was = instructions(loader);
+            TwoRegisterInstruction written = (TwoRegisterInstruction) was.get(store);
+            int append = -1;
+            for (int k = store - 1; k >= 0 && append < 0; k--) {
+                Instruction call = was.get(k);
+                if (Set.of(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE).contains(call.getOpcode())
+                        && reference(call) instanceof MethodReference r && descriptor(r).equals("(Ljava/util/List;)V")
+                        && arguments(call).get(0) == written.getRegisterB()) append = k;
+            }
+            if (append < 0) { fail("no list of suggested board names goes into the list before its count in " + loader); return false; }
+            int list = arguments(was.get(append)).get(1), value = written.getRegisterA();
+            Method m = actual(loader);
+            List<Integer> names = calls(m, namesHook, 1), counted = calls(m, countHook, 1);
+            if (m == null || names.size() != 1 || counted.size() != 1) return false;
+            List<Instruction> body = instructions(m);
+            int at = names.get(0), sum = counted.get(0);
+            boolean ok = at == append && arguments(body.get(at)).equals(List.of(list)) && at + 1 < body.size()
+                    && String.valueOf(reference(body.get(at + 1))).equals(String.valueOf(reference(was.get(append))))
+                    && arguments(body.get(at + 1)).equals(arguments(was.get(append))) && onlyFrom(m, at + 1, at);
+            if (!ok) fail(namesHook + " doesn't take the suggested names right in front of their add in " + m);
+            boolean answered = sum == store + 1 && sum + 2 < body.size() && arguments(body.get(sum)).equals(List.of(value))
+                    && body.get(sum + 1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(sum + 1)) == value
+                    && body.get(sum + 2).getOpcode() == Opcode.IPUT && count.equals(String.valueOf(reference(body.get(sum + 2))))
+                    && onlyFrom(m, sum + 1, sum) && onlyFrom(m, sum + 2, sum + 1);
+            if (!answered) fail(countHook + " doesn't answer the suggested names' count right in front of its write in " + m);
+            if (ok) remove(m, at, at + 1);
+            if (answered) remove(m, sum, sum + 2);
+            return ok && answered;
+        }
+
+        static final String CREATOR_HUB_TEXT = "creator_hub_entry_point_button_text", BOARD_SUGGESTIONS_LAYOUT = "pin_cluster_carousel_layout";
+
+        /**
+         * Hide Creator Hub and board suggestions (#62): the add(Object) right after the Creator Hub
+         * button is built from its label becomes the hook on the same list and button, and the board
+         * suggestions card's view (the one class whose constructor reads the card's layout) folds to
+         * zero. A build with neither target leaves both out and keeps the rest of Hide header buttons.
+         */
+        void creatorHub(Contract c) {
+            String hook = c.strings.get(0);
+            List<Method> builders = new ArrayList<>();
+            List<ClassDef> cards = new ArrayList<>();
+            for (ClassDef cd : clean.classes.values()) {
+                if (cd.getType().startsWith(OWN)) continue;
+                boolean card = false;
+                for (Method m : cd.getMethods()) {
+                    List<Instruction> body = instructions(m);
+                    if (body.stream().anyMatch(i -> readsId(i, CREATOR_HUB_TEXT))) builders.add(m);
+                    if (m.getName().equals("<init>") && body.stream().anyMatch(i -> readsId(i, BOARD_SUGGESTIONS_LAYOUT))) card = true;
+                }
+                if (card) cards.add(cd);
+            }
+            if (builders.isEmpty() || cards.isEmpty()) { capability(c.callee, false); return; }
+            Method old = unique(builders, "Creator Hub button builder");
+            ClassDef card = uniqueClass(cards, "board suggestions card");
+            int at = old == null ? -1 : creatorHubAdd(old);
+            if (old != null && at < 0) fail("the Creator Hub button in " + old + " no longer goes straight into a list");
+            boolean folds = card != null && canOverride(card.getType(), "setVisibility", "(I)V") && canOverride(card.getType(), "onMeasure", "(II)V");
+            if (card != null && !folds) fail("the board suggestions card " + card.getType() + " can't be overridden");
+            if (at < 0 || !folds) { capability(c.callee, false); return; }
+            Method m = actual(old);
+            List<Integer> sites = calls(m, hook, 1);
+            boolean swapped = false;
+            if (m != null && sites.size() == 1) {
+                Instruction was = instructions(old).get(at);
+                swapped = sites.get(0) == at && instructions(m).get(at).getOpcode() == Opcode.INVOKE_STATIC
+                        && arguments(instructions(m).get(at)).equals(arguments(was));
+                if (!swapped) fail(hook + " doesn't take the Creator Hub button's add, on the same list and button, in " + m);
+                else edits.computeIfAbsent(m.toString(), k -> new FeatureEdits()).replacements.put(at, was);
+            }
+            view(card.getType(), c.strings.get(1), c.strings.get(2), null);
             capability(c.callee, swapped);
+        }
+
+        /** The index of the add(Object) that puts the button built from the Creator Hub label into a list, or -1 when that isn't the shape. */
+        static int creatorHubAdd(Method m) {
+            List<Instruction> body = instructions(m);
+            int text = -1;
+            for (int k = 0; k < body.size() && text < 0; k++) if (readsId(body.get(k), CREATOR_HUB_TEXT)) text = k;
+            // The label is an sget, which only FeatureCheck's firstRegister reads (DexDiff's answers -1 for it).
+            int label = firstRegister(body.get(text)), init = -1;
+            for (int k = text + 1; k < body.size() && init < 0; k++)
+                if (reference(body.get(k)) instanceof MethodReference r && r.getName().equals("<init>") && arguments(body.get(k)).contains(label)) init = k;
+            if (init < 0 || init + 1 >= body.size()) return -1;
+            int button = arguments(body.get(init)).get(0);
+            Instruction add = body.get(init + 1);
+            if ((add.getOpcode() != Opcode.INVOKE_VIRTUAL && add.getOpcode() != Opcode.INVOKE_INTERFACE)
+                    || !(reference(add) instanceof MethodReference r) || !r.getName().equals("add")
+                    || !Set.of("Ljava/util/ArrayList;", "Ljava/util/List;", "Ljava/util/Collection;").contains(r.getDefiningClass())
+                    || !descriptor(r).equals("(Ljava/lang/Object;)Z") || arguments(add).size() != 2 || arguments(add).get(1) != button) return -1;
+            if (init + 2 < body.size() && isMoveResult(body.get(init + 2).getOpcode())) return -1;
+            return init + 1;
         }
 
         /** The index of the add(Object) that puts the cell built at [built] into a list, or -1 when that isn't the shape. */
@@ -7314,9 +7777,11 @@ public class DexDiff {
         }
 
         /**
-         * Hide pop-up banners: the education container's one static show method, the one that wires the
-         * banner's four click listeners, loads the container from its first parameter, reads the banner
-         * field and hands it to the hook right in front of its only return, which nothing else reaches.
+         * Hide pop-up banners: the education container's one show method, the one that wires the
+         * banner's four click listeners, loads the container, reads the banner field and hands it to
+         * the hook right in front of its only return, which nothing else reaches. Through 14.45.0 it
+         * was static and took the container first; 14.46.0 made it an instance method, so the
+         * container comes from this.
          */
         void popupBanners(Contract c) {
             String hook = c.strings.get(0);
@@ -7325,9 +7790,9 @@ public class DexDiff {
             List<Field> fields = new ArrayList<>();
             for (Field f : container.getFields()) if (f.getType().equals(BANNER_OVERLAY)) fields.add(f);
             List<Method> shows = new ArrayList<>();
-            for (Method m : container.getMethods()) if (AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getImplementation() != null
-                    && m.getReturnType().equals("V") && !m.getParameterTypes().isEmpty()
-                    && m.getParameterTypes().get(0).toString().equals(EDUCATION_CONTAINER)
+            for (Method m : container.getMethods()) if (m.getImplementation() != null && m.getReturnType().equals("V")
+                    && (!AccessFlags.STATIC.isSet(m.getAccessFlags())
+                        || !m.getParameterTypes().isEmpty() && m.getParameterTypes().get(0).toString().equals(EDUCATION_CONTAINER))
                     && instructions(m).stream().anyMatch(i -> reference(i) instanceof MethodReference r && r.getDefiningClass().equals(BANNER_OVERLAY)
                     && r.getReturnType().equals("V") && r.getParameterTypes().size() == 4
                     && r.getParameterTypes().stream().allMatch(p -> p.toString().equals("Landroid/view/View$OnClickListener;")))) shows.add(m);
@@ -7342,7 +7807,7 @@ public class DexDiff {
                 int view = at >= 2 ? firstRegister(body.get(at - 2)) : -1;
                 handed = at >= 2 && at + 1 < body.size()
                         && body.get(at - 2).getOpcode() == Opcode.MOVE_OBJECT_FROM16
-                        && ((TwoRegisterInstruction) body.get(at - 2)).getRegisterB() == parameter(m, 0)
+                        && ((TwoRegisterInstruction) body.get(at - 2)).getRegisterB() == parameter(m, AccessFlags.STATIC.isSet(m.getAccessFlags()) ? 0 : -1)
                         && body.get(at - 1).getOpcode() == Opcode.IGET_OBJECT && firstRegister(body.get(at - 1)) == view
                         && ((TwoRegisterInstruction) body.get(at - 1)).getRegisterB() == view
                         && String.valueOf(reference(body.get(at - 1))).equals(banner)
@@ -7350,10 +7815,167 @@ public class DexDiff {
                         && body.get(at + 1).getOpcode() == Opcode.RETURN_VOID
                         && body.stream().filter(i -> i.getOpcode() == Opcode.RETURN_VOID).count() == 1
                         && onlyFrom(m, at + 1, at) && onlyFrom(m, at, at - 1) && onlyFrom(m, at - 1, at - 2);
-                if (!handed) fail(hook + " doesn't take the banner " + m + " shows, from its first parameter, right in front of its only return");
+                if (!handed) fail(hook + " doesn't take the banner " + m + " shows, from its container, right in front of its only return");
                 else remove(m, at - 2, at + 1);
             }
             capability(c.callee, handed);
+        }
+
+        /**
+         * Hide Notifications dot (#48): GestaltIndicator's one state update, an instance method that
+         * takes two of the same state and calls setVisibility(I), reads its state through its getter,
+         * that state's visibility through the field and getVisibility() the update reads itself, and
+         * hands this and that int to the hook right in front of its only return, which nothing else
+         * reaches. The scratch is a local, never this.
+         */
+        void navBadge(Contract c) {
+            String hook = c.strings.get(0);
+            ClassDef indicator = clean.classes.get(GESTALT_INDICATOR);
+            if (indicator == null) { capability(c.callee, false); return; }
+            List<Method> updates = new ArrayList<>();
+            for (Method m : indicator.getMethods()) if (!AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getImplementation() != null
+                    && m.getReturnType().equals("V") && m.getParameterTypes().size() == 2
+                    && m.getParameterTypes().get(0).toString().equals(m.getParameterTypes().get(1).toString())
+                    && m.getParameterTypes().get(0).toString().startsWith("L")
+                    && instructions(m).stream().anyMatch(i -> reference(i) instanceof MethodReference r
+                    && r.getName().equals("setVisibility") && descriptor(r).equals("(I)V"))) updates.add(m);
+            if (updates.size() != 1) { capability(c.callee, false); return; }
+            Method update = updates.get(0);
+            String state = update.getParameterTypes().get(0).toString();
+            List<Method> getters = new ArrayList<>();
+            for (Method m : indicator.getMethods()) if (!AccessFlags.STATIC.isSet(m.getAccessFlags())
+                    && m.getParameterTypes().isEmpty() && m.getReturnType().equals(state)) getters.add(m);
+            Set<List<String>> reads = new HashSet<>();
+            List<Instruction> was = instructions(update);
+            for (int k = 1; k < was.size(); k++) if (was.get(k).getOpcode() == Opcode.INVOKE_VIRTUAL
+                    && reference(was.get(k)) instanceof MethodReference r && r.getName().equals("getVisibility") && descriptor(r).equals("()I")
+                    && was.get(k - 1).getOpcode() == Opcode.IGET_OBJECT && reference(was.get(k - 1)) instanceof FieldReference f
+                    && f.getDefiningClass().equals(state) && f.getType().equals(r.getDefiningClass())) reads.add(List.of(f.toString(), r.toString()));
+            if (getters.size() != 1 || reads.size() != 1 || was.stream().filter(i -> i.getOpcode() == Opcode.RETURN_VOID).count() != 1) {
+                capability(c.callee, false); return;
+            }
+            List<String> read = reads.iterator().next();
+            Method m = actual(update);
+            List<Integer> sites = calls(m, hook, 1);
+            boolean handed = false;
+            if (m != null && sites.size() == 1) {
+                List<Instruction> body = instructions(m);
+                int at = sites.get(0), start = at - 5, self = parameter(m, -1);
+                int scratch = start >= 0 ? firstRegister(body.get(start + 1)) : -1;
+                handed = start >= 0 && at + 1 < body.size() && scratch != self && scratch < parameter(m, -1)
+                        && body.get(start).getOpcode() == Opcode.INVOKE_VIRTUAL
+                        && String.valueOf(reference(body.get(start))).equals(getters.get(0).toString())
+                        && arguments(body.get(start)).equals(List.of(self))
+                        && body.get(start + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT
+                        && body.get(start + 2).getOpcode() == Opcode.IGET_OBJECT && firstRegister(body.get(start + 2)) == scratch
+                        && ((TwoRegisterInstruction) body.get(start + 2)).getRegisterB() == scratch
+                        && String.valueOf(reference(body.get(start + 2))).equals(read.get(0))
+                        && body.get(start + 3).getOpcode() == Opcode.INVOKE_VIRTUAL
+                        && String.valueOf(reference(body.get(start + 3))).equals(read.get(1))
+                        && arguments(body.get(start + 3)).equals(List.of(scratch))
+                        && body.get(start + 4).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(start + 4)) == scratch
+                        && arguments(body.get(at)).equals(List.of(self, scratch))
+                        && body.get(at + 1).getOpcode() == Opcode.RETURN_VOID
+                        && body.stream().filter(i -> i.getOpcode() == Opcode.RETURN_VOID).count() == 1
+                        && onlyFrom(m, at + 1, at);
+                for (int k = start + 1; handed && k <= at; k++) handed = onlyFrom(m, k, k - 1);
+                if (!handed) fail(hook + " doesn't take the indicator and the visibility its state asks for right in front of the only return of " + m);
+                else remove(m, start, at + 1);
+            }
+            capability(c.callee, handed);
+        }
+
+        /**
+         * Hide tips and tooltips (#48). The code that shows an experience is the one host method that
+         * calls inflateEducationContainer() and takes a String, the model and the spot first; it
+         * compares two int fields of the model with two enums, one of which names TOOLTIP, GUIDE and
+         * NUX. The store's lookup and take are the only methods from the spot to the model whose one
+         * HashMap call is get, or remove. Each of those hands what it returns to the first hook and
+         * casts the answer back, right in front of its only return; the code that shows one asks the
+         * second hook first, about the model, and returns null on a yes. The two name stubs read the
+         * model's fields through the enums' findByValue.
+         */
+        void tips(Contract c) {
+            String kept = c.strings.get(0), decline = c.strings.get(1);
+            List<Method> routers = new ArrayList<>();
+            for (Method m : clean.methods.values()) if (!m.getDefiningClass().startsWith(OWN) && m.getImplementation() != null
+                    && !AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getReturnType().startsWith("L")
+                    && m.getParameterTypes().size() >= 3 && m.getParameterTypes().get(0).toString().equals("Ljava/lang/String;")
+                    && instructions(m).stream().anyMatch(i -> reference(i) instanceof MethodReference r
+                    && r.getName().equals("inflateEducationContainer") && descriptor(r).equals("()V"))) routers.add(m);
+            if (routers.size() != 1) { capability(c.callee, false); return; }
+            Method router = routers.get(0);
+            String model = router.getParameterTypes().get(1).toString(), placement = router.getParameterTypes().get(2).toString();
+            Set<List<String>> reads = new HashSet<>();
+            List<Instruction> was = instructions(router);
+            for (int k = 0; k + 1 < was.size(); k++) if (was.get(k).getOpcode() == Opcode.IGET && reference(was.get(k)) instanceof FieldReference f
+                    && f.getDefiningClass().equals(model) && f.getType().equals("I") && was.get(k + 1).getOpcode() == Opcode.SGET_OBJECT
+                    && reference(was.get(k + 1)) instanceof FieldReference e && e.getType().equals(e.getDefiningClass()))
+                reads.add(List.of(f.toString(), e.getType()));
+            List<List<String>> shown = new ArrayList<>(), named = new ArrayList<>();
+            for (List<String> read : reads) {
+                ClassDef type = clean.classes.get(read.get(1));
+                Set<String> names = new HashSet<>();
+                if (type != null) for (Field f : type.getFields()) names.add(f.getName());
+                (names.containsAll(List.of("TOOLTIP", "GUIDE", "NUX")) ? shown : named).add(read);
+            }
+            List<Method> getters = new ArrayList<>(), removers = new ArrayList<>();
+            for (Method m : clean.methods.values()) {
+                if (m.getDefiningClass().startsWith(OWN) || m.getImplementation() == null || AccessFlags.STATIC.isSet(m.getAccessFlags())
+                        || !m.getReturnType().equals(model) || m.getParameterTypes().size() != 1
+                        || !m.getParameterTypes().get(0).toString().equals(placement)) continue;
+                List<String> maps = instructions(m).stream().filter(i -> reference(i) instanceof MethodReference r
+                        && r.getDefiningClass().equals("Ljava/util/HashMap;")).map(i -> ((MethodReference) reference(i)).getName()).toList();
+                if (maps.equals(List.of("get"))) getters.add(m);
+                if (maps.equals(List.of("remove"))) removers.add(m);
+            }
+            if (reads.size() != 2 || shown.size() != 1 || named.size() != 1 || getters.size() != 1 || removers.size() != 1) {
+                capability(c.callee, false); return;
+            }
+            boolean ok = true;
+            for (Method store : List.of(getters.get(0), removers.get(0))) {
+                Method m = actual(store);
+                List<Integer> sites = calls(m, kept, 1);
+                if (m == null || sites.size() != 1) { ok = false; continue; }
+                List<Instruction> body = instructions(m);
+                int at = sites.get(0), answer = arguments(body.get(at)).size() == 1 ? arguments(body.get(at)).get(0) : -1;
+                boolean handed = at + 3 < body.size() && answer >= 0
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && firstRegister(body.get(at + 1)) == answer
+                        && body.get(at + 2).getOpcode() == Opcode.CHECK_CAST && firstRegister(body.get(at + 2)) == answer
+                        && String.valueOf(reference(body.get(at + 2))).equals(model)
+                        && body.get(at + 3).getOpcode() == Opcode.RETURN_OBJECT && firstRegister(body.get(at + 3)) == answer
+                        && body.stream().filter(i -> i.getOpcode() == Opcode.RETURN_OBJECT).count() == 1
+                        && m.getImplementation().getTryBlocks().isEmpty()
+                        && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1) && onlyFrom(m, at + 3, at + 2);
+                if (!handed) { fail(kept + " doesn't take what " + m + " returns, right in front of its only return"); ok = false; }
+                else remove(m, at, at + 3);
+            }
+            Method m = actual(router);
+            List<Integer> sites = calls(m, decline, 1);
+            if (m != null && sites.size() == 1) {
+                List<Instruction> body = instructions(m);
+                Layout layout = new Layout(m.getImplementation());
+                int answer = body.size() > 4 ? firstRegister(body.get(1)) : -1;
+                boolean asked = sites.get(0) == 0 && body.size() > 5 && arguments(body.get(0)).equals(List.of(parameter(m, 1)))
+                        && body.get(1).getOpcode() == Opcode.MOVE_RESULT && body.get(2).getOpcode() == Opcode.IF_EQZ
+                        && firstRegister(body.get(2)) == answer
+                        && layout.addresses.get(2) + ((OffsetInstruction) body.get(2)).getCodeOffset() == layout.addresses.get(5)
+                        && body.get(3).getOpcode() == Opcode.CONST_4 && ((NarrowLiteralInstruction) body.get(3)).getNarrowLiteral() == 0
+                        && body.get(4).getOpcode() == Opcode.RETURN_OBJECT && firstRegister(body.get(4)) == firstRegister(body.get(3));
+                if (!asked) { fail(decline + " doesn't turn the model down first thing in " + m); ok = false; }
+                else remove(m, 0, 5);
+            } else ok = false;
+            String names = BASE + "ui/EducationTips;->";
+            for (List<String> read : List.of(named.get(0), shown.get(0))) {
+                String enumType = read.get(1);
+                Method stub = stub(names + (read == named.get(0) ? "experienceName" : "displayName") + "(Ljava/lang/Object;)Ljava/lang/String;",
+                        List.of(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT,
+                                Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT, Opcode.CONST_4, Opcode.RETURN_OBJECT),
+                        Arrays.asList(model, null, model, read.get(0), enumType + "->findByValue(I)" + enumType, null, null,
+                                "Ljava/lang/Enum;->name()Ljava/lang/String;", null, null, null, null));
+                if (stub == null) ok = false;
+            }
+            capability(c.callee, ok);
         }
 
         /**
@@ -7542,7 +8164,10 @@ public class DexDiff {
                         && ((TwoRegisterInstruction) body.get(at - 1)).getRegisterB() == view
                         && scratch != view && scratch >= 0 && scratch <= 15 && scratch < parameter(m, -1)
                         && arguments(body.get(at)).equals(List.of(scratch))
-                        && padsCreatorRow(body, at + 1)
+                        && at + 1 < body.size() && body.get(at + 1).getOpcode() == Opcode.IGET_OBJECT
+                        && String.valueOf(reference(body.get(at + 1))).equals(String.valueOf(reference(was.get(pad))))
+                        && firstRegister(body.get(at + 1)) == firstRegister(was.get(pad))
+                        && ((TwoRegisterInstruction) body.get(at + 1)).getRegisterB() == view
                         && onlyFrom(m, at, at - 1) && onlyFrom(m, at + 1, at);
                 if (!handed) fail(hook + " doesn't take the creator row's avatar where every branch meets before its padding in " + m);
                 else if (!unread(new FeatureFlow(collector), was, pad, scratch)) {
@@ -7555,18 +8180,29 @@ public class DexDiff {
         }
 
         /**
-         * True when [at] starts the creator row's padding: its outer layout and top padding read from
-         * the same register, a zero, then setPaddingRelative on the layout with that top and the zero
-         * as its bottom. 14.45.0 works out the start and end sizes earlier.
+         * True when [at] is the layout read that starts the creator row's padding: its outer layout and
+         * top padding read from the same register, a zero, then setPaddingRelative on the layout with
+         * that top and the zero as its bottom. The start and end sizes are worked out earlier. 14.45.0
+         * reads the layout, then the top; 14.46.0 reads the top first, into another register, with a
+         * branch for a zero top jumping straight to the layout read, so the layout read is where both
+         * meet.
          */
         static boolean padsCreatorRow(List<Instruction> body, int at) {
-            if (at < 0 || at + 3 >= body.size()) return false;
-            Instruction layout = body.get(at), top = body.get(at + 1), zero = body.get(at + 2), pad = body.get(at + 3);
-            if (layout.getOpcode() != Opcode.IGET_OBJECT || top.getOpcode() != Opcode.IGET) return false;
-            if (!(reference(layout) instanceof FieldReference outer) || !(reference(top) instanceof FieldReference topSize)) return false;
-            if (!outer.getDefiningClass().equals(CREATOR_ATTRIBUTION) || !topSize.getDefiningClass().equals(CREATOR_ATTRIBUTION)
-                    || !outer.getType().equals("Landroid/widget/LinearLayout;") || !topSize.getType().equals("I")) return false;
-            if (((TwoRegisterInstruction) layout).getRegisterB() != ((TwoRegisterInstruction) top).getRegisterB()) return false;
+            if (at < 0 || at >= body.size()) return false;
+            Instruction layout = body.get(at);
+            if (layout.getOpcode() != Opcode.IGET_OBJECT || !(reference(layout) instanceof FieldReference outer)
+                    || !outer.getDefiningClass().equals(CREATOR_ATTRIBUTION) || !outer.getType().equals("Landroid/widget/LinearLayout;")) return false;
+            int row = ((TwoRegisterInstruction) layout).getRegisterB();
+            java.util.function.IntPredicate readsTop = k -> k >= 0 && k < body.size() && body.get(k).getOpcode() == Opcode.IGET
+                    && ((TwoRegisterInstruction) body.get(k)).getRegisterB() == row
+                    && reference(body.get(k)) instanceof FieldReference size && size.getDefiningClass().equals(CREATOR_ATTRIBUTION) && size.getType().equals("I");
+            int topAt;
+            if (readsTop.test(at + 1)) topAt = at + 1;
+            else if (readsTop.test(at - 1) && firstRegister(body.get(at - 1)) != firstRegister(layout)) topAt = at - 1;
+            else return false;
+            int last = Math.max(at, topAt);
+            if (last + 2 >= body.size()) return false;
+            Instruction top = body.get(topAt), zero = body.get(last + 1), pad = body.get(last + 2);
             if (zero.getOpcode() != Opcode.CONST_4 || ((NarrowLiteralInstruction) zero).getNarrowLiteral() != 0) return false;
             if (pad.getOpcode() != Opcode.INVOKE_VIRTUAL || !String.valueOf(reference(pad)).equals("Landroid/view/View;->setPaddingRelative(IIII)V")) return false;
             List<Integer> padding = arguments(pad);
@@ -7619,6 +8255,91 @@ public class DexDiff {
                     && firstRegister(read) == arguments(body.get(at)).get(1);
         }
 
+        static final String REPIN_ANIMATION = "Lcom/pinterest/feature/pin/animation/RepinAnimationData;";
+
+        /**
+         * The sound for a save into a board (#48). The runnable whose run() makes the save chime's
+         * player is posted by one static helper taking (Z, View, Context). Its last static call
+         * before it makes the runnable, taking the context alone and answering a boolean, goes
+         * straight to an if-eqz that skips the sound; the hook goes in front of that if-eqz on the
+         * answer and the context and answers it back. With it, the one-tap save (the one instance
+         * method answering nothing whose middle parameter is the repin animation, between two
+         * objects) starts by reading Pinterest's own sound setting, the first static call in that
+         * check, into v0 and handing it to the one-tap hook. A build without the helper leaves both out.
+         */
+        void boardSaveSound(Contract c) {
+            String hook = c.strings.get(0), quickHook = c.strings.get(1);
+            Set<String> runnables = new TreeSet<>();
+            for (ClassDef cd : clean.classes.values()) {
+                if (cd.getType().startsWith(OWN)) continue;
+                for (Method m : cd.getMethods()) if (m.getName().equals("run") && descriptor(m).equals("()V")) {
+                    List<Instruction> body = instructions(m);
+                    for (int at : callSites(body, MEDIA_PLAYER_CREATE)) if (makesSaveChime(body, at)) runnables.add(cd.getType());
+                }
+            }
+            if (runnables.size() != 1) { capability(c.callee, false); return; }
+            String runnable = runnables.iterator().next();
+            List<Method> helpers = new ArrayList<>();
+            for (Method m : clean.methods.values()) if (!m.getDefiningClass().startsWith(OWN) && AccessFlags.STATIC.isSet(m.getAccessFlags())
+                    && descriptor(m).equals("(ZLandroid/view/View;Landroid/content/Context;)V") && instructions(m).stream().anyMatch(i ->
+                    i.getOpcode() == Opcode.NEW_INSTANCE && reference(i) instanceof TypeReference t && t.getType().equals(runnable))) helpers.add(m);
+            if (helpers.size() != 1) { capability(c.callee, false); return; }
+            Method helper = helpers.get(0);
+            List<Instruction> was = instructions(helper);
+            int made = -1, gate = -1;
+            for (int k = 0; k < was.size() && made < 0; k++)
+                if (was.get(k).getOpcode() == Opcode.NEW_INSTANCE && reference(was.get(k)) instanceof TypeReference t && t.getType().equals(runnable)) made = k;
+            for (int k = made - 1; k >= 0 && gate < 0; k--) {
+                Instruction i = was.get(k);
+                if (i.getOpcode() == Opcode.INVOKE_STATIC && arguments(i).size() == 1 && reference(i) instanceof MethodReference r
+                        && descriptor(r).equals("(Landroid/content/Context;)Z")) gate = k;
+            }
+            if (gate < 0 || gate + 2 >= was.size() || was.get(gate + 1).getOpcode() != Opcode.MOVE_RESULT || was.get(gate + 2).getOpcode() != Opcode.IF_EQZ
+                    || firstRegister(was.get(gate + 2)) != firstRegister(was.get(gate + 1))) { capability(c.callee, false); return; }
+            int allowed = firstRegister(was.get(gate + 1)), context = arguments(was.get(gate)).get(0);
+            Method m = actual(helper);
+            List<Integer> sites = calls(m, hook, 1);
+            boolean ok = false;
+            if (m != null && sites.size() == 1) {
+                List<Instruction> body = instructions(m);
+                int at = sites.get(0);
+                ok = at == gate + 2 && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(allowed, context))
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(at + 1)) == allowed
+                        && body.get(at + 2).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(at + 2)) == allowed
+                        && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
+                if (!ok) fail(hook + " doesn't answer the board save sound's check right in front of its test in " + m);
+                else remove(m, at, at + 2);
+            }
+            capability(c.callee, ok);
+            if (ok) quickSaveSound(quickHook, (MethodReference) reference(was.get(gate)));
+        }
+
+        /** The one-tap save's start, as boardSaveSound describes it, for the sound check [check] the board save asks. */
+        void quickSaveSound(String hook, MethodReference check) {
+            Method asked = clean.methods.get(check.toString());
+            List<Instruction> checkBody = asked == null ? List.of() : instructions(asked);
+            MethodReference setting = null;
+            for (Instruction i : checkBody) if (i.getOpcode() == Opcode.INVOKE_STATIC && reference(i) instanceof MethodReference r) { setting = r; break; }
+            List<Method> saves = new ArrayList<>();
+            for (Method m : clean.methods.values()) {
+                if (m.getDefiningClass().startsWith(OWN) || AccessFlags.STATIC.isSet(m.getAccessFlags()) || AccessFlags.ABSTRACT.isSet(m.getAccessFlags())
+                        || m.getImplementation() == null || !m.getReturnType().equals("V") || m.getParameterTypes().size() != 3) continue;
+                List<? extends CharSequence> p = m.getParameterTypes();
+                if (p.get(1).toString().equals(REPIN_ANIMATION) && p.get(0).toString().startsWith("L") && p.get(2).toString().startsWith("L")) saves.add(m);
+            }
+            if (setting == null || saves.size() != 1 || parameter(saves.get(0), -1) < 1) return;
+            Method m = actual(saves.get(0));
+            List<Integer> sites = calls(m, hook, 1);
+            if (m == null || sites.size() != 1) return;
+            List<Instruction> body = instructions(m);
+            boolean ok = sites.get(0) == 2 && body.size() > 3 && body.get(0).getOpcode() == Opcode.INVOKE_STATIC
+                    && String.valueOf(reference(body.get(0))).equals(setting.toString()) && arguments(body.get(0)).isEmpty()
+                    && body.get(1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(1)) == 0
+                    && arguments(body.get(2)).equals(List.of(0)) && onlyFrom(m, 1, 0) && onlyFrom(m, 2, 1);
+            if (!ok) fail(hook + " doesn't start " + m + " with Pinterest's sound setting");
+            else remove(m, 0, 3);
+        }
+
         /**
          * Expand board list (#33): the Save to sheet's height, the one class it builds whose toString
          * starts with the height's state text, asks the hook for its percentage right in front of the
@@ -7634,6 +8355,11 @@ public class DexDiff {
          * register DEFAULT_BOARD_SORT went into. -1 when [m] has none, like the board section picker,
          * which sets its sort as a query value.
          */
+        static boolean loadsDefaultSort(Instruction load, int register) {
+            return load.getOpcode() == Opcode.CONST_STRING && firstRegister(load) == register
+                    && reference(load) instanceof StringReference s && s.getString().equals(DEFAULT_BOARD_SORT);
+        }
+
         static int boardRequestCall(Method m) {
             List<Instruction> body = instructions(m);
             int fields = -1;
@@ -7647,10 +8373,16 @@ public class DexDiff {
                 List<Integer> passed = arguments(i);
                 int sort = passed.size() > (i.getOpcode().name().startsWith("INVOKE_STATIC") ? 1 : 2)
                         ? passed.get(i.getOpcode().name().startsWith("INVOKE_STATIC") ? 1 : 2) : -1;
+                // 14.45.0 loaded the default into the sort's register. 14.46.0 loads it into another and
+                // moves it over the sort when the caller gave none, so that move counts too.
                 for (int k = 0; k < at; k++) {
                     Instruction load = body.get(k);
-                    if (load.getOpcode() == Opcode.CONST_STRING && firstRegister(load) == sort
-                            && reference(load) instanceof StringReference s && s.getString().equals(DEFAULT_BOARD_SORT)) return at;
+                    if (loadsDefaultSort(load, sort)) return at;
+                    if ((load.getOpcode() == Opcode.MOVE_OBJECT || load.getOpcode() == Opcode.MOVE_OBJECT_FROM16 || load.getOpcode() == Opcode.MOVE_OBJECT_16)
+                            && firstRegister(load) == sort) {
+                        int from = ((TwoRegisterInstruction) load).getRegisterB();
+                        for (int j = 0; j < k; j++) if (loadsDefaultSort(body.get(j), from)) return at;
+                    }
                 }
                 return -1;
             }
@@ -8296,7 +9028,253 @@ public class DexDiff {
                 if (!asked) fail(hook + " doesn't take the percentage " + m + " answers, right in front of its only return");
                 else remove(m, at, at + 2);
             }
-            capability(c.callee, asked);
+            boolean opened = boardSheetState(c.strings.get(1));
+            capability(c.callee, asked && opened);
+        }
+
+        static final String BOTTOM_SHEET = "Lcom/google/android/material/bottomsheet/BottomSheetBehavior;",
+                FULL_SCREEN_EXTRA = "com.pinterest.EXTRA_FULL_SCREEN", OPEN_EXPANDED_EXTRA = "com.pinterest.EXTRA_OPEN_EXPANDED";
+
+        /**
+         * The list Save to sheet's open state (#33). Its fragment is the one class whose
+         * onCreateView loads the full screen extra and makes a bottom sheet from a view, and keeps
+         * that sheet in one field of its own. After the open-expanded extra loads, the one call of a
+         * sheet method taking an int on that field, read from the fragment right before with only
+         * a null check between, gets its state from the hook, which takes the fragment and the state
+         * and answers the state.
+         */
+        boolean boardSheetState(String hook) {
+            List<Method> created = new ArrayList<>();
+            for (Method m : clean.holding(FULL_SCREEN_EXTRA)) if (m.getName().equals("onCreateView") && instructions(m).stream().anyMatch(i ->
+                    reference(i) instanceof MethodReference r && r.getDefiningClass().equals(BOTTOM_SHEET) && r.getReturnType().equals(BOTTOM_SHEET)
+                    && descriptor(r).equals("(Landroid/view/View;)" + BOTTOM_SHEET))) created.add(m);
+            Method fragment = unique(created, "board list fragment");
+            if (fragment == null) return false;
+            Set<String> kept = new TreeSet<>();
+            for (Instruction i : instructions(fragment)) if (reference(i) instanceof FieldReference f
+                    && f.getDefiningClass().equals(fragment.getDefiningClass()) && f.getType().equals(BOTTOM_SHEET)) kept.add(f.toString());
+            if (kept.size() != 1) { fail("board list sheet has " + kept.size() + " clean fields, expected 1"); return false; }
+            String sheet = kept.iterator().next();
+            List<Method> owners = new ArrayList<>();
+            List<int[]> sites = new ArrayList<>();
+            for (Method m : clean.holding(OPEN_EXPANDED_EXTRA)) {
+                List<Instruction> body = instructions(m);
+                int after = -1;
+                for (int k = 0; k < body.size() && after < 0; k++)
+                    if (reference(body.get(k)) instanceof StringReference s && s.getString().equals(OPEN_EXPANDED_EXTRA)) after = k;
+                for (int k = after + 1; k < body.size(); k++) {
+                    Instruction call = body.get(k);
+                    if (call.getOpcode() != Opcode.INVOKE_VIRTUAL || !(reference(call) instanceof MethodReference r)
+                            || !r.getDefiningClass().equals(BOTTOM_SHEET) || !descriptor(r).equals("(I)V")) continue;
+                    int behavior = arguments(call).get(0), read = -1;
+                    for (int j = k - 1; j >= Math.max(0, k - 3) && read < 0; j--) if (sheet.equals(String.valueOf(reference(body.get(j))))) read = j;
+                    if (read < 0 || body.get(read).getOpcode() != Opcode.IGET_OBJECT || firstRegister(body.get(read)) != behavior) continue;
+                    boolean nullCheck = true;
+                    for (int j = read + 1; j < k; j++) nullCheck &= Set.of(Opcode.IF_EQZ, Opcode.IF_NEZ).contains(body.get(j).getOpcode())
+                            && firstRegister(body.get(j)) == behavior;
+                    if (!nullCheck) continue;
+                    owners.add(m);
+                    sites.add(new int[] { k, ((TwoRegisterInstruction) body.get(read)).getRegisterB(), arguments(call).get(1) });
+                }
+            }
+            if (sites.size() != 1) { fail("board list sheet state has " + sites.size() + " clean calls, expected 1"); return false; }
+            Method old = owners.get(0), m = actual(old);
+            int index = sites.get(0)[0], from = sites.get(0)[1], state = sites.get(0)[2];
+            List<Integer> hooked = calls(m, hook, 1);
+            if (m == null || hooked.size() != 1) return false;
+            List<Instruction> body = instructions(m);
+            int at = hooked.get(0);
+            boolean ok = at == index && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(from, state))
+                    && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(at + 1)) == state
+                    && String.valueOf(reference(body.get(at + 2))).equals(String.valueOf(reference(instructions(old).get(index))))
+                    && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
+            if (!ok) fail(hook + " doesn't hand the board list sheet its state, with the fragment, right in front of the call in " + m);
+            else remove(m, at, at + 2);
+            return ok;
+        }
+
+        /**
+         * Save right away (#48): in the one method loading both "is_profile_save" and
+         * "is_already_saved" that has one, the long loaded right before a static call taking it with
+         * a TimeUnit (a timer) goes through the hook, which answers the pause back in the same pair.
+         * A build with no such timer leaves the switch out.
+         */
+        void boardSavePause(Contract c) {
+            String hook = c.strings.get(0);
+            List<Method> owners = new ArrayList<>();
+            List<int[]> sites = new ArrayList<>();
+            for (Method m : clean.holding("is_already_saved")) {
+                if (!clean.texts.get(m.toString()).contains("is_profile_save")) continue;
+                List<Instruction> body = instructions(m);
+                for (int k = 0; k + 1 < body.size(); k++) {
+                    Instruction load = body.get(k), call = body.get(k + 1);
+                    if (!Set.of(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE).contains(load.getOpcode())) continue;
+                    if (!Set.of(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE).contains(call.getOpcode()) || !(reference(call) instanceof MethodReference r)
+                            || r.getParameterTypes().size() < 2 || !r.getParameterTypes().get(0).toString().equals("J")
+                            || !r.getParameterTypes().get(1).toString().equals("Ljava/util/concurrent/TimeUnit;")) continue;
+                    int low = firstRegister(load);
+                    if (arguments(call).size() < 2 || arguments(call).get(0) != low || arguments(call).get(1) != low + 1) continue;
+                    owners.add(m);
+                    sites.add(new int[] { k, low });
+                }
+            }
+            if (sites.size() != 1) { capability(c.callee, false); return; }
+            Method old = owners.get(0), m = actual(old);
+            int index = sites.get(0)[0], low = sites.get(0)[1];
+            List<Integer> hooked = calls(m, hook, 1);
+            boolean ok = false;
+            if (m != null && hooked.size() == 1) {
+                List<Instruction> body = instructions(m);
+                int at = hooked.get(0);
+                ok = at == index + 1 && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(low, low + 1))
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_WIDE && firstRegister(body.get(at + 1)) == low
+                        && String.valueOf(reference(body.get(at + 2))).equals(String.valueOf(reference(instructions(old).get(index + 1))))
+                        && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
+                if (!ok) fail(hook + " doesn't take the pause between its load and the timer in " + m);
+                else remove(m, at, at + 2);
+            }
+            capability(c.callee, ok);
+        }
+
+        static final String AI_LABEL = "digital_media_source_type_label";
+
+        /**
+         * The AI label choice (#48): every reader of the label's JSON name sits in the pin model or
+         * one of its inner classes, the model holds the one String field of that name, and its
+         * getter (the instance method taking nothing that reads it) hands its one answer to the hook
+         * right in front of its return, on the return's register. A build without that shape leaves
+         * the choice out, as the patch does.
+         */
+        void aiLabel(Contract c) {
+            String hook = c.strings.get(0);
+            Set<String> models = new TreeSet<>();
+            for (Method m : clean.holding(AI_LABEL)) {
+                String type = m.getDefiningClass();
+                models.add(type.contains("$") ? type.substring(0, type.indexOf('$')) + ";" : type);
+            }
+            List<Field> fields = new ArrayList<>();
+            for (String model : models) {
+                ClassDef cd = clean.classes.get(model);
+                if (cd != null) for (Field f : cd.getFields()) if (f.getType().equals("Ljava/lang/String;") && jsonNamed(f, AI_LABEL)) fields.add(f);
+            }
+            if (fields.size() != 1) { capability(c.callee, false); return; }
+            Field field = fields.get(0);
+            List<Method> getters = new ArrayList<>();
+            for (Method m : clean.classes.get(field.getDefiningClass()).getMethods()) {
+                if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || !m.getParameterTypes().isEmpty()
+                        || !m.getReturnType().equals("Ljava/lang/String;") || m.getImplementation() == null) continue;
+                for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.IGET_OBJECT && reference(i) instanceof FieldReference read
+                        && read.getDefiningClass().equals(field.getDefiningClass()) && read.getName().equals(field.getName())
+                        && read.getType().equals(field.getType())) { getters.add(m); break; }
+            }
+            if (getters.size() != 1) { capability(c.callee, false); return; }
+            Method getter = getters.get(0);
+            List<Instruction> was = instructions(getter);
+            List<Integer> returns = new ArrayList<>();
+            for (int at = 0; at < was.size(); at++) if (was.get(at).getOpcode() == Opcode.RETURN_OBJECT) returns.add(at);
+            if (returns.size() != 1) { capability(c.callee, false); return; }
+            Method m = actual(getter);
+            List<Integer> sites = calls(m, hook, 1);
+            boolean ok = false;
+            if (m != null && sites.size() == 1) {
+                List<Instruction> body = instructions(m);
+                int handed = firstRegister(was.get(returns.get(0))), at = sites.get(0);
+                ok = at == returns.get(0) && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(handed))
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT && firstRegister(body.get(at + 1)) == handed
+                        && body.get(at + 2).getOpcode() == Opcode.RETURN_OBJECT && firstRegister(body.get(at + 2)) == handed
+                        && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
+                if (!ok) fail(hook + " doesn't take the AI label right in front of its getter's return in " + m);
+                else remove(m, at, at + 2);
+            }
+            capability(c.callee, ok);
+        }
+
+        static final String SHORT_TITLES = "enabled_suppress_short_titles", OVERFLOW_PADDING = "overflow_top_padding";
+
+        /**
+         * Grid titles: the grid cell (the one method answering nothing, with parameters, that loads
+         * the short titles experiment) asks a static step for the pin's title with its own
+         * parameters, the last such call before that load. The step starts with the hook: on yes it
+         * answers a blank title from a local register, and on no it branches to its original first
+         * instruction. A build without that shape leaves the switch out.
+         */
+        void gridTitles(Contract c) {
+            String hook = c.strings.get(0);
+            List<Method> cells = new ArrayList<>();
+            for (Method m : clean.holding(SHORT_TITLES)) if (m.getReturnType().equals("V") && !m.getParameterTypes().isEmpty()) cells.add(m);
+            if (cells.size() != 1) { capability(c.callee, false); return; }
+            Method cell = cells.get(0);
+            List<Instruction> cellBody = instructions(cell);
+            int flag = -1;
+            for (int k = 0; k < cellBody.size() && flag < 0; k++)
+                if (reference(cellBody.get(k)) instanceof StringReference s && s.getString().equals(SHORT_TITLES)) flag = k;
+            String own = descriptor(cell).substring(0, descriptor(cell).indexOf(')') + 1);
+            MethodReference call = null;
+            for (int k = 0; k < flag; k++) {
+                Instruction i = cellBody.get(k);
+                if ((i.getOpcode() == Opcode.INVOKE_STATIC || i.getOpcode() == Opcode.INVOKE_STATIC_RANGE) && reference(i) instanceof MethodReference r
+                        && descriptor(r).equals(own + "Ljava/lang/String;")) call = r;
+            }
+            if (call == null) { capability(c.callee, false); return; }
+            MethodReference asked = call;
+            List<Method> sources = new ArrayList<>();
+            ClassDef owner = clean.classes.get(asked.getDefiningClass());
+            if (owner != null) for (Method m : owner.getMethods()) if (m.getName().equals(asked.getName()) && descriptor(m).equals(descriptor(asked))
+                    && AccessFlags.STATIC.isSet(m.getAccessFlags()) && m.getImplementation() != null) sources.add(m);
+            if (sources.size() != 1) { capability(c.callee, false); return; }
+            Method m = actual(sources.get(0));
+            List<Integer> sites = calls(m, hook, 1);
+            boolean ok = false;
+            if (m != null && sites.size() == 1) {
+                List<Instruction> body = instructions(m);
+                Layout layout = new Layout(m.getImplementation());
+                int answer = body.size() > 1 ? firstRegister(body.get(1)) : -1;
+                ok = sites.get(0) == 0 && body.size() > 5 && arguments(body.get(0)).isEmpty()
+                        && body.get(1).getOpcode() == Opcode.MOVE_RESULT && answer >= 0 && answer < parameter(m, -1)
+                        && body.get(2).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(2)) == answer && body.get(2) instanceof OffsetInstruction branch
+                        && layout.addresses.get(2) + branch.getCodeOffset() == layout.addresses.get(5)
+                        && body.get(3).getOpcode() == Opcode.CONST_STRING && firstRegister(body.get(3)) == answer
+                        && reference(body.get(3)) instanceof StringReference blank && blank.getString().isEmpty()
+                        && body.get(4).getOpcode() == Opcode.RETURN_OBJECT && firstRegister(body.get(4)) == answer
+                        && onlyFrom(m, 1, 0) && onlyFrom(m, 2, 1) && onlyFrom(m, 3, 2) && onlyFrom(m, 4, 3);
+                if (!ok) fail(hook + " doesn't answer a blank title ahead of the original body of " + m);
+                else remove(m, 0, 5);
+            }
+            capability(c.callee, ok);
+        }
+
+        /**
+         * Grid menu button: the grid footer's actions step (the one method loading both the "..."
+         * button's top padding and the short titles experiment) picks "..." on the if-eqz right in
+         * front of its first read of the Overflow constant. The hook goes in front of that if-eqz on
+         * its register and answers it back. A build without that shape leaves the switch out.
+         */
+        void gridMenuButton(Contract c) {
+            String hook = c.strings.get(0);
+            List<Method> steps = new ArrayList<>();
+            for (Method m : clean.holding(OVERFLOW_PADDING)) if (clean.texts.get(m.toString()).contains(SHORT_TITLES)) steps.add(m);
+            if (steps.size() != 1) { capability(c.callee, false); return; }
+            Method step = steps.get(0);
+            List<Instruction> was = instructions(step);
+            int overflow = -1;
+            for (int k = 0; k < was.size() && overflow < 0; k++)
+                if (was.get(k).getOpcode() == Opcode.SGET_OBJECT && reference(was.get(k)) instanceof FieldReference f && f.getName().equals("Overflow")) overflow = k;
+            if (overflow < 1 || was.get(overflow - 1).getOpcode() != Opcode.IF_EQZ) { capability(c.callee, false); return; }
+            int index = overflow - 1, register = firstRegister(was.get(index));
+            Method m = actual(step);
+            List<Integer> sites = calls(m, hook, 1);
+            boolean ok = false;
+            if (m != null && sites.size() == 1) {
+                List<Instruction> body = instructions(m);
+                int at = sites.get(0);
+                ok = at == index && at + 2 < body.size() && arguments(body.get(at)).equals(List.of(register))
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(at + 1)) == register
+                        && body.get(at + 2).getOpcode() == Opcode.IF_EQZ && firstRegister(body.get(at + 2)) == register
+                        && onlyFrom(m, at + 1, at) && onlyFrom(m, at + 2, at + 1);
+                if (!ok) fail(hook + " doesn't answer the \"...\" button's check right in front of it in " + m);
+                else remove(m, at, at + 2);
+            }
+            capability(c.callee, ok);
         }
 
         static boolean readsFlag(Instruction i, String flag) {
@@ -8817,8 +9795,9 @@ public class DexDiff {
          * with the result reaching, within ten instructions and before a write over it or a jump,
          * a two-argument put inside the SDK (the token's signals) or a one-String setter of an SDK
          * class (request fields, the init request's among them; R8 moves those builders anywhere).
+         * Whether a class is the SDK's is the patch's rule, which recaptchaClasses gives.
          */
-        static boolean reportsPackage(List<Instruction> body, int at, String owner) {
+        static boolean reportsPackage(List<Instruction> body, int at, String owner, Predicate<String> sdk) {
             if (at + 2 >= body.size()) return false;
             Instruction call = body.get(at);
             if (call.getOpcode() != Opcode.INVOKE_VIRTUAL || !(reference(call) instanceof MethodReference asked)
@@ -8833,10 +9812,11 @@ public class DexDiff {
                     List<Integer> args = arguments(next);
                     boolean put = (next.getOpcode() == Opcode.INVOKE_VIRTUAL || next.getOpcode() == Opcode.INVOKE_INTERFACE)
                             && to.getName().equals("put") && to.getParameterTypes().size() == 2 && args.size() == 3
-                            && args.get(2) == value && owner.startsWith(RECAPTCHA_SDK);
-                    boolean setter = next.getOpcode() == Opcode.INVOKE_VIRTUAL && to.getDefiningClass().startsWith(RECAPTCHA_SDK)
+                            && args.get(2) == value && sdk.test(owner);
+                    boolean setter = next.getOpcode() == Opcode.INVOKE_VIRTUAL
                             && args.size() == 2 && args.get(1) == value && to.getParameterTypes().size() == 1
-                            && to.getParameterTypes().get(0).toString().equals("Ljava/lang/String;") && to.getReturnType().equals("V");
+                            && to.getParameterTypes().get(0).toString().equals("Ljava/lang/String;") && to.getReturnType().equals("V")
+                            && sdk.test(to.getDefiningClass());
                     if (put || setter) return true;
                 }
                 Opcode op = next.getOpcode();
@@ -8844,6 +9824,38 @@ public class DexDiff {
                 if (op.setsRegister() && next instanceof OneRegisterInstruction w
                         && (w.getRegisterA() == value || (op.setsWideRegister() && w.getRegisterA() + 1 == value))) return false;
             }
+            return false;
+        }
+
+        /**
+         * Whether a class is reCAPTCHA's, the patch's rule: in RECAPTCHA_SDK, naming anything in it, or
+         * extending a class that is. 14.46.0 moved the request classes and the signals holder out of the
+         * SDK's package; the requests extend a class naming it, and the holder names it. Remembered per
+         * class.
+         */
+        Predicate<String> recaptchaClasses() {
+            Map<String, Boolean> known = new HashMap<>();
+            return new Predicate<>() {
+                @Override
+                public boolean test(String type) {
+                    Boolean was = known.get(type);
+                    if (was != null) return was;
+                    known.put(type, false);
+                    boolean answer = type.startsWith(RECAPTCHA_SDK);
+                    if (!answer) {
+                        ClassDef owner = clean.classes.get(type);
+                        answer = owner != null && (namesSdk(owner) || owner.getSuperclass() != null && test(owner.getSuperclass()));
+                    }
+                    known.put(type, answer);
+                    return answer;
+                }
+            };
+        }
+
+        static boolean namesSdk(ClassDef owner) {
+            for (Method m : owner.getMethods()) if (m.getImplementation() != null)
+                for (Instruction i : m.getImplementation().getInstructions())
+                    if (reference(i) != null && reference(i).toString().contains(RECAPTCHA_SDK)) return true;
             return false;
         }
 
@@ -8856,11 +9868,12 @@ public class DexDiff {
         void reportedPackage(Contract c) {
             String hook = c.strings.get(0);
             int sites = 0;
+            Predicate<String> sdk = recaptchaClasses();
             for (Method original : clean.methods.values()) {
                 if (original.getImplementation() == null) continue;
                 List<Instruction> was = instructions(original);
                 List<Integer> at = new ArrayList<>();
-                for (int k = 0; k < was.size(); k++) if (reportsPackage(was, k, original.getDefiningClass())) at.add(k);
+                for (int k = 0; k < was.size(); k++) if (reportsPackage(was, k, original.getDefiningClass(), sdk)) at.add(k);
                 if (at.isEmpty()) continue;
                 Method m = actual(original);
                 List<Integer> found = calls(m, hook, at.size());
@@ -9165,8 +10178,9 @@ public class DexDiff {
         /** Home's request, or nothing in a build without one. */
         List<Method> homeRequests() {
             List<Method> requests = new ArrayList<>();
-            for (Method m : clean.holding("android_hf_api_request_get_to_post")) if (m.getDefiningClass().startsWith("Lcom/pinterest/feature/home/model/")
-                    && clean.texts.get(m.toString()).contains("compressed_fields")) requests.add(m);
+            // 14.46.0 moved it out of com/pinterest/feature/home/model; the two strings still name it.
+            for (Method m : clean.holding("android_hf_api_request_get_to_post"))
+                if (clean.texts.get(m.toString()).contains("compressed_fields")) requests.add(m);
             return requests;
         }
 
@@ -9206,8 +10220,8 @@ public class DexDiff {
          * 14.43.0 merged it into a shared lambda class elsewhere, so the call picks it, not the package.
          */
         void homePage(Contract c) {
-            String feed = c.strings.get(2), home = c.strings.get(1);
-            List<Method> callbacks = homeCallbacks(home, feed);
+            String feed = c.strings.get(1);
+            List<Method> callbacks = homeCallbacks(feed);
             if (callbacks.isEmpty() || homeRequests().isEmpty()) { capability(c.callee, false); return; }
             boolean asked = homeFields();
             Method after = actual(unique(callbacks, "Home's page callback"));
@@ -9233,12 +10247,19 @@ public class DexDiff {
             capability(c.callee, asked && hooked && read != null);
         }
 
-        /** Home's page callbacks: an invoke that casts the page, hands it back and passes it to Home's own model first. */
-        List<Method> homeCallbacks(String home, String feed) {
+        /**
+         * Home's page callbacks: an invoke that casts the page, hands it back and passes it to the class
+         * holding Home's request (14.46.0: h5m.invoke calls j5m.e(DynamicFeed, Integer)). 14.46.0 moved
+         * Home's model out of its package, so the request's class is the anchor, as in the patch.
+         */
+        List<Method> homeCallbacks(String feed) {
             List<Method> callbacks = new ArrayList<>();
+            Set<String> home = new HashSet<>();
+            for (Method request : homeRequests()) home.add(request.getDefiningClass());
+            if (home.isEmpty()) return callbacks;
             for (ClassDef owner : clean.classes.values()) if (!owner.getType().startsWith(OWN))
                 for (Method m : owner.getMethods()) if (m.getName().equals("invoke") && m.getImplementation() != null && handsBack(m, feed)
-                        && instructions(m).stream().anyMatch(i -> reference(i) instanceof MethodReference call && call.getDefiningClass().startsWith(home)
+                        && instructions(m).stream().anyMatch(i -> reference(i) instanceof MethodReference call && home.contains(call.getDefiningClass())
                         && call.getParameterTypes().stream().anyMatch(p -> p.toString().equals(feed)))) callbacks.add(m);
             return callbacks;
         }
@@ -9251,7 +10272,7 @@ public class DexDiff {
          * without such a cell, claims nothing. A cell that isn't public is skipped, as the patch skips it.
          */
         void seenPins(Contract c) {
-            String hook = c.strings.get(0), pinOf = c.strings.get(1), home = c.strings.get(2), feed = c.strings.get(3);
+            String hook = c.strings.get(0), pinOf = c.strings.get(1), feed = c.strings.get(2);
             TreeMap<String, Method[]> cells = new TreeMap<>();
             for (ClassDef owner : clean.classes.values()) {
                 if (owner.getType().startsWith(OWN) || AccessFlags.INTERFACE.isSet(owner.getAccessFlags())) continue;
@@ -9259,14 +10280,14 @@ public class DexDiff {
                 for (Method m : owner.getMethods()) {
                     if (m.getImplementation() == null || !m.getParameterTypes().isEmpty() || AccessFlags.STATIC.isSet(m.getAccessFlags())
                             || AccessFlags.ABSTRACT.isSet(m.getAccessFlags())) continue;
-                    if (m.getName().equals("getPin") && m.getReturnType().startsWith("Lcom/pinterest/api/model/")) pins.add(m);
+                    if (m.getName().equals("getPin") && appClass(m.getReturnType())) pins.add(m);
                     if (m.getName().equals("markImpressionStart") && !m.getReturnType().equals("Ljava/lang/Object;")) starts.add(m);
                 }
                 if (pins.size() != 1 || starts.size() != 1) continue;
                 if (!AccessFlags.PUBLIC.isSet(owner.getAccessFlags()) || !AccessFlags.PUBLIC.isSet(pins.get(0).getAccessFlags())) continue;
                 cells.put(owner.getType(), new Method[]{pins.get(0), starts.get(0)});
             }
-            if (cells.isEmpty() || homeCallbacks(home, feed).isEmpty() || homeRequests().isEmpty()) { capability(c.callee, false); return; }
+            if (cells.isEmpty() || homeCallbacks(feed).isEmpty() || homeRequests().isEmpty()) { capability(c.callee, false); return; }
             boolean hooked = true;
             List<Opcode> opcodes = new ArrayList<>();
             List<String> references = new ArrayList<>();
@@ -9510,9 +10531,14 @@ public class DexDiff {
 
         /** Whether [m] casts something to [type] and returns that register, unlike a callback that only logs it. */
         private boolean handsBack(Method m, String type) {
+            // Handed the page as its one argument, cast in that register and returned. 14.46.0's merged
+            // dxg.invoke() also casts a page and returns, but reads it from its own field.
+            if (m.getImplementation() == null || m.getParameterTypes().size() != 1 || !m.getParameterTypes().get(0).toString().startsWith("L")) return false;
+            int argument = m.getImplementation().getRegisterCount() - 1;
             Set<Integer> returned = new HashSet<>();
             for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.RETURN_OBJECT) returned.add(firstRegister(i));
-            for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.CHECK_CAST && type.equals(String.valueOf(reference(i))) && returned.contains(firstRegister(i))) return true;
+            if (!returned.contains(argument)) return false;
+            for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.CHECK_CAST && type.equals(String.valueOf(reference(i))) && firstRegister(i) == argument) return true;
             return false;
         }
 
@@ -9621,8 +10647,11 @@ public class DexDiff {
 
         /** The index of the null test that follows an instance read and precedes Engage's unavailable exception, or -1. */
         int engageTest(Method m) {
+            // A Play services Task: the class itself through 14.45.0, R8's direct subclass on 14.46.0.
+            String task = "Lcom/google/android/gms/tasks/Task;";
+            ClassDef answer = clean.classes.get(m.getReturnType());
             if (AccessFlags.STATIC.isSet(m.getAccessFlags()) || m.getImplementation() == null
-                    || !m.getReturnType().equals("Lcom/google/android/gms/tasks/Task;")) return -1;
+                    || !m.getReturnType().equals(task) && (answer == null || !task.equals(answer.getSuperclass()))) return -1;
             List<Instruction> body = instructions(m);
             int found = -1;
             for (int at = 1; at + 1 < body.size(); at++) {
@@ -9971,7 +11000,7 @@ public class DexDiff {
                 if (selected != null) {
                     boolean selectedFamily = selected.contains(c.target);
                     boolean optionalAbsent = c.callee.equals("disableUpdateNag") && updateTargets().isEmpty()
-                            && clean.classes.keySet().stream().noneMatch(t -> t.startsWith("Lcom/google/android/play/core/appupdate/"));
+                            && !playCoreUpdates();
                     if (flag(c.callee) != (selectedFamily && !optionalAbsent)) fail(c.target + " installed flag disagrees with selected patches and clean capability");
                 }
             }
@@ -10000,6 +11029,7 @@ public class DexDiff {
                     case "longPress": longPress(c); break;
                     case "longPressChoices": longPressChoices(c); break;
                     case "longPressView": longPressView(c); break;
+                    case "longPressStays": longPressStays(c); break;
                     case "savedElsewhere": savedElsewhere(c); break;
                     case "homeBack": homeBack(c); break;
                     case "comments": comments(c); break;
@@ -10028,6 +11058,8 @@ public class DexDiff {
                     case "closeupButtons": closeupButtons(c); break;
                     case "closeupSearchLabel": closeupSearchLabel(c); break;
                     case "closeupRemix": closeupRemix(c); break;
+                    case "closeupShuffles": closeupShuffles(c); break;
+                    case "closeupRemixedFrom": closeupRemixedFrom(c); break;
                     case "closeupActionBar": closeupRows(c, false); break;
                     case "closeupVisitSite": closeupRows(c, true); break;
                     case "closeupSaveButton": closeupSaveButton(c); break;
@@ -10045,6 +11077,12 @@ public class DexDiff {
                     case "blackSheets": blackSheets(c); break;
                     case "blackBoards": blackBoards(c); break;
                     case "suggestedBoard": suggestedBoard(c); break;
+                    case "creatorHub": creatorHub(c); break;
+                    case "aiLabel": aiLabel(c); break;
+                    case "gridTitles": gridTitles(c); break;
+                    case "gridMenuButton": gridMenuButton(c); break;
+                    case "boardSaveSound": boardSaveSound(c); break;
+                    case "boardSavePause": boardSavePause(c); break;
                     case "boardListHeight": boardListHeight(c); break;
                     case "boardOrder": boardOrder(c); break;
                     case "pinVideoAutoplay": pinVideoAutoplay(c); break;
@@ -10067,7 +11105,10 @@ public class DexDiff {
                     case "searchLanding": searchLanding(c); break;
                     case "searchSuggestions": searchSuggestions(c); break;
                     case "experimentGroup": experimentGroup(c); break;
+                    case "pinPageArrows": pinPageArrows(c); break;
                     case "searchKeyboard": searchKeyboard(c); break;
+                    case "navBadge": navBadge(c); break;
+                    case "tips": tips(c); break;
                     case "pinMenuRows": pinMenuRows(c); break;
                     case "boardTabHeader": boardTabHeader(c); break;
                     case "boardTabCovers": boardTabCovers(c); break;

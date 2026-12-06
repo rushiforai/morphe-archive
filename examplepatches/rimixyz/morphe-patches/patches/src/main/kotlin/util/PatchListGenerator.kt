@@ -10,31 +10,46 @@ import app.morphe.patcher.patch.loadPatchesFromJar
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import java.io.File
-import java.net.URLClassLoader
-import java.util.jar.Manifest
+import java.util.jar.JarFile
 
-fun main() {
-    val patchFiles = setOf(
-        File("build/libs/").listFiles { file ->
-            val fileName = file.name
-            !fileName.contains("javadoc") &&
-                    !fileName.contains("sources") &&
-                    fileName.endsWith(".mpp")
-        }!!.first()
-    )
-    val loadedPatches = loadPatchesFromJar(patchFiles)
-    val patchClassLoader = URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray())
-    val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
-
-    while (manifest.hasMoreElements()) {
-        Manifest(manifest.nextElement().openStream())
-            .mainAttributes
-            .getValue("Version")
-            ?.let {
-                generatePatchList(it, loadedPatches)
-            }
-    }
+fun main(args: Array<String>) {
+    val expectedVersion = args.firstOrNull()?.takeIf(String::isNotBlank)
+    val patchFile = resolvePatchBundle(File("build/libs"), expectedVersion)
+    val loadedPatches = loadPatchesFromJar(setOf(patchFile))
+    val version = readBundleVersion(patchFile)
+    generatePatchList(version, loadedPatches)
 }
+
+internal fun resolvePatchBundle(libsDir: File, expectedVersion: String? = null): File {
+    val candidates = libsDir.listFiles { file ->
+        val fileName = file.name
+        file.isFile &&
+            !fileName.contains("javadoc") &&
+            !fileName.contains("sources") &&
+            fileName.endsWith(".mpp")
+    }?.toList().orEmpty()
+
+    if (!expectedVersion.isNullOrBlank()) {
+        val expectedName = "patches-$expectedVersion.mpp"
+        return candidates.firstOrNull { it.name == expectedName }
+            ?: error(
+                "Patch bundle '$expectedName' not found in ${libsDir.path}. " +
+                    "Found: ${candidates.map(File::getName).sorted()}"
+            )
+    }
+
+    return candidates
+        .sortedWith(compareByDescending<File> { it.lastModified() }.thenByDescending { it.name })
+        .firstOrNull()
+        ?: error("No .mpp patch bundle found in ${libsDir.path}")
+}
+
+internal fun readBundleVersion(patchFile: File): String =
+    JarFile(patchFile).use { jar ->
+        jar.manifest?.mainAttributes?.getValue("Version")
+            ?.takeIf(String::isNotBlank)
+            ?: error("Missing 'Version' manifest attribute in ${patchFile.path}")
+    }
 
 @Suppress("DEPRECATION")
 private fun generatePatchList(version: String, patches: Set<Patch>) {
@@ -99,7 +114,7 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
     jsonObject.addProperty("version", version)
     jsonObject.add("patches", gson.toJsonTree(patchesMap))
 
-    listJson.writeText(gson.toJson(jsonObject))
+    listJson.writeText(gson.toJson(jsonObject) + "\n")
 }
 
 /** JSON representation of a patch entry in patches-list.json. */

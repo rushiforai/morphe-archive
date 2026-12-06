@@ -32,7 +32,9 @@ public class ToastLengthTest {
     private static final int ENGLISH_LIMIT = 64;
     // Translations run longer than English. This catches the ones that run far longer.
     private static final int TRANSLATION_LIMIT = 80;
-    private static final String[] LANGUAGES = {"bg", "de", "es", "in", "it", "pt-rBR", "tr"};
+    private static final String[] LANGUAGES = {"bg", "de", "es", "in", "it", "pt-rBR", "ru", "tr"};
+    // The plain row, then the |category rows of a count's other form.
+    private static final String[] FORMS = {"", "zero", "two", "few", "many"};
 
     // ChatTypeFolders.switchBack hands its text back to be shown, as the folder switch's toast.
     private static final Pattern TOAST_CALL = Pattern.compile("\\b(?:showToastShort|showToastLong|watch|makeText|switchBack)\\(");
@@ -80,13 +82,17 @@ public class ToastLengthTest {
         List<String> tooLong = new ArrayList<>();
         for (Found toast : toastTexts()) {
             for (String language : LANGUAGES) {
-                String translated = tables.get(language).get(toast.english);
-                // L10nCatalogTest holds each table to the code's English, so a missing row fails there.
-                if (translated == null) continue;
-                int length = fixedLength(translated);
-                if (length > TRANSLATION_LIMIT) {
-                    tooLong.add(language + ".tsv: \"" + toast.english + "\" (" + toast.file + ") translates to "
-                            + length + " characters, over " + TRANSLATION_LIMIT);
+                // A count's forms English lacks, Russian's |few and |many rows, show in the same toast.
+                for (String form : FORMS) {
+                    String key = form.isEmpty() ? toast.english : toast.english + "|" + form;
+                    String translated = tables.get(language).get(key);
+                    // L10nCatalogTest holds each table to the code's English, so a missing row fails there.
+                    if (translated == null) continue;
+                    int length = fixedLength(translated);
+                    if (length > TRANSLATION_LIMIT) {
+                        tooLong.add(language + ".tsv: \"" + key + "\" (" + toast.file + ") translates to "
+                                + length + " characters, over " + TRANSLATION_LIMIT);
+                    }
                 }
             }
         }

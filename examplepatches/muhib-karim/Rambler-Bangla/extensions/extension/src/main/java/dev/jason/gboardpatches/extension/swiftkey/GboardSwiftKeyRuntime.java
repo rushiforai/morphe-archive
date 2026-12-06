@@ -11,6 +11,7 @@ import android.view.inputmethod.InputConnection;
 
 import java.lang.reflect.Method;
 
+import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 import dev.jason.gboardpatches.extension.shiftdelete.ShiftDeleteSession;
 
 /**
@@ -81,6 +82,7 @@ public final class GboardSwiftKeyRuntime {
     private static boolean shiftDown;
     private static boolean chordUsedDuringShift;
     private static boolean sawShiftPressDuringHold;
+    private static boolean pushingCaseModeToStrip;
 
     // Typing stats: word typed before the last space/punctuation, checked on the next key.
     private static String pendingAutocorrectWord;
@@ -207,6 +209,34 @@ public final class GboardSwiftKeyRuntime {
         return caseMode;
     }
 
+    /**
+     * Keeps the mirrored Shift state aligned when the strip runtime resets casing directly
+     * (for example after tapping a re-cased suggestion).
+     */
+    public static void syncCaseModeFromStrip(int mode) {
+        if (pushingCaseModeToStrip) {
+            return;
+        }
+        int normalized = (mode == CASE_TITLE || mode == CASE_UPPER) ? mode : CASE_NONE;
+        caseMode = normalized;
+        if (normalized == CASE_NONE) {
+            lastShiftPressMs = 0L;
+            shiftDown = false;
+            chordUsedDuringShift = false;
+            sawShiftPressDuringHold = false;
+        }
+    }
+
+    /** Resets transient Shift/word state on keyboard hide or input-view switch. */
+    public static void onKeyboardSessionReset() {
+        caseMode = CASE_NONE;
+        lastShiftPressMs = 0L;
+        shiftDown = false;
+        chordUsedDuringShift = false;
+        sawShiftPressDuringHold = false;
+        pendingAutocorrectWord = null;
+    }
+
     public static void resetForTesting() {
         cachedConfig = null;
         caseMode = CASE_NONE;
@@ -214,6 +244,7 @@ public final class GboardSwiftKeyRuntime {
         shiftDown = false;
         chordUsedDuringShift = false;
         sawShiftPressDuringHold = false;
+        pushingCaseModeToStrip = false;
         pendingAutocorrectWord = null;
     }
 
@@ -270,7 +301,12 @@ public final class GboardSwiftKeyRuntime {
                 m = cls.getMethod("setShiftCaseMode", Object.class, int.class, boolean.class);
                 cachedStripCaseSetter = m;
             }
-            m.invoke(null, service, Integer.valueOf(mode), Boolean.valueOf(forceRestore));
+            pushingCaseModeToStrip = true;
+            try {
+                m.invoke(null, service, Integer.valueOf(mode), Boolean.valueOf(forceRestore));
+            } finally {
+                pushingCaseModeToStrip = false;
+            }
         } catch (ClassNotFoundException | NoSuchMethodException missing) {
             stripCaseSetterMissing = true;
         } catch (Throwable ignored) {
@@ -353,7 +389,7 @@ public final class GboardSwiftKeyRuntime {
     }
 
     public static boolean isSensitiveField(EditorInfo info) {
-        if (info == null) {
+        if (info == null || GboardManualIncognitoRuntime.applyIncognitoPredicate(false)) {
             return true;
         }
         int type = info.inputType;

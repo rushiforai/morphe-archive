@@ -23,7 +23,7 @@ val blockVideoAdsPatch = patch(
             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
             reference?.name == "setAdTagUrl"
         }
-        if (index < 0) throw PatchException("setAdTagUrl call not found in uy7.t()")
+        if (index < 0) throw PatchException("setAdTagUrl call not found in the requestAds method")
         val urlRegister = (instructions[index] as FiveRegisterInstruction).registerD
         method.addInstructions(index, "const-string v$urlRegister, \"https://127.0.0.1:9/\"")
     }

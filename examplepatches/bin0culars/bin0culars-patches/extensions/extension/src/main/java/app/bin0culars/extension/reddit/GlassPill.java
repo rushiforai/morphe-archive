@@ -5,10 +5,10 @@ import kotlin.jvm.functions.Function1;
 
 final class GlassPill {
 
-    private static final float NAV_PILL_INSET_DP = 6f;
+    static final float NAV_PILL_INSET_DP = 6f;
     // Matches GlassNavPatch.RAIL_GAP_DP, the rail capsule's side gap.
     private static final float RAIL_SIDE_GAP_DP = 12f;
-    private static final float CAPSULE_CORNER_RADIUS_DP = 18f;
+    static final float CAPSULE_CORNER_RADIUS_DP = 18f;
     private static final float ROUND_PILL_CORNER_DP = 100f;
     private static final float LIGHT_PILL_ALPHA = 0.07f;
     private static final float DARK_PILL_ALPHA = 0.14f;
@@ -20,7 +20,7 @@ final class GlassPill {
                 @Override
                 public Object invoke(Object scope) {
                     try {
-                        if (isPillShown()) {
+                        if (isPillShown() && !GlassSlidingPill.isReady()) {
                             drawNavPill(scope);
                         }
                     } catch (Throwable ignored) {
@@ -54,7 +54,7 @@ final class GlassPill {
         }
     }
 
-    private static boolean onRail() {
+    static boolean onRail() {
         return GlassNavPatch.railInUse || GlassSearch.isTablet(GlassSearch.getActivity());
     }
 

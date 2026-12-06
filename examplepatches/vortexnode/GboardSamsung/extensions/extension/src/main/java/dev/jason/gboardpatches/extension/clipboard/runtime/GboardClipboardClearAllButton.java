@@ -21,6 +21,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.widget.CheckBox;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -31,6 +33,8 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Injects a native-styled "Clear all unpinned" trash button into Gboard's Clipboard header.
@@ -40,6 +44,7 @@ final class GboardClipboardClearAllButton {
     static final String BUTTON_TAG = "gboard_patches_clipboard_clear_all_btn";
     private static final int BUTTON_SIZE_DP = 38;
     private static final int ICON_PADDING_DP = 9;
+    private static final Map<View, SelectionModeWatcher> WATCHERS = new WeakHashMap<>();
 
     private GboardClipboardClearAllButton() {
     }
@@ -82,12 +87,16 @@ final class GboardClipboardClearAllButton {
                     attachButton(headerContainer, button);
                 }
                 button.setOnClickListener(v -> clearUnpinnedItems(context, recycler, support));
+                updateButtonVisibility(button, headerContainer, root);
+                installSelectionWatcher(button, headerContainer, root);
                 return;
             }
             ImageButton button = createButton(context, iconColor,
                     () -> clearUnpinnedItems(context, recycler, support));
             applySiblingChipStyle(headerContainer, button, iconColor);
             attachButton(headerContainer, button);
+            updateButtonVisibility(button, headerContainer, root);
+            installSelectionWatcher(button, headerContainer, root);
         } catch (Throwable ignored) {
             // Never disrupt Gboard's stock clipboard layout.
         }
@@ -292,6 +301,260 @@ final class GboardClipboardClearAllButton {
         }
         int insertIndex = Math.max(0, headerContainer.getChildCount() - 1);
         headerContainer.addView(button, insertIndex, params);
+    }
+
+    static void updateButtonVisibility(
+            View button, ViewGroup headerContainer, ViewGroup root) {
+        if (button == null || headerContainer == null) {
+            return;
+        }
+        boolean selectionActive = isSelectionModeActive(headerContainer, root);
+        int desired = selectionActive ? View.GONE : View.VISIBLE;
+        if (button.getVisibility() != desired) {
+            button.setVisibility(desired);
+        }
+    }
+
+    static boolean isSelectionModeActive(ViewGroup headerContainer, ViewGroup root) {
+        ViewGroup scanRoot = root != null ? root : headerContainer;
+        if (scanRoot != null) {
+            if (hasVisibleSelectionHeaderControl(scanRoot)) {
+                return true;
+            }
+            if (hasSelectionCountHeaderText(scanRoot)) {
+                return true;
+            }
+            if (isMasterSwitchHiddenInHeader(scanRoot)) {
+                return true;
+            }
+        }
+        return root != null && hasVisibleSelectionCheckBox(root);
+    }
+
+    private static boolean isRecyclerView(View view) {
+        return view != null && view.getClass().getName().contains("RecyclerView");
+    }
+
+    private static boolean hasSelectionCountHeaderText(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE
+                || BUTTON_TAG.equals(view.getTag()) || isRecyclerView(view)) {
+            return false;
+        }
+        if (view instanceof TextView tv && !(view instanceof android.widget.CompoundButton)) {
+            CharSequence cs = tv.getText();
+            if (cs != null && cs.length() > 0) {
+                String text = cs.toString();
+                for (int i = 0; i < text.length(); i++) {
+                    if (Character.isDigit(text.charAt(i))) {
+                        return true;
+                    }
+                }
+                String lower = text.toLowerCase(Locale.ROOT);
+                if (lower.contains("выбрано") || lower.contains("selected")) {
+                    return true;
+                }
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasSelectionCountHeaderText(group.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isMasterSwitchHiddenInHeader(View view) {
+        int[] counts = new int[2]; // [0] = total switches, [1] = visible switches
+        countHeaderSwitches(view, counts);
+        return counts[0] > 0 && counts[1] == 0;
+    }
+
+    private static void countHeaderSwitches(View view, int[] counts) {
+        if (view == null || BUTTON_TAG.equals(view.getTag()) || isRecyclerView(view)) {
+            return;
+        }
+        if (view instanceof android.widget.CompoundButton && !(view instanceof CheckBox)) {
+            counts[0]++;
+            if (view.getVisibility() == View.VISIBLE) {
+                counts[1]++;
+            }
+            return;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                countHeaderSwitches(group.getChildAt(i), counts);
+            }
+        }
+    }
+
+    private static boolean hasVisibleSelectionHeaderControl(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE
+                || BUTTON_TAG.equals(view.getTag()) || isRecyclerView(view)) {
+            return false;
+        }
+        int id = view.getId();
+        if (id != View.NO_ID && id != 0) {
+            try {
+                String entryName = view.getResources().getResourceEntryName(id);
+                if (entryName != null && isSelectionHeaderToken(entryName)) {
+                    return true;
+                }
+            } catch (Resources.NotFoundException ignored) {
+                // Ignore dynamic IDs.
+            }
+        }
+        CharSequence desc = view.getContentDescription();
+        if (desc != null && isSelectionDescription(desc.toString())) {
+            return true;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasVisibleSelectionHeaderControl(group.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static boolean isSelectionHeaderToken(String entryName) {
+        String lower = entryName.toLowerCase(Locale.US);
+        return lower.contains("delete")
+                || lower.contains("trash")
+                || lower.contains("pin_button")
+                || lower.contains("unpin")
+                || lower.contains("select_all")
+                || lower.contains("selected_count")
+                || lower.contains("multi_select");
+    }
+
+    static boolean isSelectionDescription(String description) {
+        String lower = description.toLowerCase(Locale.ROOT);
+        return lower.contains("delete")
+                || lower.contains("удалить")
+                || lower.contains("select all")
+                || lower.contains("выбрать все")
+                || lower.contains("выбрать всё")
+                || lower.equals("pin")
+                || lower.equals("unpin")
+                || lower.equals("закрепить")
+                || lower.equals("открепить");
+    }
+
+    private static boolean hasVisibleSelectionCheckBox(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE
+                || BUTTON_TAG.equals(view.getTag())) {
+            return false;
+        }
+        if (view instanceof CheckBox) {
+            return true;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasVisibleSelectionCheckBox(group.getChildAt(i))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static void installSelectionWatcher(
+            ImageButton button, ViewGroup headerContainer, ViewGroup root) {
+        SelectionModeWatcher existing;
+        synchronized (WATCHERS) {
+            existing = WATCHERS.get(button);
+        }
+        if (existing != null) {
+            existing.updateTargets(headerContainer, root);
+            return;
+        }
+        SelectionModeWatcher watcher = new SelectionModeWatcher(button, headerContainer, root);
+        synchronized (WATCHERS) {
+            WATCHERS.put(button, watcher);
+        }
+        button.addOnAttachStateChangeListener(watcher);
+        if (button.isAttachedToWindow()) {
+            watcher.register();
+        }
+    }
+
+    private static final class SelectionModeWatcher
+            implements View.OnAttachStateChangeListener,
+                    ViewTreeObserver.OnGlobalLayoutListener,
+                    ViewTreeObserver.OnPreDrawListener {
+        private final ImageButton button;
+        private ViewGroup headerContainer;
+        private ViewGroup root;
+        private ViewTreeObserver observedTree;
+
+        SelectionModeWatcher(ImageButton button, ViewGroup headerContainer, ViewGroup root) {
+            this.button = button;
+            this.headerContainer = headerContainer;
+            this.root = root;
+        }
+
+        void updateTargets(ViewGroup headerContainer, ViewGroup root) {
+            this.headerContainer = headerContainer;
+            this.root = root;
+            if (button.isAttachedToWindow()) {
+                register();
+            }
+        }
+
+        void register() {
+            ViewTreeObserver vto = button.getViewTreeObserver();
+            if (vto != null && vto.isAlive() && vto != observedTree) {
+                unregister();
+                vto.addOnGlobalLayoutListener(this);
+                vto.addOnPreDrawListener(this);
+                observedTree = vto;
+            }
+        }
+
+        void unregister() {
+            if (observedTree != null && observedTree.isAlive()) {
+                try {
+                    observedTree.removeOnGlobalLayoutListener(this);
+                    observedTree.removeOnPreDrawListener(this);
+                } catch (Throwable ignored) {
+                    // Best-effort cleanup.
+                }
+            }
+            observedTree = null;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View v) {
+            register();
+            updateButtonVisibility(button, headerContainer, root);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View v) {
+            unregister();
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            try {
+                updateButtonVisibility(button, headerContainer, root);
+            } catch (Throwable ignored) {
+                // Never disrupt clipboard layout passes.
+            }
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            try {
+                updateButtonVisibility(button, headerContainer, root);
+            } catch (Throwable ignored) {
+                // Never disrupt clipboard draw passes.
+            }
+            return true;
+        }
     }
 
     private static ViewGroup findClipboardRoot(View recycler) {

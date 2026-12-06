@@ -40,7 +40,9 @@ Below will contain apps that I plan on trying to get patched. If empty, you can 
 
 #### huge shoutout to Venus, i will probably end up forking their work (if license allows). code will credit where due.
 
-still deciding. Asscord? Lustcord? Xcord? Luxcord?
+- Lustcord Rebrand
+- Remove some patches that i dont really want
+- add in patches from doiksub/meoew.com
 
 ### MacroDroid
 
@@ -71,7 +73,7 @@ Note: anything you put in `apks/` gets processed and deleted once it's done. Not
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.32.1](https://github.com/sqzass/lustx-patches/releases/tag/v1.32.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
+> **[v1.33.1](https://github.com/sqzass/lustx-patches/releases/tag/v1.33.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
 <details>
 <summary>📦 PortDroid - Network Analysis&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -89,40 +91,42 @@ Note: anything you put in `apks/` gets processed and deleted once it's done. Not
 </details>
 
 <details>
-<summary>📦 Proton VPN&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<summary>📦 Proton VPN&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 5.21.57.0 |
-| :---: |
+| 5.21.57.0 | 5.22.3.0 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Change App Icon](#change-app-icon) | Custom PNG icons + labels for the spoofed Calculator / Notes / Weather slots. Real Proton logos are never touched. | • All three: icon<br>• All three: label<br>• Calculator icon (override)<br>• Calculator label (override)<br>• Notes icon (override)<br>• Notes label (override)<br>• Weather icon (override)<br>• Weather label (override)<br>• Flat fallback<br>• Restore in-app name |
 | [Disable Telemetry](#disable-telemetry) | Forces the observability feature flag off and short-circuits telemetry enqueue, upload, and the payments observability worker. |  |
-| [Hide Upgrade Promotions](#hide-upgrade-promotions) | Kills the upgrade dialog, plan congrats screen, and promo offer activity on launch. |  |
-| [Lustx Unlocks](#lustx-unlocks) | Unlocks premium features on free plans. Each feature can be toggled individually. | • Unlock LAN connections<br>• Unlock NetShield<br>• Unlock custom DNS<br>• Unlock split tunneling<br>• Unlock connection preferences<br>• Unlock profiles<br>• Unlock VPN Accelerator<br>• Unlock NAT type<br>• Filter excluded locations |
+| [Enable guest mode](#enable-guest-mode) | Shows the Continue as guest button on the welcome screen so no sign-in is needed. |  |
+| [Hide Upgrade Promotions](#hide-upgrade-promotions) | Kills the upgrade dialog, plan congrats screen, and promo offer activity on launch, and hides Plus-locked settings rows. |  |
+| [Lustx Unlocks](#lustx-unlocks) | Unlocks premium features on free plans. Each feature can be toggled individually. | • Unlock LAN connections<br>• Unlock NetShield<br>• Unlock custom DNS<br>• Unlock split tunneling<br>• Unlock connection preferences<br>• Unlock profiles<br>• Filter excluded locations |
 | [Remove Server Change Delay](#remove-server-change-delay) | Removes the cooldown timer when switching between free servers. |  |
 | [Show Free Server Locations](#show-free-server-locations) | Shows free server locations in the Countries list and Search, and connects to them on free plans. Paid servers stay hidden and locked. |  |
 
 </details>
 
 <details>
-<summary>📦 Proton VPN&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<summary>📦 Proton VPN&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 5.21.57.0 |
-| :---: |
+| 5.21.57.0 | 5.22.3.0 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Change App Icon](#change-app-icon) | Custom PNG icons + labels for the spoofed Calculator / Notes / Weather slots. Real Proton logos are never touched. | • All three: icon<br>• All three: label<br>• Calculator icon (override)<br>• Calculator label (override)<br>• Notes icon (override)<br>• Notes label (override)<br>• Weather icon (override)<br>• Weather label (override)<br>• Flat fallback<br>• Restore in-app name |
 | [Disable Telemetry](#disable-telemetry) | Forces the observability feature flag off and short-circuits telemetry enqueue, upload, and the payments observability worker. |  |
-| [Hide Upgrade Promotions](#hide-upgrade-promotions) | Kills the upgrade dialog, plan congrats screen, and promo offer activity on launch. |  |
-| [Lustx Unlocks](#lustx-unlocks) | Unlocks premium features on free plans. Each feature can be toggled individually. | • Unlock LAN connections<br>• Unlock NetShield<br>• Unlock custom DNS<br>• Unlock split tunneling<br>• Unlock connection preferences<br>• Unlock profiles<br>• Unlock VPN Accelerator<br>• Unlock NAT type<br>• Filter excluded locations |
+| [Enable guest mode](#enable-guest-mode) | Shows the Continue as guest button on the welcome screen so no sign-in is needed. |  |
+| [Hide Upgrade Promotions](#hide-upgrade-promotions) | Kills the upgrade dialog, plan congrats screen, and promo offer activity on launch, and hides Plus-locked settings rows. |  |
+| [Lustx Unlocks](#lustx-unlocks) | Unlocks premium features on free plans. Each feature can be toggled individually. | • Unlock LAN connections<br>• Unlock NetShield<br>• Unlock custom DNS<br>• Unlock split tunneling<br>• Unlock connection preferences<br>• Unlock profiles<br>• Filter excluded locations |
 | [Remove Server Change Delay](#remove-server-change-delay) | Removes the cooldown timer when switching between free servers. |  |
 | [Show Free Server Locations](#show-free-server-locations) | Shows free server locations in the Countries list and Search, and connects to them on free plans. Paid servers stay hidden and locked. |  |
 

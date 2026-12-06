@@ -728,7 +728,7 @@ class HermesHbc96Test {
             HermesMutation.ForceGoldAvatarRing("withBorderInGold"),
             HermesMutation.ForceSelfGoldBadge("gold_badge_enabled"),
             // Privacy / UI / Camera
-            HermesMutation.GuardWithRNFBConfig("androidMarkMomentAsViewed", "android_mark_moment_as_viewed", HbcOpcodes.OP_LOAD_CONST_FALSE),
+            HermesMutation.GhostMomentManualView("android_mark_moment_as_viewed"),
             HermesMutation.GuardWithRNFBConfig("androidBackgroundBlurEnabled", "android_background_blur_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
             HermesMutation.GuardWithRNFBConfig("androidHapticsEnabled", "android_haptics_enabled", HbcOpcodes.OP_LOAD_CONST_FALSE),
             HermesMutation.GuardWithRNFBConfig("isApiLevelInRange", "take_photo_api_levels", HbcOpcodes.OP_LOAD_CONST_FALSE),
@@ -804,18 +804,30 @@ class HermesHbc96Test {
             ),
             HermesMutation.GuardWithRNFBConfig("androidUserDataExportEnabled", "android_user_data_export_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
             HermesMutation.GuardWithRNFBConfig("androidCopyLinkEnabled", "android_user_data_export_enabled", HbcOpcodes.OP_LOAD_CONST_TRUE),
+            // Wave-4 Phase 1 patches (Zoom tap stops, Exact timestamps)
+            HermesMutation.ZoomTapStops("neutralZoom", defaultStops = listOf(0.5, 1.0, 2.0, 3.0)),
+            HermesMutation.ExactTimestamps("createdAtString", use24Hour = false, alwaysShowInChat = false),
+            // Wave-4 Phase 2 patches (Anti-unsend, Copy text, Full-res avatar save, Volume zoom & timer)
+            HermesMutation.AntiUnsend("deletedMessageUids", showBadge = true),
+            HermesMutation.CopyText("getBodyText"),
+            HermesMutation.FullResAvatarSave,
+            HermesMutation.VolumeZoomAndTimer(defaultStops = listOf(0.5, 1.0, 2.0, 3.0)),
+            // Wave-4 Phase 3 patches (Streak & nudge silencer)
+            HermesMutation.StreakNudgeSilencer("streak_count", hideStreakCountersDefault = false),
         )
 
         // Single-pass patch matching real Morphe finalize execution!
         val fullResult = HermesPatcher.patch(rawBundle, productionMutations)
         assertValidSha1Footer(fullResult.bytes)
-        // Multi-site mutations: EnableCameraRollVideoUpload (+3), UpgradeCameraQualityAndVideoConfig (+1),
-        // UnlockMomentSavingAndSharing (+2), GuardChatReadReceipts (+1), UnlockUnsendAndDelete (+6),
-        // UnlockUnlimitedCaptions (+3), UnmirrorFrontCameraSelfie (+3), UnlockCatchUpPreview (+1)
-        // = +20 extra sites over productionMutations.size.
-        assertEquals(productionMutations.size + 20, fullResult.appliedSites.size)
+        // Multi-site mutations: GhostMomentManualView (+4), EnableCameraRollVideoUpload (+3),
+        // UpgradeCameraQualityAndVideoConfig (+1), UnlockMomentSavingAndSharing (+2),
+        // GuardChatReadReceipts (+6, sharing ghostActionDispatcher with GhostMomentManualView),
+        // UnlockUnsendAndDelete (+6), UnlockUnlimitedCaptions (+3), UnmirrorFrontCameraSelfie (+3),
+        // UnlockCatchUpPreview (+1), ExactTimestamps (+3), AntiUnsend (+6), CopyText (+1),
+        // VolumeZoomAndTimer (+5), StreakNudgeSilencer (+1) = +45 extra sites over productionMutations.size.
+        assertEquals(productionMutations.size + 45, fullResult.appliedSites.size)
 
-        // Verify all 13 runtime option value keys + quick-reaction split strings resolve in the real bundle.
+        // Verify all 20 Hermes-wired runtime option value keys + quick-reaction split strings resolve in the real bundle.
         val stockDoc = HbcDocument.parse(rawBundle)
         val runtimeValueKeys = setOf(
             "android_upload_thumbnail_image_size",
@@ -831,6 +843,13 @@ class HermesHbc96Test {
             "suggestions_enabled",
             "android_catch_up_debug_always_open",
             "unsend_message_confirmation_title",
+            "maxZoom",
+            "hour12",
+            "showsTimestamp",
+            "pendingDeletions",
+            "ttl",
+            "deletedAt",
+            "enableStreakRecord",
             "split",
             "|",
         )
@@ -963,5 +982,70 @@ class HermesHbc96Test {
         assertFailsWith<IllegalArgumentException> {
             Wave2FeaturesRewriter.parseEmojiCodePoints("1 2 3 4 5 6 7 8 9 10")
         }
+    }
+
+    @Test
+    fun `ZoomTapStops relocates getNextZoomValue with customizable JSON stop array loop and passes HbcValidator`() {
+        val strings = listOf(
+            "getNextZoomValue",
+            "neutralZoom",
+            "maxZoom",
+            "string",
+            "JSON",
+            "parse",
+            "Array",
+            "isArray",
+            "length",
+            "__turboModuleProxy",
+            "RNFBConfigModule",
+            "getConstants",
+        )
+        val stockBody = byteArrayOf(
+            HbcOpcodes.OP_LOAD_PARAM, 0, 1,
+            HbcOpcodes.OP_LOAD_PARAM, 2, 2,
+            HbcOpcodes.OP_LOAD_PARAM, 1, 3,
+            HbcOpcodes.OP_RET, 0,
+        )
+        val bundle = buildBundle(
+            strings = strings,
+            functions = listOf(
+                SyntheticFunction(nameId = 0, code = stockBody, paramCount = 4, frameSize = 4),
+            ),
+        )
+        val result = HermesPatcher.patch(
+            bundle,
+            HermesMutation.ZoomTapStops(
+                configKey = "neutralZoom",
+                defaultStops = listOf(0.5, 1.0, 3.0),
+                stopsValueKey = "maxZoom",
+            ),
+        )
+        assertEquals(1, result.appliedSites.size)
+        assertValidSha1Footer(result.bytes)
+
+        val doc = HbcDocument.parse(result.bytes)
+        val meta = doc.readFunctionMeta(0)
+        val code = doc.copySlice(meta.codeOffset, meta.codeSize)
+        assertTrue(meta.frameSize >= 17, "Relocated getNextZoomValue must enlarge frameSize >= 17.")
+        assertTrue(code.contains(HbcOpcodes.OP_TYPEOF), "Expected TypeOf check on RNFBConfigModule['maxZoom'].")
+        assertTrue(code.contains(HbcOpcodes.OP_SUB), "Expected Sub for float epsilon zoom comparison.")
+        assertTrue(code.contains(HbcOpcodes.OP_INC), "Expected Inc in dynamic zoom stop loop.")
+    }
+
+    @Test
+    fun `Wave-4 Phase 1 alternate modes (custom 0_5-1-3 zoom, 24h + always chat timestamps) pass HbcValidator on real bundle`() {
+        val bundlePath = System.getenv("LOCKET_BUNDLE_PATH")?.let(::File)?.takeIf(File::isFile) ?: return
+        val rawBundle = bundlePath.readBytes()
+
+        val result = HermesPatcher.patch(
+            rawBundle,
+            listOf(
+                HermesMutation.ZoomTapStops("neutralZoom", defaultStops = listOf(0.5, 1.0, 3.0)),
+                HermesMutation.ExactTimestamps("createdAtString", use24Hour = true, alwaysShowInChat = true),
+            ),
+        )
+        assertValidSha1Footer(result.bytes)
+        // ZoomTapStops (1) + ExactTimestamps (4: shortDateString, createdAtString, getShortDateString, conversationsStateReducer)
+        assertEquals(5, result.appliedSites.size)
     }
 }

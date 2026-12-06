@@ -29,6 +29,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderPackedSwitchPayload
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -44,8 +45,11 @@ private const val PATCH = "Hide topic suggestions"
  */
 internal const val TOPIC_BINDER_ANCHOR = "Presenter bound to BubblesListView must be of type BubblesListPresenter"
 
-/** The first instruction a discriminator with no case of its own runs: the one right after the switch. */
-internal const val TOPIC_FALL_THROUGH = 2
+/** How the binder reads its discriminator: an int field through 14.45.0, a byte tag on 14.46.0. */
+private val DISCRIMINATOR_READS = mapOf(Opcode.IGET to "I", Opcode.IGET_BYTE to "B")
+
+/** Constant loads that may sit between the discriminator's read and its switch. */
+private val CONSTANT_LOADS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
 
 internal const val TOPIC_ROW_HOOK = "$UI_HOOKS->topicSuggestions(Ljava/lang/Object;)V"
 internal const val TOPIC_MEASURE_HOOK = "$UI_HOOKS->topicSuggestionsMeasureSpec(Landroid/view/View;I)I"
@@ -55,24 +59,42 @@ private val ANDROID_VIEWS = listOf("Landroid/view/", "Landroid/widget/")
 private fun CharSequence.width() = if (toString() == "J" || toString() == "D") 2 else 1
 
 /**
- * The binder's shape: an instance method answering nothing that reads an int field of its own
- * class from `this` first, switches on it with a packed-switch second, and logs [TOPIC_BINDER_ANCHOR].
- * One binder class serves several closeup sections, told apart by that field. Its packed-switch has
- * a case for every section but one, which falls through to the instruction after the switch.
+ * Where the binder's packed-switch sits: the first one after the discriminator's read at 0, on the
+ * register that read wrote, with only constant loads into other registers between them (none
+ * through 14.45.0, a `const/4 v0` on 14.46.0). -1 when there's none. A discriminator with no case
+ * of its own runs the instruction right after it.
+ */
+internal fun topicSwitchAt(body: List<Instruction>): Int {
+    val read = body.firstOrNull() as? TwoRegisterInstruction ?: return -1
+    for (at in 1 until body.size) {
+        val instruction = body[at]
+        if (instruction.opcode == Opcode.PACKED_SWITCH) {
+            return if ((instruction as OneRegisterInstruction).registerA == read.registerA) at else -1
+        }
+        if (instruction.opcode !in CONSTANT_LOADS || (instruction as OneRegisterInstruction).registerA == read.registerA) return -1
+    }
+    return -1
+}
+
+/**
+ * The binder's shape: an instance method answering nothing that first reads a discriminator field
+ * of its own class from `this` (an int through 14.45.0, R8's byte tag on 14.46.0's merged `yv6.c`),
+ * switches on it with the packed-switch [topicSwitchAt] finds, and logs [TOPIC_BINDER_ANCHOR]. One
+ * binder class serves several closeup sections, told apart by that field. Its packed-switch has a
+ * case for every section but one, which falls through to the instruction after the switch.
  */
 internal fun Method.isTopicBinder(): Boolean {
     val implementation = implementation ?: return false
     if (AccessFlags.STATIC.isSet(accessFlags) || returnType != "V" || parameterTypes.isEmpty()) return false
     if (!parameterTypes[0].startsWith("L")) return false
     val body = instructions()
-    if (body.size <= TOPIC_FALL_THROUGH) return false
-    val read = body[0]
+    val read = body.firstOrNull() ?: return false
     val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: return false
-    if (read.opcode != Opcode.IGET || field.definingClass != definingClass || field.type != "I") return false
+    if (DISCRIMINATOR_READS[read.opcode] != field.type || field.definingClass != definingClass) return false
     val self = implementation.registerCount - parameterTypes.sumOf { it.width() } - 1
     if ((read as TwoRegisterInstruction).registerB != self) return false
-    val switch = body[1]
-    if (switch.opcode != Opcode.PACKED_SWITCH || (switch as OneRegisterInstruction).registerA != read.registerA) return false
+    val switchAt = topicSwitchAt(body)
+    if (switchAt < 0 || switchAt + 1 >= body.size) return false
     return TOPIC_BINDER_ANCHOR in strings()
 }
 
@@ -98,9 +120,10 @@ internal fun BytecodePatchContext.topicSuggestions(): TopicSuggestions {
     val instructions = binder.implementation!!.instructions
     val view = binder.parameterRegister(0)
     val viewRegister = binder.implementation!!.registerCount - binder.parameterTypes.sumOf { it.width() }
-    val payload = (instructions[1] as? BuilderOffsetInstruction)?.target?.location?.instruction as? BuilderPackedSwitchPayload
+    val switchAt = topicSwitchAt(instructions)
+    val payload = (instructions.getOrNull(switchAt) as? BuilderOffsetInstruction)?.target?.location?.instruction as? BuilderPackedSwitchPayload
         ?: throw PatchException("$PATCH: the binder's switch has no packed-switch table")
-    val starts = (listOf(TOPIC_FALL_THROUGH) + payload.switchElements.map { it.target.location.index }).distinct()
+    val starts = (listOf(switchAt + 1) + payload.switchElements.map { it.target.location.index }).distinct()
     val anchors = instructions.indices.filter { at ->
         ((instructions[at] as? ReferenceInstruction)?.reference as? StringReference)?.string == TOPIC_BINDER_ANCHOR
     }.toSet()

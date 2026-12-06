@@ -44,7 +44,7 @@ import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference.SeekBarConfig;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
-import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.YandexVoTSettings;
 import app.morphe.extension.youtube.shared.PlayerType;
 
 @SuppressWarnings("unused")
@@ -146,13 +146,13 @@ public class YandexVotBottomSheet {
             // --- Translation Volume ---
             addVolumeControl(context, contentLayout,
                     str("dualvot_yandex_translation_volume_title"),
-                    Settings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME,
+                    YandexVoTSettings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME,
                     YandexVoiceOverTranslationPatch::applyVolumeToCurrentPlayer);
 
             // --- Original Audio Volume ---
             addVolumeControl(context, contentLayout,
                     str("dualvot_yandex_original_audio_volume_title"),
-                    Settings.DUAL_VOT_YANDEX_ORIGINAL_AUDIO_VOLUME,
+                    YandexVoTSettings.DUAL_VOT_YANDEX_ORIGINAL_AUDIO_VOLUME,
                     YandexVoiceOverTranslationPatch::refreshOriginalAudioVolumeIfActive);
 
             // --- Voice style: segmented buttons (Standard | Live) ---
@@ -162,7 +162,7 @@ public class YandexVotBottomSheet {
             // --- Audio proxy: proper Switch row ---
             LinearLayout proxyRow = createSwitchRow(context,
                     str("dualvot_yandex_audio_proxy_title"),
-                    Settings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED,
+                    YandexVoTSettings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED,
                     YandexVoiceOverTranslationPatch::restartTranslationIfActive);
             contentLayout.addView(proxyRow);
             mainLayout.addView(scroll);
@@ -402,7 +402,7 @@ public class YandexVotBottomSheet {
         updateVoiceButtonCacheIndicators();
 
         Runnable updateSelection = () -> {
-            boolean useLive = Settings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.get();
+            boolean useLive = YandexVoTSettings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.get();
             int selectedColor = getControlBackgroundColor(true);
             int unselectedColor = getControlBackgroundColor(false);
             ShapeDrawable standardBg = (ShapeDrawable) standardButton.getBackground();
@@ -416,12 +416,12 @@ public class YandexVotBottomSheet {
         updateSelection.run();
 
         standardButton.setOnClickListener(v -> {
-            Settings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.save(false);
+            YandexVoTSettings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.save(false);
             updateSelection.run();
             YandexVoiceOverTranslationPatch.restartTranslationIfActive();
         });
         liveButton.setOnClickListener(v -> {
-            Settings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.save(true);
+            YandexVoTSettings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.save(true);
             updateSelection.run();
             YandexVoiceOverTranslationPatch.restartTranslationIfActive();
         });

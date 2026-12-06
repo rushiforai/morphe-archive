@@ -32,7 +32,7 @@
     repository that's gone, renamed or archived, and a listing that changed are the other findings.
     Any finding, or a source that couldn't be read, writes the report and exits 1 with the ledger
     untouched. A clean run stamps today's date on the census and on every record it checked, and
-    exits 0. Commit that change: a local release refuses a census more than 14 days old.
+    exits 0. Commit that change: a local release names a census more than 14 days old.
 
     The audit never imports code. It reads metadata through the forges' APIs; a licence is hashed
     in memory and a patch list is read for its names. Nothing is cloned, downloaded to disk or

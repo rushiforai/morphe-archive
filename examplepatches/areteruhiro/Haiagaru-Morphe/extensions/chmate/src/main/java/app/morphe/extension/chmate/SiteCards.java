@@ -75,6 +75,27 @@ final class SiteCards {
             if(result.size()>=maximum)break;
         }return new ArrayList<>(result);
     }
+    static List<String> noteUrls(String body) {
+        return urls(body);
+    }
+
+    static SiteCardMetadata.Data noteCard(String address) {
+        String url = SiteCardMetadata.safeUrl(address);
+        if (url == null || SiteCardExclusions.excluded(excludedRules(), url)) return null;
+        try {
+            SiteCardMetadata.Data data = SiteCardMetadata.cached(url);
+            if (data != null || !MobileMediaPolicy.allowed(MobileMediaPolicy.WEB)) return data;
+            int token = generation;
+            data = SiteCardMetadata.fetch(url);
+            if (data != null) synchronized (DISK) {
+                if (token == generation) SiteCardMetadata.store(data);
+            }
+            return data;
+        } catch (Exception unavailable) {
+            return null;
+        }
+    }
+
     private static synchronized List<SiteCardExclusions.Rule> excludedRules(){
         String source=Haiagaru.siteCardExcludedUrls();
         if(!source.equals(exclusionsSource)){

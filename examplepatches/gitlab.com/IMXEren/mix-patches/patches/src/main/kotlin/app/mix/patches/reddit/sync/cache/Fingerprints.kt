@@ -9,7 +9,7 @@ package app.mix.patches.reddit.sync.cache
 
 import app.morphe.patcher.Fingerprint
 
-internal val oauthHasGoldResponseFingerprint = Fingerprint(
+internal object OauthHasGoldResponseFingerprint : Fingerprint(
     returnType = "Lcom/android/volley/Response;",
     parameters = listOf("Lcom/android/volley/NetworkResponse;"),
     strings = listOf("is_gold"),

@@ -2,6 +2,8 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -40,6 +42,8 @@ public final class RamblerDictationStats {
     private static final int MAX_SANE_PEAK_WPM = 400;
     private static final double UNTIMED_FALLBACK_DICTATION_WPM = 150.0;
     private static final long DEDUP_COMMIT_WINDOW_MS = 1200L;
+    private static final long CANCEL_AFTER_STOP_DEDUP_MS = 150L;
+    private static final long NO_TEXT_FALLBACK_DELAY_MS = 180L;
 
     // Matches Latin/Cyrillic/Arabic/etc. word tokens (keeping apostrophes & hyphens inside words)
     // and individual CJK ideographs/kana so multilingual dictation counts accurately.
@@ -52,6 +56,48 @@ public final class RamblerDictationStats {
 
         long currentTimeMillis();
     }
+
+    interface DelayedScheduler {
+        void schedule(Runnable action, long delayMs);
+
+        void cancelAll();
+    }
+
+    private static final DelayedScheduler MAIN_SCHEDULER = new DelayedScheduler() {
+        private final Object token = new Object();
+        private volatile Handler handler;
+
+        private Handler resolveHandler() {
+            if (handler != null) {
+                return handler;
+            }
+            try {
+                Looper looper = Looper.getMainLooper();
+                if (looper != null) {
+                    handler = new Handler(looper);
+                }
+            } catch (Throwable ignored) {
+            }
+            return handler;
+        }
+
+        @Override
+        public void schedule(Runnable action, long delayMs) {
+            Handler h = resolveHandler();
+            if (h != null) {
+                h.removeCallbacksAndMessages(token);
+                h.postAtTime(action, token, SystemClock.uptimeMillis() + Math.max(0L, delayMs));
+            }
+        }
+
+        @Override
+        public void cancelAll() {
+            Handler h = handler;
+            if (h != null) {
+                h.removeCallbacksAndMessages(token);
+            }
+        }
+    };
 
     private static final Clock SYSTEM_CLOCK = new Clock() {
         @Override
@@ -169,9 +215,17 @@ public final class RamblerDictationStats {
 
     private static final Object STATS_LOCK = new Object();
     private static volatile Clock clock = SYSTEM_CLOCK;
+    private static volatile DelayedScheduler delayedScheduler = MAIN_SCHEDULER;
     private static long activeVoiceStartElapsedMs = 0L;
     private static long activeListeningStopElapsedMs = 0L;
+    private static long lastStopCueElapsedMs = 0L;
     private static boolean listeningCueActive = false;
+    private static boolean sessionActive = false;
+    private static boolean sessionCommitted = false;
+    private static boolean sessionOutcomeSignaled = false;
+    private static boolean pendingAutoRetry = false;
+    private static boolean voiceErrorInactive = false;
+    private static long sessionGeneration = 0L;
     private static long lastCommitWallMs = 0L;
     private static String lastCommittedText = null;
 
@@ -184,12 +238,28 @@ public final class RamblerDictationStats {
         }
     }
 
+    static void setDelayedSchedulerForTesting(DelayedScheduler scheduler) {
+        synchronized (STATS_LOCK) {
+            delayedScheduler = scheduler == null ? MAIN_SCHEDULER : scheduler;
+        }
+    }
+
     static void clearForTesting() {
+        delayedScheduler.cancelAll();
+        RamblerDictationSounds.cancelPendingDelayedCue();
         synchronized (STATS_LOCK) {
             clock = SYSTEM_CLOCK;
+            delayedScheduler = MAIN_SCHEDULER;
             activeVoiceStartElapsedMs = 0L;
             activeListeningStopElapsedMs = 0L;
+            lastStopCueElapsedMs = 0L;
             listeningCueActive = false;
+            sessionActive = false;
+            sessionCommitted = false;
+            sessionOutcomeSignaled = false;
+            pendingAutoRetry = false;
+            voiceErrorInactive = false;
+            sessionGeneration = 0L;
             lastCommitWallMs = 0L;
             lastCommittedText = null;
         }
@@ -200,18 +270,28 @@ public final class RamblerDictationStats {
      * Uses 0 parameters so bytecode injection needs zero extra registers.
      */
     public static void onVoiceStart() {
+        delayedScheduler.cancelAll();
+        RamblerDictationSounds.cancelPendingDelayedCue();
         try {
             long now = clock.elapsedRealtime();
             synchronized (STATS_LOCK) {
+                sessionGeneration++;
                 activeVoiceStartElapsedMs = now;
                 activeListeningStopElapsedMs = 0L;
+                lastStopCueElapsedMs = 0L;
                 listeningCueActive = true;
+                sessionActive = true;
+                sessionCommitted = false;
+                sessionOutcomeSignaled = false;
+                pendingAutoRetry = false;
+                voiceErrorInactive = false;
             }
         } catch (Throwable throwable) {
             logWarningSafely("onVoiceStart stats hook failed", throwable);
         }
         RamblerLearnedFixesTracker.onVoiceStart();
         RamblerDictationHaptics.playListeningCue(true);
+        RamblerDictationSounds.playCue(RamblerDictationSounds.Cue.START);
     }
 
     /**
@@ -226,6 +306,9 @@ public final class RamblerDictationStats {
                 shouldPlayStopCue = listeningCueActive;
                 listeningCueActive = false;
                 activeListeningStopElapsedMs = now;
+                if (shouldPlayStopCue) {
+                    lastStopCueElapsedMs = now;
+                }
             }
         } catch (Throwable throwable) {
             logWarningSafely("onListeningStop stats hook failed", throwable);
@@ -236,26 +319,158 @@ public final class RamblerDictationStats {
     }
 
     /**
-     * Records a completed dictation commit into the private local stats store.
+     * Hook called inside {@code AgenticDictationExtension.abortVoiceSession} strictly inside the
+     * active-session guard ("Aborting Jetson session.").
+     */
+    public static void onVoiceAbort() {
+        boolean shouldPlayCancelCue = false;
+        try {
+            long now = clock.elapsedRealtime();
+            synchronized (STATS_LOCK) {
+                if (sessionActive && !sessionOutcomeSignaled) {
+                    long stopElapsed = lastStopCueElapsedMs;
+                    shouldPlayCancelCue = stopElapsed == 0L
+                            || (now - stopElapsed) >= CANCEL_AFTER_STOP_DEDUP_MS;
+                    sessionGeneration++;
+                    listeningCueActive = false;
+                    sessionActive = false;
+                    sessionOutcomeSignaled = true;
+                    pendingAutoRetry = false;
+                }
+            }
+            delayedScheduler.cancelAll();
+            RamblerDictationSounds.cancelPendingDelayedCue();
+        } catch (Throwable throwable) {
+            logWarningSafely("onVoiceAbort hook failed", throwable);
+        }
+        if (shouldPlayCancelCue) {
+            RamblerDictationHaptics.playCancelCue();
+        }
+    }
+
+    /** Hook called at entry of {@code AgenticDictationExtension.onVoiceError}. */
+    public static void onVoiceErrorBegin() {
+        synchronized (STATS_LOCK) {
+            pendingAutoRetry = false;
+            voiceErrorInactive = false;
+        }
+    }
+
+    /** Hook called inside the inactive early-return branch of {@code onVoiceError}. */
+    public static void onVoiceErrorInactive() {
+        synchronized (STATS_LOCK) {
+            voiceErrorInactive = true;
+        }
+    }
+
+    /**
+     * Hook called when Gboard defers an error into a silent Auto-Retry (both inside
+     * {@code onVoiceError} and {@code onVoiceStop}).
+     */
+    public static void onVoiceErrorPendingRetry() {
+        synchronized (STATS_LOCK) {
+            pendingAutoRetry = true;
+        }
+        delayedScheduler.cancelAll();
+    }
+
+    /**
+     * Hook called before every {@code return-void} of {@code AgenticDictationExtension.onVoiceError}.
+     * Fires the subtle Error / No-Text cue only when a live session genuinely failed without
+     * pending Auto-Retry.
+     */
+    public static void onVoiceErrorFinished() {
+        boolean shouldPlayErrorCue = false;
+        try {
+            synchronized (STATS_LOCK) {
+                if (!voiceErrorInactive
+                        && !pendingAutoRetry
+                        && sessionActive
+                        && !sessionCommitted
+                        && !sessionOutcomeSignaled) {
+                    sessionGeneration++;
+                    listeningCueActive = false;
+                    sessionActive = false;
+                    sessionOutcomeSignaled = true;
+                    shouldPlayErrorCue = true;
+                }
+                voiceErrorInactive = false;
+            }
+            if (shouldPlayErrorCue) {
+                delayedScheduler.cancelAll();
+                RamblerDictationSounds.cancelPendingDelayedCue();
+            }
+        } catch (Throwable throwable) {
+            logWarningSafely("onVoiceErrorFinished hook failed", throwable);
+        }
+        if (shouldPlayErrorCue) {
+            RamblerDictationHaptics.playErrorCue();
+        }
+    }
+
+    /**
+     * Hook called inside the active branch of {@code AgenticDictationExtension.onVoiceStop}.
+     * Schedules a short grace check so silent session ends without a commit or explicit
+     * {@code onVoiceError} still emit the subtle No-Text cue once any in-flight commit settles.
+     */
+    public static void onVoiceStop() {
+        final long expectedGeneration;
+        try {
+            synchronized (STATS_LOCK) {
+                if (!sessionActive
+                        || sessionCommitted
+                        || sessionOutcomeSignaled
+                        || pendingAutoRetry) {
+                    return;
+                }
+                expectedGeneration = sessionGeneration;
+            }
+            delayedScheduler.schedule(() -> {
+                boolean fireNoText = false;
+                synchronized (STATS_LOCK) {
+                    if (sessionGeneration == expectedGeneration
+                            && sessionActive
+                            && !sessionCommitted
+                            && !sessionOutcomeSignaled
+                            && !pendingAutoRetry) {
+                        listeningCueActive = false;
+                        sessionActive = false;
+                        sessionOutcomeSignaled = true;
+                        fireNoText = true;
+                    }
+                }
+                if (fireNoText) {
+                    RamblerDictationHaptics.playErrorCue();
+                }
+            }, NO_TEXT_FALLBACK_DELAY_MS);
+        } catch (Throwable throwable) {
+            logWarningSafely("onVoiceStop hook failed", throwable);
+        }
+    }
+
+    /**
+     * Records a completed dictation commit into the private local stats store and plays the
+     * optional Done audio cue (even when stats recording is disabled).
      */
     public static void onDictationCommitted(Context context, String committedText) {
         if (context == null || committedText == null || !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             return;
         }
         try {
-            if (!RamblerEnhancementsSettings.readStatsEnabled(context)) {
-                consumeSessionTimestamps();
-                return;
-            }
             String trimmed = committedText.trim();
-            int words = countWords(trimmed);
-            if (words <= 0) {
+            if (trimmed.isEmpty()) {
                 consumeSessionTimestamps();
                 return;
             }
+            int words = countWords(trimmed);
 
             long commitElapsed = clock.elapsedRealtime();
             long commitWall = clock.currentTimeMillis();
+            boolean statsEnabled = RamblerEnhancementsSettings.readStatsEnabled(context);
+
+            boolean shouldPlayDoneCue = false;
+            long startElapsed;
+            long stopElapsed;
 
             synchronized (STATS_LOCK) {
                 // Guard against back-to-back duplicate commits with identical text and no new start.
@@ -266,14 +481,33 @@ public final class RamblerDictationStats {
                     return;
                 }
 
-                long startElapsed = activeVoiceStartElapsedMs;
-                long stopElapsed = activeListeningStopElapsedMs;
+                startElapsed = activeVoiceStartElapsedMs;
+                stopElapsed = activeListeningStopElapsedMs;
+
+                sessionGeneration++;
                 activeVoiceStartElapsedMs = 0L;
                 activeListeningStopElapsedMs = 0L;
+                lastStopCueElapsedMs = 0L;
                 listeningCueActive = false;
+                sessionActive = false;
+                sessionCommitted = true;
+                sessionOutcomeSignaled = true;
+                pendingAutoRetry = false;
                 lastCommitWallMs = commitWall;
                 lastCommittedText = trimmed;
+                shouldPlayDoneCue = true;
+            }
 
+            delayedScheduler.cancelAll();
+            if (shouldPlayDoneCue) {
+                RamblerDictationSounds.playCue(context, RamblerDictationSounds.Cue.DONE);
+            }
+
+            if (!statsEnabled || words <= 0) {
+                return;
+            }
+
+            synchronized (STATS_LOCK) {
                 long speakingMs = 0L;
                 long latencyMs = 0L;
 

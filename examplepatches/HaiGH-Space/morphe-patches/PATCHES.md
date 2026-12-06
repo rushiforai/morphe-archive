@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.0** (`main`) · **9 patches** across **4 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.1** (`main`) · **9 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -26,7 +26,7 @@
 
 ---
 
-## Snap Translate (com.tap_to_translate.snap_translate)
+## Tap Translate Screen - EZ Screen Translator (com.tap_to_translate.snap_translate)
 
 **Supported versions:** `1.127`
 

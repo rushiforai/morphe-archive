@@ -56,6 +56,7 @@ private const val ROBOTO_TEXT_VIEW = "Lcom/zing/zalo/ui/widget/RobotoTextView;"
 private const val PARSE_COLOR = "Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I"
 private const val RED_DOT_IMAGE_BUTTON = "Lcom/zing/zalo/uicomponents/reddot/RedDotImageButton;"
 private const val ZOM_IMAGE = "Lcom/zing/zalo/zinstant/zom/node/ZOMImage;"
+private const val CHAT_ROW_MSG_INFO = "Lcom/zing/zalo/ui/chat/chatrow/ChatRowMsgInfo;"
 
 /** Indexes of the instructions that some branch, goto or switch case jumps to. */
 private fun branchTargets(instructions: List<Instruction>): Set<Int> {
@@ -86,6 +87,8 @@ private val BRAND_RGB = setOf(
     0x008cff, 0x0077d9, 0x00abff, 0x0091d9, 0x29a5ff, 0x5ca0ff, 0x297eff, 0x005ae0, 0x0045ad, 0x4c8ae5,
     0x66b3ff, 0x4c9dff, 0x5491e7, 0x3295f4, 0x248bc2, 0x1d79bc, 0x4184f2,
     0x1a98fe,
+    // Group call bubble icon (ic_outgoing/incoming_group_call_bubble): camera glyph and circles.
+    0x3386ff, 0xc0e2ff, 0xe5f0ff,
 )
 
 /** Zalo's brand palette, generated from the accent (b55 is where the accent sits). */
@@ -94,6 +97,12 @@ private val PALETTE = listOf("b10", "b15", "b20", "b25", "b30", "b40", "b50", "b
 /** Light header gradient stops: the legacy layout_action_bar path and the ZDS blue header. */
 private val HEADER_START = setOf("Light_HeaderStartColor", "Light_HeaderStartColor_alpha_70", "Light_GCallChatRowBGStart", "header_blue_light_start")
 private val HEADER_END = setOf("Light_HeaderEndColor", "Light_HeaderEndColor_alpha_70", "Light_GCallChatRowBGEnd", "header_blue_light_end")
+
+/**
+ * Light sent-message bubbles (fills and borders: normal, pressed, jump, search, admin, secret): Zalo's
+ * light blues, remapped onto the accent's palette like the brand literals. Dark bubbles are neutral.
+ */
+private const val LIGHT_SENT_BUBBLE = "Light_SenderBubbleChat"
 
 /** Dedicated foreground colors drawn on the light header. */
 private val ON_HEADER = setOf("Light_HeaderTitleColor", "Light_HeaderPrimaryButton")
@@ -396,6 +405,23 @@ private object ZinstantImageTintFingerprint : Fingerprint(
 )
 
 /**
+ * ChatRowMsgInfo's icon draw (centered info rows such as "Group call ended"): the downloaded-icon
+ * branch translates the canvas, loads the image holder and draws it with `holder.a(Canvas)`. The
+ * avatar-group branch translates too, but draws straight from a register.
+ */
+private object InfoIconDrawFingerprint : Fingerprint(
+    definingClass = CHAT_ROW_MSG_INFO,
+    accessFlags = listOf(AccessFlags.PUBLIC), // the ChatRow draw override; the text helpers are final
+    returnType = "V",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/graphics/Canvas;", name = "translate"),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = CHAT_ROW_MSG_INFO, location = MatchAfterImmediately()),
+        methodCall(parameters = listOf("Landroid/graphics/Canvas;"), returnType = "V", location = MatchAfterImmediately()),
+    ),
+)
+
+/**
  * Bottom-tab icon cache (`b4q.d(tab, state, context)`): each case loads the normal and selected
  * icons into a holder; the Messages case is last, then the holder is cached with SparseArray.put.
  * The selected Messages/Contacts/Group/More icons are density bitmaps, so they are tinted here.
@@ -511,6 +537,7 @@ val customAccentColorPatch = patch(
         check(ChatHeaderButtonResIdFingerprint.matchAll(1..1).size == 1)
         check(ZinstantImageTintFingerprint.matchAll(1..1).size == 1)
         check(TabIconFingerprint.matchAll(1..1).size == 1)
+        check(InfoIconDrawFingerprint.matchAll(1..1).size == 1)
 
         hookThemeFunnel()
         hookActionBar()
@@ -520,6 +547,7 @@ val customAccentColorPatch = patch(
         hookWebHeader()
         hookZinstantTint()
         hookTabIcons()
+        hookInfoIcon()
         hookStatusBar()
         hookLiteralSites()
         attachNezumiSettings("attachAccentColor")
@@ -795,6 +823,29 @@ private fun hookTabIcons() {
     registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
 }
 
+/**
+ * Chat info row icons: right before the image holder draws, its current drawable (the only plain
+ * Drawable field of the holder) goes through the accent. The translate's x register is dead here.
+ */
+private fun hookInfoIcon() {
+    val method = InfoIconDrawFingerprint.method
+    val matches = InfoIconDrawFingerprint.instructionMatches
+    val translate = matches[0].getInstruction<FiveRegisterInstruction>()
+    val load = matches[1].getInstruction<com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction>()
+    val draw = matches[2]
+    val holderType = (draw.instruction as ReferenceInstruction).reference.let { (it as MethodReference).definingClass }
+    check(draw.getInstruction<FiveRegisterInstruction>().registerC == load.registerA) { "Accent color: info icon holder register" }
+    val field = mutableClassDefBy(holderType).fields.single { it.type == "Landroid/graphics/drawable/Drawable;" }
+    val holder = load.registerA
+    val scratch = translate.registerD
+    check(scratch != holder && scratch < 16 && holder < 16) { "Accent color: info icon registers" }
+    method.addInstructions(draw.index, """
+        iget-object v$scratch, v$holder, $holderType->${field.name}:Landroid/graphics/drawable/Drawable;
+        invoke-static {v$scratch}, $ACCENT_COLOR->infoIcon(Landroid/graphics/drawable/Drawable;)V
+    """.trimIndent())
+    registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
+}
+
 /** Main screen status bar: dark icons by default when the light header is light. */
 private fun hookStatusBar() {
     val method = LauncherStatusBarFingerprint.method
@@ -1048,10 +1099,11 @@ private fun normalizeResources(): LinkedHashMap<String, String> {
                 in ON_HEADER -> "oh"
                 in ON_ACCENT -> "oa"
                 in PALETTE -> "p"
-                else -> if (isBrandLiteral(color.textContent)) "p" else null
+                else -> if (name.startsWith(LIGHT_SENT_BUBBLE) || isBrandLiteral(color.textContent)) "p" else null
             } ?: continue
             spec[name] = role
         }
+        check(spec.keys.count { it.startsWith(LIGHT_SENT_BUBBLE) } >= 10) { "Accent color: light sent-bubble colors not found" }
         val missing = (PALETTE + HEADER_START + HEADER_END + ON_HEADER + ON_ACCENT).filter { it !in spec }
         check(missing.isEmpty()) { "Accent color: colors not found: $missing" }
         fun add(name: String, value: String) {

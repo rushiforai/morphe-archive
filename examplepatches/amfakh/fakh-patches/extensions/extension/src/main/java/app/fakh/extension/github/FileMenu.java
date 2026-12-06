@@ -28,6 +28,7 @@ public final class FileMenu {
      * @param address The address of the file's page on the web.
      */
     public static void add(Menu menu, Context context, String address) {
+        FindOnPage.file(menu, address);
         RepoFile file = RepoFile.of(address);
         if (file == null) return;
         String name = file.name().toLowerCase(Locale.ROOT);

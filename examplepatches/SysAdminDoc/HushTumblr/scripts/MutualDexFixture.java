@@ -90,7 +90,7 @@ public final class MutualDexFixture {
             body.add(literal(0, keys[i])); body.add(call(Opcode.INVOKE_VIRTUAL, owner, getters[i], results[i], new int[]{2}));
             body.add(result(0, results[i].startsWith("L")));
         }
-        body.add(end()); classes.put(adapter, clazz(adapter, OBJECT, List.of(), List.of(), List.of(method(adapter, "toJson", "V", PUBLIC, 3, body, "Lkdb;", OBJECT))));
+        body.add(end()); classes.put(adapter, clazz(adapter, OBJECT, List.of(), List.of(), List.of(method(adapter, "toJson", "V", PUBLIC, 3, body, "Lqib;", OBJECT))));
     }
     private static ImmutableAnnotation annotation(String type, String value) {
         return new ImmutableAnnotation(AnnotationVisibility.RUNTIME, "Lretrofit2/http/" + type + ";", value == null ? Set.of()
@@ -99,12 +99,12 @@ public final class MutualDexFixture {
 
     static void add(Map<String, ClassDef> classes, boolean patched, String variant) {
         if (!classes.containsKey(USER)) AccountDexFixture.add(classes, patched);
-        String[] fullArgs = parameters("Lf3g;Lpvl;Lt0n;Lcom/tumblr/analytics/NavigationState;Ltld;Lele;Lbw2;Ls0m;ZZLjava/lang/String;Lcjc;Lgi4;Lwzn;Lizb;Lpb4;Lgca;Lc22;");
+        String[] fullArgs = parameters("Lgcg;Lo5m;Lran;Lcom/tumblr/analytics/NavigationState;Lhtd;Lcte;Lcw2;Lram;ZZLjava/lang/String;Loqc;Lkl4;Lpao;Lu6c;Lte4;Ljha;Ld22;");
         List<Instruction> bind = AccountDexFixture.nops(128);
         bind.set(0, new ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 2, 16));
         bind.set(1, new ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 5, 19));
         bind.set(3, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 4, 18));
-        bind.set(14, call(Opcode.INVOKE_DIRECT, HEADER, "Z0", STRING, new int[]{15, 2, 5}, "Lf3g;", BLOG)); bind.set(15, result(13, true));
+        bind.set(14, call(Opcode.INVOKE_DIRECT, HEADER, "Z0", STRING, new int[]{15, 2, 5}, "Lgcg;", BLOG)); bind.set(15, result(13, true));
         bind.set(16, new ImmutableInstruction12x(Opcode.MOVE_OBJECT, 8, 13));
         bind.set(60, new ImmutableInstruction21t(Opcode.IF_EQZ, 4, 1));
         bind.set(104, field(Opcode.IGET_OBJECT, 0, 15, HEADER, "K", "Landroid/widget/TextView;"));
@@ -119,18 +119,18 @@ public final class MutualDexFixture {
         full.set(296, end());
         if (patched && !variant.equals("missing-full-clear")) full.add(0, new ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 16, 1, AccountDexFixture.ref(HELPER, "clear", "V", OBJECT)));
         List<Instruction> detach = new ArrayList<>(List.of(call(Opcode.INVOKE_SUPER, "Landroid/view/View;", "onDetachedFromWindow", "V", new int[]{0}),
-                field(Opcode.IGET_OBJECT, 0, 0, HEADER, "w0", "Lwr4;"), call(Opcode.INVOKE_VIRTUAL, "Lwr4;", "e", "V", new int[]{0}), end()));
+                field(Opcode.IGET_OBJECT, 0, 0, HEADER, "w0", "Lav4;"), call(Opcode.INVOKE_VIRTUAL, "Lav4;", "e", "V", new int[]{0}), end()));
         if (patched && !variant.equals("missing-detach-clear")) detach.add(0, call(Opcode.INVOKE_STATIC, HELPER, "clear", "V", new int[]{0}, OBJECT));
         List<Instruction> displayName = AccountDexFixture.nops(17); displayName.set(4, call(Opcode.INVOKE_VIRTUAL, BLOG, "P", STRING, new int[]{3})); displayName.set(5, result(0, true)); displayName.set(16, returns(0, true));
-        classes.put(HEADER, clazz(HEADER, "Landroid/widget/LinearLayout;", List.of(), List.of(nativeField(HEADER, "K", "Landroid/widget/TextView;", false), nativeField(HEADER, "w0", "Lwr4;", true)),
-                List.of(method(HEADER, "t2", "V", AccessFlags.PRIVATE.getValue(), 21, bind, "Lf3g;", "Lwzn;", "Z", BLOG, "Z"),
+        classes.put(HEADER, clazz(HEADER, "Landroid/widget/LinearLayout;", List.of(), List.of(nativeField(HEADER, "K", "Landroid/widget/TextView;", false), nativeField(HEADER, "w0", "Lav4;", true)),
+                List.of(method(HEADER, "t2", "V", AccessFlags.PRIVATE.getValue(), 21, bind, "Lgcg;", "Lpao;", "Z", BLOG, "Z"),
                         method(HEADER, "S0", "V", PUBLIC, 35, full, fullArgs), method(HEADER, "onDetachedFromWindow", "V", AccessFlags.PROTECTED.getValue(), 1, detach),
-                        method(HEADER, "Z0", STRING, AccessFlags.PRIVATE.getValue(), 4, displayName, "Lf3g;", BLOG), method(HEADER, "X1", "V", AccessFlags.PRIVATE.getValue(), 1, List.of(end())))));
+                        method(HEADER, "Z0", STRING, AccessFlags.PRIVATE.getValue(), 4, displayName, "Lgcg;", BLOG), method(HEADER, "X1", "V", AccessFlags.PRIVATE.getValue(), 1, List.of(end())))));
 
         classes.put(SHORT, clazz(SHORT, OBJECT, List.of(), List.of(nativeField(SHORT, "a", STRING, true), nativeField(SHORT, "g", STRING, true)), List.of(getter(SHORT, "m", STRING, "a"), getter(SHORT, "Y", STRING, "g"))));
         classes.put(RAW_BLOG, clazz(RAW_BLOG, SHORT, List.of(), List.of(), List.of()));
         String[] primaryArgs = parameters("Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/tumblr/rumblr/model/blog/BlogTheme;Ljava/lang/String;ZZZZZZZILcom/tumblr/rumblr/model/blog/SubscriptionPlan;Lcom/tumblr/rumblr/model/memberships/Subscription;ZZZLjava/lang/String;ZZZZIZZZZZZLjava/lang/String;IZZZZLcom/tumblr/rumblr/model/premiumold/TumblrmartAccessories;Ljava/util/List;ZLjava/lang/Boolean;Ljava/lang/String;ZZZJJJZLjava/util/List;Lcom/tumblr/rumblr/model/blog/BlogType;Lcom/tumblr/rumblr/model/ReplyConditions;JLjava/util/List;Lcom/tumblr/rumblr/model/BlazeControl;");
-        String[] primaryDefaults = Arrays.copyOf(primaryArgs, primaryArgs.length + 3); primaryDefaults[primaryArgs.length] = "I"; primaryDefaults[primaryArgs.length + 1] = "I"; primaryDefaults[primaryArgs.length + 2] = "Lc47;";
+        String[] primaryDefaults = Arrays.copyOf(primaryArgs, primaryArgs.length + 3); primaryDefaults[primaryArgs.length] = "I"; primaryDefaults[primaryArgs.length + 1] = "I"; primaryDefaults[primaryArgs.length + 2] = "Lw77;";
         List<Instruction> primary = AccountDexFixture.nops(84); primary.set(12, new ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 0, 50));
         primary.set(56, call(Opcode.INVOKE_DIRECT, OBJECT, "<init>", "V", new int[]{0}));
         primary.set(59, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 1, patched && variant.equals("wrong-primary-constructor") ? 96 : 95));
@@ -157,7 +157,7 @@ public final class MutualDexFixture {
         branch(following, 11, patched && variant.equals("bypass-following-default") ? 16 : 13);
         classes.put(FOLLOWER, clazz(FOLLOWER, OBJECT, List.of(), List.of(nativeField(FOLLOWER, "name", STRING, false), nativeField(FOLLOWER, "url", STRING, false), nativeField(FOLLOWER, "updated", "J", false), nativeField(FOLLOWER, "isFollowing", "Z", false), nativeField(FOLLOWER, "blog", SHORT, false)),
                 List.of(getter(FOLLOWER, "isFollowing", "Z", "isFollowing"), getter(FOLLOWER, "getBlog", SHORT, "blog"), method(FOLLOWER, "<init>", "V", CTOR, 7, follower, followerArgs),
-                        method(FOLLOWER, "<init>", "V", CTOR | AccessFlags.SYNTHETIC.getValue(), 10, following, STRING, STRING, "J", "Z", SHORT, "I", "Lc47;"))));
+                        method(FOLLOWER, "<init>", "V", CTOR | AccessFlags.SYNTHETIC.getValue(), 10, following, STRING, STRING, "J", "Z", SHORT, "I", "Lw77;"))));
         List<Instruction> pageCtor = List.of(call(Opcode.INVOKE_DIRECT, OBJECT, "<init>", "V", new int[]{0}), field(Opcode.IPUT, 1, 0, PAGE, "totalUsers", "I"), field(Opcode.IPUT_OBJECT, 2, 0, PAGE, "users", LIST),
                 field(Opcode.IPUT_OBJECT, 3, 0, PAGE, "paginationLinks", PAGINATION), field(Opcode.IPUT_OBJECT, 3, 0, PAGE, "links", PAGINATION), end());
         classes.put(PAGE, clazz(PAGE, OBJECT, List.of(), List.of(nativeField(PAGE, "users", LIST, true), nativeField(PAGE, "paginationLinks", PAGINATION, true), nativeField(PAGE, "links", PAGINATION, true), nativeField(PAGE, "totalUsers", "I", true)),
@@ -184,11 +184,11 @@ public final class MutualDexFixture {
         append(classes, CORE, null, List.of(method(CORE, "X", SERVICE, PUBLIC | STATIC | AccessFlags.DECLARED_SYNCHRONIZED.getValue(), 1, List.of(integer(0, 0), returns(0, true)))));
         List<Instruction> nativeRead = AccountDexFixture.nops(18); nativeRead.set(9, literal(1, ".tumblr.com")); nativeRead.set(13, literal(1, FIELDS));
         nativeRead.set(14, call(Opcode.INVOKE_INTERFACE, SERVICE, "followers", CALL, new int[]{0, 2, 1}, STRING, STRING)); nativeRead.set(15, result(0, true)); nativeRead.set(17, returns(0, true));
-        classes.put("Lcom/tumblr/ui/fragment/FollowerFragment;", clazz("Lcom/tumblr/ui/fragment/FollowerFragment;", OBJECT, List.of(), List.of(), List.of(method("Lcom/tumblr/ui/fragment/FollowerFragment;", "e5", CALL, PUBLIC, 3, nativeRead))));
-        classes.put(CALL, AccountDexFixture.contract(CALL, new String[]{"execute", "timeout", "cancel"}, new String[]{RESPONSE, "Li1m;", "V"}, new String[][]{ {}, {}, {} }));
+        classes.put("Lcom/tumblr/ui/fragment/FollowerFragment;", clazz("Lcom/tumblr/ui/fragment/FollowerFragment;", OBJECT, List.of(), List.of(), List.of(method("Lcom/tumblr/ui/fragment/FollowerFragment;", "f5", CALL, PUBLIC, 3, nativeRead))));
+        classes.put(CALL, AccountDexFixture.contract(CALL, new String[]{"execute", "timeout", "cancel"}, new String[]{RESPONSE, "Lhbm;", "V"}, new String[][]{ {}, {}, {} }));
         classes.put(TIME_UNIT, clazz(TIME_UNIT, "Ljava/lang/Enum;", List.of(), List.of(new ImmutableField(TIME_UNIT, "MILLISECONDS", TIME_UNIT,
                 PUBLIC | STATIC | AccessFlags.FINAL.getValue(), null, Set.of(), Set.of())), List.of()));
-        classes.put("Li1m;", clazz("Li1m;", OBJECT, List.of(), List.of(), List.of(method("Li1m;", "timeout", "Li1m;", PUBLIC, 4, List.of(returns(0, true)), "J", TIME_UNIT))));
+        classes.put("Lhbm;", clazz("Lhbm;", OBJECT, List.of(), List.of(), List.of(method("Lhbm;", "timeout", "Lhbm;", PUBLIC, 4, List.of(returns(0, true)), "J", TIME_UNIT))));
         classes.put(RESPONSE, clazz(RESPONSE, OBJECT, List.of(), List.of(nativeField(RESPONSE, "body", OBJECT, true)), List.of(getter(RESPONSE, "body", OBJECT, "body"), method(RESPONSE, "isSuccessful", "Z", PUBLIC, 1, List.of(integer(0, 1), returns(0, false))))));
         if (!patched) return;
 
@@ -202,7 +202,7 @@ public final class MutualDexFixture {
         contract(classes, "HushMutualLink", new String[]{"hushMutualLink"}, new String[]{STRING});
         contract(classes, "HushMutualResponse", new String[]{"hushMutualResponse", "hushMutualStatus"}, new String[]{OBJECT, "I"});
         append(classes, HEADER, BASE + "mutual/HushMutualHeader;", List.of(method(HEADER, "hushMutualNameView", OBJECT, PUBLIC, 2, List.of(field(Opcode.IGET_OBJECT, 0, 1, HEADER, "K", "Landroid/widget/TextView;"), returns(0, true)))));
-        append(classes, USER, BASE + "mutual/HushMutualAccount;", List.of(method(USER, "hushMutualBlogs", LIST, PUBLIC, 2, List.of(field(Opcode.IGET_OBJECT, 0, 1, USER, patched && variant.equals("wrong-account-list") ? "j" : "k", LIST), returns(0, true)))));
+        append(classes, USER, BASE + "mutual/HushMutualAccount;", List.of(method(USER, "hushMutualBlogs", LIST, PUBLIC, 2, List.of(field(Opcode.IGET_OBJECT, 0, 1, USER, patched && variant.equals("wrong-account-list") ? "k" : "l", LIST), returns(0, true)))));
         append(classes, PRIMARY, BASE + "mutual/HushPrimaryBlog;", List.of(getterBridge(PRIMARY, "hushMutualPrimary", "Z", "N0", "Z")));
         append(classes, SHORT, BASE + "mutual/HushMutualBlog;", List.of(getterBridge(SHORT, "hushMutualName", STRING, "m", STRING), getterBridge(SHORT, "hushMutualUuid", STRING, "Y", STRING)));
         append(classes, BLOG, BASE + "mutual/HushMutualBlog;", List.of(getterBridge(BLOG, "hushMutualName", STRING, "P", STRING), getterBridge(BLOG, "hushMutualUuid", STRING, variant.equals("wrong-blog-uuid") ? "P" : "t0", STRING)));
@@ -217,8 +217,8 @@ public final class MutualDexFixture {
         List<Method> source = new ArrayList<>();
         for (String name : List.of("first", "next")) source.add(method(SOURCE, name, OBJECT, PUBLIC, 4, List.of(call(Opcode.INVOKE_STATIC, CORE, "X", SERVICE, new int[]{}), result(0, true), literal(1, FIELDS),
                 call(variant.equals("request-virtual") ? Opcode.INVOKE_VIRTUAL : Opcode.INVOKE_INTERFACE, SERVICE, name.equals("first") ? "followers" : "followersPagination", CALL, new int[]{0, 3, 1}, STRING, STRING), result(0, true), returns(0, true)), STRING));
-        List<Instruction> execute = new ArrayList<>(List.of(new ImmutableInstruction12x(Opcode.MOVE_OBJECT, 0, 5), type(Opcode.CHECK_CAST, 0, CALL), call(Opcode.INVOKE_INTERFACE, CALL, "timeout", "Li1m;", new int[]{0}), result(1, true),
-                new ImmutableInstruction21c(Opcode.SGET_OBJECT, 2, new ImmutableFieldReference(TIME_UNIT, "MILLISECONDS", TIME_UNIT)), call(Opcode.INVOKE_VIRTUAL, "Li1m;", "timeout", "Li1m;", new int[]{1, 6, 7, 2}, "J", TIME_UNIT),
+        List<Instruction> execute = new ArrayList<>(List.of(new ImmutableInstruction12x(Opcode.MOVE_OBJECT, 0, 5), type(Opcode.CHECK_CAST, 0, CALL), call(Opcode.INVOKE_INTERFACE, CALL, "timeout", "Lhbm;", new int[]{0}), result(1, true),
+                new ImmutableInstruction21c(Opcode.SGET_OBJECT, 2, new ImmutableFieldReference(TIME_UNIT, "MILLISECONDS", TIME_UNIT)), call(Opcode.INVOKE_VIRTUAL, "Lhbm;", "timeout", "Lhbm;", new int[]{1, 6, 7, 2}, "J", TIME_UNIT),
                 call(Opcode.INVOKE_INTERFACE, CALL, "execute", RESPONSE, new int[]{0}), result(1, true), call(Opcode.INVOKE_VIRTUAL, RESPONSE, "isSuccessful", "Z", new int[]{1}), result(2, false), new ImmutableInstruction21t(Opcode.IF_EQZ, 2, 1),
                 call(Opcode.INVOKE_VIRTUAL, RESPONSE, "body", OBJECT, new int[]{1}), result(0, true), returns(0, true), integer(0, 0), returns(0, true)));
         branch(execute, 10, variant.equals("unsafe-http-body") ? 11 : 14);

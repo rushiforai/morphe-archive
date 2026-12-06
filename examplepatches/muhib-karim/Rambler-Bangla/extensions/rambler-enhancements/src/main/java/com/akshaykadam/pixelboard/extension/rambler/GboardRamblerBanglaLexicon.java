@@ -51,6 +51,7 @@ public final class GboardRamblerBanglaLexicon {
         "গুলোতে", "গুলোই", "গুলোর", "গুলোকে", "গুলাতে", "গুলাই", "গুলার",
         "গুলো", "গুলা", "টুকু", "দেরকে", "দেরই", "দের", "টাকে", "টাতে", "টার", "টাও", "টাই", "টায়",
         "টিকে", "টিতে", "টির", "টিও", "টিই", "টা", "টি", "কেও", "কেই", "তেও", "তেই",
+        "\u09af\u09bc\u09c7\u09b0", "\u09af\u09bc\u09c7",
         "কে", "তে", "এর", "ের", "ে", "য়", "রা", "ই", "ও"
     };
 
@@ -185,11 +186,17 @@ public final class GboardRamblerBanglaLexicon {
             synchronized (GboardRamblerBanglaLexicon.class) {
                 loading = false;
             }
-            READY.countDown();
         }
     }
 
     private static final ThreadLocal<Boolean> COLD_WAITED = new ThreadLocal<>();
+    private static final int MAX_CORRECT_WORD_LEN = 48;
+    private static final ThreadLocal<byte[]> UTF8_SCRATCH = new ThreadLocal<byte[]>() {
+        @Override
+        protected byte[] initialValue() {
+            return new byte[256];
+        }
+    };
 
     static void resetColdWaitForVoice() {
         COLD_WAITED.remove();
@@ -197,8 +204,9 @@ public final class GboardRamblerBanglaLexicon {
     }
 
     /**
-     * Returns the loaded snapshot, waiting briefly (up to 80 ms, at most once per voice commit)
-     * when cold-boot preload is still finishing; non-voice callers stay 0 ms non-blocking.
+     * Returns the loaded snapshot, waiting within the single shared 150ms voice cold-start
+     * deadline (at most once per voice commit) when preload is still finishing; non-voice callers
+     * stay 0 ms non-blocking.
      */
     static Snapshot ensureSnapshotNonBlocking() {
         Snapshot s = snapshot;
@@ -208,10 +216,13 @@ public final class GboardRamblerBanglaLexicon {
         preload();
         if (GboardRamblerLoanSpell.inVoice() && COLD_WAITED.get() != Boolean.TRUE) {
             COLD_WAITED.set(Boolean.TRUE);
-            try {
-                READY.await(200L, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
+            long remMs = GboardRamblerLoanSpell.remainingColdWaitMs();
+            if (remMs > 0L) {
+                try {
+                    READY.await(remMs, TimeUnit.MILLISECONDS);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                }
             }
             s = snapshot;
         }
@@ -234,19 +245,36 @@ public final class GboardRamblerBanglaLexicon {
         return s == null ? 0 : s.validCount;
     }
 
+    static int loadedValidWordCount() {
+        Snapshot s = snapshot;
+        return s == null ? -1 : s.validCount;
+    }
+
     public static long getLoadMs() {
         return loadMs;
     }
 
     public static boolean isValid(String word) {
-        if (word == null || word.length() < 2) {
+        if (word == null || word.length() < 2 || hasIllegalMatraAfterDeadChar(word)) {
             return false;
         }
         Snapshot s = ensureSnapshotNonBlocking();
         if (s == null || s.validCount == 0) {
             return false;
         }
-        return containsUtf8(s, word.getBytes(StandardCharsets.UTF_8));
+        return containsWord(s, word);
+    }
+
+    /** Returns true if {@code word} is directly in the 150k lexicon OR a valid stem + compatible Bengali suffix. */
+    static boolean isKnownOrInflected(String word) {
+        if (word == null || word.length() < 2 || hasIllegalMatraAfterDeadChar(word)) {
+            return false;
+        }
+        Snapshot s = ensureSnapshotNonBlocking();
+        if (s == null || s.validCount == 0) {
+            return false;
+        }
+        return containsWord(s, word) || hasValidStemAndSuffix(s, word);
     }
 
     /**
@@ -254,7 +282,7 @@ public final class GboardRamblerBanglaLexicon {
      * snap (Level 1 + Level 2), and agglutinative suffix stripping. Never blocks voice commits.
      */
     public static String correctWord(String word) {
-        if (word == null || word.length() < 2) {
+        if (word == null || word.length() < 2 || word.length() > MAX_CORRECT_WORD_LEN) {
             return word;
         }
         Snapshot s = ensureSnapshotNonBlocking();
@@ -265,7 +293,7 @@ public final class GboardRamblerBanglaLexicon {
         if (!direct.equals(word)) {
             return direct;
         }
-        if (containsUtf8(s, word.getBytes(StandardCharsets.UTF_8))) {
+        if (containsWord(s, word) || hasValidStemAndSuffix(s, word)) {
             return word;
         }
         // Agglutinative suffix stripping fallback (e.g. শবকিছুই -> সবকিছু + ই, সিক্ষকরা -> শিক্ষক + রা)
@@ -275,7 +303,7 @@ public final class GboardRamblerBanglaLexicon {
                 String outSuf = "তুকু".equals(suf) ? "টুকু" : suf;
                 String fixedStem = correctNoSuffix(s, stem, false);
                 boolean stemRepaired = !fixedStem.equals(stem);
-                if (!stemRepaired && "তুকু".equals(suf) && containsUtf8(s, stem.getBytes(StandardCharsets.UTF_8))) {
+                if (!stemRepaired && "তুকু".equals(suf) && containsWord(s, stem)) {
                     stemRepaired = true;
                 }
                 if (stemRepaired && isSuffixCompatible(fixedStem, outSuf)) {
@@ -286,7 +314,7 @@ public final class GboardRamblerBanglaLexicon {
         return word;
     }
 
-    private static boolean isSuffixCompatible(String stem, String suf) {
+    static boolean isSuffixCompatible(String stem, String suf) {
         if (stem.isEmpty()) {
             return false;
         }
@@ -299,6 +327,9 @@ public final class GboardRamblerBanglaLexicon {
         if ("\u09c7\u09b0".equals(suf) || "\u09c7".equals(suf)) {
             return !vowelSignEnd && !indepVowelEnd && last != '\u09ce' && last != '\u0982' && last != '\u0983';
         }
+        if ("\u09af\u09bc\u09c7\u09b0".equals(suf) || "\u09af\u09bc\u09c7".equals(suf)) {
+            return last == '\u0982' || vowelSignEnd || indepVowelEnd;
+        }
         if ("\u09af\u09bc".equals(suf) || "\u09b0".equals(suf)) {
             return vowelSignEnd || indepVowelEnd;
         }
@@ -309,8 +340,18 @@ public final class GboardRamblerBanglaLexicon {
         for (String suf : PROTECT_SUFFIXES) {
             if (word.length() > suf.length() + 1 && word.endsWith(suf)) {
                 String stem = word.substring(0, word.length() - suf.length());
-                if (containsUtf8(s, stem.getBytes(StandardCharsets.UTF_8))) {
-                    return true;
+                if (isSuffixCompatible(stem, suf)) {
+                    if (containsWord(s, stem)) {
+                        return true;
+                    }
+                    // Khanda-ta morphophonemic stem match: বিদ্যুতের -> বিদ্যুৎ + ের, ভবিষ্যতের -> ভবিষ্যৎ + ের
+                    if (("\u09c7\u09b0".equals(suf) || "\u09c7".equals(suf))
+                            && stem.charAt(stem.length() - 1) == '\u09a4') {
+                        String khandaStem = stem.substring(0, stem.length() - 1) + '\u09ce';
+                        if (containsWord(s, khandaStem)) {
+                            return true;
+                        }
+                    }
                 }
             }
         }
@@ -323,7 +364,7 @@ public final class GboardRamblerBanglaLexicon {
         }
         // Normalize illegal jofola (\u09CD\u09DF / \u09CD\u09AF\u09BC -> \u09CD\u09AF, e.g. ব্য়াপার -> ব্যাপার)
         String clean = fixIllegalJofola(word);
-        if (containsUtf8(s, clean.getBytes(StandardCharsets.UTF_8))) {
+        if (containsWord(s, clean)) {
             return clean;
         }
         // Repair extra া after jofola (ব্যাক্তি -> ব্যক্তি, ব্যাবহার -> ব্যবহার, ব্যাতিক্রম -> ব্যতিক্রম)
@@ -334,13 +375,13 @@ public final class GboardRamblerBanglaLexicon {
         // Exact missing-hasanta geminate conjunct repair (চছ -> চ্ছ, চচ -> চ্চ, e.g. যাচছে -> যাচ্ছে, খাচছে -> খাচ্ছে, হচছে -> হচ্ছে)
         if (clean.contains("চছ")) {
             String cand = clean.replace("চছ", "চ্ছ");
-            if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+            if (containsWord(s, cand)) {
                 return cand;
             }
             clean = cand;
         } else if (clean.contains("চচ")) {
             String cand = clean.replace("চচ", "চ্চ");
-            if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+            if (containsWord(s, cand)) {
                 return cand;
             }
         }
@@ -354,11 +395,14 @@ public final class GboardRamblerBanglaLexicon {
         // Colloquial Bengali verb endings (-তেসি -> -তেছি, -তেসে -> -তেছে, -তাসি -> -তাছি, etc.) on OOV verbs
         for (String[] pair : COLLOQUIAL_VERB_ENDINGS) {
             if (clean.length() > pair[0].length() + 1 && clean.endsWith(pair[0])) {
-                String cand = clean.substring(0, clean.length() - pair[0].length()) + pair[1];
-                if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                String stem = clean.substring(0, clean.length() - pair[0].length());
+                String cand = stem + pair[1];
+                if (containsWord(s, cand)) {
                     return cand;
                 }
-                clean = cand;
+                if (containsWord(s, stem + "তে") || containsWord(s, stem + "ে")) {
+                    clean = cand;
+                }
                 break;
             }
         }
@@ -367,12 +411,12 @@ public final class GboardRamblerBanglaLexicon {
             if (clean.length() > pair[0].length() + 1 && clean.endsWith(pair[0])) {
                 String stem = clean.substring(0, clean.length() - pair[0].length());
                 String cand = stem + pair[1];
-                if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                if (containsWord(s, cand)) {
                     return cand;
                 }
                 if (stem.length() >= 2) {
                     String gemCand = stem + "\u099a\u09cd" + pair[1];
-                    if (containsUtf8(s, gemCand.getBytes(StandardCharsets.UTF_8))) {
+                    if (containsWord(s, gemCand)) {
                         return gemCand;
                     }
                 }
@@ -390,20 +434,19 @@ public final class GboardRamblerBanglaLexicon {
         for (String[] pair : GENITIVE_TA_TO_TTA) {
             if (clean.length() > pair[0].length() + 1 && clean.endsWith(pair[0])) {
                 String stem = clean.substring(0, clean.length() - pair[0].length());
-                if (stem.length() >= 3 && stem.endsWith("\u09c7\u09b0")
-                        && containsUtf8(s, stem.getBytes(StandardCharsets.UTF_8))) {
+                if (stem.length() >= 3 && stem.endsWith("\u09c7\u09b0") && containsWord(s, stem)) {
                     return stem + pair[1];
                 }
-                if (!containsUtf8(s, (stem + "\u09a4\u09be").getBytes(StandardCharsets.UTF_8))) {
+                if (!containsWord(s, stem + "\u09a4\u09be")) {
                     boolean isBareTa = "\u09a4\u09be".equals(pair[0]);
                     if (isBareTa
-                            && (containsUtf8(s, (stem + "\u09a4\u09be\u09ae").getBytes(StandardCharsets.UTF_8))
-                                    || containsUtf8(s, (stem + "\u09a4\u09c7\u09a8").getBytes(StandardCharsets.UTF_8)))) {
+                            && (containsWord(s, stem + "\u09a4\u09be\u09ae")
+                                    || containsWord(s, stem + "\u09a4\u09c7\u09a8"))) {
                         return clean;
                     }
                     String target = stem + pair[1];
-                    if (containsUtf8(s, target.getBytes(StandardCharsets.UTF_8))
-                            || (!isBareTa && containsUtf8(s, (stem + "\u099f\u09be").getBytes(StandardCharsets.UTF_8)))) {
+                    if (containsWord(s, target)
+                            || (!isBareTa && containsWord(s, stem + "\u099f\u09be"))) {
                         return target;
                     }
                 }
@@ -412,7 +455,7 @@ public final class GboardRamblerBanglaLexicon {
         // OOV word-final ৈ -> ই (Avro 'oi' diphthong artifact: সবৈ -> সবই, একৈ -> একই)
         if (clean.length() >= 3 && clean.charAt(clean.length() - 1) == '\u09c8') {
             String cand = clean.substring(0, clean.length() - 1) + '\u0987';
-            if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+            if (containsWord(s, cand)) {
                 return cand;
             }
         }
@@ -423,14 +466,18 @@ public final class GboardRamblerBanglaLexicon {
             if (clean.length() >= 4
                     && clean.charAt(clean.length() - 3) == '\u09cd'
                     && clean.charAt(clean.length() - 2) == '\u09b0') {
-                if (containsUtf8(s, stripped.getBytes(StandardCharsets.UTF_8))) {
+                if (containsWord(s, stripped)) {
                     return stripped;
                 }
                 String strippedL1 = s.l1Index.get(skeleton1(stripped));
                 if (strippedL1 != null) {
                     return strippedL1;
                 }
-            } else if (containsUtf8(s, stripped.getBytes(StandardCharsets.UTF_8))) {
+                String strippedHom = repairSingleHomophoneInValid(s, stripped);
+                if (strippedHom != null) {
+                    return strippedHom;
+                }
+            } else if (containsWord(s, stripped)) {
                 return clean;
             }
         }
@@ -456,7 +503,7 @@ public final class GboardRamblerBanglaLexicon {
         if (fullHomophone != null) {
             return fullHomophone;
         }
-        // Protect valid_stem + valid_suffix (e.g. পরতে, দইটা, কতটায়, ডেস্কটপে, শুকাতে) before L2/L3/L4
+        // Protect valid_stem + valid_suffix (e.g. পরতে, দইটা, কতটায়, ডেস্কটপে, শুকাতে, মিটিংয়ের, বিদ্যুতের) before L2/L3/L4
         if (allowStemGuard && hasValidStemAndSuffix(s, clean)) {
             return clean;
         }
@@ -544,7 +591,7 @@ public final class GboardRamblerBanglaLexicon {
                 String swapPartner = orig == '\u09a1' ? "\u09a2\u09bc" : "\u09a1\u09bc";
                 for (String rep : new String[] { "\u09b0", swapPartner }) {
                     String cand = prefix + rep + tail;
-                    if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                    if (containsWord(s, cand)) {
                         return cand;
                     }
                 }
@@ -556,7 +603,7 @@ public final class GboardRamblerBanglaLexicon {
                 String tail = word.substring(i + 1);
                 for (String rep : new String[] { "\u09a1\u09bc", "\u09a2\u09bc" }) {
                     String cand = prefix + rep + tail;
-                    if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                    if (containsWord(s, cand)) {
                         return cand;
                     }
                 }
@@ -569,7 +616,7 @@ public final class GboardRamblerBanglaLexicon {
             for (char alt : alts) {
                 buf[i] = alt;
                 String cand = new String(buf);
-                if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                if (!hasIllegalMatraAfterDeadChar(cand) && containsWord(s, cand)) {
                     return cand;
                 }
             }
@@ -643,7 +690,7 @@ public final class GboardRamblerBanglaLexicon {
             char c2 = word.charAt(i + 1);
             if (isBengaliConsonant(c1) && isBengaliConsonant(c2)) {
                 String cand = word.substring(0, i + 1) + '\u09cd' + word.substring(i + 1);
-                if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                if (containsWord(s, cand)) {
                     return cand;
                 }
             }
@@ -655,7 +702,7 @@ public final class GboardRamblerBanglaLexicon {
         for (String[] pair : NASAL_CONJUNCT_PAIRS) {
             if (word.contains(pair[0])) {
                 String cand = word.replace(pair[0], pair[1]);
-                if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                if (containsWord(s, cand)) {
                     return cand;
                 }
             }
@@ -675,7 +722,7 @@ public final class GboardRamblerBanglaLexicon {
                 continue;
             }
             String signed = word.substring(0, i) + sign + word.substring(i + 1);
-            if (containsUtf8(s, signed.getBytes(StandardCharsets.UTF_8))) {
+            if (containsWord(s, signed)) {
                 return signed;
             }
             if (n >= 5 && (c == '\u0986' || c == '\u0985')) {
@@ -683,7 +730,7 @@ public final class GboardRamblerBanglaLexicon {
                 int hits = 0;
                 for (char ch : BENGALI_CONSONANTS) {
                     String cand = word.substring(0, i) + ch + word.substring(i + 1);
-                    if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                    if (containsWord(s, cand)) {
                         unique = cand;
                         hits++;
                         if (hits > 1) {
@@ -724,7 +771,7 @@ public final class GboardRamblerBanglaLexicon {
             }
             buf[i] = alt;
             String cand = new String(buf);
-            if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+            if (containsWord(s, cand)) {
                 unique = cand;
                 hits++;
                 if (hits > 1) {
@@ -768,7 +815,7 @@ public final class GboardRamblerBanglaLexicon {
             return null;
         }
         String cand = word.substring(0, word.length() - 2) + "\u09a8\u09cd\u09af";
-        if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+        if (containsWord(s, cand)) {
             return cand;
         }
         return repairSingleHomophoneInValid(s, cand);
@@ -818,7 +865,7 @@ public final class GboardRamblerBanglaLexicon {
     private static String repairConjunctOmissionInValid(Snapshot s, String word) {
         if (word.contains("\u09a4\u09cd\u09a4")) {
             String cand = word.replace("\u09a4\u09cd\u09a4", "\u09a4\u09cd\u09ac");
-            if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+            if (containsWord(s, cand)) {
                 return cand;
             }
             String hit = s.l1Index.get(skeleton1(cand));
@@ -849,7 +896,7 @@ public final class GboardRamblerBanglaLexicon {
     }
 
     private static String matchValidOrSameLenL1(Snapshot s, String cand) {
-        if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+        if (containsWord(s, cand)) {
             return cand;
         }
         if (cand.length() >= 3) {
@@ -911,7 +958,7 @@ public final class GboardRamblerBanglaLexicon {
                     }
                 }
                 String cand = sb.toString();
-                if (containsUtf8(s, cand.getBytes(StandardCharsets.UTF_8))) {
+                if (containsWord(s, cand)) {
                     uniqueDrop = cand;
                     dropHits++;
                     if (dropHits > 1) {
@@ -956,7 +1003,10 @@ public final class GboardRamblerBanglaLexicon {
             }
             long t0 = System.nanoTime();
             try {
-                HashMap<String, String> l1 = new HashMap<String, String>(262144);
+                // Size L1 strictly to spoken/high-frequency vocabulary (~29.7K words) rather than
+                // backfilling all 150K rare literary forms (saves ~10-12 MB heap & ~60ms cold load;
+                // full 150K valid binary-search table + repairSingleHomophoneInValid remain intact).
+                HashMap<String, String> l1 = new HashMap<String, String>(65536);
                 HashMap<String, String> l2 = new HashMap<String, String>(32768);
                 HashMap<String, String> l3 = new HashMap<String, String>(32768);
                 HashMap<String, String> l4 = new HashMap<String, String>(16384);
@@ -1003,9 +1053,9 @@ public final class GboardRamblerBanglaLexicon {
                 }
 
                 // 2. Load every sorted authoritative Bengali word (roots plus generated inflections) into a flat UTF-8 byte blob
-                //    + int[] offset table (zero 144K String.getBytes overhead) and backfill formal/inflected L1 entries.
+                //    + int[] offset table (zero 150K String.getBytes overhead and zero rare-word L1 heap bloat).
                 byte[] validGz = decodeBase64Chunks(GboardRamblerBanglaLexiconData.validDeltaGzipBase64Chunks());
-                byte[] blob = new byte[4_200_000];
+                byte[] blob = new byte[4_400_000];
                 int blobPos = 0;
                 int maxCount = GboardRamblerBanglaLexiconData.VALID_COUNT + 64;
                 int[] offsets = new int[maxCount + 1];
@@ -1037,12 +1087,6 @@ public final class GboardRamblerBanglaLexicon {
                         offsets[count] = blobPos;
                         blobPos = appendUtf8(blob, blobPos, w);
                         count++;
-                        if (w.length() >= 3) {
-                            String k1 = skeleton1(w);
-                            if (!l1.containsKey(k1)) {
-                                l1.put(k1, w);
-                            }
-                        }
                     }
                 }
                 offsets[count] = blobPos;
@@ -1060,8 +1104,50 @@ public final class GboardRamblerBanglaLexicon {
         }
     }
 
+    /** Rejects malformed entries where a dependent vowel matra follows khanda-ta (ৎ) or anusvara (ং). */
+    private static boolean hasIllegalMatraAfterDeadChar(String w) {
+        for (int i = 1; i < w.length(); i++) {
+            char c = w.charAt(i);
+            if ((c >= '\u09be' && c <= '\u09cc') || c == '\u09d7') {
+                char prev = w.charAt(i - 1);
+                if (prev == '\u09ce' || prev == '\u0982' || prev == '\u0983') {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Lower penalty prefers modern everyday letters (ন, স, ি, ু) over archaic/Sanskritized ones (ণ, ষ, ী, ূ) on ties. */
+    private static int modernOrthoPenalty(String w) {
+        int pen = 0;
+        for (int i = 0; i < w.length(); i++) {
+            char c = w.charAt(i);
+            if (c == '\u09a3' || c == '\u09b7' || c == '\u0988' || c == '\u098a') {
+                pen += 3;
+            } else if (c == '\u09c0' || c == '\u09c2' || c == '\u09ce' || c == '\u0999') {
+                pen += 1;
+            }
+        }
+        return pen;
+    }
+
+    /** Zero-allocation UTF-8 binary search using reusable thread-local byte scratch buffer. */
+    private static boolean containsWord(Snapshot s, String word) {
+        if (word == null || word.isEmpty()) {
+            return false;
+        }
+        int maxBytes = word.length() * 3;
+        byte[] buf = UTF8_SCRATCH.get();
+        if (buf.length < maxBytes) {
+            buf = new byte[maxBytes];
+        }
+        int keyLen = appendUtf8(buf, 0, word);
+        return containsUtf8(s, buf, keyLen);
+    }
+
     /** Binary search on UTF-8 sorted byte blob (UTF-8 preserves BMP Unicode code-point order). */
-    private static boolean containsUtf8(Snapshot s, byte[] key) {
+    private static boolean containsUtf8(Snapshot s, byte[] key, int keyLen) {
         int lo = 0;
         int hi = s.validCount - 1;
         byte[] blob = s.validBlob;
@@ -1070,7 +1156,7 @@ public final class GboardRamblerBanglaLexicon {
             int mid = (lo + hi) >>> 1;
             int start = offsets[mid];
             int len = offsets[mid + 1] - start;
-            int cmp = compareUnsigned(blob, start, len, key);
+            int cmp = compareUnsigned(blob, start, len, key, keyLen);
             if (cmp < 0) {
                 lo = mid + 1;
             } else if (cmp > 0) {
@@ -1082,7 +1168,7 @@ public final class GboardRamblerBanglaLexicon {
         return false;
     }
 
-    /** Returns true iff any word in the 144,346-word lexicon starts with {@code prefix}. */
+    /** Returns true iff any word in the 150K lexicon starts with {@code prefix}. */
     static boolean hasPrefix(String prefix) {
         if (prefix == null || prefix.isEmpty()) {
             return false;
@@ -1091,7 +1177,12 @@ public final class GboardRamblerBanglaLexicon {
         if (s == null || s.validCount == 0) {
             return false;
         }
-        byte[] key = prefix.getBytes(StandardCharsets.UTF_8);
+        int maxBytes = prefix.length() * 3;
+        byte[] key = UTF8_SCRATCH.get();
+        if (key.length < maxBytes) {
+            key = new byte[maxBytes];
+        }
+        int keyLen = appendUtf8(key, 0, prefix);
         int lo = 0;
         int hi = s.validCount - 1;
         byte[] blob = s.validBlob;
@@ -1100,7 +1191,7 @@ public final class GboardRamblerBanglaLexicon {
             int mid = (lo + hi) >>> 1;
             int start = offsets[mid];
             int len = offsets[mid + 1] - start;
-            int cmp = comparePrefixUnsigned(blob, start, len, key);
+            int cmp = comparePrefixUnsigned(blob, start, len, key, keyLen);
             if (cmp < 0) {
                 lo = mid + 1;
             } else if (cmp > 0) {
@@ -1112,8 +1203,8 @@ public final class GboardRamblerBanglaLexicon {
         return false;
     }
 
-    private static int comparePrefixUnsigned(byte[] a, int aOff, int aLen, byte[] p) {
-        int min = Math.min(aLen, p.length);
+    private static int comparePrefixUnsigned(byte[] a, int aOff, int aLen, byte[] p, int pLen) {
+        int min = Math.min(aLen, pLen);
         for (int i = 0; i < min; i++) {
             int va = a[aOff + i] & 0xFF;
             int vb = p[i] & 0xFF;
@@ -1121,11 +1212,11 @@ public final class GboardRamblerBanglaLexicon {
                 return va - vb;
             }
         }
-        return aLen >= p.length ? 0 : -1;
+        return aLen >= pLen ? 0 : -1;
     }
 
-    private static int compareUnsigned(byte[] a, int aOff, int aLen, byte[] b) {
-        int min = Math.min(aLen, b.length);
+    private static int compareUnsigned(byte[] a, int aOff, int aLen, byte[] b, int bLen) {
+        int min = Math.min(aLen, bLen);
         for (int i = 0; i < min; i++) {
             int va = a[aOff + i] & 0xFF;
             int vb = b[i] & 0xFF;
@@ -1133,7 +1224,7 @@ public final class GboardRamblerBanglaLexicon {
                 return va - vb;
             }
         }
-        return aLen - b.length;
+        return aLen - bLen;
     }
 
     /**

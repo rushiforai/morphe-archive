@@ -9,6 +9,8 @@ https://jbbs.shitaraba.net/computer/45040/ <br>
 
 # Haiagaru for Morphe
 
+[日本語Wiki](docs/wiki.md)
+
 ChMateに設定・閲覧・検索・NG・バックアップ機能を追加するMorpheパッチです。
 対応する元APKは **0.8.10.191 dev／0.8.10.226 dev／0.8.10.242 dev** です。0.8.10.241と0.8.10.243 devは対応対象外です。
 
@@ -194,6 +196,7 @@ https://github.com/areteruhiro/Haiagaru-Morphe/
 ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
 
 - Kitadai 様
+- フォルダブル野郎 様
 - ポジ 様
 - yujirox 様
 - ﾜｯﾁｮｲ 8f01-uDul 様
@@ -229,6 +232,8 @@ https://github.com/nonnonstop/Tsubonofuta
 
 Forked from Binnosoko
 https://github.com/Chipppppppppp/Binnosoko
+
+[![DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/areteruhiro/Haiagaru-Morphe)
 
 Contribution <br>
 

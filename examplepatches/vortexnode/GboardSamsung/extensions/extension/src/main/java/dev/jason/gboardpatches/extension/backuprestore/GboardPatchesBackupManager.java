@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Set;
 
 import dev.jason.gboardpatches.extension.BuildConfig;
+import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 import dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettings;
 import dev.jason.gboardpatches.extension.clipboardcontentlimit.GboardClipboardContentLimitSettings;
 import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoSettings;
@@ -81,11 +83,44 @@ public final class GboardPatchesBackupManager {
             new BackupModuleDescriptor("gboard-stock.settings",
                     "Gboard settings", GboardStockSettingsBackupBridge.MIRROR_PREF_FILE,
                     GboardStockSettingsBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-patches.key-effects",
+                    "Key press effects and sounds", GboardKeyEffectsBackupBridge.MIRROR_PREF_FILE,
+                    GboardKeyEffectsBackupBridge::restoreFromMirror),
             new BackupModuleDescriptor("gboard-patches.custom-sounds",
                     "Custom key sounds", GboardKeySoundsBackupBridge.MIRROR_PREF_FILE,
                     GboardKeySoundsBackupBridge::restoreFromMirror)));
 
     private GboardPatchesBackupManager() {
+    }
+
+    public static String localizedModuleName(Context context, String moduleId, String fallback) {
+        if (context == null || moduleId == null) {
+            return fallback != null ? fallback : "";
+        }
+        int resId = switch (moduleId) {
+            case "gboard-patches.core" -> R.string.gboard_patches_backup_module_core;
+            case "gboard-patches.manual-incognito" -> R.string.gboard_patches_backup_module_manual_incognito;
+            case "gboard-patches.settings-homepage" -> R.string.gboard_patches_backup_module_settings_homepage;
+            case "gboard-patches.clipboard" -> R.string.gboard_patches_backup_module_clipboard;
+            case "gboard-patches.symbol-footer" -> R.string.gboard_patches_backup_module_symbol_footer;
+            case "gboard-patches.ai-writing-tools" -> R.string.gboard_patches_backup_module_ai_writing_tools;
+            case "gboard-patches.clipboard-content-limit" -> R.string.gboard_patches_backup_module_clipboard_content_limit;
+            case "gboard-patches.custom-symbol-recents" -> R.string.gboard_patches_backup_module_custom_symbol_recents;
+            case "gboard-patches.text-shortcuts" -> R.string.gboard_patches_backup_module_text_shortcuts;
+            case "gboard-stock.personal-dictionary" -> R.string.gboard_patches_backup_module_personal_dictionary;
+            case "gboard-stock.pinned-clipboard" -> R.string.gboard_patches_backup_module_pinned_clipboard;
+            case "gboard-stock.settings" -> R.string.gboard_patches_backup_module_stock_settings;
+            case "gboard-patches.key-effects" -> R.string.gboard_patches_backup_module_key_effects;
+            case "gboard-patches.custom-sounds" -> R.string.gboard_patches_backup_module_custom_sounds;
+            default -> 0;
+        };
+        if (resId == 0) {
+            return fallback != null ? fallback : moduleId;
+        }
+        String localized = GboardSettingsText.get(context, resId);
+        return (localized == null || localized.isEmpty())
+                ? (fallback != null ? fallback : moduleId)
+                : localized;
     }
 
     public static String exportBackup(Context context) {
@@ -321,6 +356,8 @@ public final class GboardPatchesBackupManager {
                 storageContext, stores.get(GboardPinnedClipboardBackupBridge.MIRROR_PREF_FILE));
         GboardStockSettingsBackupBridge.snapshotToMirror(
                 storageContext, stores.get(GboardStockSettingsBackupBridge.MIRROR_PREF_FILE));
+        GboardKeyEffectsBackupBridge.snapshotToMirror(
+                storageContext, stores.get(GboardKeyEffectsBackupBridge.MIRROR_PREF_FILE));
         GboardKeySoundsBackupBridge.snapshotToMirror(
                 storageContext, stores.get(GboardKeySoundsBackupBridge.MIRROR_PREF_FILE));
         return stores;
@@ -651,6 +688,8 @@ public final class GboardPatchesBackupManager {
                 synchronizedAll &= GboardPersonalDictionaryBackupBridge.restoreFromMirror(context, merge);
             } else if ("gboard-stock.pinned-clipboard".equals(descriptor.logicalId)) {
                 synchronizedAll &= GboardPinnedClipboardBackupBridge.restoreFromMirror(context, merge);
+            } else if ("gboard-patches.key-effects".equals(descriptor.logicalId)) {
+                synchronizedAll &= GboardKeyEffectsBackupBridge.restoreFromMirror(context, merge);
             } else if ("gboard-patches.custom-sounds".equals(descriptor.logicalId)) {
                 synchronizedAll &= GboardKeySoundsBackupBridge.restoreFromMirror(context, merge);
             } else {

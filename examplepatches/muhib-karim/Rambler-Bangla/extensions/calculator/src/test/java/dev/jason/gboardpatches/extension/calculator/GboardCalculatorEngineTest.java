@@ -52,6 +52,82 @@ public final class GboardCalculatorEngineTest {
         assertResult("-".repeat(120) + "1+1", "2");
     }
 
+    @Test
+    public void supportsPercentagePowerAndImplicitMultiplication() {
+        assertResult("500+15%", "575");
+        assertResult("500-10%", "450");
+        assertResult("15%*500", "75");
+        assertResult("500*15%", "75");
+        assertResult("200%", "2");
+        assertResult("100+50%+10%", "165");
+        assertResult("500+(10+5)%", "575");
+        assertResult("500+15%*2", "500.3");
+        assertResult("100/50%", "200");
+
+        assertResult("2^10", "1024");
+        assertResult("2^3^2", "512");
+        assertResult("2^-3", "0.125");
+        assertResult("-2^2", "-4");
+        assertResult("(-2)^2", "4");
+        assertResult("2*3^2", "18");
+        assertResult("9^0.5", "3");
+        assertResult("0^0", "1");
+        assertResult("0^5", "0");
+
+        assertResult("2(3+4)", "14");
+        assertResult("(2+3)(4+5)", "45");
+        assertResult("(2+3)4", "20");
+        assertResult("2(3)(4)", "24");
+        assertResult("-2(3+4)", "-14");
+        assertResult("15%(200)", "30");
+        assertResult("2(3)^2", "18");
+    }
+
+    @Test
+    public void supportsThousandsCommasAndBengaliDigits() {
+        assertResult("1,500+600", "2100");
+        assertResult("1,234,567+1", "1234568");
+        assertResult("1,00,000+500", "100500");
+        assertResult("1,500.25+0.75", "1501");
+        assertResult("\u09e7\u09e8+\u09e9\u09ea", "46");
+        assertResult("\u09e7,\u09eb\u09e6\u09e6+\u09ec\u09e6\u09e6", "2100");
+
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR,
+                GboardCalculatorEngine.evaluate("1,2+3").getStatus());
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR,
+                GboardCalculatorEngine.evaluate("1,50+600").getStatus());
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR,
+                GboardCalculatorEngine.evaluate("1234,567+1").getStatus());
+    }
+
+    @Test
+    public void distinguishesDivideByZeroFromOverflowAndDomainErrors() {
+        GboardCalculatorEngine.Evaluation divZero = GboardCalculatorEngine.evaluate("1/0");
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR, divZero.getStatus());
+        Assert.assertEquals("Cannot divide by zero", divZero.getMessage());
+
+        GboardCalculatorEngine.Evaluation zeroNegPow = GboardCalculatorEngine.evaluate("0^-2");
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR, zeroNegPow.getStatus());
+        Assert.assertEquals("Cannot divide by zero", zeroNegPow.getMessage());
+
+        GboardCalculatorEngine.Evaluation expOverflow = GboardCalculatorEngine.evaluate("2^1001");
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR, expOverflow.getStatus());
+        Assert.assertNotEquals("Cannot divide by zero", expOverflow.getMessage());
+
+        GboardCalculatorEngine.Evaluation negExpOverflow = GboardCalculatorEngine.evaluate("2^-1001");
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR, negExpOverflow.getStatus());
+        Assert.assertNotEquals("Cannot divide by zero", negExpOverflow.getMessage());
+
+        GboardCalculatorEngine.Evaluation domainErr = GboardCalculatorEngine.evaluate("(-2)^0.5");
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR, domainErr.getStatus());
+        Assert.assertNotEquals("Cannot divide by zero", domainErr.getMessage());
+
+        Assert.assertEquals(GboardCalculatorEngine.Status.VALID,
+                GboardCalculatorEngine.evaluate("2^1000").getStatus());
+        Assert.assertEquals(GboardCalculatorEngine.Status.INCOMPLETE,
+                GboardCalculatorEngine.evaluate("2^").getStatus());
+    }
+
     private static void assertResult(String expression, String expected) {
         GboardCalculatorEngine.Evaluation evaluation =
                 GboardCalculatorEngine.evaluate(expression);

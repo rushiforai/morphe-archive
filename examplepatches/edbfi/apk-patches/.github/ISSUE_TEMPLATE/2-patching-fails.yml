@@ -10,9 +10,9 @@ body:
       options:
         - label: I searched the open and closed issues for this problem.
           required: true
-        - label: I used the app version listed for my edition in [Supported apps](https://github.com/edbfi/apk-patches#supported-apps) or the [archived ReVanced table](https://github.com/edbfi/apk-patches/blob/v0.4.0/README.md#supported-apps), with the latest release or a Reseam preview build.
+        - label: I used the app version listed for my edition in [Supported apps](https://github.com/edbfi/apk-patches#supported-apps), with the latest release or a [Reseam preview build](https://github.com/edbfi/apk-patches/blob/main/docs/install/reseam.md).
           required: true
-        - label: I patched with only this bundle. If using ReVanced Manager, that means unticking ReVanced Patches.
+        - label: I patched with only this bundle.
           required: true
   - type: dropdown
     id: ecosystem
@@ -22,7 +22,6 @@ body:
       options:
         - Morphe (patches-X.Y.Z.mpp)
         - Reseam preview (edbfi-patches.reseam)
-        - ReVanced (deprecated, patches-X.Y.Z.rvp)
     validations:
       required: true
   - type: input
@@ -83,8 +82,6 @@ body:
     attributes:
       label: Patcher log
       description: |
-        - **ReVanced Manager:** once patching stops, tap the second icon in the bottom bar of the patching screen (**Save logs**; long-press an icon to see its name). If Manager itself crashes, use Settings → Advanced → **Export debug logs**.
-        - **ReVanced CLI:** the whole terminal output of the `patch` command.
         - **Morphe Manager:** with Settings → **Expert mode** on, the patching screen shows the log; tap **Copy** in its bottom bar (after a successful patch, tap **Logs** first). Without Expert mode, a failed run's **Error details** has a **Copy** button. If Manager itself crashes, use Settings → **Help & info** → **Export debug logs**.
         - **Morphe CLI or Reseam CLI:** the whole terminal output of the `patch` command.
         - **Reseam Manager:** copy the patch result and include the error details shown on screen.

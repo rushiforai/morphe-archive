@@ -13,16 +13,11 @@ import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.opcode
-import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.util.getReference
 import app.morphe.patches.protonvpn.shared.anchors.isFreeUserCall
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal fun freeUserCheckFingerprint(
     definingClass: String? = null,
@@ -53,21 +48,13 @@ private fun Match.clearFreeUserResult() {
 
 internal fun clearFreeUserCheck(check: Fingerprint) = check.match().clearFreeUserResult()
 
-internal fun clearFreeUserChecks(check: Fingerprint) = check.matchAll().forEach { it.clearFreeUserResult() }
-
-internal fun clearFreeUserCheckInLambdaOf(owner: Fingerprint) {
-    val instantiatedTypes = owner.originalClassDef.methods
-        .flatMap { it.instructionsOrNull ?: emptyList() }
-        .filter { it.opcode == Opcode.NEW_INSTANCE }
-        .mapNotNull { it.getReference<TypeReference>()?.type }
-        .toSet()
-    val check = instantiatedTypes.mapNotNull { type ->
-        val classDef = classDefByOrNull(type) ?: return@mapNotNull null
-        freeUserCheckFingerprint(definingClass = type, name = "invokeSuspend")
-            .takeIf { it.matchOrNull(classDef) != null }
-    }.singleOrNull() ?: throw PatchException(
-        "Expected one invokeSuspend free-user check in a class instantiated by " +
-            "${owner.originalClassDef.type}",
-    )
-    clearFreeUserCheck(check)
+internal fun clearFreeUserCheckOrSkip(check: Fingerprint, piece: String) {
+    val match = check.matchOrNull()
+    if (match == null) {
+        println("[protonvpn] skipped $piece: no match")
+    } else {
+        match.clearFreeUserResult()
+    }
 }
+
+internal fun clearFreeUserChecks(check: Fingerprint) = check.matchAll().forEach { it.clearFreeUserResult() }

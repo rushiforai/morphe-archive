@@ -74,22 +74,29 @@ internal fun BytecodePatchContext.creatorRow(): CreatorRow {
 private fun field(instruction: Instruction?) = (instruction as? ReferenceInstruction)?.reference as? FieldReference
 
 /**
- * True when [at] starts the row's padding: the row's layout and its top padding read from the same
- * register, a zero, then setPaddingRelative on the layout with that top and the zero as its bottom.
- * 14.45.0 works out the start and end sizes earlier, so only these two reads sit next to the call,
- * and the top's read can overwrite the row's own register.
+ * True when [at] is the row's layout read that starts its padding: the row's layout and its top
+ * padding read from the same register, a zero, then setPaddingRelative on the layout with that top
+ * and the zero as its bottom. The start and end sizes are worked out earlier, so only these reads sit
+ * next to the call. 14.45.0 reads the layout, then the top, and the top's read can overwrite the
+ * row's own register. 14.46.0 (`lvg.b`) reads the top first, with a branch that puts a zero top in
+ * the same register jumping straight to the layout read, so the layout read is where both meet.
  */
 private fun padsRow(body: List<Instruction>, at: Int): Boolean {
-    if (at + 3 >= body.size) return false
     val layout = body[at]
-    val top = body[at + 1]
-    val zero = body[at + 2]
-    val pad = body[at + 3]
-    if (layout.opcode != Opcode.IGET_OBJECT || top.opcode != Opcode.IGET) return false
-    val reads = listOf(layout, top).map { field(it) }
-    if (reads.any { it == null || it.definingClass != CREATOR_ATTRIBUTION }) return false
-    if (reads[0]!!.type != "Landroid/widget/LinearLayout;" || reads[1]!!.type != "I") return false
-    if ((layout as TwoRegisterInstruction).registerB != (top as TwoRegisterInstruction).registerB) return false
+    if (layout.opcode != Opcode.IGET_OBJECT) return false
+    val layoutField = field(layout)
+    if (layoutField?.definingClass != CREATOR_ATTRIBUTION || layoutField.type != "Landroid/widget/LinearLayout;") return false
+    val row = (layout as TwoRegisterInstruction).registerB
+    fun readsTop(instruction: Instruction?) = instruction?.opcode == Opcode.IGET && (instruction as TwoRegisterInstruction).registerB == row &&
+        field(instruction).let { it?.definingClass == CREATOR_ATTRIBUTION && it.type == "I" }
+    val topAt = when {
+        readsTop(body.getOrNull(at + 1)) -> at + 1
+        readsTop(body.getOrNull(at - 1)) && (body[at - 1] as TwoRegisterInstruction).registerA != layout.registerA -> at - 1
+        else -> return false
+    }
+    val top = body[topAt] as TwoRegisterInstruction
+    val zero = body.getOrNull(maxOf(at, topAt) + 1) ?: return false
+    val pad = body.getOrNull(maxOf(at, topAt) + 2) ?: return false
     if (zero.opcode != Opcode.CONST_4 || pad.opcode != Opcode.INVOKE_VIRTUAL) return false
     if (((pad as ReferenceInstruction).reference as? MethodReference)?.toString() != SET_PADDING) return false
     val call = pad as FiveRegisterInstruction

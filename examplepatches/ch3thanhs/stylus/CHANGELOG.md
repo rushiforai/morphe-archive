@@ -1,3 +1,38 @@
+## [1.13.0](https://github.com/ch3thanhs/stylus/compare/v1.12.3...v1.13.0) (2026-12-05)
+
+### ✨ New Features
+
+* **github:** add round splash icon patch ([5075294](https://github.com/ch3thanhs/stylus/commit/50752948be121331182bb4603f4ca6afd306ad8f))
+
+### 🐛 Bug Fixes
+
+* **ChatGPT:** Render bold and italic text with custom fonts ([deb05c1](https://github.com/ch3thanhs/stylus/commit/deb05c1ba1b579ae8f9e808918b143b65ea05058))
+* **ChatGPT:** Render combined bold and italic text with custom fonts ([3aff1a2](https://github.com/ch3thanhs/stylus/commit/3aff1a235ffba5b9f56e51feb1784b1a083b658f))
+
+### 🚀 Updated App Support
+
+* **ChatGPT:** Update app support to 1.2026.335 ([0d2c8f1](https://github.com/ch3thanhs/stylus/commit/0d2c8f115d71b0ce07b45a9a51e5ca064a955283))
+
+## [1.13.0-dev.2](https://github.com/ch3thanhs/stylus/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **ChatGPT:** Render combined bold and italic text with custom fonts ([3aff1a2](https://github.com/ch3thanhs/stylus/commit/3aff1a235ffba5b9f56e51feb1784b1a083b658f))
+
+## [1.13.0-dev.1](https://github.com/ch3thanhs/stylus/compare/v1.12.3...v1.13.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* **github:** add round splash icon patch ([5075294](https://github.com/ch3thanhs/stylus/commit/50752948be121331182bb4603f4ca6afd306ad8f))
+
+### 🐛 Bug Fixes
+
+* **ChatGPT:** Render bold and italic text with custom fonts ([deb05c1](https://github.com/ch3thanhs/stylus/commit/deb05c1ba1b579ae8f9e808918b143b65ea05058))
+
+### 🚀 Updated App Support
+
+* **ChatGPT:** Update app support to 1.2026.335 ([0d2c8f1](https://github.com/ch3thanhs/stylus/commit/0d2c8f115d71b0ce07b45a9a51e5ca064a955283))
+
 ## [1.12.3](https://github.com/ch3thanhs/stylus/compare/v1.12.2...v1.12.3) (2026-12-04)
 
 ### 🚀 Updated App Support

@@ -44,10 +44,13 @@ public final class PreviewViewportInstrumentation extends Instrumentation {
  }
  void exercise(boolean useRecycler,int padding)throws Exception{
   setup(useRecycler,padding);
-  main(()->{select(30,-22);return null;});pause();
+  main(()->{select(20,-22);return null;});pause();
   final int[] anchor=main(()->new int[]{first(),child(first()).getTop()});
   main(()->{stat("opening",new Class<?>[]{View.class},list);change(anchor[0],440,"SiteCards");ok((Boolean)stat("pending",new Class<?>[]{View.class},list),"first visible card anchors immediately after open");return null;});pause();
-  main(()->{ok(first()==anchor[0]&&Math.abs(child(anchor[0]).getTop()-anchor[1])<=1,"unread/header position retained after card expansion");return null;});
+  main(()->{ok(first()==anchor[0]&&Math.abs(child(anchor[0]).getTop()-anchor[1])<=1,"first visible response retained after card expansion");return null;});
+  main(()->{select(29,-70);return null;});pause();
+  main(()->{stat("opening",new Class<?>[]{View.class},list);change(29,440,"SiteCards");notifyRows();return null;});pause();
+  main(()->{View marker=child(30);ok(marker!=null&&Math.abs(marker.getTop()-list.getPaddingTop())<=1,"card above unread marker keeps it at the top");return null;});
   main(()->{select(20,-13);return null;});pause();final int[] middle=main(()->new int[]{first(),child(first()).getTop()});
   final boolean[] guarding={true};final int[] frames={0,0};
   main(()->{

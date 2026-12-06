@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-11-14
+ * Modified by lavinhoque33, 2026-12-05
  */
 
 package app.morphe.patches.youtube.utils.loadvideo
@@ -17,7 +18,6 @@ import app.morphe.patches.youtube.interaction.reload.backButtonFinishActivityOnN
 import app.morphe.patches.youtube.interaction.reload.MiniAppOpenYtContentCommandEndpointFingerprint
 import app.morphe.patches.youtube.interaction.reload.MiniAppOpenYtContentCommandEndpointFingerprint2139
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
-import app.morphe.patches.youtube.utils.navigation.YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -34,9 +34,6 @@ private const val EXTENSION_CLASS =
 
 private const val EXTENSION_PLAYER_INTERFACE =
     $$"Lapp/morphe/extension/youtube/patches/LoadVideoPatch$PlayerInterface;"
-
-private const val EXTENSION_MAIN_ACTIVITY_INTERFACE =
-    $$"Lapp/morphe/extension/youtube/patches/LoadVideoPatch$MainActivityInterface;"
 
 /**
  * Lets the extension open videos in the player of the running activity.
@@ -99,31 +96,6 @@ internal val loadVideoHookPatch = bytecodePatch(
                     "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->initialize($EXTENSION_PLAYER_INTERFACE)V"
                 )
             }
-        }
-
-        // Activity.onNewIntent() is protected, so the extension calls it through a public method.
-        mutableClassDefBy(YOUTUBE_MAIN_ACTIVITY_CLASS_TYPE).apply {
-            interfaces.add(EXTENSION_MAIN_ACTIVITY_INTERFACE)
-            methods.add(
-                ImmutableMethod(
-                    type,
-                    "patch_onNewIntent",
-                    listOf(ImmutableMethodParameter("Landroid/content/Intent;", null, "intent")),
-                    "V",
-                    AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
-                    null,
-                    null,
-                    MutableMethodImplementation(2),
-                ).toMutable().apply {
-                    addInstructions(
-                        0,
-                        """
-                            invoke-virtual { p0, p1 }, $type->onNewIntent(Landroid/content/Intent;)V
-                            return-void
-                        """
-                    )
-                }
-            )
         }
 
         // Opening a video with an intent must not finish the activity when the back button is pressed.

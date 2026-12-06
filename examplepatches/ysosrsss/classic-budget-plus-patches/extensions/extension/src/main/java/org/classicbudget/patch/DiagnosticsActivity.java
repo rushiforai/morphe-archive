@@ -26,6 +26,7 @@ public final class DiagnosticsActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable update = this::refresh;
     private TextView status;
+    private TextView dropboxTls;
     private Button recording;
     private Button export;
 
@@ -40,6 +41,9 @@ public final class DiagnosticsActivity extends Activity {
         help.setText(tr("Records app events for up to 15 minutes. The report contains event codes and no budget or location data.",
             "Nagrywa zdarzenia aplikacji przez maksymalnie 15 minut. Raport zawiera kody zdarzeń bez danych budżetu i lokalizacji."));
         page.addView(help);
+        dropboxTls = new TextView(this);
+        dropboxTls.setContentDescription("diagnostics-dropbox-tls");
+        page.addView(dropboxTls);
         status = new TextView(this);
         page.addView(status);
         recording = new Button(this);
@@ -83,6 +87,7 @@ public final class DiagnosticsActivity extends Activity {
         handler.removeCallbacks(update);
         boolean active = PlusDiagnostics.active(this);
         boolean hasReport = !PlusDiagnostics.contents(this).isEmpty();
+        dropboxTls.setText(PlusDiagnostics.dropboxTls(this));
         status.setText(active ? tr("Recording", "Nagrywanie trwa") : tr("Recording stopped", "Nagrywanie zatrzymane"));
         recording.setText(active ? tr("Stop recording", "Zatrzymaj nagrywanie") : hasReport
             ? tr("Start a new recording", "Rozpocznij nowe nagranie") : tr("Start recording", "Rozpocznij nagrywanie"));

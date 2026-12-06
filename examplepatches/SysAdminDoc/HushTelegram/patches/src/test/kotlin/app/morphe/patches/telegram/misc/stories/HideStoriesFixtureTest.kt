@@ -15,6 +15,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.util.names.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.telegram.misc.apps.CHAT_OBJECT
+import app.morphe.patches.telegram.misc.apps.TL_CHAT
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.SETTINGS_STATUS
 import app.morphe.util.ControlFlow
@@ -30,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import org.junit.Assert.assertEquals
@@ -59,11 +62,23 @@ class HideStoriesFixtureTest {
             // Freeze offsets before dexlib moves the builder instructions and their labels.
             val originalMethods = plan.hooks.mapValues { (_, hook) -> ImmutableMethod.of(hook.method) }
             val original = originalMethods.mapValues { (_, method) -> method.instructions() }
+            // The story bar's two chat lookups take Only stories from chats you're in; StoriesRowFixtureTest reads them.
+            val rows = context.resolveStoryRow().sites.map { it.method }
+            assertEquals("${build.name}: both story bar lookups", 2, rows.size)
             val unchanged = hosts.flatMap { it.methods.toList() }.filter { method ->
-                plan.hooks.values.none { it.method.sameSignature(method) && it.method.origDefiningClass == method.origDefiningClass }
+                plan.hooks.values.none { it.method.sameSignature(method) && it.method.origDefiningClass == method.origDefiningClass } &&
+                    rows.none { it.sameSignature(method) && it.origDefiningClass == method.origDefiningClass }
             }
             val warnings = PatchLogCapture.warnings { hideStoriesPatch.execute(context) }
             assertEquals("${build.name}: no missing target", emptyList<String>(), warnings)
+            for (row in rows) {
+                assertEquals("${build.name}: ${row.name} asks about the chat once", 1,
+                    row.instructions().count { it.reference() == STORY_ROW_CHAT })
+            }
+            val member = context.tgMutableClassDefBy(STORIES).methods.single { it.origName == "memberOf" }.instructions()
+            assertEquals("${build.name}: membership is Telegram's own test",
+                listOf(Opcode.CHECK_CAST to TL_CHAT, Opcode.INVOKE_STATIC to "$CHAT_OBJECT->isInChat($TL_CHAT)Z",
+                    Opcode.MOVE_RESULT to null, Opcode.RETURN to null), member.map(::operation))
 
             for ((target, hook) in plan.hooks) {
                 val after = hook.method.instructions()
@@ -165,7 +180,7 @@ class HideStoriesFixtureTest {
                 scopedParams.fields.single { it.origName == scopeOwner.origName && it.origType == scopeOwner.origType }.accessFlags))
             assertTrue("${build.name}: extension can read Share to Story state", AccessFlags.PUBLIC.isSet(
                 scopedCell.fields.single { it.origName == scopeShare.origName && it.origType == scopeShare.origType }.accessFlags))
-            for (flag in listOf("hideStories") + StoryTarget.entries.map { it.capability }) {
+            for (flag in listOf("hideStories", "storyRowMembers") + StoryTarget.entries.map { it.capability }) {
                 val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.instructions()
                 assertEquals("${build.name}: $flag is a build fact", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals(Opcode.RETURN, status[1].opcode)
@@ -177,6 +192,30 @@ class HideStoriesFixtureTest {
             }
             assertTrue("${build.name}: peer story fetch is retained", unchanged.any { it.constructs(PEER_STORIES) })
             assertTrue("${build.name}: archive fetch is retained", unchanged.any { it.constructs(STORIES_ARCHIVE) })
+        }
+    }
+
+    @Test
+    fun `a story bar that can't take the chat check leaves only that switch out`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val rows = context.resolveStoryRow()
+            assertEquals("${build.name}: stock first: ${rows.missing}", 2, rows.sites.size)
+            val list = rows.sites[0].method
+            val log = list.instructions().indexOfFirst { (it as? ReferenceInstruction)?.reference?.let { ref ->
+                ref is StringReference && ref.string == STORY_LIST_LOG } == true }
+            list.replaceInstruction(log, "const-string v${list.instructions()[log].namedRegisters().single()}, \"elsewhere\"")
+            val before = rows.sites.map { site -> site.method.instructions().map(::operation) }
+            val warnings = PatchLogCapture.warnings { hideStoriesPatch.execute(context) }
+            assertEquals(listOf("Hide Stories: 0 methods log \"processAllStoriesResponse {\", not one. The patch goes on "
+                + "without the Only stories from chats you're in switch."), warnings)
+            assertEquals("${build.name}: both lookups stay stock", before, rows.sites.map { site -> site.method.instructions().map(::operation) })
+            for (flag in listOf("hideStories") + StoryTarget.entries.map { it.capability }) {
+                val status = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == flag }.instructions()
+                assertEquals("${build.name}: $flag is still a build fact", 1, (status[0] as NarrowLiteralInstruction).narrowLiteral)
+            }
+            val row = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "storyRowMembers" }.instructions()
+            assertEquals("${build.name}: the switch's row stays out", 0, (row[0] as NarrowLiteralInstruction).narrowLiteral)
         }
     }
 
@@ -313,7 +352,7 @@ class HideStoriesFixtureTest {
             (it as? ReferenceInstruction)?.reference as? MethodReference
         }.single { it.origParameterTypes == listOf("J", "Landroid/graphics/Canvas;",
             "Lorg/telegram/messenger/ImageReceiver;", base) }.definingClass
-        return (anchors + FixtureDex.classes(build, setOf(base, params, utilities)).values).distinctBy { it.type }
+        return (anchors + FixtureDex.classes(build, setOf(base, params, utilities)).values + storyRowHosts(build)).distinctBy { it.type }
     }
 
     private fun Method.constructs(type: String) = instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.reference() == type }

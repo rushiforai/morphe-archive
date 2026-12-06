@@ -1,9 +1,11 @@
 import importlib.util
 import hashlib
 import io
+import json
 import re
 import struct
 import sys
+import tempfile
 import textwrap
 import unittest
 import zipfile
@@ -900,6 +902,8 @@ class SyncUpstreamTests(unittest.TestCase):
              sync_upstream.STREAMING_DATA_REQUEST_PATH, sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV210_TEST_DEPENDENCY_BLOBS,
              'extensions/youtube/build.gradle.kts', sync_upstream.resolve_stable200_test_dependencies),
+            (sync_upstream.DEV2601_TEST_DEPENDENCY_BLOBS,
+             'extensions/youtube/build.gradle.kts', sync_upstream.resolve_stable200_test_dependencies),
             (sync_upstream.DEV210_ARRAYS_CONFLICT_BLOBS,
              sync_upstream.DUAL_YANDEX_ARRAYS_PATH, sync_upstream.resolve_dual_yandex_arrays_conflict),
         )
@@ -913,6 +917,54 @@ class SyncUpstreamTests(unittest.TestCase):
                       mock.patch.object(sync_upstream, 'run') as run):
                     resolver()
                     run.assert_not_called()
+
+    def test_dev2601_keeps_test_only_fixture_and_new_upstream_configuration(self):
+        fixture = (
+            '    // Legacy event fixtures only; never package Kotlin into the Java-only extension.\n'
+            '    testImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")\n'
+        )
+        conflict = (
+            '<<<<<<< HEAD\n' + fixture +
+            '    testImplementation(libs.morphe.extensions.library)\n'
+            '    testImplementation(project(":extensions:shared:library"))\n'
+            '    testImplementation(project(":extensions:shared-youtube:library"))\n'
+            '=======\n'
+            '>>>>>>> v2.6.0-dev.1\n'
+        )
+        before = '    implementation(libs.libass.jni)\n'
+        after = '    providedByOtherExtensions(libs.protobuf.javalite)\n'
+        merge = sync_upstream.merge_dev2601_test_dependencies
+        self.assertEqual(merge(before + conflict + after), before + fixture + after)
+        for invalid in (conflict.replace('2.4.0', 'unknown'), conflict + conflict,
+                        conflict.replace('=======\n', '=======\nnew upstream line\n')):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                merge(invalid)
+
+    def test_dev2601_isolation_transition_requires_reviewed_inputs_and_relocated_file(self):
+        for path, (known, relocated) in sync_upstream.DEV2601_ISOLATION_CONFLICTS.items():
+            cases = (
+                (known, (0, 0), True),
+                (("unknown", known[1], known[2]), (), False),
+                ((known[0], "unknown", known[2]), (), False),
+                ((known[0], known[1], "unknown"), (), False),
+                (known, (1,), False),
+                (known, (0, 1), False),
+            )
+            for blobs, codes, accepted in cases:
+                with (
+                    self.subTest(path=path, blobs=blobs, codes=codes),
+                    mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+                    mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+                    mock.patch.object(sync_upstream, "run",
+                                      side_effect=[mock.Mock(returncode=code) for code in codes]) as run,
+                    mock.patch.object(sync_upstream, "restore_path_from") as restore,
+                ):
+                    sync_upstream.resolve_dev2601_isolation_transition()
+                    if accepted:
+                        run.assert_any_call("git", "cat-file", "-e", f"MERGE_HEAD:{relocated}", check=False)
+                        restore.assert_called_once_with(sync_upstream.DEV2601_ISOLATION_UPSTREAM, path)
+                    else:
+                        restore.assert_not_called()
 
     def test_stable200_test_dependencies_keep_both_test_only_libraries(self):
         ours = (
@@ -1079,10 +1131,13 @@ class SyncUpstreamTests(unittest.TestCase):
     def test_prepare_build_runs_kotlin_free_event_compatibility_tests(self):
         with mock.patch.object(sync_upstream, "run") as run, mock.patch.object(sync_upstream, "gradle_environment", return_value={}):
             sync_upstream.build_and_generate("owner/repo", "dev")
-        args = run.call_args_list[0].args
-        self.assertIn(":patches:buildAndroid", args)
-        self.assertIn(":extensions:youtube:testDebugUnitTest", args)
-        self.assertIn("*YandexPlayerEventsTest", args)
+        controller, isolation, jvm, android, readme = (call.args for call in run.call_args_list)
+        self.assertEqual(controller, (sys.executable, ".github/scripts/test_sync_upstream.py"))
+        self.assertEqual(isolation, (sys.executable, ".github/scripts/test_dual_vot_isolation.py"))
+        self.assertEqual(jvm[1:], ("-p", "tools/dual-vot-player-tests", "test", "--no-daemon"))
+        self.assertIn(":patches:buildAndroid", android)
+        self.assertIn("generatePatchesList", android)
+        self.assertIn(".github/scripts/generate_patches_readme.py", readme)
 
     def test_stable148_settings_keep_both_insertions_and_other_merged_changes(self):
         dual = (
@@ -1700,7 +1755,11 @@ class SyncUpstreamTests(unittest.TestCase):
         workflow = (
             MODULE_PATH.parents[1] / "workflows" / "upstream_sync_channel.yml"
         ).read_text(encoding="utf-8")
-        self.assertEqual(workflow.count("ref: main"), 2)
+        self.assertEqual(workflow.count("ref: main"), 1)
+        self.assertIn("controller-sha: ${{ steps.controller.outputs.commit }}", workflow)
+        self.assertIn("ref: ${{ needs.prepare.outputs.controller-sha }}", workflow)
+        self.assertIn("artifact-ids: ${{ needs.prepare.outputs.artifact-id }}", workflow)
+        self.assertIn("dual-vot-upstream-publish-${{ inputs.channel }}", workflow)
         self.assertNotIn(
             "ref: ${{ inputs.channel == 'stable' && 'main' || 'dev' }}",
             workflow,
@@ -1809,6 +1868,80 @@ Older Dual update.
         self.assertEqual(parsed["Name"], "Dual VoT Patches")
         self.assertEqual(parsed["Description"], "Google and Yandex voice-over translation")
         self.assertEqual(parsed["Version"], "1.38.0-dualvot.1")
+
+    def test_plan_rejects_retargeting_and_foreign_paths(self):
+        version = "2.6.0-dev.1-dualvot.8.5.4"
+        plan = dict(channel="dev", branch="dev", upstream_version="2.6.0-dev.1",
+                    version=version, commit="1" * 40, release=True, tag=f"v{version}",
+                    artifact_name=f"patches-{version}.mpp", artifact_sha256="2" * 64,
+                    release_title=None, release_notes=None)
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+            self.assertEqual(sync_upstream.load_plan(directory).version, version)
+            for change in (dict(branch="main"), dict(tag="v0.0.0"),
+                           dict(artifact_name="../secret"), dict(artifact_sha256="bad"),
+                           dict(release=False), dict(release="false"), dict(commit=2),
+                           dict(upstream_version="2.5.0")):
+                with self.subTest(change=change):
+                    (directory / "plan.json").write_text(json.dumps(plan | change), encoding="utf-8")
+                    with self.assertRaises(sync_upstream.SyncError):
+                        sync_upstream.load_plan(directory)
+
+    def test_dev_defers_an_unpublished_shared_stable_base(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            mock.patch.object(sync_upstream, "configure_git_identity"),
+            mock.patch.object(sync_upstream, "ensure_upstream_remote"),
+            mock.patch.object(sync_upstream, "checkout_channel"),
+            mock.patch.object(sync_upstream, "run", return_value=mock.Mock(returncode=0)),
+            mock.patch.object(sync_upstream, "bundle_version_from_git",
+                              side_effect=["2.6.0", "2.5.0-dualvot.8.5.4", "2.5.0-dualvot.8.5.4", "2.6.0"]),
+            mock.patch.object(sync_upstream, "write_github_output") as output,
+            mock.patch.object(sync_upstream, "merge_ref") as merge,
+        ):
+            sync_upstream.prepare("dev", Path(temp), "owner/repo")
+            self.assertEqual(output.call_args_list, [mock.call("updated", "false"), mock.call("deferred", "true")])
+            merge.assert_not_called()
+
+    def test_failed_publish_preserves_release_when_ref_state_is_unknown(self):
+        version = "2.6.0-dev.1-dualvot.8.5.4"
+        package = b"fixture"
+        plan = sync_upstream.ReleasePlan(
+            "dev", "dev", "2.6.0-dev.1", version, "1" * 40, True, f"v{version}",
+            f"patches-{version}.mpp", hashlib.sha256(package).hexdigest(), None, None,
+        )
+        for fetch_code, contains_code, expected_cleanup, expected_success in (
+            (1, 0, False, False), (0, 0, False, True), (0, 1, True, False), (0, 128, False, False)
+        ):
+            def execute(*args, **kwargs):
+                if args[:2] == ("git", "push") and args[-1].endswith(":refs/heads/dev"):
+                    raise sync_upstream.SyncError("lost push response")
+                if args[:3] == ("git", "fetch", "--no-tags") and kwargs.get("check") is False:
+                    return mock.Mock(returncode=fetch_code)
+                if args[:3] == ("git", "merge-base", "--is-ancestor") and args[3].endswith("/candidate"):
+                    return mock.Mock(returncode=contains_code)
+                if args[:3] in (("gh", "release", "view"), ("git", "ls-remote", "--exit-code")):
+                    return mock.Mock(returncode=1)
+                return mock.Mock(returncode=0)
+
+            with (
+                self.subTest(fetch=fetch_code, ancestry=contains_code),
+                tempfile.TemporaryDirectory() as temp,
+                mock.patch.object(sync_upstream, "configure_git_identity"),
+                mock.patch.object(sync_upstream, "load_plan", return_value=plan),
+                mock.patch.object(sync_upstream, "output_of", return_value=plan.commit),
+                mock.patch.object(sync_upstream, "run", side_effect=execute),
+                mock.patch.object(sync_upstream, "cleanup_release") as cleanup,
+            ):
+                directory = Path(temp)
+                (directory / plan.artifact_name).write_bytes(package)
+                if expected_success:
+                    sync_upstream.publish(directory, "owner/repo")
+                else:
+                    with self.assertRaisesRegex(sync_upstream.SyncError, "lost push response"):
+                        sync_upstream.publish(directory, "owner/repo")
+                self.assertEqual(cleanup.called, expected_cleanup)
 
     def test_publish_configures_git_identity_before_loading_plan(self):
         events = []

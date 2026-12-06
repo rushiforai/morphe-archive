@@ -10,7 +10,8 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 /**
- * Patches → Keyboard: live 1-tap AMOLED pure-black (#000000) dark keyboard toggle.
+ * Patches → Keyboard → Appearance &amp; Theme: live 1-tap AMOLED pure-black (#000000) dark
+ * keyboard toggle.
  */
 public final class GboardAmoledDarkKeyboardSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
@@ -84,7 +85,7 @@ public final class GboardAmoledDarkKeyboardSettingsFeature
                                                     ? R.string.gboard_patches_amoled_dark_toast_on
                                                     : R.string.gboard_patches_amoled_dark_toast_off));
                                     GboardPatchesSettingsContract.refresh(host);
-                                })))));
+                                }).setMasterToggle(true)))));
     }
 
     private String text(int resId) {

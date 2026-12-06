@@ -22,7 +22,11 @@
     var PLAYER_EXTRA_BUTTONS = [
         { key: "show_pip", titleKey: "player.show_pip.title", summaryKey: "player.show_pip.summary", defaultVal: false },
         { key: "show_boost", titleKey: "player.show_boost.title", summaryKey: "player.show_boost.summary", defaultVal: false },
-        { key: "show_sleep", titleKey: "player.show_sleep.title", summaryKey: "player.show_sleep.summary", defaultVal: false }
+        { key: "show_sleep", titleKey: "player.show_sleep.title", summaryKey: "player.show_sleep.summary", defaultVal: false },
+        { key: "show_dim_menu", titleKey: "player.show_dim_menu.title", summaryKey: "player.show_dim_menu.summary", defaultVal: false },
+        { key: "show_dim_btn", titleKey: "player.show_dim_btn.title", summaryKey: "player.show_dim_btn.summary", defaultVal: false },
+        { key: "show_queue", titleKey: "player.show_queue.title", summaryKey: "player.show_queue.summary", defaultVal: false },
+        { key: "queue_longpress", titleKey: "player.queue_longpress.title", summaryKey: "player.queue_longpress.summary", defaultVal: false }
     ];
 
     var PLAYER_OVERLAY_TOGGLES = [
@@ -829,6 +833,13 @@
                 "YOUTV_SHORTS",
                 false,
                 true
+            ));
+            appendRow(frag, createToggleRow(
+                t("shorts.everywhere.title"),
+                t("shorts.everywhere.summary"),
+                "YOUTV_SHORTS_EVERYWHERE",
+                false,
+                false
             ));
             var sSec1 = document.createElement("div");
             sSec1.className = "birdy-yt-subsec";

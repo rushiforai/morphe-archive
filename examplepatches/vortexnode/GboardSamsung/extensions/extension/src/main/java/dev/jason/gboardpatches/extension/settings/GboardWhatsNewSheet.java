@@ -8,11 +8,14 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.ImageDecoder;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.ImageDecoder;
@@ -29,6 +32,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -48,19 +52,21 @@ import dev.jason.gboardpatches.extension.R;
 
 /**
  * Displays a One UI-styled floating "What's New" dialog matching SBrowserX's signature design:
- * 4 tinted semi-transparent cards with matching colored borders + a 5th amber-gold collapsible
- * version history accordion (auto-expanded when the user skipped earlier releases).
+ * 4 tinted semi-transparent cards with matching colored borders, an amber-olive collapsible
+ * previous versions block with per-release rows, and a purple "From the author" card.
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.20.0";
+    static final String CURRENT_PATCHES_VERSION = "4.21.0";
 
     static final class ReleaseEntry {
         final String version;
+        final int summaryResId;
         final int[] itemResIds;
         final boolean hasV419Previews;
 
-        ReleaseEntry(String version, int[] itemResIds, boolean hasV419Previews) {
+        ReleaseEntry(String version, int summaryResId, int[] itemResIds, boolean hasV419Previews) {
             this.version = version;
+            this.summaryResId = summaryResId;
             this.itemResIds = itemResIds;
             this.hasV419Previews = hasV419Previews;
         }
@@ -68,7 +74,18 @@ final class GboardWhatsNewSheet {
 
     private static final List<ReleaseEntry> RELEASES = Collections.unmodifiableList(Arrays.asList(
             new ReleaseEntry(
+                    "4.21.0",
+                    0,
+                    new int[] {
+                            R.string.gboard_patches_whats_new_v421_item_1,
+                            R.string.gboard_patches_whats_new_v421_item_2,
+                            R.string.gboard_patches_whats_new_v421_item_3,
+                            R.string.gboard_patches_whats_new_v421_item_4
+                    },
+                    false),
+            new ReleaseEntry(
                     "4.20.0",
+                    R.string.gboard_patches_whats_new_v420_summary,
                     new int[] {
                             R.string.gboard_patches_whats_new_v420_item_1,
                             R.string.gboard_patches_whats_new_v420_item_2,
@@ -78,6 +95,7 @@ final class GboardWhatsNewSheet {
                     false),
             new ReleaseEntry(
                     "4.19.0",
+                    R.string.gboard_patches_whats_new_v419_summary,
                     new int[] {
                             R.string.gboard_patches_whats_new_item_1,
                             R.string.gboard_patches_whats_new_item_2,
@@ -88,6 +106,7 @@ final class GboardWhatsNewSheet {
                     true),
             new ReleaseEntry(
                     "4.18.0",
+                    R.string.gboard_patches_whats_new_v418_summary,
                     new int[] {
                             R.string.gboard_patches_whats_new_v418_item_1,
                             R.string.gboard_patches_whats_new_v418_item_2,
@@ -96,12 +115,12 @@ final class GboardWhatsNewSheet {
                     false)
     ));
 
-    // SBrowserX signature 4-card palette (dark / light) + 5th amber-gold accordion
+    // SBrowserX signature 4-card palette (dark / light)
     private static final int[] CARD_ACCENTS_DARK = {
             0xFFF87171, // Coral-red (main)
-            0xFF34D399, // Emerald green (new features)
-            0xFF60A5FA, // One UI blue (sounds & UI)
-            0xFFC084FC  // Soft purple (fixes & polish)
+            0xFF34D399, // Emerald green (fixes & visuals)
+            0xFF60A5FA, // One UI blue (clipboard & input)
+            0xFFC084FC  // Soft purple (backup & UI)
     };
     private static final int[] CARD_ACCENTS_LIGHT = {
             0xFFDC2626,
@@ -197,6 +216,7 @@ final class GboardWhatsNewSheet {
             int disabledBtnColor = nightMode ? 0xFF2A2E37 : 0xFFE2E6ED;
             int disabledBtnText = nightMode ? 0xFF80868B : 0xFF747775;
             int amberAccent = nightMode ? 0xFFFBBF24 : 0xFFD97706;
+            int purpleAccent = nightMode ? 0xFFC084FC : 0xFF7C3AED;
 
             FrameLayout root = new FrameLayout(activity);
             int outerMarginH = dp(activity, 16);
@@ -264,20 +284,22 @@ final class GboardWhatsNewSheet {
                         accent,
                         nightMode,
                         textBody);
-                if (i == 0) {
-                    addAnimatedPreview(activity, tintedCard,
-                            useRuMedia
-                                    ? "settings-previews/whatsnew/key_effects_ru.webp"
-                                    : "settings-previews/whatsnew/key_effects_en.webp");
-                    addSideBySidePreviews(activity, tintedCard,
-                            "settings-previews/whatsnew/key_effects_studio_keyboard.jpg",
-                            "settings-previews/whatsnew/key_effects_studio_keycolor.jpg");
-                } else if (i == 1) {
-                    addStaticPreview(activity, tintedCard,
-                            "settings-previews/whatsnew/custom_sounds_settings.jpg", 260);
-                } else if (i == 3) {
-                    addStaticPreview(activity, tintedCard,
-                            "settings-previews/whatsnew/smooth_suggestions_studio.jpg", 260);
+                if (latest.hasV419Previews) {
+                    if (i == 0) {
+                        addAnimatedPreview(activity, tintedCard,
+                                useRuMedia
+                                        ? "settings-previews/whatsnew/key_effects_ru.webp"
+                                        : "settings-previews/whatsnew/key_effects_en.webp");
+                        addSideBySidePreviews(activity, tintedCard,
+                                "settings-previews/whatsnew/key_effects_studio_keyboard.jpg",
+                                "settings-previews/whatsnew/key_effects_studio_keycolor.jpg");
+                    } else if (i == 1) {
+                        addStaticPreview(activity, tintedCard,
+                                "settings-previews/whatsnew/custom_sounds_settings.jpg", 260);
+                    } else if (i == 3) {
+                        addStaticPreview(activity, tintedCard,
+                                "settings-previews/whatsnew/smooth_suggestions_studio.jpg", 260);
+                    }
                 }
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -285,82 +307,142 @@ final class GboardWhatsNewSheet {
                 cardsColumn.addView(tintedCard, lp);
             }
 
-            // 2. 5th card: Amber-Gold collapsible Version History accordion (auto-expanded if versions were skipped!)
+            // 2. Amber-olive "Previous versions (tap to expand)" card with per-release rows (SBrowserX style)
             List<ReleaseEntry> missed = resolveReleasesToDisplay(lastSeenVersion);
-            boolean autoExpandHistory = missed.size() > 1;
 
             LinearLayout historyCard = new LinearLayout(activity);
             historyCard.setOrientation(LinearLayout.VERTICAL);
-            int hPad = dp(activity, 14);
-            historyCard.setPadding(hPad, dp(activity, 12), hPad, dp(activity, 12));
+            int hPad = dp(activity, 16);
+            historyCard.setPadding(hPad, dp(activity, 14), hPad, dp(activity, 10));
             GradientDrawable historyBg = new GradientDrawable();
-            historyBg.setColor(withAlpha(amberAccent, nightMode ? 32 : 22));
+            historyBg.setColor(withAlpha(amberAccent, nightMode ? 36 : 22));
             historyBg.setCornerRadius(dp(activity, 18));
-            historyBg.setStroke(dp(activity, 1), withAlpha(amberAccent, nightMode ? 95 : 85));
+            historyBg.setStroke(dp(activity, 1), withAlpha(amberAccent, nightMode ? 115 : 85));
             historyCard.setBackground(historyBg);
-
-            LinearLayout historyHeader = new LinearLayout(activity);
-            historyHeader.setOrientation(LinearLayout.HORIZONTAL);
-            historyHeader.setGravity(Gravity.CENTER_VERTICAL);
 
             TextView historyTitle = new TextView(activity);
             historyTitle.setText(GboardSettingsText.get(
-                    activity, R.string.gboard_patches_whats_new_earlier_releases));
+                    activity, R.string.gboard_patches_whats_new_history_header));
             historyTitle.setTextColor(amberAccent);
-            historyTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            historyTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
             historyTitle.setTypeface(Typeface.DEFAULT_BOLD);
             LinearLayout.LayoutParams htLp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            historyHeader.addView(historyTitle, htLp);
-
-            TextView chevron = new TextView(activity);
-            chevron.setText(autoExpandHistory ? "\u25B4" : "\u25BE");
-            chevron.setTextColor(amberAccent);
-            chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-            historyHeader.addView(chevron);
-            historyCard.addView(historyHeader);
-
-            LinearLayout historyBody = new LinearLayout(activity);
-            historyBody.setOrientation(LinearLayout.VERTICAL);
-            historyBody.setVisibility(autoExpandHistory ? View.VISIBLE : View.GONE);
-            LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            hbLp.topMargin = dp(activity, 10);
+            htLp.bottomMargin = dp(activity, 8);
+            historyCard.addView(historyTitle, htLp);
 
+            int dividerColor = withAlpha(amberAccent, nightMode ? 48 : 40);
             for (int r = 1; r < RELEASES.size(); r++) {
                 ReleaseEntry old = RELEASES.get(r);
-                TextView verTitle = new TextView(activity);
-                verTitle.setText("v" + old.version);
-                verTitle.setTextColor(amberAccent);
-                verTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-                verTitle.setTypeface(Typeface.DEFAULT_BOLD);
-                LinearLayout.LayoutParams vtLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                vtLp.topMargin = (r == 1) ? 0 : dp(activity, 10);
-                vtLp.bottomMargin = dp(activity, 4);
-                historyBody.addView(verTitle, vtLp);
+                boolean expandByDefault = missed.contains(old);
+
+                if (r > 1) {
+                    View divider = new View(activity);
+                    divider.setBackgroundColor(dividerColor);
+                    LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 1));
+                    historyCard.addView(divider, divLp);
+                }
+
+                LinearLayout releaseRow = new LinearLayout(activity);
+                releaseRow.setOrientation(LinearLayout.HORIZONTAL);
+                releaseRow.setGravity(Gravity.CENTER_VERTICAL);
+                releaseRow.setPadding(0, dp(activity, 11), 0, dp(activity, 11));
+                releaseRow.setClickable(true);
+                releaseRow.setFocusable(true);
+
+                TextView verBadge = new TextView(activity);
+                verBadge.setText("v" + old.version);
+                verBadge.setTextColor(amberAccent);
+                verBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                verBadge.setTypeface(Typeface.DEFAULT_BOLD);
+                LinearLayout.LayoutParams vbLp = new LinearLayout.LayoutParams(
+                        dp(activity, 54), ViewGroup.LayoutParams.WRAP_CONTENT);
+                vbLp.rightMargin = dp(activity, 8);
+                releaseRow.addView(verBadge, vbLp);
+
+                TextView summaryView = new TextView(activity);
+                String summaryText = old.summaryResId != 0
+                        ? GboardSettingsText.get(activity, old.summaryResId)
+                        : GboardSettingsText.get(activity, old.itemResIds[0]);
+                summaryView.setText(summaryText);
+                summaryView.setTextColor(textBody);
+                summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                summaryView.setLineSpacing(dp(activity, 2), 1.0f);
+                LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                sumLp.rightMargin = dp(activity, 8);
+                releaseRow.addView(summaryView, sumLp);
+
+                TextView arrow = new TextView(activity);
+                arrow.setText(expandByDefault ? "\u25BE" : "\u25B8");
+                arrow.setTextColor(amberAccent);
+                arrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+                releaseRow.addView(arrow);
+
+                historyCard.addView(releaseRow);
+
+                LinearLayout detailsBox = new LinearLayout(activity);
+                detailsBox.setOrientation(LinearLayout.VERTICAL);
+                detailsBox.setPadding(dp(activity, 4), 0, dp(activity, 4), dp(activity, 10));
+                detailsBox.setVisibility(expandByDefault ? View.VISIBLE : View.GONE);
 
                 for (int itemRes : old.itemResIds) {
                     TextView row = new TextView(activity);
                     row.setText("\u2022 " + GboardSettingsText.get(activity, itemRes));
                     row.setTextColor(textBody);
-                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.2f);
+                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                     row.setLineSpacing(dp(activity, 2), 1.0f);
                     LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rLp.bottomMargin = dp(activity, 4);
-                    historyBody.addView(row, rLp);
+                    rLp.bottomMargin = dp(activity, 5);
+                    detailsBox.addView(row, rLp);
                 }
+
+                releaseRow.setOnClickListener(v -> {
+                    boolean open = detailsBox.getVisibility() == View.VISIBLE;
+                    detailsBox.setVisibility(open ? View.GONE : View.VISIBLE);
+                    arrow.setText(open ? "\u25B8" : "\u25BE");
+                });
+
+                historyCard.addView(detailsBox);
             }
 
-            historyHeader.setOnClickListener(v -> {
-                boolean open = historyBody.getVisibility() == View.VISIBLE;
-                historyBody.setVisibility(open ? View.GONE : View.VISIBLE);
-                chevron.setText(open ? "\u25BE" : "\u25B4");
-            });
+            LinearLayout.LayoutParams hcLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hcLp.bottomMargin = dp(activity, 10);
+            cardsColumn.addView(historyCard, hcLp);
 
-            historyCard.addView(historyBody, hbLp);
-            cardsColumn.addView(historyCard);
+            // 3. Purple "From the author" card (matching SBrowserX style)
+            LinearLayout authorCard = new LinearLayout(activity);
+            authorCard.setOrientation(LinearLayout.VERTICAL);
+            authorCard.setPadding(dp(activity, 16), dp(activity, 14), dp(activity, 16), dp(activity, 14));
+            GradientDrawable authorBg = new GradientDrawable();
+            authorBg.setColor(withAlpha(purpleAccent, nightMode ? 40 : 22));
+            authorBg.setCornerRadius(dp(activity, 18));
+            authorBg.setStroke(dp(activity, 1), withAlpha(purpleAccent, nightMode ? 115 : 85));
+            authorCard.setBackground(authorBg);
+
+            TextView authorTitle = new TextView(activity);
+            authorTitle.setText(GboardSettingsText.get(
+                    activity, R.string.gboard_patches_whats_new_author_title));
+            authorTitle.setTextColor(purpleAccent);
+            authorTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+            authorTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            LinearLayout.LayoutParams atLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            atLp.bottomMargin = dp(activity, 6);
+            authorCard.addView(authorTitle, atLp);
+
+            TextView authorBody = new TextView(activity);
+            authorBody.setText(GboardSettingsText.get(
+                    activity, R.string.gboard_patches_whats_new_author_body));
+            authorBody.setTextColor(textBody);
+            authorBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            authorBody.setLineSpacing(dp(activity, 3), 1.0f);
+            authorCard.addView(authorBody);
+
+            cardsColumn.addView(authorCard);
             scroll.addView(cardsColumn);
 
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();
@@ -512,7 +594,6 @@ final class GboardWhatsNewSheet {
         }
         return block;
     }
-
 
     private static void addAnimatedPreview(Activity activity, LinearLayout parent, String assetPath) {
         try {

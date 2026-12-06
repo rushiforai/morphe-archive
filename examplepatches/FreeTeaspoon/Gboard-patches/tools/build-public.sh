@@ -4,8 +4,8 @@ set -euo pipefail
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 build_cache="$project_root/.validation/public-build"
-plugin_commit=5b7e4619931a8c78b7858e598e002222d37021b9 # Morphe Gradle plugin v2.1.0
-patcher_commit=f3997dc1011b84a301c1ffe426fd9dfdd85095ba # Morphe patcher v2.1.0
+plugin_commit=855f27f0fbb21a448813efcd71bd347535cd638a # Morphe Gradle plugin v2.1.2
+patcher_commit=0ddca867bd9d570fc073e5a2e93c4d8eda26ec13 # Morphe patcher v2.6.0
 mkdir -p "$build_cache/maven"
 
 checkout_source() {

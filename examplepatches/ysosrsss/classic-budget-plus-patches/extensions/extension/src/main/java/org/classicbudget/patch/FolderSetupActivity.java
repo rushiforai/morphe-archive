@@ -78,7 +78,7 @@ public final class FolderSetupActivity extends Activity {
             runOnUiThread(() -> {
                 choose.setEnabled(true);
                 if (message == null) { setResult(RESULT_OK); finish(); }
-                else { status.setText(message); new AlertDialog.Builder(this).setTitle(tr("Folder not linked", "Folder nie został połączony")).setMessage(message).setPositiveButton("OK", null).show(); }
+                else { status.setText(message); new PlusTheme.Alert(this).setTitle(tr("Folder not linked", "Folder nie został połączony")).setMessage(message).setPositiveButton("OK", null).show(); }
             });
         }).start();
     }

@@ -13,7 +13,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.protonvpn.shared.PROTON_VPN
 import app.morphe.patches.protonvpn.shared.PROTON_VPN_FOSS
 import com.android.tools.smali.dexlib2.Opcode
@@ -70,7 +70,7 @@ private object PaymentsObservabilityWorkerFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val disableTelemetryPatch = bytecodePatch(
+val disableTelemetryPatch = patch(
     name = "Disable Telemetry",
     description = "Forces the observability feature flag off and short-circuits telemetry enqueue, upload, and the payments observability worker.",
 ) {

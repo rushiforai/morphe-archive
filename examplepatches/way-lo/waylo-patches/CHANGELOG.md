@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/way-lo/waylo-patches/compare/v1.3.4...v1.4.0) (2026-12-05)
+
+### ✨ New Features
+
+* **podcastaddict:** new episodes notification opens Recent episodes ([bd253a7](https://github.com/way-lo/waylo-patches/commit/bd253a7e347ca172ae3ca81471971de698f5c2c5))
+
 ## [1.3.4](https://github.com/way-lo/waylo-patches/compare/v1.3.3...v1.3.4) (2026-11-27)
 
 ### 🐛 Bug Fixes

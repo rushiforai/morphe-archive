@@ -173,6 +173,12 @@ public final class RamblerEnhancementsActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        RamblerDictationSounds.cancelAudition();
+        super.onDestroy();
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item != null && item.getItemId() == android.R.id.home) {
             finish();
@@ -410,6 +416,11 @@ public final class RamblerEnhancementsActivity extends Activity {
             if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
                 parts.add("Strip period "
                         + (RamblerEnhancementsSettings.readStripTrailingPeriod(this) ? "ON" : "OFF"));
+                if (RamblerEnhancementsSettings.readDictationSoundsEnabled(this)) {
+                    parts.add("Sounds "
+                            + RamblerDictationSounds.displayStyleName(
+                                    RamblerEnhancementsSettings.readDictationSoundsStyle(this)));
+                }
                 parts.add("Retry "
                         + (RamblerEnhancementsSettings.readAutoParallelRetryEnabled(this) ? "ON" : "OFF"));
             }
@@ -864,9 +875,10 @@ public final class RamblerEnhancementsActivity extends Activity {
                         RamblerEnhancementsSettings.writeStripTrailingPeriod(this, checked);
                         refreshUi();
                     });
+            addSectionHeader("Dictation feedback");
             addToggleRow(
                     "Dictation haptics",
-                    "Feel a click when Rambler starts listening and a softer tick when it stops (works even when system Touch feedback is off).",
+                    "Feel crisp tactile cues when Rambler starts, stops, cancels, or finishes with no text (works even when system Touch feedback is off).",
                     RamblerEnhancementsSettings.readDictationHapticsEnabled(this),
                     checked -> {
                         RamblerEnhancementsSettings.writeDictationHapticsEnabled(this, checked);
@@ -875,6 +887,48 @@ public final class RamblerEnhancementsActivity extends Activity {
                         }
                         refreshUi();
                     });
+            boolean soundsOn = RamblerEnhancementsSettings.readDictationSoundsEnabled(this);
+            addToggleRow(
+                    "Dictation sounds",
+                    "Play subtle cues when listening starts and when dictated text commits (silences Gboard's stock mic beep; silent on stop or empty results).",
+                    soundsOn,
+                    checked -> {
+                        RamblerEnhancementsSettings.writeDictationSoundsEnabled(this, checked);
+                        if (checked) {
+                            String style = RamblerEnhancementsSettings.readDictationSoundsStyle(this);
+                            String volume = RamblerEnhancementsSettings.readDictationSoundsVolume(this);
+                            boolean audible = RamblerDictationSounds.previewCue(
+                                    this, style, volume, RamblerDictationSounds.Cue.START);
+                            if (!audible) {
+                                showToast("Phone is on Silent/Vibrate — turn up volume or connect earbuds to hear cues.");
+                            }
+                        }
+                        refreshUi();
+                    });
+            if (soundsOn) {
+                String currentStyle = RamblerEnhancementsSettings.readDictationSoundsStyle(this);
+                String currentVolume = RamblerEnhancementsSettings.readDictationSoundsVolume(this);
+                addRow(
+                        "Sound style",
+                        RamblerDictationSounds.describeStyle(currentStyle),
+                        RamblerDictationSounds.displayStyleName(currentStyle),
+                        true,
+                        () -> showDictationSoundsStyleDialog(currentStyle));
+                addRow(
+                        "Sound volume",
+                        "Adjust how prominent dictation audio cues sound relative to system UI volume.",
+                        RamblerDictationSounds.displayVolumeName(currentVolume),
+                        true,
+                        () -> showDictationSoundsVolumeDialog(currentVolume));
+                addToggleRow(
+                        "Headphones & earbuds only",
+                        "Only play dictation sounds over wired or Bluetooth headphones/earbuds (keeps phone speaker silent).",
+                        RamblerEnhancementsSettings.readDictationSoundsHeadphonesOnly(this),
+                        checked -> {
+                            RamblerEnhancementsSettings.writeDictationSoundsHeadphonesOnly(this, checked);
+                            refreshUi();
+                        });
+            }
 
             addSectionHeader("Session & reliability");
             addToggleRow(
@@ -2030,37 +2084,256 @@ public final class RamblerEnhancementsActivity extends Activity {
                 .show();
     }
 
+    private interface StringChoiceConsumer {
+        void onSelect(String value);
+    }
+
+    private void showStyledChoiceDialog(
+            String title,
+            String subtitle,
+            String[] values,
+            String[] titles,
+            String[] descriptions,
+            String currentValue,
+            boolean dismissOnSelect,
+            String positiveButtonLabel,
+            Runnable onDismiss,
+            StringChoiceConsumer onSelect) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
+        String[] selected = {currentValue};
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(6), dp(18), dp(4));
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView subView = new TextView(this);
+            subView.setText(subtitle);
+            subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            subView.setTextColor(pal.secondary);
+            LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            subParams.bottomMargin = dp(12);
+            root.addView(subView, subParams);
+        }
+
+        LinearLayout[] cards = new LinearLayout[values.length];
+        TextView[] titleViews = new TextView[values.length];
+        TextView[] checkViews = new TextView[values.length];
+        AlertDialog[] dialogRef = {null};
+
+        for (int index = 0; index < values.length; index++) {
+            final int rowIndex = index;
+            final String optionValue = values[index];
+            boolean isSelected = optionValue.equals(selected[0]);
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(14), dp(11), dp(14), dp(11));
+            card.setClickable(true);
+            card.setFocusable(true);
+            card.setSelected(isSelected);
+            card.setBackground(RamblerWaveformDialogs.tileBackground(this, isSelected));
+
+            LinearLayout textCol = new LinearLayout(this);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams textColParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+            textColParams.rightMargin = dp(12);
+
+            TextView titleView = new TextView(this);
+            titleView.setText(titles[index]);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            titleView.setTypeface(Typeface.DEFAULT_BOLD);
+            titleView.setTextColor(isSelected ? pal.accent : pal.primary);
+            textCol.addView(titleView);
+
+            TextView descView = new TextView(this);
+            descView.setText(descriptions[index]);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            descView.setTextColor(pal.secondary);
+            descView.setLineSpacing(0f, 1.15f);
+            LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            descParams.topMargin = dp(2);
+            textCol.addView(descView, descParams);
+
+            TextView checkBadge = new TextView(this);
+            checkBadge.setGravity(Gravity.CENTER);
+            checkBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            checkBadge.setTypeface(Typeface.DEFAULT_BOLD);
+            styleChoiceCheckBadge(checkBadge, pal, isSelected);
+            LinearLayout.LayoutParams checkParams = new LinearLayout.LayoutParams(dp(22), dp(22));
+
+            card.addView(textCol, textColParams);
+            card.addView(checkBadge, checkParams);
+
+            cards[index] = card;
+            titleViews[index] = titleView;
+            checkViews[index] = checkBadge;
+
+            card.setOnClickListener(ignored -> {
+                selected[0] = optionValue;
+                for (int i = 0; i < cards.length; i++) {
+                    boolean active = i == rowIndex;
+                    cards[i].setSelected(active);
+                    cards[i].setBackground(RamblerWaveformDialogs.tileBackground(this, active));
+                    titleViews[i].setTextColor(active ? pal.accent : pal.primary);
+                    styleChoiceCheckBadge(checkViews[i], pal, active);
+                }
+                onSelect.onSelect(optionValue);
+                if (dismissOnSelect && dialogRef[0] != null) {
+                    dialogRef[0].dismiss();
+                }
+            });
+
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cardParams.bottomMargin = index == values.length - 1 ? dp(2) : dp(8);
+            root.addView(card, cardParams);
+        }
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        scroll.addView(root);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(scroll);
+        if (positiveButtonLabel != null) {
+            builder.setPositiveButton(positiveButtonLabel, null);
+        } else {
+            builder.setNegativeButton("Cancel", null);
+        }
+        AlertDialog dialog = builder.create();
+        dialogRef[0] = dialog;
+        if (onDismiss != null) {
+            dialog.setOnDismissListener(ignored -> onDismiss.run());
+        }
+        dialog.show();
+    }
+
+    private void styleChoiceCheckBadge(
+            TextView badge, RamblerWaveformDialogs.Palette pal, boolean selected) {
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        if (selected) {
+            circle.setColor(pal.accent);
+            badge.setText("\u2713");
+            badge.setTextColor(pal.background);
+        } else {
+            circle.setColor(Color.TRANSPARENT);
+            circle.setStroke(dp(1), pal.stroke);
+            badge.setText("");
+        }
+        badge.setBackground(circle);
+    }
+
+    private void showDictationSoundsStyleDialog(String currentStyle) {
+        final String[] values = {
+                RamblerEnhancementsSettings.SOUND_STYLE_SOFT,
+                RamblerEnhancementsSettings.SOUND_STYLE_CLICK,
+                RamblerEnhancementsSettings.SOUND_STYLE_WOOD,
+                RamblerEnhancementsSettings.SOUND_STYLE_THOCK,
+                RamblerEnhancementsSettings.SOUND_STYLE_CLASSIC
+        };
+        final String[] titles = new String[values.length];
+        final String[] descriptions = new String[values.length];
+        for (int i = 0; i < values.length; i++) {
+            titles[i] = RamblerDictationSounds.displayStyleName(values[i]);
+            descriptions[i] = RamblerDictationSounds.describeStyle(values[i]);
+        }
+        showStyledChoiceDialog(
+                "Dictation sound style",
+                "Tap any style to audition Start \u2192 Commit.",
+                values,
+                titles,
+                descriptions,
+                currentStyle,
+                false,
+                "Done",
+                RamblerDictationSounds::cancelAudition,
+                chosen -> {
+                    RamblerEnhancementsSettings.writeDictationSoundsStyle(this, chosen);
+                    String volume = RamblerEnhancementsSettings.readDictationSoundsVolume(this);
+                    boolean audible = RamblerDictationSounds.auditionStyle(this, chosen, volume);
+                    if (!audible) {
+                        showToast("Phone is on Silent/Vibrate — turn up volume or connect earbuds to audition.");
+                    }
+                    refreshUi();
+                });
+    }
+
+    private void showDictationSoundsVolumeDialog(String currentVolume) {
+        final String[] values = {
+                RamblerEnhancementsSettings.SOUND_VOLUME_SUBTLE,
+                RamblerEnhancementsSettings.SOUND_VOLUME_MEDIUM,
+                RamblerEnhancementsSettings.SOUND_VOLUME_LOUD
+        };
+        final String[] titles = {
+                "Subtle (Recommended)",
+                "Medium",
+                "Loud"
+        };
+        final String[] descriptions = {
+                "Gentle background feedback for quiet rooms and earbuds.",
+                "Clear everyday volume for walking or desk use.",
+                "Full cue level for noisy environments."
+        };
+        showStyledChoiceDialog(
+                "Dictation sound volume",
+                "Tap a level to preview against your system UI volume.",
+                values,
+                titles,
+                descriptions,
+                currentVolume,
+                false,
+                "Done",
+                RamblerDictationSounds::cancelAudition,
+                chosen -> {
+                    RamblerEnhancementsSettings.writeDictationSoundsVolume(this, chosen);
+                    String style = RamblerEnhancementsSettings.readDictationSoundsStyle(this);
+                    boolean audible = RamblerDictationSounds.previewCue(
+                            this, style, chosen, RamblerDictationSounds.Cue.START);
+                    if (!audible) {
+                        showToast("Phone is on Silent/Vibrate — turn up volume or connect earbuds to audition.");
+                    }
+                    refreshUi();
+                });
+    }
+
     private void showSpacebarModeDialog(String currentMode) {
         final String[] values = {
                 RamblerEnhancementsSettings.SPACEBAR_MODE_HYBRID,
                 RamblerEnhancementsSettings.SPACEBAR_MODE_HOLD,
                 RamblerEnhancementsSettings.SPACEBAR_MODE_TOGGLE
         };
-        final String[] items = {
-                "Smart hybrid (Recommended)\nQuick release stays hands-free; keep holding while speaking and release to transcribe.",
-                "Hold to talk (Push-to-Talk)\nHold the spacebar while speaking; lifting your thumb immediately stops & transcribes.",
-                "Toggle (Hands-free)\nHold to start, lift your thumb and talk freely; stop via auto-stop, mic button, or another long-press."
+        final String[] titles = {
+                "Smart hybrid (Recommended)",
+                "Hold to talk (Push-to-Talk)",
+                "Toggle (Hands-free)"
         };
-        int checkedIndex = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(currentMode)) {
-                checkedIndex = i;
-                break;
-            }
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Spacebar trigger mode")
-                .setSingleChoiceItems(items, checkedIndex, (dialog, which) -> {
-                    if (which >= 0 && which < values.length) {
-                        String chosen = values[which];
-                        RamblerEnhancementsSettings.writeSpacebarLongPressMode(this, chosen);
-                        showToast("Spacebar mode: " + displaySpacebarMode(chosen));
-                        refreshUi();
-                    }
-                    dialog.dismiss();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        final String[] descriptions = {
+                "Quick release stays hands-free; keep holding while speaking and release to transcribe.",
+                "Hold the spacebar while speaking; lifting your thumb immediately stops & transcribes.",
+                "Hold to start, lift your thumb and talk freely; stop via auto-stop, mic, or another long-press."
+        };
+        showStyledChoiceDialog(
+                "Spacebar trigger mode",
+                "Choose how holding the spacebar controls Rambler.",
+                values,
+                titles,
+                descriptions,
+                currentMode,
+                true,
+                null,
+                null,
+                chosen -> {
+                    RamblerEnhancementsSettings.writeSpacebarLongPressMode(this, chosen);
+                    showToast("Spacebar mode: " + displaySpacebarMode(chosen));
+                    refreshUi();
+                });
     }
 
     private static String displaySpacebarMode(String mode) {

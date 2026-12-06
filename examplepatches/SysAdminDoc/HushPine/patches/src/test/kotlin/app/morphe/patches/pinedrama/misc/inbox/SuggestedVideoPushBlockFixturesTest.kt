@@ -30,7 +30,7 @@ private const val PUSH_SERVICE = "Lcom/ss/android/ugc/awemepushlib/interaction/P
 class SuggestedVideoPushBlockFixturesTest {
     @Test
     fun `each declared host posts its 15 notifications through the filter, the push handler among them`() {
-        val expected = mapOf("48.0.3" to 15)
+        val expected = mapOf("48.0.4" to 15)
         assertEquals(Fixtures.declaredVersions().toSet(), expected.keys)
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)

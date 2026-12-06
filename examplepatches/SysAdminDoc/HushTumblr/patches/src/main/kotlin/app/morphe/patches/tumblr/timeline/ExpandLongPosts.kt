@@ -51,29 +51,29 @@ internal const val HUSH_READ_MORE_BINDER = "$EXTENSION_PACKAGE/timeline/HushRead
 internal const val HUSH_TIMELINE_ITEM = "$EXTENSION_PACKAGE/timeline/HushTimelineItem;"
 internal const val HUSH_EXPANDING_TIMELINE = "$EXTENSION_PACKAGE/timeline/HushExpandingTimeline;"
 
-// Tumblr 47.3.0.110's names: the binder of the Read more row under a post's own rows (the post row
+// Tumblr 47.4.1.100's names: the binder of the Read more row under a post's own rows (the post row
 // composer's `d`, POST_COMPOSER) and the screen it hands a tap to (the timeline screen,
 // TIMELINE_FRAGMENT, implements it), the row's view holder, a timeline item and the base class
 // that hands back its post, and the timeline screen's list adapter, a Graywater adapter.
-internal const val READ_MORE_BINDER = "Lb1h;"
-internal const val READ_MORE_SCREEN = "Lyde;"
+internal const val READ_MORE_BINDER = "Lm9h;"
+internal const val READ_MORE_SCREEN = "Lwle;"
 internal const val READ_MORE_HOLDER = "Lcom/tumblr/ui/widget/graywater/viewholder/ReadMoreViewHolder;"
-internal const val TIMELINE_ITEM = "Lf3g;"
-internal const val TIMELINE_CARD = "Lb5k;"
-internal const val TIMELINE_ADAPTER = "Lm4a;"
-internal const val GRAYWATER_ADAPTER = "Lpx9;"
+internal const val TIMELINE_ITEM = "Lgcg;"
+internal const val TIMELINE_CARD = "Lnek;"
+internal const val TIMELINE_ADAPTER = "Lm9a;"
+internal const val GRAYWATER_ADAPTER = "Lq1a;"
 internal const val RECYCLER_ADAPTER = "Landroidx/recyclerview/widget/RecyclerView\$h;"
 
-// Tumblr's own cut of a long post in some feeds, tag pages among them (`gm2.j`, `em2.o`): a timeline
-// item's post ([COMPOSED_POST], from the post base class) drops the cut once its `n2(true)` marks it
-// opened, which its `i2()` then reads, the way Tumblr's inline View post does (`mnn.l`), except when
-// the server sent it with force_truncate (`ze1.E1`). A capped card item is cut to its own height
+// Tumblr's own cut of a long post in some feeds, tag pages among them (`hm2.j`, `em2.o`): a timeline
+// item's post ([COMPOSED_POST], from the post base class) drops the cut once its `p2(true)` marks it
+// opened, which its `k2()` then reads, the way Tumblr's inline View post does (`fyn.l`), except when
+// the server sent it with force_truncate (`af1.G1`). A capped card item is cut to its own height
 // either way.
-internal const val POST_BASE = "Lze1;"
-internal const val CAPPED_ITEM = "Lrkh;"
-private const val LIFT_CUT = "n2"
-private const val CUT_LIFTED = "i2"
-private const val FORCED_CUT = "E1"
+internal const val POST_BASE = "Laf1;"
+internal const val CAPPED_ITEM = "Lcth;"
+private const val LIFT_CUT = "p2"
+private const val CUT_LIFTED = "k2"
+private const val FORCED_CUT = "G1"
 private const val TIMELINEABLE = "Lcom/tumblr/rumblr/model/Timelineable;"
 private const val VIEW = "Landroid/view/View;"
 private const val CLICK_LISTENER = "Landroid/view/View\$OnClickListener;"
@@ -85,9 +85,9 @@ private const val LIST = "Ljava/util/List;"
 private const val SCREEN_FIELD = "b"
 private const val ENTRY_FIELD = "d"
 private const val BUTTON_GETTER = "f1"
-private const val OPEN = "z3"
+private const val OPEN = "A3"
 private const val POST_GETTER = "l"
-private const val ADAPTER_GETTER = "B5"
+private const val ADAPTER_GETTER = "C5"
 private const val ITEMS = "f0"
 private const val REMOVE = "y0"
 private const val INSERT = "V"
@@ -96,9 +96,9 @@ private const val REDRAW = "x"
 private val EXITS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
 
 /**
- * Where the two hooks go: in front of [bindAt] in [bind] (`r0h.i`), the listener Tumblr is about
+ * Where the two hooks go: in front of [bindAt] in [bind] (`c9h.i`), the listener Tumblr is about
  * to give the row's button, with the button in [button] and the timeline item in [item]; and in
- * front of the first instruction of [tap] (`r0h.m`), the button's tap, borrowing [scratch].
+ * front of the first instruction of [tap] (`c9h.m`), the button's tap, borrowing [scratch].
  */
 internal class ExpandSite(
     val bind: MutableMethod,
@@ -111,16 +111,16 @@ internal class ExpandSite(
 
 /**
  * Lets Read more under a post Collapse long posts cut open the post where it is. Tumblr's post row
- * composer puts its `d` row, bound by `r0h`, under a post's own rows when they're cut. `r0h.i` binds
- * it and sets the button's tap, which reaches `r0h.m` through `r0h.h`, and that hands it to the
- * screen (`qfe.x3`) with the binder's entry id, which opens the post by itself. For each reblog
+ * composer puts its `d` row, bound by `c9h`, under a post's own rows when they're cut. `c9h.i` binds
+ * it and sets the button's tap, which reaches `c9h.m` through `c9h.h`, and that hands it to the
+ * screen (`one.x3`) with the binder's entry id, which opens the post by itself. For each reblog
  * trail entry it cut, Tumblr copies the binder and sets the copy's entry id, so only the post's own
- * row has none. A hook in `r0h.i` hands the extension the button and its timeline item, whose post
+ * row has none. A hook in `c9h.i` hands the extension the button and its timeline item, whose post
  * comes from the item's base class through [HUSH_TIMELINE_ITEM]. The tap asks the extension first.
  * On a button under a post it cut, it reads the screen through [HUSH_READ_MORE_BINDER], which the
  * binder answers only without an entry id, and asks the timeline ([HUSH_EXPANDING_TIMELINE], added
- * to Tumblr's timeline screen) to build the item's rows again where it is: `zx9.y0` takes them out
- * and `zx9.U` builds them back without telling the list, then `x()` redraws it, the way Tumblr's
+ * to Tumblr's timeline screen) to build the item's rows again where it is: `a2a.y0` takes them out
+ * and `a2a.U` builds them back without telling the list, then `x()` redraws it, the way Tumblr's
  * own refresh of the list does. First it marks the post opened for Tumblr too ([COMPOSED_POST]'s
  * `l2`), or a feed that cuts long posts itself, like a tag page, cuts the opened post again at its
  * own height. A post the server marked to cut, or a capped card, isn't opened here. The post hook

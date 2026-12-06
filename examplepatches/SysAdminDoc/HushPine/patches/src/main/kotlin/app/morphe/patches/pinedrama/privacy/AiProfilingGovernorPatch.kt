@@ -50,7 +50,7 @@ internal fun installAiProfilingSwitch() {
     // Should the plugin arrive another way, its engine still can't attach, and PineDrama's
     // stand-in core keeps answering "host not ready".
     PitayaRealProviderFingerprint.method.returnVoidWhenOn(PATCH, AI_PROFILING_SWITCH)
-    // 48.0.3 never starts Pitaya Lite: nothing reads its settings and only PitayaLite's own class
+    // 48.0.4 never starts Pitaya Lite: nothing reads its settings and only PitayaLite's own class
     // initializer names the class. A build that reads the settings again has a start to stop.
     val liteStart = PitayaLiteStartFingerprint.methodOrNull
     when {

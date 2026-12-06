@@ -64,9 +64,16 @@ val genericEnginePatch = resourcePatch(
 
             val jni = geSymbolValue(data, segments, dynamic, is64, "Java_p0_e_nativeControl")
             if (jni != null) {
-                val offset = segments.offsetOf(jni)
-                data[offset] = 0x70.toByte()
-                data[offset + 1] = 0x47.toByte()
+                val offset = segments.offsetOf(if (is64) jni and 3L.inv() else jni and 1L.inv())
+
+                if (is64) {
+                    // AArch64 `ret`
+                    geW(data, offset, 4, 0xD65F03C0L)
+                } else {
+                    // Thumb `bx lr`
+                    data[offset] = 0x70.toByte()
+                    data[offset + 1] = 0x47.toByte()
+                }
                 notes += "nativeControl@0x${jni.toString(16)}"
             }
 

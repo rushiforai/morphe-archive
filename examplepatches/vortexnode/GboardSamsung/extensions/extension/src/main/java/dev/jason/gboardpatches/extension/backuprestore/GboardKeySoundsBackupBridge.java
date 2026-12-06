@@ -14,13 +14,12 @@ import dev.jason.gboardpatches.extension.keyeffects.GboardKeySoundsEngine;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 /**
- * Mirrors all imported custom key sound packs (files/gboard_patches_sounds/<pack>/<file>) into
- * a dedicated SharedPreferences store as Base64 entries during backup export, and unpacks them
- * back to disk on restore so imported Keys Cafe / custom sound packs survive reinstalls.
+ * Mirrors all imported custom key sound packs from {@link GboardKeySoundsEngine#getSoundsRootDir}
+ * into a dedicated SharedPreferences store as Base64 entries during backup export, and unpacks
+ * them back to disk on restore so imported Keys Cafe / custom sound packs survive reinstalls.
  */
 public final class GboardKeySoundsBackupBridge {
     public static final String MIRROR_PREF_FILE = "gboard_patches_custom_sounds_backup_mirror";
-    private static final String SOUNDS_ROOT_DIR = "gboard_patches_sounds";
     private static final String KEY_PREFIX = "pack_file:";
     private static final long MAX_SINGLE_FILE_BYTES = 512L * 1024L;
 
@@ -35,7 +34,7 @@ public final class GboardKeySoundsBackupBridge {
             SharedPreferences.Editor editor = mirror.edit();
             editor.clear();
 
-            File root = new File(context.getFilesDir(), SOUNDS_ROOT_DIR);
+            File root = GboardKeySoundsEngine.getSoundsRootDir(context);
             File[] packDirs = root.isDirectory() ? root.listFiles() : null;
             if (packDirs != null) {
                 for (File packDir : packDirs) {
@@ -94,7 +93,7 @@ public final class GboardKeySoundsBackupBridge {
             if (all == null || all.isEmpty()) {
                 return true;
             }
-            File root = new File(context.getFilesDir(), SOUNDS_ROOT_DIR);
+            File root = GboardKeySoundsEngine.getSoundsRootDir(context);
             if (!root.exists()) {
                 root.mkdirs();
             }

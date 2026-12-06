@@ -19,9 +19,10 @@ import org.junit.Test
  * <p>VideoAuthorInfoVM.paramSync2StateAccept turns the item's createTime into milliseconds and
  * hands it to one of the date formatters, and they meet at one empty check. The hook goes past
  * that check's `if-nez` with the text in v0 and the Aweme in the register its createTime was asked
- * of: v11 on 47.4.3, with nine formatter calls (v10 and eight on 47.1.4, v12 on 47.0.3). 48.0.3 has
- * three formatters feeding v2 and reuses the Aweme's v3 for a date style setting on one path, so there
- * the hook reads the Aweme off the item params parameter into a free register. The text is read
+ * of: v11 on 47.4.3, with nine formatter calls (v10 and eight on 47.1.4, v12 on 47.0.3). 48.0.4 has
+ * nine formatters feeding v0 (the Following feed's and the inlined relative chain), and the time's
+ * wide result lands on the Aweme's v1, so there the hook reads the Aweme off the item params
+ * parameter into a free register. The text is read
  * right after the hook, by a small static helper or the row text's append.
  */
 class PublishDateAnchorsTest {
@@ -39,7 +40,7 @@ class PublishDateAnchorsTest {
             val method = taken.single()
 
             val site = runCatching { method.postTimeSite() }.getOrElse { throw AssertionError("$version: ${it.message}", it) }
-            assertEquals("$version: date formatters and text register", 3 to 2, site.formatters to site.textRegister)
+            assertEquals("$version: date formatters and text register", 9 to 0, site.formatters to site.textRegister)
 
             val instructions = method.implementation!!.instructions.toList()
             assertEquals("$version: the hook follows the empty check", Opcode.IF_NEZ, instructions[site.insertAt - 1].opcode)

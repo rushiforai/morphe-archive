@@ -11,7 +11,11 @@ The **Hex Dot Scope** (`DotScopeSimulation` + `DotScopeShader` Strip trace & iOS
 **Hex Android Wave** (`VoiceVisualizer` 7-row scrolling sine dot wave), **Processing**
 (`Flow`, `Pulse`, `Sweep`) waveform animations, and the **Auto "Learn From My Fixes"**
 post-dictation edit learning engine (`DictationTracker`, `DictationEdits`, `DictationFixes`)
-in this repository were ported and adapted from **Hex by Anomaly**:
+in this repository were ported and adapted from **Hex by Anomaly**.
+
+The **Dictation Sounds** feature concept, live picker audition, and style themes
+(*Soft*, *Click*, *Wood*, *Thock*, *Classic*) were also inspired by Hex's `DictationSounds`
+(implemented with original procedural PCM audio synthesis; no Hex audio assets are bundled).
 
 - Repository: https://github.com/anomalyco/hex
 - License: **MIT License**

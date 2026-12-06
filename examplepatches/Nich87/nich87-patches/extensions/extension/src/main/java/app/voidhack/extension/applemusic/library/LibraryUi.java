@@ -35,6 +35,11 @@ final class LibraryUi {
     LibraryUi positive(String label, DialogInterface.OnClickListener action) { return button("c", label, action); }
     LibraryUi negative(String label, DialogInterface.OnClickListener action) { return button("b", label, action); }
 
+    LibraryUi view(View view) {
+        try { call(builder, "setView", view); return this; }
+        catch (ReflectiveOperationException exception) { throw new IllegalStateException(exception); }
+    }
+
     private LibraryUi button(String method, String label, DialogInterface.OnClickListener action) {
         try { call(builder, method, label, action); return this; }
         catch (ReflectiveOperationException exception) { throw new IllegalStateException(exception); }

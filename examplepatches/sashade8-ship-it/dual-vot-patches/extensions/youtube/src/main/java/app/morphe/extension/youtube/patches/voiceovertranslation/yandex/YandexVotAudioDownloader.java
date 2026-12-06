@@ -325,7 +325,7 @@ final class YandexVotAudioDownloader {
                     YandexVotPlayerMediaTransport.snapshotCount());
             return null;
         }
-        if (streamData.usesSabr()) {
+        if (streamData.client().requireSABR) {
             YandexVotDiagnostics.source(
                     sourceMode + "-sabr-response-ignored", -1,
                     YandexVotPlayerMediaTransport.snapshotCount());
@@ -344,7 +344,7 @@ final class YandexVotAudioDownloader {
                     YandexVotPlayerMediaTransport.snapshotCount());
             return selected == null
                     ? null
-                    : new DirectAudioFormat(selected, streamData.clientUserAgent());
+                    : new DirectAudioFormat(selected, streamData.client().userAgent);
         } catch (Exception e) {
             YandexVotDiagnostics.source(
                     sourceMode + "-response-unparseable", -1,

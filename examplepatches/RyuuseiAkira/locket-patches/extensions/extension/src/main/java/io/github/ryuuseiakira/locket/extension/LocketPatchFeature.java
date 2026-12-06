@@ -247,6 +247,58 @@ public enum LocketPatchFeature {
             "Prevent double shutter firing",
             "Only triggers full-photo fallback when preview snapshot had no camera frame"
     ),
+    CAMERA_GRID_OVERLAY(
+            "camera_grid_overlay",
+            "camera_grid_overlay",
+            "lp_camera_grid",
+            null,
+            false,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_add_box",
+            false,
+            "Camera grid overlay",
+            "Draws a composition grid & quick toggle button on the viewfinder — never appears in photos"
+    ),
+    ZOOM_TAP_STOPS(
+            "zoom_tap_stops",
+            "zoom_tap_stops",
+            "lp_zoom_tap_stops",
+            "neutralZoom",
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.RESTART,
+            "ic_expand_content",
+            false,
+            "Extended zoom tap stops",
+            "Customize the zoom pill stop cycle (e.g. 0.5× · 1× · 3× or 0.5× · 1× · 2× · 3×)"
+    ),
+    VOLUME_ZOOM_AND_TIMER(
+            "volume_zoom_and_timer",
+            "volume_zoom_and_timer",
+            "lp_volume_zoom_timer",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_photo_camera",
+            false,
+            "Volume zoom & self-timer",
+            "Use volume keys to zoom (or restore stock shutter / system volume) and add a 1–60 s capture countdown"
+    ),
+    FORCE_SILENT_SHUTTER(
+            "force_silent_shutter",
+            "force_silent_shutter",
+            "lp_force_silent_shutter",
+            null,
+            true,
+            Section.CAMERA_MEDIA,
+            ToggleMode.LIVE,
+            "ic_mute",
+            false,
+            "Force-silent shutter",
+            "Suppresses camera shutter sound even under shutterSound=\"on\" overrides or JP/KR regional defaults"
+    ),
     GHOST_MODE(
             "ghost_mode",
             "ghost_mode",
@@ -258,7 +310,7 @@ public enum LocketPatchFeature {
             "ic_eye_slash",
             true,
             "Ghost mode",
-            "Prevents Locket from marking viewed History moments as seen"
+            "Prevents Locket from marking viewed History moments as seen and adds a manual mark-as-viewed icon"
     ),
     CHAT_GHOST_MODE(
             "chat_ghost_mode",
@@ -271,7 +323,7 @@ public enum LocketPatchFeature {
             "ic_message_bubble",
             true,
             "Chat ghost mode",
-            "Suppresses DM & group read receipts while still clearing your local unread badge"
+            "Suppresses DM & group read receipts (keeps local badge clearing) and adds a manual mark-as-read icon"
     ),
     UNSEND_DELETE(
             "unsend_delete",
@@ -285,6 +337,45 @@ public enum LocketPatchFeature {
             true,
             "Unsend & delete",
             "Unlocks Group Chat unsend, removes the 24h DM unsend limit, and enables deleting any moment"
+    ),
+    ANTI_UNSEND(
+            "anti_unsend",
+            "anti_unsend",
+            "lp_anti_unsend",
+            "deletedMessageUids",
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.RESTART,
+            "ic_eye_slash",
+            true,
+            "Anti-unsend (keep retracted messages)",
+            "Keeps DM and Group Chat messages when the other person unsends them (with restart persistence & auto-delete)"
+    ),
+    COPY_TEXT(
+            "copy_text",
+            "copy_text",
+            "lp_copy_text",
+            "getBodyText",
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_copy_link",
+            false,
+            "Long-press copy captions",
+            "Long-press any moment caption to copy it live, and copy group moment captions from the chat menu"
+    ),
+    FULL_RES_AVATAR_SAVE(
+            "full_res_avatar_save",
+            "full_res_avatar_save",
+            "lp_full_res_avatar_save",
+            null,
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.LIVE,
+            "ic_save",
+            false,
+            "Full-res avatar viewer & save",
+            "Long-press any profile avatar to preview in full resolution and save to your gallery"
     ),
     UNLOCK_CATCH_UP(
             "unlock_catch_up",
@@ -402,12 +493,65 @@ public enum LocketPatchFeature {
             false,
             "Fix reactions in History",
             "Adds from_memory: true to History reactions — baked at patch time"
+    ),
+    EXACT_TIMESTAMPS(
+            "exact_timestamps",
+            "exact_timestamps",
+            "lp_exact_timestamps",
+            "createdAtString",
+            true,
+            Section.FEED_PRIVACY,
+            ToggleMode.RESTART,
+            "ic_clock_black_24dp",
+            false,
+            "Exact timestamps",
+            "Shows exact clock times & dates on History, Catch Up, and chat messages"
+    ),
+    REMOTE_CONFIG_EXPLORER(
+            "remote_config_explorer",
+            "remote_config_explorer",
+            "lp_remote_config_explorer",
+            null,
+            true,
+            Section.SYSTEM_TOOLS,
+            ToggleMode.LIVE,
+            "ic_admin_panel_settings",
+            true,
+            "Remote Config overrides",
+            "Apply local Firebase Remote Config overrides (live for native, restart for JS)"
+    ),
+    WIDGET_CONTROL(
+            "widget_control",
+            "widget_control",
+            "lp_widget_control",
+            null,
+            true,
+            Section.SYSTEM_TOOLS,
+            ToggleMode.LIVE,
+            "ic_widget_preview_static",
+            false,
+            "Widget refresh control",
+            "Adjust home-screen widget refresh interval, pause polling, or stealth-open to camera"
+    ),
+    STREAK_NUDGE_SILENCER(
+            "streak_nudge_silencer",
+            "streak_nudge_silencer",
+            "lp_streak_nudge_silencer",
+            "streak_count",
+            true,
+            Section.SYSTEM_TOOLS,
+            ToggleMode.LIVE,
+            "ic_notifications",
+            false,
+            "Streak & nudge silencer",
+            "Unlocks Locket's Notifications sheet and silences daily streak reminders & Rollcall prompts live"
     );
 
     public enum Section {
         GOLD_APPEARANCE("GOLD & APPEARANCE"),
         CAMERA_MEDIA("CAMERA & MEDIA"),
-        FEED_PRIVACY("FEED & PRIVACY");
+        FEED_PRIVACY("FEED & PRIVACY"),
+        SYSTEM_TOOLS("WIDGETS & TOOLS");
 
         public final String header;
 

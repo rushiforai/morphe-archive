@@ -1,0 +1,30 @@
+package app.southstar21.patches.instagram.misc.community
+
+import app.morphe.patcher.patch.bytecodePatch
+import app.southstar21.patches.instagram.layout.liquidglass.liquidGlassNavBarPatch
+import app.southstar21.patches.instagram.misc.extension.markPatchIncluded
+import app.southstar21.patches.instagram.misc.extension.sharedExtensionPatch
+import app.southstar21.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
+
+private const val EXTENSION_CLASS =
+    "Lapp/southstar21/extension/instagram/community/CommunityPatch;"
+
+@Suppress("unused")
+val communityPatch = bytecodePatch(
+    name = "Community",
+    description = "Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, " +
+        "to report a bug from the app without a GitHub account. " +
+        "It talks to the southstar21 Patches server, but only after you open one of them and agree. " +
+        "Your Instagram account is never used. Privacy policy: " +
+        "github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_INSTAGRAM)
+
+    // The themes are glass bar builds, shown and tried with the glass bar's own garage.
+    dependsOn(sharedExtensionPatch, liquidGlassNavBarPatch)
+
+    execute {
+        markPatchIncluded(EXTENSION_CLASS)
+    }
+}

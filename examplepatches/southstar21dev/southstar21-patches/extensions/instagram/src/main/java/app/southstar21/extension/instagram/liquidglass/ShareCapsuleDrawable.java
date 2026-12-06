@@ -29,11 +29,19 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
     private boolean rimDark;
     private boolean dark;
     private boolean pressed;
+    /** The sheet's glass, whose Milk and Rim light (see GlassLook) scale the fill and rim alphas. */
+    private final ShareGlassDrawable look;
+    /** The Rim light the rim gradient was made with. */
+    private float rimFor = Float.NaN;
 
-    /** @param insets where the replaced background drew its shape inside the view */
-    ShareCapsuleDrawable(float density, boolean dark, Rect insets) {
+    /**
+     * @param insets where the replaced background drew its shape inside the view
+     * @param look   the sheet's glass, for its look
+     */
+    ShareCapsuleDrawable(float density, boolean dark, Rect insets, ShareGlassDrawable look) {
         this.insets = new Rect(insets);
         this.dark = dark;
+        this.look = look;
         stroke = Math.max(1f, 0.7f * density);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(stroke);
@@ -48,6 +56,10 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
     void setOriginal(Drawable original) {
         this.original = original;
         if (original != null) original.setCallback(this);
+    }
+
+    Drawable original() {
+        return original;
     }
 
     @Override
@@ -97,10 +109,12 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
             original.draw(canvas);
             return;
         }
+        look.syncLook();
+        float milk = look.milk;
         float r;
         int fillColor = dark
-                ? Color.argb(pressed ? 0x40 : 0x26, 0xFF, 0xFF, 0xFF)
-                : Color.argb(pressed ? 0x30 : 0x18, 0x00, 0x00, 0x00);
+                ? Color.argb(GlassLook.alpha((pressed ? 0x40 : 0x26) * milk), 0xFF, 0xFF, 0xFF)
+                : Color.argb(GlassLook.alpha((pressed ? 0x30 : 0x18) * milk), 0x00, 0x00, 0x00);
         fill.setColor(fillColor);
         float left = b.left + insets.left, right = b.right - insets.right;
         float top = b.top + insets.top, bottom = b.bottom - insets.bottom;
@@ -109,11 +123,13 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
         rect.set(left, top, right, bottom);
         canvas.drawRoundRect(rect, r, r, fill);
 
-        if (rimShader == null || rimDark != dark) {
+        float rimLight = look.rim;
+        if (rimShader == null || rimDark != dark || rimFor != rimLight) {
             rimDark = dark;
-            int rimTop = dark ? Color.argb(0x60, 0xFF, 0xFF, 0xFF) : Color.argb(0xF0, 0xFF, 0xFF, 0xFF);
-            int mid = dark ? Color.argb(0x14, 0xFF, 0xFF, 0xFF) : Color.argb(0x60, 0xFF, 0xFF, 0xFF);
-            int rimBottom = dark ? Color.argb(0x4A, 0xFF, 0xFF, 0xFF) : Color.argb(0xC0, 0xFF, 0xFF, 0xFF);
+            rimFor = rimLight;
+            int rimTop = Color.argb(GlassLook.alpha((dark ? 0x60 : 0xF0) * rimLight), 0xFF, 0xFF, 0xFF);
+            int mid = Color.argb(GlassLook.alpha((dark ? 0x14 : 0x60) * rimLight), 0xFF, 0xFF, 0xFF);
+            int rimBottom = Color.argb(GlassLook.alpha((dark ? 0x4A : 0xC0) * rimLight), 0xFF, 0xFF, 0xFF);
             rimShader = new LinearGradient(0, 0, 0, 1, new int[]{rimTop, mid, rimBottom},
                     new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
             rim.setShader(rimShader);

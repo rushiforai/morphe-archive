@@ -382,7 +382,8 @@ public class RamblerBanglaRuntimeTest {
         Assert.assertNull(RamblerAutoUpdater.parseExpectedSha256(sums, "missing.apk"));
 
         // About → App auto-updates section routes directly to SECTION_UPDATES
-        Assert.assertEquals("36.0.0", RamblerAutoUpdater.CURRENT_VERSION);
+        Assert.assertEquals("37.2.0", RamblerAutoUpdater.CURRENT_VERSION);
+        Assert.assertTrue(RamblerAutoUpdater.isNewerVersion("v37.2.0", "37.1.0"));
         Assert.assertEquals(
                 RamblerEnhancementsActivity.SECTION_UPDATES,
                 RamblerEnhancementsActivity.normalizeSection("updates"));
@@ -446,6 +447,26 @@ public class RamblerBanglaRuntimeTest {
         } finally {
             GboardRamblerScriptFix.jvmLayoutKind = 0;
         }
+    }
+
+    @Test
+    public void legacyNeuralCacheDirCleanupRemovesLeftoverFilesRecursively() throws Exception {
+        java.io.File root = java.nio.file.Files.createTempDirectory("rambler-legacy-neural-test").toFile();
+        java.io.File neuralDir = new java.io.File(root, "rambler-neural");
+        java.io.File nested = new java.io.File(neuralDir, "sub");
+        Assert.assertTrue(nested.mkdirs());
+        java.io.File fakeModel = new java.io.File(neuralDir, "rambler-gemma3-270m.gguf");
+        java.io.File fakeLib = new java.io.File(nested, "librambler_neural_jni.so");
+        Assert.assertTrue(fakeModel.createNewFile());
+        Assert.assertTrue(fakeLib.createNewFile());
+        Assert.assertTrue(neuralDir.isDirectory());
+
+        RamblerTextPipeline.cleanupLegacyNeuralCacheDir(neuralDir);
+        Assert.assertFalse("Legacy rambler-neural directory should be removed", neuralDir.exists());
+        // Calling on a missing directory is a safe no-op
+        RamblerTextPipeline.cleanupLegacyNeuralCacheDir(neuralDir);
+        //noinspection ResultOfMethodCallIgnored
+        root.delete();
     }
 
     @Test
@@ -804,6 +825,30 @@ public class RamblerBanglaRuntimeTest {
             GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
             GboardRamblerLiteScriptRuntime.resetActiveKeyboardModeForTesting();
         }
+    }
+
+    @Test
+    public void v3710ReplaceRulesRedosGuardAndDirectBootSafety() {
+        // Static nested/ambiguous quantifier detector catches classic & nested ReDoS patterns
+        Assert.assertTrue(RamblerTextPipeline.hasUnsafeRegexQuantifier("(a+)+"));
+        Assert.assertTrue(RamblerTextPipeline.hasUnsafeRegexQuantifier("((a)+)+"));
+        Assert.assertTrue(RamblerTextPipeline.hasUnsafeRegexQuantifier("(a{1,5})+"));
+        Assert.assertTrue(RamblerTextPipeline.hasUnsafeRegexQuantifier("(a|a)+"));
+        Assert.assertFalse(RamblerTextPipeline.hasUnsafeRegexQuantifier("\\bfoo\\b"));
+        Assert.assertFalse(RamblerTextPipeline.hasUnsafeRegexQuantifier("(\\d{2})-(\\d{2})"));
+
+        // Catastrophic regex rules are safely skipped without stalling, while safe rules execute
+        java.util.List<RamblerTextPipeline.ReplaceRule> rules = java.util.Arrays.asList(
+                new RamblerTextPipeline.ReplaceRule("bad1", "(a+)+$", "X", true, true, null, true),
+                new RamblerTextPipeline.ReplaceRule("bad2", "((a)+)+$", "X", true, true, null, true),
+                new RamblerTextPipeline.ReplaceRule("bad3", "(a|a)+$", "X", true, true, null, true),
+                new RamblerTextPipeline.ReplaceRule("ok1", "\\bhello\\b", "hi", true, false, null, true));
+        long t0 = System.nanoTime();
+        String res = RamblerTextPipeline.applyReplaceRules(
+                "hello aaaaaaaaaaaaaaaaaaaaaaaaaaaaa!", "com.example.app", rules);
+        long elapsedMs = (System.nanoTime() - t0) / 1_000_000L;
+        Assert.assertEquals("hi aaaaaaaaaaaaaaaaaaaaaaaaaaaaa!", res);
+        Assert.assertTrue("ReDoS guard must return promptly (<500ms), took " + elapsedMs + "ms", elapsedMs < 500L);
     }
 
     private static boolean containsBengali(String s) {

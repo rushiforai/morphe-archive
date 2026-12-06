@@ -20,7 +20,7 @@ final class ReportChoiceDialog {
         ScrollView scroll = new ScrollView(activity);
         scroll.setContentDescription("report-choice-list");
         scroll.addView(rows);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(title).setView(scroll)
+        AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(title).setView(scroll)
             .setNegativeButton(ReportsActivity.tr("Cancel", "Anuluj"), null).create();
         for (int first = 0; first < labels.length; first += columns) {
             LinearLayout line = new LinearLayout(activity);

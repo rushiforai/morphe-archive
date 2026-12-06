@@ -7,9 +7,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+private val ROW_HEIGHT_BITS = 50f.toRawBits()
 
 private fun isPaddingCall(inst: Instruction): MethodReference? {
     val ref = ((inst as? ReferenceInstruction)?.reference as? MethodReference)
@@ -56,6 +59,35 @@ internal fun hookBarRowHeight(fingerprint: Fingerprint, literalMatchIndex: Int) 
         """
             invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->barRowHeight(F)F
             move-result v$register
+        """.trimIndent(),
+    )
+}
+
+internal fun hookNavRowModifier(fingerprint: Fingerprint) {
+    val method = fingerprint.method
+    val instructions = method.instructions
+    val literalIdx = instructions.indexOfFirst { inst ->
+        inst is NarrowLiteralInstruction && inst.narrowLiteral == ROW_HEIGHT_BITS
+    }.takeIf { it >= 0 }.orThrow("Could not find 50f literal in ${method.name}")
+    val callIdx = ((literalIdx + 1) until instructions.size).firstOrNull { i ->
+        val inst = instructions[i]
+        val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference
+        inst.opcode == Opcode.INVOKE_STATIC && ref != null && isObjectReturningCall(ref, "F")
+    }.orThrow("Could not find height Modifier call after 50f in ${method.name}")
+    val callRef = (instructions[callIdx] as ReferenceInstruction).reference as MethodReference
+    val moveIdx = callIdx + 1
+    val moveInst = instructions.getOrNull(moveIdx)
+        ?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }
+        .orThrow("Expected move-result-object after height Modifier call in ${method.name}")
+    val vR = (moveInst as OneRegisterInstruction).registerA
+    val insertIdx = moveIdx + 1
+    method.requireNoLabelAt(insertIdx)
+    method.addInstructions(
+        insertIdx,
+        """
+            invoke-static/range { v$vR .. v$vR }, $EXTENSION_CLASS->navRowModifier(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$vR
+            check-cast v$vR, ${callRef.returnType}
         """.trimIndent(),
     )
 }

@@ -7,21 +7,21 @@ import java.lang.reflect.Field;
 import me.toidicakhia.extension.locket.LocketSettings;
 
 /**
- * Caps the Media3 crop encoder so a 60-second video still fits Locket's
- * roughly 6 MB upload limit.
+ * Caps the Media3 crop encoder so a 60-second video fits Locket's practical
+ * upload ceiling.
  *
  * <p>Locket crops the recorded video with Media3 Transformer. The stock
  * encoder picks its bitrate from the resolution, which makes a one-minute clip
- * far too large. This hook swaps in the same encoder factory with an explicit
- * 600 kbps video bitrate. Audio keeps Media3's default settings.
+ * far too large. This hook swaps in the same encoder factory with the bitrate
+ * chosen in Locket Extra. The default is 1,000 kbps (about 8 MB per minute
+ * with audio); the slider ranges from 600 to 1,200 kbps. Audio keeps Media3's
+ * default settings.
  *
  * <p>The transformer classes are referenced reflectively because the extension
  * does not compile against Media3.
  */
 @SuppressWarnings("unused")
 public final class LocketVideoEncoder {
-
-    private static final int VIDEO_BITRATE_BPS = 600_000;
 
     private LocketVideoEncoder() {
     }
@@ -41,7 +41,9 @@ public final class LocketVideoEncoder {
         }
 
         try {
-            Object settings = buildVideoEncoderSettings();
+            Object settings = buildVideoEncoderSettings(
+                    LocketSettings.getVideoBitrateKbps() * 1000
+            );
 
             for (Field field : builder.getClass().getDeclaredFields()) {
                 if (field.getType().getName().equals("androidx.media3.transformer.M")) {
@@ -55,12 +57,12 @@ public final class LocketVideoEncoder {
         }
     }
 
-    private static Object buildVideoEncoderSettings() throws Exception {
+    private static Object buildVideoEncoderSettings(int bitrateBps) throws Exception {
         Class<?> settingsBuilderType =
                 Class.forName("androidx.media3.transformer.M$b");
         Object settingsBuilder = settingsBuilderType.getConstructor().newInstance();
         settingsBuilderType.getMethod("b", int.class)
-                .invoke(settingsBuilder, VIDEO_BITRATE_BPS);
+                .invoke(settingsBuilder, bitrateBps);
         return settingsBuilderType.getMethod("a").invoke(settingsBuilder);
     }
 }

@@ -15,6 +15,7 @@ import android.widget.FrameLayout;
 import app.bin0culars.extension.reddit.settings.BinocularsMods;
 import java.lang.ref.WeakReference;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -38,6 +39,12 @@ public final class GlassSearch {
     // Weak keys so a missed detach can't hide the button forever.
     private static final Set<Object> OPEN_SHEETS =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    // Weak keys and per-view tracking so another activity detaching can't hide this window's button.
+    private static final Set<View> BOTTOM_NAV_VIEWS =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    // Weak keys and per-screen order because transitions build both screens and the closing one can be last.
+    private static final Map<Object, ScreenState> SCREEN_STATES =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private static final Function0<Object> NO_OP_CLICK =
             new Function0<Object>() {
@@ -76,14 +83,25 @@ public final class GlassSearch {
     private static volatile WeakReference<Activity> activityRef;
     private static volatile WeakReference<GlassSearchButton> buttonRef;
     private static volatile WeakReference<GlassStatusFade> fadeRef;
-    private static volatile WeakReference<View> bottomNavViewRef;
     private static volatile boolean hooksApplied;
-    private static volatile boolean bottomNavAttached;
     private static volatile boolean showBottomNav = true;
+    private static long stateOrder;
+    private static volatile Object composingScreen;
     private static volatile float lastSlideDownPx;
     private static volatile boolean barAutoHidden;
     private static volatile float lastCircleDiameterPx;
     private static int lastButtonVisibility = View.GONE;
+
+    private static final class ScreenState {
+        final boolean showBottomNav;
+        long order;
+        boolean attached = true;
+
+        ScreenState(boolean showBottomNav, long order) {
+            this.showBottomNav = showBottomNav;
+            this.order = order;
+        }
+    }
 
     private GlassSearch() {}
 
@@ -365,19 +383,40 @@ public final class GlassSearch {
         }
     }
 
+    public static void setComposingScreen(Object screen) {
+        try {
+            composingScreen = screen;
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void onShowBottomNav(boolean show) {
         try {
-            if (showBottomNav != show) {
-                showBottomNav = show;
-                updateButtonState();
+            Object screen = composingScreen;
+            composingScreen = null;
+            if (screen != null) {
+                synchronized (SCREEN_STATES) {
+                    SCREEN_STATES.put(screen, new ScreenState(show, ++stateOrder));
+                }
             }
+            applyShowBottomNav(show);
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyShowBottomNav(boolean show) {
+        if (showBottomNav != show) {
+            showBottomNav = show;
+            updateButtonState();
         }
     }
 
     private static boolean isBottomSheet(Object screen) {
         if (screen == null) {
             return false;
+        }
+        if (PostSidePanelPatch.isSheetScreen(screen)) {
+            return true;
         }
         for (Class<?> cls = screen.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
             if (BOTTOM_SHEET_SCREEN.equals(cls.getName())) {
@@ -395,16 +434,28 @@ public final class GlassSearch {
             if (isBottomSheet(screen)) {
                 OPEN_SHEETS.add(screen);
             } else if (BOTTOM_NAV_SCREEN.equals(screen.getClass().getName())) {
-                bottomNavAttached = true;
-                bottomNavViewRef = new WeakReference<>(view);
+                if (view != null) {
+                    BOTTOM_NAV_VIEWS.add(view);
+                }
                 OVERLAY_SCREENS.clear();
             } else if (view != null) {
-                View bottomView = bottomNavViewRef != null ? bottomNavViewRef.get() : null;
-                if (bottomView != null
-                        && bottomView != view
-                        && bottomView.getParent() != null
-                        && view.getParent() == bottomView.getParent()) {
-                    OVERLAY_SCREENS.add(screen);
+                synchronized (BOTTOM_NAV_VIEWS) {
+                    for (View bottomView : BOTTOM_NAV_VIEWS) {
+                        if (bottomView != view
+                                && bottomView.getParent() != null
+                                && view.getParent() == bottomView.getParent()) {
+                            OVERLAY_SCREENS.add(screen);
+                            break;
+                        }
+                    }
+                }
+            }
+            synchronized (SCREEN_STATES) {
+                ScreenState state = SCREEN_STATES.get(screen);
+                if (state != null) {
+                    state.attached = true;
+                    state.order = ++stateOrder;
+                    showBottomNav = state.showBottomNav;
                 }
             }
             updateButtonState();
@@ -419,9 +470,26 @@ public final class GlassSearch {
             }
             OPEN_SHEETS.remove(screen);
             if (BOTTOM_NAV_SCREEN.equals(screen.getClass().getName())) {
-                bottomNavAttached = false;
+                if (view != null) {
+                    BOTTOM_NAV_VIEWS.remove(view);
+                }
             } else {
                 OVERLAY_SCREENS.remove(screen);
+            }
+            synchronized (SCREEN_STATES) {
+                ScreenState state = SCREEN_STATES.get(screen);
+                if (state != null) {
+                    state.attached = false;
+                    ScreenState latest = null;
+                    for (ScreenState candidate : SCREEN_STATES.values()) {
+                        if (candidate.attached && (latest == null || candidate.order > latest.order)) {
+                            latest = candidate;
+                        }
+                    }
+                    if (latest != null) {
+                        showBottomNav = latest.showBottomNav;
+                    }
+                }
             }
             updateButtonState();
         } catch (Throwable ignored) {
@@ -562,8 +630,9 @@ public final class GlassSearch {
             if (button == null && fade == null) {
                 return;
             }
+            View windowView = button != null ? button : fade;
             boolean showFade = isSearchButtonActive()
-                    && bottomNavAttached
+                    && hasBottomNavInWindow(windowView)
                     && showBottomNav
                     && OVERLAY_SCREENS.isEmpty();
             boolean shouldShow = showFade && !isSearchInBar();
@@ -607,6 +676,21 @@ public final class GlassSearch {
             notifyButtonVisibilityChanged(button);
         } catch (Throwable ignored) {
         }
+    }
+
+    private static boolean hasBottomNavInWindow(View windowView) {
+        if (windowView == null) {
+            return false;
+        }
+        View rootView = windowView.getRootView();
+        synchronized (BOTTOM_NAV_VIEWS) {
+            for (View bottomView : BOTTOM_NAV_VIEWS) {
+                if (bottomView.isAttachedToWindow() && bottomView.getRootView() == rootView) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void notifyButtonVisibilityChanged(GlassSearchButton button) {
@@ -655,11 +739,7 @@ public final class GlassSearch {
         GlassStyle.drawShadow(scope, left, top, width, height, radius);
         GlassHeaderBlur.drawShapeBlur(scope, left, top, width, height, radius);
         GlassNavPatch.drawRoundRect(scope, color, topLeft, rectSize, cornerRadius, null, 1.0f, 0xF0);
-        if (GlassStyle.isClear()) {
-            GlassBlur.drawEdge(scope, left, top, width, height, radius);
-        } else {
-            GlassStyle.drawOutline(scope, left, top, width, height, radius);
-        }
+        GlassShine.drawFinish(scope, left, top, width, height, radius);
     }
 
     private static long packFloats(float x, float y) {

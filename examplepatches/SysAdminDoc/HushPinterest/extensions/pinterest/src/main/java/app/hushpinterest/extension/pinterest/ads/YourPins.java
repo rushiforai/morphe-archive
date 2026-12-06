@@ -23,6 +23,9 @@ import app.hushpinterest.extension.shared.Utils;
  * <p>A pin is yours when Pinterest says you own it, when you're its pinner, or when its board is one
  * you own or collaborate on. Who you are is the id Pinterest keeps for the signed-in account, read
  * again for each page so a switch to another account is followed. Ads never count as yours.
+ *
+ * <p>Your profile lists your boards through the same hook (#60). A board is yours when you own it or
+ * collaborate on it, so a shop board of yours stays on your profile with Hide shopping on.
  */
 public final class YourPins {
     private YourPins() {}
@@ -32,6 +35,8 @@ public final class YourPins {
     static final String BOARD = "board";
     static final String OWNER = "owner";
     static final String COLLABORATED = "collaborated_by_me";
+    static final String YOUR_BOARD = "it's your board";
+    static final String SHARED_BOARD = "it's a board you collaborate on";
 
     /** Pinterest's own preferences and the key it keeps the signed-in account's id under. */
     static final String PREFERENCES = "pinterest";
@@ -58,7 +63,7 @@ public final class YourPins {
         try {
             if (item == null) return null;
             Map<String, Field> fields = ModelFields.of(item.getClass());
-            if (!PinWords.isPin(fields)) return null;
+            if (!PinWords.isPin(fields)) return board(fields, item, viewer);
             if (ModelFields.isTrue(fields, item, OWNED)) return "you own it";
             if (isViewer(ModelFields.read(fields, item, PINNER), viewer)) return "you saved it";
             Object board = ModelFields.read(fields, item, BOARD);
@@ -70,6 +75,19 @@ public final class YourPins {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** Why [board], a board model, is yours, or null when it isn't a board or isn't yours. */
+    private static String board(Map<String, Field> fields, Object board, String viewer) {
+        if (!fields.containsKey(OWNER) || !fields.containsKey(COLLABORATED)) return null;
+        if (isViewer(ModelFields.read(fields, board, OWNER), viewer)) return YOUR_BOARD;
+        if (ModelFields.isTrue(fields, board, COLLABORATED)) return SHARED_BOARD;
+        return null;
+    }
+
+    /** True when [why], an answer of {@link #why}, is about a board rather than a pin. */
+    static boolean isBoard(String why) {
+        return YOUR_BOARD.equals(why) || SHARED_BOARD.equals(why);
     }
 
     /** True when [user] is a model whose id is [viewer]. */

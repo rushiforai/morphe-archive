@@ -24,6 +24,7 @@ import app.hushgram.extension.instagram.media.PlaybackQuality;
 import app.hushgram.extension.instagram.media.TapToPlayScope;
 import app.hushgram.extension.instagram.profile.ProfileTabs;
 import app.hushgram.extension.instagram.stories.StoryBarThickness;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StoryMentionsLook;
 import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryRingColor;
@@ -2346,6 +2347,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_show_all_recent_searches", FALSE);
 
     /**
+     * Search's empty screen leaves out its Recent group when Instagram draws it as a row of story
+     * circles, header and all (#1014, {@link app.hushgram.extension.instagram.explore.RecentSearches#hidesStoryRow}).
+     * Recent searches drawn as a list stay. Read each time the screen is built. Off to start.
+     */
+    public static final BooleanSetting HIDE_SEARCH_RECENT_STORIES =
+            new BooleanSetting("hushgram_hide_search_recent_stories", FALSE);
+
+    /**
      * Explore asks for the grid that isn't personalized each time it opens, on any account (#311),
      * and the ten-minute switch back is skipped. Instagram only promises that grid in the EU
      * ({@link app.hushgram.extension.instagram.explore.ExploreMenu}). Read each time Explore
@@ -4223,6 +4232,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_download_voice_messages", FALSE);
 
     /**
+     * A plain photo or video's menu in a chat gets Save
+     * ({@link app.hushgram.extension.instagram.download.DmMediaSave}). One sent to be viewed once
+     * or replayed never gets it, whatever this or any other switch says. Off to start.
+     */
+    public static final BooleanSetting SAVE_DM_MEDIA =
+            new BooleanSetting("hushgram_save_dm_media", FALSE);
+
+    /**
      * Feed's action rows leave out the Comment button and the comment count
      * ({@link app.hushgram.extension.instagram.feed.CommentsButton}). Read as each row's state is
      * built, so a post already drawn changes the next time Feed draws it. Off to start.
@@ -4565,10 +4582,22 @@ public class Settings extends BaseSettings {
      * ({@link app.hushgram.extension.instagram.feed.MenuItems}, #697, #707), with commas between: any
      * of {@link app.hushgram.extension.instagram.feed.MenuItems#OFFERED}, HushGram's own rows among them. Nothing
      * named is the start, so every item shows. Read each time a menu is built, so a change shows the
-     * next time one opens. Stories only have Report and Mute to leave out.
+     * next time one opens. Of Instagram's story rows only Report and Mute can be told apart; every row
+     * HushGram adds to a story's menu, Copy username and Copy text among them (#1017), can go.
      */
     public static final StringSetting HIDDEN_MENU_ITEMS =
             new StringSetting("hushgram_hidden_menu_items", "");
+
+    /**
+     * Menu order (#1016): the items of the menus behind the three dots that come first, in the user's
+     * order, with commas between. The posts' and reels' items come first, any of {@link
+     * app.hushgram.extension.instagram.feed.MenuItems#POST_ORDER}, then the story menu's, any of
+     * {@link app.hushgram.extension.instagram.feed.MenuItems#STORY_ORDER}, each marked "story:", since
+     * that menu is built apart. Every row not named follows in Instagram's order. Nothing named is the
+     * start, so every menu keeps Instagram's order. Read each time a menu is built.
+     */
+    public static final StringSetting MENU_ORDER =
+            new StringSetting("hushgram_menu_order", "");
 
     /**
      * Interested shows in the three-dot menu of reels from accounts you follow and of posts Instagram
@@ -5824,13 +5853,41 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_story_copy_text_in_menu", FALSE);
 
     /**
-     * The Mark as seen and Download buttons sit at the bottom right of a story, in the row with Like
-     * and Share, where a thumb reaches them, instead of in the header (#647,
-     * {@link app.hushgram.extension.instagram.stories.StoryButtonRows}). A story whose bottom row
-     * isn't showing keeps them in the header. Read on each story's bind. Off to start.
+     * Story buttons at the bottom, the switch that put the Mark as seen and Download buttons in the
+     * row with Like and Share (#647) before {@link #STORY_BUTTONS_PLACE} was a choice. Nothing reads
+     * it but the carry-over below and a backup file from before the choice
+     * ({@link ConfigurationBackup}), so its key stays. Off to start.
      */
     public static final BooleanSetting STORY_BUTTONS_BY_THUMB =
             new BooleanSetting("hushgram_story_buttons_by_thumb", FALSE, parentsAny(MARK_STORIES_SEEN, DOWNLOAD_BUTTON_ON_STORIES));
+
+    /**
+     * Where the Mark as seen and Download buttons sit on someone else's story: the header, the
+     * bottom row by Like and Share (#647), or the story's three-dot menu (#1012,
+     * {@link StoryButtonsPlace}). Read on each story's bind and each story menu. The header to start.
+     */
+    public static final EnumSetting<StoryButtonsPlace> STORY_BUTTONS_PLACE =
+            new EnumSetting<>("hushgram_story_buttons_place", StoryButtonsPlace.HEADER,
+                    parentsAny(MARK_STORIES_SEEN, DOWNLOAD_BUTTON_ON_STORIES));
+
+    static {
+        carryOverStoryButtonsPlace();
+    }
+
+    /**
+     * Once, in the main process: Story buttons at the bottom left on carries over to By your thumb,
+     * unless a place was picked already, and the old switch goes off so it can't carry over again.
+     * A second process can't save, so it leaves this for the main one.
+     */
+    static void carryOverStoryButtonsPlace() {
+        if (!Utils.isMainProcess() || !STORY_BUTTONS_BY_THUMB.savedValue()) return;
+        try {
+            if (STORY_BUTTONS_PLACE.isSetToDefault() && !STORY_BUTTONS_PLACE.save(StoryButtonsPlace.THUMB)) return;
+            STORY_BUTTONS_BY_THUMB.save(false);
+        } catch (IllegalStateException failure) {
+            Logger.printInfo(() -> "Could not carry Story buttons at the bottom over to Where story buttons sit", failure);
+        }
+    }
 
     /**
      * Download in the menu of anyone else's feed post with a video, saving it through the save

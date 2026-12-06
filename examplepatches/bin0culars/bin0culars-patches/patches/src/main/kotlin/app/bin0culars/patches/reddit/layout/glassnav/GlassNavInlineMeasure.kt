@@ -33,6 +33,7 @@ private data class MeasureSites(
     val hookAIndex: Int,
     val vWidths: Int,
     val vTotal: Int,
+    val vPositions: Int,
     val vItems: Int,
     val hookB: HookBSite,
     val tabLabelField: FieldReference,
@@ -78,7 +79,7 @@ private fun findLayoutDirectionIdx(method: MutableMethod, beforeIdx: Int): Int {
     return idx
 }
 
-private fun findPositionsRegs(method: MutableMethod, afterIdx: Int): Pair<Int, Int> {
+private fun findPositionsRegs(method: MutableMethod, afterIdx: Int): Triple<Int, Int, Int> {
     val instructions = method.instructions
     val endIdx = minOf(instructions.lastIndex, afterIdx + 30)
     val positionsIdx = ((afterIdx + 1)..endIdx).firstOrNull { i ->
@@ -87,9 +88,9 @@ private fun findPositionsRegs(method: MutableMethod, afterIdx: Int): Pair<Int, I
         } == true
     }.orThrow("Could not find positions call within 30 instructions after getLayoutDirection in ${method.name}")
     val posRegs = instructions[positionsIdx].registersUsed
-        .takeIf { it.size >= 2 }
+        .takeIf { it.size >= 3 }
         .orThrow("Unexpected registers on positions call in ${method.name}")
-    return posRegs[0] to posRegs[1]
+    return Triple(posRegs[0], posRegs[1], posRegs[2])
 }
 
 private fun findItemsReg(method: MutableMethod, beforeIdx: Int, vWidths: Int): Int {
@@ -168,15 +169,17 @@ private fun findMeasureSites(method: MutableMethod): MeasureSites {
     val widthErrIdx = stringConstIndex(method.instructions, WIDTH_HEIGHT_ERROR)
         .orThrow("Could not find \"$WIDTH_HEIGHT_ERROR\" in ${method.name}")
     val getLayoutDirIdx = findLayoutDirectionIdx(method, widthErrIdx)
-    val (vTotal, vWidths) = findPositionsRegs(method, getLayoutDirIdx)
+    val (vTotal, vWidths, vPositions) = findPositionsRegs(method, getLayoutDirIdx)
     val vItems = findItemsReg(method, getLayoutDirIdx, vWidths)
-    (vWidths <= 15 && vTotal <= 15 && vItems <= 15).takeIf { it }.orThrow(
-        "Hook A registers exceed 15 in ${method.name}: widths=v$vWidths, total=v$vTotal, items=v$vItems",
+    (vWidths <= 15 && vTotal <= 15 && vPositions <= 15 && vItems <= 15).takeIf { it }.orThrow(
+        "Hook A registers exceed 15 in ${method.name}: " +
+            "widths=v$vWidths, total=v$vTotal, positions=v$vPositions, items=v$vItems",
     )
     return MeasureSites(
         hookAIndex = getLayoutDirIdx + 2,
         vWidths = vWidths,
         vTotal = vTotal,
+        vPositions = vPositions,
         vItems = vItems,
         hookB = findHookBSite(method, widthErrIdx),
         tabLabelField = findTabLabelField(method, getLayoutDirIdx, widthErrIdx),
@@ -196,6 +199,7 @@ internal fun hookNavInlineMeasure() {
     )
     val hookA = sites.hookAIndex to """
         invoke-static { v${sites.vWidths}, v${sites.vTotal}, v${sites.vItems} }, $EXTENSION_CLASS->navItemWidths([IILjava/util/List;)V
+        invoke-static { v${sites.vWidths}, v${sites.vPositions}, v${sites.vItems} }, $EXTENSION_CLASS->navRowLayout([I[ILjava/util/List;)V
     """.trimIndent()
     val hookB = sites.hookB.hookBIndex to """
         invoke-static { v${sites.hookB.vWidth}, v${sites.hookB.vMeasured} }, $EXTENSION_CLASS->navItemWidth(ILjava/util/List;)I

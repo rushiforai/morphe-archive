@@ -17,6 +17,7 @@ import app.morphe.extension.tiktok.inbox.KeepUnsent;
 import app.morphe.extension.tiktok.inbox.NoticeKinds;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
 import app.morphe.extension.tiktok.settings.preference.ClearActivityLogPreference;
 import app.morphe.extension.tiktok.settings.preference.ClearKeptMessagesPreference;
 import app.morphe.extension.tiktok.settings.preference.ClockTimePreference;
@@ -44,6 +45,9 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 || SettingsStatus.inboxSuggestedLivesEnabled
                 || SettingsStatus.inboxSuggestedStoriesEnabled
                 || SettingsStatus.inboxWidgetGuideEnabled
+                || SettingsStatus.inboxThoughtsEnabled
+                || SettingsStatus.storyTrayLayoutEnabled
+                || SettingsStatus.storyRingColorEnabled
                 || SettingsStatus.chatDeclutterEnabled
                 || SettingsStatus.expandActivityListEnabled
                 || SettingsStatus.bundleActivityLikesEnabled
@@ -245,6 +249,31 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                     "The Widget circle at the end of the stories tray goes. TikTok's home screen widget still works.",
                     Settings.HIDE_INBOX_WIDGET_GUIDE
             ));
+        }
+        if (SettingsStatus.inboxThoughtsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide Thoughts in the Inbox",
+                    "The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.",
+                    Settings.HIDE_INBOX_THOUGHTS
+            ));
+        }
+        if (SettingsStatus.storyTrayLayoutEnabled) {
+            addPreference(new ChoicePreference(context, "Stories tray shows", Settings.STORY_TRAY_SHOWS,
+                    new String[]{"Stories and LIVEs", "Stories only", "LIVEs only"},
+                    new String[]{"all", "stories", "lives"})
+                    .withNote("The trays at the top of the Inbox and the Following feed. Your own circle always stays."));
+            addPreference(new ChoicePreference(context, "Story circle size", Settings.STORY_CIRCLE_SIZE,
+                    new String[]{"TikTok's size", "Small", "Large"},
+                    new String[]{"tiktok", "small", "large"})
+                    .withNote("The circles in the trays at the top of the Inbox and the Following feed. The names under them keep their size."));
+        }
+        if (SettingsStatus.storyRingColorEnabled) {
+            addPreference(new ChoicePreference(context, "Story ring color", Settings.STORY_RING_COLOR,
+                    new String[]{"TikTok's color", "TikTok red", "Blue", "Green", "Purple", "Orange", "Teal"},
+                    new String[]{"stock", "tiktok", "blue", "green", "purple", "orange", "teal"})
+                    .withNote("The ring around a story you haven't watched yet. Rings around stories you've seen stay gray. "
+                            + "Restart TikTok to apply this."));
         }
         if (SettingsStatus.inboxFilterEnabled || SettingsStatus.hideSuggestedAccountsEnabled) {
         addPreference(new TogglePreference(

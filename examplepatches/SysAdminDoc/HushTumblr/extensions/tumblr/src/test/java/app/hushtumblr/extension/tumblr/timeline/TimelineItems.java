@@ -197,6 +197,17 @@ public final class TimelineItems {
         }, false);
     }
 
+    /**
+     * A post made of [blocks] shared to a community, one the signed-in account is a member of when
+     * [joined], as the community bridges make it.
+     */
+    public static TimelineObject communityPostWith(boolean joined, Object... blocks) {
+        HushCommunityInfo community = () -> joined;
+        return new TimelineObject(new Post(Arrays.asList(blocks), null, null, null, null) {
+            @Override public Object hushCommunity() { return community; }
+        }, false);
+    }
+
     /** A reblog as {@link #reblogOf} makes, whose id is [id]. */
     public static TimelineObject reblogWithId(String id, List<?> original, Object... added) {
         List<HushTrail> trail = Collections.singletonList(() -> original);
@@ -416,6 +427,26 @@ public final class TimelineItems {
     public static boolean aForYouPageLosesAFollowedBlogsPost() {
         TimelineObject item = followedPostWith(new TextBlock("from a blog you follow"));
         return RootPostMutes.dashboardPage(forYouTab(), Arrays.asList(post().getData(), item.getData(), post().getData())).size() == 2;
+    }
+
+    /** PausedHooksTest's probe for Hide community posts. */
+    public static boolean aDashboardLosesItsCommunityPost() {
+        return aDashboardScreenLoses(communityPostWith(true, new ImageBlock(), new TextBlock("in a community")));
+    }
+
+    /** PausedHooksTest's probe for Hide posts from communities you haven't joined. */
+    public static boolean aDashboardLosesAnUnjoinedCommunityPost() {
+        return aDashboardScreenLoses(communityPostWith(false, new ImageBlock(), new TextBlock("in a community")));
+    }
+
+    /** PausedHooksTest's probe for Text posts only from blogs you follow. */
+    public static boolean aDashboardLosesAnUnfollowedTextPost() {
+        return aDashboardScreenLoses(postWith(new TextBlock("from a blog you don't follow")));
+    }
+
+    /** PausedHooksTest's probe for Hide text posts in communities. */
+    public static boolean aDashboardLosesACommunityTextPost() {
+        return aDashboardScreenLoses(communityPostWith(true, new TextBlock("in a community")));
     }
 
     /**

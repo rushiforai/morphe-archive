@@ -22,3 +22,5 @@ plugins {
 
 include(":stubs:earth")
 include(":stubs:moon")
+include(":stubs:superwallpaper")
+include(":stubs:mars")

@@ -4,6 +4,7 @@
 package app.plus.patches.cleanup
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -13,6 +14,10 @@ import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
+import app.plus.patches.shared.SupportLinkFingerprint
+import app.plus.patches.shared.ThemeEditorColorHintFingerprint
+import app.plus.patches.shared.ThemesHouseAdClickFingerprint
+import app.plus.patches.shared.replaceStringConstant
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -29,6 +34,8 @@ private const val COMMONMARK_ENTITIES = "/org/commonmark/internal/util/entities.
 
 /** Конфигурация рекламных сервисов Google (gma_ad_services_config), удаляемая из res/. */
 private const val GMA_AD_SERVICES_CONFIG = "res/XrZ.xml"
+
+private const val NEW_SUPPORT_LINK = "https://t.me/DroidModded"
 
 /** Бинарные файлы локализаций из assets, которые удаляются (остаются ru и en). */
 private val REMOVED_LOCALIZATIONS = listOf(
@@ -75,12 +82,13 @@ internal object CommonmarkEntitiesFingerprint : Fingerprint(
 
 @Suppress("unused")
 val removeJunkFilesPatch = patch(
-    name = "APK cleanup",
+    name = "Удаление мусорных файлов",
     description = "Удаляет папки kotlin, com, fabric, META-INF, okhttp3, org, assets/dexopt, " +
             "служебные файлы в корне APK (*.properties, *.proto, version.txt, builddef.lst, " +
             "DebugProbesKt.bin и т.д.), конфигурацию рекламных сервисов gma_ad_services_config " +
             "(res/XrZ.xml) и лишние бинарные файлы локализаций из assets (остаются ru и en). " +
-            "Автор: Айфона нет (4PDA).",
+            "Также меняет ссылку поддержки на t.me/DroidModded, подсказку цвета в редакторе " +
+            "темы на синий FF2196F3 и отключает домашнюю рекламу тем Plus. Автор: Айфона нет (4PDA).",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -157,6 +165,28 @@ val removeJunkFilesPatch = patch(
                 deleteResource(path)
                 deleted++
             }
+        }
+
+        // ─── Брендинг: поддержка, редактор цвета темы, домашняя реклама тем ─────────────────
+        // Support link: ссылка на группу Plus → DroidModded.
+        SupportLinkFingerprint.methodOrNull?.apply {
+            replaceStringConstant("https://t.me/+uufT4kle-OU0ZTJk", NEW_SUPPORT_LINK)
+        }
+
+        // Theme editor blue color: подсказка HEX-цвета FF009688 (зелёный) → FF2196F3 (синий).
+        ThemeEditorColorHintFingerprint.methodOrNull?.apply {
+            replaceStringConstant("FF009688", "FF2196F3")
+        }
+
+        // Remove themes house ad: «OnHouseNativeAdClicked» → "", ссылка на Google Play и
+        // пакет тем удаляются; нажатие на рекламу тем ничего не делает.
+        ThemesHouseAdClickFingerprint.methodOrNull?.apply {
+            replaceStringConstant("OnHouseNativeAdClicked", "")
+            replaceStringConstant("https://play.google.com/store/apps/details?id=es.rafalense.telegram.themes", "")
+            replaceStringConstant("es.rafalense.telegram.themes", "")
+            // С пустыми строками открытие Google Play упало бы (ActivityNotFoundException),
+            // поэтому обработчик сразу выходит.
+            addInstruction(0, "return-void")
         }
 
         Logger.getLogger("RemoveJunkFiles").info("Удалено мусорных файлов: $deleted")

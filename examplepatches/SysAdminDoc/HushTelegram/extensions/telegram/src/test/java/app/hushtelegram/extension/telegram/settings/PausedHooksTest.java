@@ -74,6 +74,7 @@ public class PausedHooksTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     private static final Object DIALOG_AVATAR = new Object();
+    private static final Object PREVIEWED_CHANNEL = new Object();
     private static final String PROBE_BROWSER = "org.example.probe.browser";
     private static final String PROBE_URL = "https://example.com/path";
     private static final String TRACKED_URL = PROBE_URL + "?utm_source=probe";
@@ -85,6 +86,11 @@ public class PausedHooksTest {
     public static class AvatarScope {
         @Implementation protected static boolean isDialogAvatar(Object params) {
             return params == DIALOG_AVATAR;
+        }
+
+        /** A channel you only previewed; fixture tests cover the real membership check. */
+        @Implementation protected static boolean memberOf(Object chat) {
+            return chat != PREVIEWED_CHANNEL;
         }
     }
 
@@ -151,7 +157,8 @@ public class PausedHooksTest {
                 Stories::skipStoryRequests, Stories::hideStoryBar,
                 () -> !Stories.showStoryCamera(true),
                 () -> Stories.hideAvatarStories(DIALOG_AVATAR),
-                () -> Stories.hideAvatarStoryTouches(DIALOG_AVATAR)));
+                () -> Stories.hideAvatarStoryTouches(DIALOG_AVATAR),
+                () -> Stories.rowChat(PREVIEWED_CHANNEL) == null));
         probes.put(PatchFamily.HIDE_RECOMMENDATIONS, Arrays.asList(
                 Recommendations::skipRecommendations, Recommendations::skipCachedRecommendations,
                 () -> {

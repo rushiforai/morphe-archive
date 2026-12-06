@@ -134,7 +134,7 @@ A green square in the top corner while TikTok has the camera open, and an orange
 Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.	Gib einen Website-Namen ein, der in geteilten oder kopierten Links statt tiktok.com steht, zum Beispiel vxtiktok.com. Leer lassen, um TikToks eigene Links zu teilen. Nur TikTok-Links ändern sich, und nur der Website-Name.
 A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.	Ein kleines Label im Feed zeigt die verbleibenden Minuten oder Videos des heutigen Budgets.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.	Ein Tippen auf Startseite oder auf den Tab „Für dich“, während „Für dich“ angezeigt wird, lädt den Feed nicht mehr neu. Das aktuelle Video bleibt.
-A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Ein Video, das du pausiert hast, bleibt pausiert, wenn du zur App zurückkehrst, statt wieder zu starten. Eines, das lief, startet wie gewohnt. Das funktioniert ab Android 10.
+A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.	Ein Video, das du pausiert hast, bleibt pausiert, wenn du zur App zurückkehrst oder ein Bild aus den Kommentaren schließt, statt wieder zu starten. Eines, das lief, startet wie gewohnt. Das funktioniert ab Android 10.
 A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.	Eine Webadresse in einem Kommentar lässt sich antippen, statt sie von Hand herauszukopieren. Ein Tippen an anderer Stelle im Kommentar tut weiterhin das, was es vorher tat.
 AI-generated posts	KI-generierte Beiträge
 A forced value applies to this copy of TikTok whichever account is signed in. It can't get past a check the server makes.	Ein erzwungener Wert gilt für diese TikTok-Installation, egal welches Konto angemeldet ist. An einer Prüfung des Servers kommt er nicht vorbei.
@@ -1759,7 +1759,6 @@ Comment sort and dislike styles	Kommentarsortierung und Dislike-Stile
 Message bubble colors, Inbox archive and sharing to more chats	Farben der Nachrichtenblasen, Posteingangsarchiv und Teilen an mehr Chats
 Manage topics	Themen verwalten
 Visual search	Visuelle Suche
-AI Self	AI Self
 Long-press menu on every post	Menü bei langem Drücken auf jedem Beitrag
 TikTok's hold to speed up	TikToks Halten zum Beschleunigen
 TikTok's background play and Auto scroll	TikToks Hintergrundwiedergabe und automatisches Scrollen
@@ -3239,7 +3238,6 @@ Show how long a LIVE has been on	Zeigen, wie lange ein LIVE schon läuft
 Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.	Zeigt in LIVE-Räumen eine kleine Zeile, wie lange der Host schon live ist, gezählt ab dem Start des Raums. Ist die Raum-ID auch an, steht sie darunter. Tippe auf die Zeile, um sie zu einem Punkt zu verkleinern.
 LIVE for %1$s	LIVE seit %1$s
 %1$s watching	%1$s schauen zu
-Open %1$s's profile	Profil von %1$s öffnen
 Show exact LIVE battle scores	Genaue LIVE-Battle-Punkte anzeigen
 In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.	In einem LIVE-Battle deckelt TikTok große Punktzahlen für Zuschauer, während der Host die ganze Zahl sieht. Damit siehst du die ganze Punktzahl in der Battle-Leiste und in den Co-Host-Fenstern.
 Start LIVEs at	LIVEs starten mit
@@ -3847,3 +3845,64 @@ Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and p
 TikTok's help page for banned accounts	TikToks Hilfeseite für gesperrte Konten
 # context: Settings, About: the summary of the row that shows the risk notice (About your TikTok account) again, in a dialog, after Got it took it off the top of Hushfeed settings
 Read the warning from the top of these settings again	Die Warnung vom Anfang dieser Einstellungen noch einmal lesen
+# context: Settings, App page, Posting: the title of the switch that shows TikTok's own Schedule row on the post page (D#364)
+Schedule posts	Beiträge planen
+# context: Settings, App page, Posting: the description of Schedule posts. Schedule is the name of TikTok's own row on the post page
+Shows TikTok's own Schedule option on the post page, so you can pick a date and time for a post. TikTok's servers still decide whether a scheduled post goes up.	Zeigt TikToks eigene Option zum Planen auf der Posten-Seite, sodass du Datum und Uhrzeit für einen Beitrag wählen kannst. Ob ein geplanter Beitrag online geht, entscheiden weiterhin TikToks Server.
+# context: Settings, Privacy page, Ghost mode: the title of the switch that takes who shared a TikTok link off it before TikTok opens it (#613)
+Open shared links privately	Geteilte Links privat öffnen
+# context: Settings, Privacy page, Ghost mode: the description of Open shared links privately. Short links are vm.tiktok.com, vt.tiktok.com and tiktok.com/t/ links
+A TikTok link you open from another app loses the parts that say who shared it, so TikTok isn't told whose share you opened. Short links are opened on this phone first, without your account. Needs Ghost mode on.	Ein TikTok-Link, den du aus einer anderen App öffnest, verliert die Teile, die sagen, wer ihn geteilt hat, sodass TikTok nicht erfährt, wessen geteilten Link du geöffnet hast. Kurzlinks werden zuerst auf diesem Handy geöffnet, ohne dein Konto. Dafür muss der Geistermodus an sein.
+# context: Toast, Open shared links privately: a short TikTok link couldn't be opened on the phone, so TikTok opened it itself, the way it does without the switch (#613)
+Link opened the usual way	Link normal geöffnet
+# context: LIVE host card (a LIVE watched unseen, the host's picture tapped): the button that opens the host's profile page in TikTok (#554)
+Open profile	Profil öffnen
+# context: LIVE watched unseen: what a screen reader says for the host's picture and name at the top left, which open Hushfeed's card for the host; %1$s is the host's name (#554)
+Show %1$s's profile card	Profilkarte von %1$s anzeigen
+# context: Inbox page: title of a pick for what the stories trays at the top of the Inbox and the Following feed show (#449)
+Stories tray shows	Story-Leiste zeigt
+# context: Inbox page, Stories tray shows: the choice that keeps both story circles and LIVE circles in the trays, TikTok's own behavior (#449)
+Stories and LIVEs	Storys und LIVEs
+# context: Inbox page, Stories tray shows: the choice that takes the LIVE circles out of the trays (#449)
+Stories only	Nur Storys
+# context: Inbox page, Stories tray shows: the choice that takes the story circles out of the trays, all but your own (#449)
+LIVEs only	Nur LIVEs
+# context: Inbox page, Stories tray shows: the line under the chosen value, saying which trays it covers (#449)
+The trays at the top of the Inbox and the Following feed. Your own circle always stays.	Die Leisten oben im Posteingang und im Folge ich-Feed. Dein eigener Kreis bleibt immer.
+# context: Inbox page: title of a pick for how big the circles in the stories trays at the top of the Inbox and the Following feed are (#449)
+Story circle size	Größe der Story-Kreise
+# context: Inbox page, Story circle size: the line under the chosen value; only the circles change size, the account names under them don't (#449)
+The circles in the trays at the top of the Inbox and the Following feed. The names under them keep their size.	Die Kreise in den Leisten oben im Posteingang und im Folge ich-Feed. Die Namen darunter behalten ihre Größe.
+# context: Inbox page: title of a pick for the color of the ring TikTok draws around a story the viewer hasn't watched yet (#449)
+Story ring color	Farbe des Story-Rings
+# context: Inbox page, note under Story ring color: only the ring of an unwatched story changes, watched ones keep TikTok's gray ring, and the pick takes effect after a restart (#449)
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.	Der Ring um eine Story, die du noch nicht angesehen hast. Ringe um angesehene Storys bleiben grau.
+# context: Inbox page: switch that hides the Thoughts circles (accounts' note bubbles) in the stories tray at the top of the Inbox (#449). Thoughts is TikTok's feature name; follow the existing 'Hide Thoughts on profiles' entry
+Hide Thoughts in the Inbox	Thoughts im Posteingang ausblenden
+# context: Inbox page: note under 'Hide Thoughts in the Inbox' (#449). 'Hide Thoughts on profiles' is another Hushfeed switch's title; use its translation
+The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.	Die Thoughts-Kreise in der Story-Leiste verschwinden samt ihren Notiz-Blasen. Die Blase über einem Profilbild blendet „Thoughts auf Profilen ausblenden“ aus.
+Count my likes and follows	Meine Likes und Follows zählen
+After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.	Nach jedem Like oder Folgen, das du sendest, zeigt ein kurzer Hinweis, wie viele es in den letzten 24 Stunden waren. Entfernte Likes und Entfolgen zählen nicht. Die Zählung bleibt auf diesem Handy.
+Daily like limit	Tägliches Like-Limit
+Daily follow limit	Tägliches Folgen-Limit
+Wait between likes and follows	Wartezeit zwischen Likes und Follows
+A reminder you set for yourself, not one from TikTok. The note after each like says when you're close to it and when you've reached it, and the like still goes through. It needs Count my likes and follows on.	Ein Limit als Erinnerung, das du dir selbst setzt, keins von TikTok. Der Hinweis nach jedem Like sagt, wann du nah dran bist und wann du es erreicht hast, und das Like geht trotzdem durch. Dafür muss „Meine Likes und Follows zählen“ an sein.
+A reminder you set for yourself, not one from TikTok. The note after each follow says when you're close to it and when you've reached it, and the follow still goes through. It needs Count my likes and follows on.	Ein Limit als Erinnerung, das du dir selbst setzt, keins von TikTok. Der Hinweis nach jedem Folgen sagt, wann du nah dran bist und wann du es erreicht hast, und das Folgen geht trotzdem durch. Dafür muss „Meine Likes und Follows zählen“ an sein.
+# context: Wait between likes and follows: the note under the picker; Follow is TikTok's own Follow button (#619)
+A like from the heart or a double tap, or a tap on Follow, that comes sooner than this after your last like or follow doesn't go through, and a note asks you to wait. Unlikes and unfollows aren't held.	Ein Like über das Herz oder per Doppeltippen oder ein Tippen auf „Folgen“, das früher als diese Zeit nach deinem letzten Like oder Folgen kommt, geht nicht durch, und ein Hinweis bittet dich zu warten. Entfernte Likes und Entfolgen werden nicht aufgehalten.
+%1$d likes a day	%1$d Likes pro Tag
+%1$d follows a day	%1$d Follows pro Tag
+1 second	1 Sekunde
+2 seconds	2 Sekunden
+3 seconds	3 Sekunden
+5 seconds	5 Sekunden
+# context: Count my likes and follows: toast after a like or follow with no daily limit set; the counts cover the last 24 hours (#619)
+Likes today: %1$d, follows: %2$d	Likes heute: %1$d, Follows: %2$d
+%1$d of %2$d likes today. Limit reached.	%1$d von %2$d Likes heute. Limit erreicht.
+%1$d of %2$d follows today. Limit reached.	%1$d von %2$d Follows heute. Limit erreicht.
+%1$d of %2$d likes today. Close to your limit.	%1$d von %2$d Likes heute. Fast am Limit.
+%1$d of %2$d follows today. Close to your limit.	%1$d von %2$d Follows heute. Fast am Limit.
+%1$d of %2$d likes today	%1$d von %2$d Likes heute
+%1$d of %2$d follows today	%1$d von %2$d Follows heute
+# context: Wait between likes and follows: toast when a like or follow tap comes too soon and is held (#619)
+Wait a moment before your next like or follow	Warte kurz vor dem nächsten Like oder Folgen

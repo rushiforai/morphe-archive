@@ -30,18 +30,48 @@ jobs:
       - name: Test upstream automation
         run: python .github/scripts/test_sync_upstream.py
 
+      - name: Test Dual VoT settings and resource isolation
+        run: python .github/scripts/test_dual_vot_isolation.py
+
+      - name: Test Yandex player event compatibility
+        run: ./gradlew -p tools/dual-vot-player-tests test --no-daemon
+
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid --no-daemon
-
-      - name: Test Yandex player event compatibility
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :extensions:youtube:testDebugUnitTest --tests '*YandexPlayerEventsTest' --no-daemon
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
           archive: false
           path: patches/build/libs
+
+  dev-preview:
+    name: Build exact upstream Dev candidate
+    if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5.6.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and verify preview
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python .github/scripts/sync_upstream.py preview --channel dev --output-dir "$RUNNER_TEMP/dev-preview"
+      - name: Upload test MPP
+        uses: actions/upload-artifact@v7
+        with:
+          name: dual-vot-dev-preview
+          path: ${{ runner.temp }}/dev-preview
+          if-no-files-found: error

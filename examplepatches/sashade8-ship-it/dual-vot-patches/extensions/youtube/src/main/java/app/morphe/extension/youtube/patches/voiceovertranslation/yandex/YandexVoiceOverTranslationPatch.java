@@ -72,7 +72,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.YandexVoTSettings;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.shared.VideoState;
 
@@ -340,7 +340,7 @@ public class YandexVoiceOverTranslationPatch {
             String videoId, String videoTitle,
             long videoLength, boolean isLive
     ) {
-        if (!Settings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+        if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
         String newId = videoId != null ? videoId : "";
         if (!newId.equals(pendingVideoId)) {
             YandexVotDiagnostics.lifecycle("video-changed");
@@ -362,7 +362,7 @@ public class YandexVoiceOverTranslationPatch {
 
     public static void toggleTranslation() {
         YandexVotDiagnostics.buttonPressed();
-        if (!Settings.DUAL_VOT_YANDEX_ENABLED.get()) {
+        if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) {
             YandexVotDiagnostics.failure("button", "disabled");
             return;
         }
@@ -389,8 +389,8 @@ public class YandexVoiceOverTranslationPatch {
             showTranslationErrorToast(str("dualvot_yandex_unavailable_too_long"));
             return;
         }
-        String sourceLang = normalizeLanguageCode(Settings.DUAL_VOT_YANDEX_SOURCE_LANGUAGE.get());
-        String targetLang = normalizeLanguageCode(Settings.DUAL_VOT_YANDEX_TARGET_LANGUAGE.get());
+        String sourceLang = normalizeLanguageCode(YandexVoTSettings.DUAL_VOT_YANDEX_SOURCE_LANGUAGE.get());
+        String targetLang = normalizeLanguageCode(YandexVoTSettings.DUAL_VOT_YANDEX_TARGET_LANGUAGE.get());
         if (!sourceLang.isEmpty() && !"auto".equalsIgnoreCase(sourceLang) && sourceLang.equals(targetLang)) {
             YandexVotDiagnostics.failure("attempt", "same-language");
             showTranslationErrorToast(str("dualvot_yandex_unavailable_same_language"));
@@ -445,8 +445,8 @@ public class YandexVoiceOverTranslationPatch {
     public static boolean isCachedForCurrentVideo(boolean useLiveVoices) {
         String videoId = pendingVideoId;
         if (videoId == null || videoId.isEmpty()) return false;
-        String sourceLang = normalizeLanguageCode(Settings.DUAL_VOT_YANDEX_SOURCE_LANGUAGE.get());
-        String targetLang = normalizeLanguageCode(Settings.DUAL_VOT_YANDEX_TARGET_LANGUAGE.get());
+        String sourceLang = normalizeLanguageCode(YandexVoTSettings.DUAL_VOT_YANDEX_SOURCE_LANGUAGE.get());
+        String targetLang = normalizeLanguageCode(YandexVoTSettings.DUAL_VOT_YANDEX_TARGET_LANGUAGE.get());
         String url = "https://youtu.be/" + videoId;
         return YandexVotApiClient.hasCachedTranslation(url, sourceLang, targetLang, useLiveVoices);
     }
@@ -456,7 +456,7 @@ public class YandexVoiceOverTranslationPatch {
      * without reloading the video.
      */
     public static void refreshOriginalAudioVolumeIfActive() {
-        if (!Settings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+        if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
         if (mediaPlayer.get() == null || translationStarting) return;
         refreshOriginalAudioVolume();
     }
@@ -468,7 +468,7 @@ public class YandexVoiceOverTranslationPatch {
      * @param volumePercent original audio volume in percent (0-100)
      */
     public static void refreshOriginalAudioVolumeIfActive(int volumePercent) {
-        if (!Settings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+        if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
         if (mediaPlayer.get() == null || translationStarting) return;
         refreshOriginalAudioVolume(volumePercent);
     }
@@ -477,7 +477,7 @@ public class YandexVoiceOverTranslationPatch {
      * Forces the player to re-apply volume so AudioTrack.setVolume hook runs immediately.
      */
     public static void refreshOriginalAudioVolume() {
-        refreshOriginalAudioVolume(Settings.DUAL_VOT_YANDEX_ORIGINAL_AUDIO_VOLUME.get());
+        refreshOriginalAudioVolume(YandexVoTSettings.DUAL_VOT_YANDEX_ORIGINAL_AUDIO_VOLUME.get());
     }
 
     /**
@@ -501,14 +501,14 @@ public class YandexVoiceOverTranslationPatch {
      * No-op if translation is not active.
      */
     public static void restartTranslationIfActive() {
-        if (!Settings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+        if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
         if (!isTranslationActive()) return;
         String videoId = currentTranslatedVideoId.get();
         if (videoId == null || videoId.isEmpty()) return;
         if (pendingIsLive) return;
         if (pendingVideoLength > 4 * 60 * 60 * 1000L) return;
-        String sourceLang = normalizeLanguageCode(Settings.DUAL_VOT_YANDEX_SOURCE_LANGUAGE.get());
-        String targetLang = normalizeLanguageCode(Settings.DUAL_VOT_YANDEX_TARGET_LANGUAGE.get());
+        String sourceLang = normalizeLanguageCode(YandexVoTSettings.DUAL_VOT_YANDEX_SOURCE_LANGUAGE.get());
+        String targetLang = normalizeLanguageCode(YandexVoTSettings.DUAL_VOT_YANDEX_TARGET_LANGUAGE.get());
         if (!sourceLang.isEmpty() && !"auto".equalsIgnoreCase(sourceLang) && sourceLang.equals(targetLang)) return;
 
         stopAudioPlayback();
@@ -523,7 +523,7 @@ public class YandexVoiceOverTranslationPatch {
     }
 
     public static void setVideoTime(long videoTimeMillis) {
-        if (!Settings.DUAL_VOT_YANDEX_ENABLED.get()) return;
+        if (!YandexVoTSettings.DUAL_VOT_YANDEX_ENABLED.get()) return;
         if (isPaused) {
             final long time = videoTimeMillis;
             mainHandler.postDelayed(() -> resumeAudio(time), 80);
@@ -586,7 +586,7 @@ public class YandexVoiceOverTranslationPatch {
             double durationSeconds
     ) {
         requestTranslation(videoId, videoTitle, sourceLang, targetLang,
-                durationSeconds, Settings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.get());
+                durationSeconds, YandexVoTSettings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.get());
     }
 
     private static void requestTranslation(
@@ -640,7 +640,7 @@ public class YandexVoiceOverTranslationPatch {
                 showTranslationStatusError(status, generation);
             } else if (status == YandexVotApiClient.STATUS_SESSION_REQUIRED) {
                 if (useLiveVoices) {
-                    String oauthToken = Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
+                    String oauthToken = YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
                     if (oauthToken == null || oauthToken.isEmpty()) {
                         // No OAuth token configured for live voices — tell user to add one.
                         runOnUiIfCurrentGen(generation, () -> {
@@ -725,7 +725,7 @@ public class YandexVoiceOverTranslationPatch {
     }
 
     private static void playAudioWithProxyFallback(String videoId, String directAudioUrl, long generation) {
-        boolean useProxy = Settings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED.get();
+        boolean useProxy = YandexVoTSettings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED.get();
         String url = useProxy ? YandexVotApiClient.toProxyAudioUrl(directAudioUrl) : directAudioUrl;
         String fallback = useProxy ? directAudioUrl : null;
         runOnUiIfCurrentGen(generation, () -> startAudioPlayback(videoId, url, fallback));
@@ -791,7 +791,7 @@ public class YandexVoiceOverTranslationPatch {
                 return;
             } else if (status == YandexVotApiClient.STATUS_SESSION_REQUIRED) {
                 if (useLiveVoices) {
-                    String oauthToken = Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
+                    String oauthToken = YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
                     if (oauthToken == null || oauthToken.isEmpty()) {
                         runOnUiIfCurrentGen(generation, () -> {
                             translationStarting = false;
@@ -1068,7 +1068,7 @@ public class YandexVoiceOverTranslationPatch {
                 YandexVotDiagnostics.playback("prepared", "proxy-file", 0, 0);
                 translationStarting = false;
                 clearAudioUploadProgress();
-                float vol = Settings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME.get() / 100.0f;
+                float vol = YandexVoTSettings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME.get() / 100.0f;
                 player.setVolume(vol, vol);
                 long videoTime = VideoInformation.getVideoTime();
                 if (videoTime > 0) player.seekTo((int) videoTime);
@@ -1137,7 +1137,7 @@ public class YandexVoiceOverTranslationPatch {
                 translationStarting = false;
                 clearAudioUploadProgress();
                 mainHandler.removeCallbacks(proxyPrepareTimeoutRunnable);
-                float vol = Settings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME.get() / 100.0f;
+                float vol = YandexVoTSettings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME.get() / 100.0f;
                 player.setVolume(vol, vol);
                 long videoTime = VideoInformation.getVideoTime();
                 if (videoTime > 0) player.seekTo((int) videoTime);
@@ -1249,7 +1249,7 @@ public class YandexVoiceOverTranslationPatch {
      * Call this when the user changes the volume in the bottom sheet.
      */
     public static void applyVolumeToCurrentPlayer() {
-        applyVolumeToCurrentPlayer(Settings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME.get());
+        applyVolumeToCurrentPlayer(YandexVoTSettings.DUAL_VOT_YANDEX_TRANSLATION_VOLUME.get());
     }
 
     /**

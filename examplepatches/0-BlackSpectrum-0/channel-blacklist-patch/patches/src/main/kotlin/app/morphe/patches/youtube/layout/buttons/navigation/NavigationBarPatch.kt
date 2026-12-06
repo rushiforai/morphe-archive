@@ -14,23 +14,22 @@ package app.morphe.patches.youtube.layout.buttons.navigation
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.addFreeRegisters
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.addPatchInterface
-import app.morphe.patcher.util.findFreeRegister
-import app.morphe.patcher.util.getFreeRegisterProvider
+import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
-import app.morphe.patches.shared.misc.bridge.addBridge
+import app.morphe.patcher.util.registersUsed
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.immutableMethodRef
 import app.morphe.patches.shared.misc.fix.proto.mutableCopyMethodRef
@@ -42,7 +41,7 @@ import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPrefer
 import app.morphe.patches.shared.misc.settings.preference.PreferenceScreenPreference.Sorting
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.youtube.layout.hide.general.MoreCommentsIconFingerprint
-import app.morphe.patches.youtube.layout.hide.shorts.ShortsBottomBarContainerFingerprint
+import app.morphe.patches.youtube.layout.hide.shorts.ShortsPlayerViewCreatedFingerprint
 import app.morphe.patches.youtube.misc.commandrouter.commandRouterHookPatch
 import app.morphe.patches.youtube.misc.contexthook.Endpoint
 import app.morphe.patches.youtube.misc.contexthook.addOSNameHook
@@ -70,7 +69,6 @@ import app.morphe.patches.youtube.shared.ActionBarSearchResultsFingerprint
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.shared.ToolBarButtonFingerprint
 import app.morphe.util.ResourceGroup
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.containsLiteralInstruction
 import app.morphe.util.copyResources
 import app.morphe.util.fiveRegisters
@@ -160,12 +158,12 @@ internal fun implementPivotBarItemBuilder(placeholder: Fingerprint) {
 
     placeholder.classDef.apply {
         methods.remove(placeholderMethod)
-        addBridge(
-            placeholderMethod.name,
-            listOf("[B"),
-            "Ljava/lang/Object;",
-            3,
-            """
+        addMethod(
+            name = placeholderMethod.name,
+            accessFlags = AccessFlags.getAccessFlagsForMethod(placeholderMethod.accessFlags).toList(),
+            returnType = "Ljava/lang/Object;",
+            parameters = listOf("[B"),
+            smali = """
                 # The endpoints are extensions, which are lost if parsed without the registry.
                 sget-object v0, $pivotBarItemType->a:$pivotBarItemType
                 invoke-static { }, Lcom/google/protobuf/ExtensionRegistryLite;->getGeneratedRegistry()Lcom/google/protobuf/ExtensionRegistryLite;
@@ -179,8 +177,7 @@ internal fun implementPivotBarItemBuilder(placeholder: Fingerprint) {
                 invoke-virtual { v0, v1 }, ${factory.returnType}->orElse(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v0
                 return-object v0
-            """,
-            placeholderMethod.accessFlags
+            """
         )
     }
 }
@@ -295,7 +292,7 @@ val navigationBarPatch = patch(
             navPreferences += SwitchPreference("morphe_disable_auto_hide_navigation_bar", summary = true)
         }
 
-        PreferenceScreen.GENERAL.addPreferences(
+        PreferenceScreen.NAVIGATION.addPreferences(
             PreferenceScreenPreference(
                 key = "morphe_navigation_bar_screen",
                 sorting = Sorting.UNSORTED,
@@ -337,13 +334,12 @@ val navigationBarPatch = patch(
                 val putIndex = it.instructionMatches.last().index
                 val mapRegister = getInstruction<FiveRegisterInstruction>(putIndex).registerC
                 val insertIndex = putIndex + 1
-                val iconRegister = findFreeRegister(insertIndex, mapRegister)
 
                 addInstructions(
                     insertIndex,
                     """
-                        sget-object v$iconRegister, $watchLaterIcon
-                        invoke-static { v$mapRegister, v$iconRegister }, $EXTENSION_CLASS->setWatchLaterSelectedIcon(Ljava/util/EnumMap;Ljava/lang/Enum;)V
+                        sget-object t0, $watchLaterIcon
+                        invoke-static { v$mapRegister, t0 }, $EXTENSION_CLASS->setWatchLaterSelectedIcon(Ljava/util/EnumMap;Ljava/lang/Enum;)V
                     """
                 )
             }
@@ -359,9 +355,25 @@ val navigationBarPatch = patch(
         // so the fixes do nothing if the flags are left to the account, as with the default navigation bar style.
 
         // The blurred background of the translucent navigation bar is drawn only if the canvas is
-        // hardware accelerated. It's always left out on Android 12 and 13, where it can crash the app
-        // while the player moves, and the transparent and opaque styles always leave it out.
+        // hardware accelerated. The transparent and opaque styles always leave it out. On Android 12
+        // and 13 the view behind the bar is drawn into the blur without the player surface, which
+        // crashes the app while the player moves.
         NavigationBarBlurDrawFingerprint.let {
+            navigationBarBlurSourceDrawFingerprint(it.originalClassDef).matchAllMethodIndicesForEach { index ->
+                val instruction = getInstruction(index)
+                val (viewRegister, canvasRegister) = instruction.registersUsed
+                val invoke = if (instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
+                    "invoke-static/range { v$viewRegister .. v$canvasRegister }"
+                } else {
+                    "invoke-static { v$viewRegister, v$canvasRegister }"
+                }
+
+                replaceInstruction(
+                    index,
+                    "$invoke, $EXTENSION_CLASS->drawNavigationBarBlurSource(Landroid/view/View;Landroid/graphics/Canvas;)V"
+                )
+            }
+
             it.method.apply {
                 val index = it.instructionMatches[1].index
                 val hardwareAcceleratedRegister = getInstruction<OneRegisterInstruction>(index).registerA
@@ -406,41 +418,42 @@ val navigationBarPatch = patch(
                 // so the room is kept wherever the padding is set.
                 // The room is added to the height when the bar is measured, also while the app
                 // animates the height of the bar to hide it.
-                addBridge(
-                    "onMeasure", listOf("I", "I"), "V", 3,
-                    """
+                addMethod(
+                    name = "onMeasure",
+                    accessFlags = listOf(AccessFlags.PROTECTED),
+                    parameters = listOf("I", "I"),
+                    smali = """
                         invoke-static { p0, p2 }, $EXTENSION_CLASS->getNavigationBarHeightMeasureSpec(Landroid/view/View;I)I
                         move-result p2
                         invoke-super { p0, p1, p2 }, $superclass->onMeasure(II)V
                         return-void
-                    """,
-                    AccessFlags.PROTECTED.value
+                    """
                 )
 
                 // The app moves the bar out of the screen by the height it gives the bar, while the
                 // player is dragged and when the bar is hidden on scroll, so the room added to the
                 // height would stay on screen. The bar is moved down by that room as well.
-                addBridge(
-                    "setTranslationY", listOf("F"), "V", 2,
-                    """
+                addMethod(
+                    name = "setTranslationY",
+                    parameters = listOf("F"),
+                    smali = """
                         invoke-static { p0, p1 }, $EXTENSION_CLASS->getNavigationBarTranslationY(Landroid/view/View;F)F
                         move-result p1
                         invoke-super { p0, p1 }, $superclass->setTranslationY(F)V
                         return-void
-                    """,
-                    AccessFlags.PUBLIC.value
+                    """
                 )
 
                 listOf("setPadding", "setPaddingRelative").forEach { name ->
-                    addBridge(
-                        name, listOf("I", "I", "I", "I"), "V", 5,
-                        """
+                    addMethod(
+                        name = name,
+                        parameters = listOf("I", "I", "I", "I"),
+                        smali = """
                             invoke-static { p0, p4 }, $EXTENSION_CLASS->getNavigationBarPadding(Landroid/view/View;I)I
                             move-result p4
                             invoke-super { p0, p1, p2, p3, p4 }, $superclass->$name(IIII)V
                             return-void
-                        """,
-                        AccessFlags.PUBLIC.value
+                        """
                     )
                 }
             }
@@ -533,16 +546,15 @@ val navigationBarPatch = patch(
             method.apply {
                 val index = instructionMatches.last().index
                 val listRegister = getInstruction<FiveRegisterInstruction>(index).registerC
-                val freeRegister = getFreeRegisterProvider(index + 1, 1).getFreeRegister4Bit()
 
-                addInstructionsWithLabels(
+                addInstructions(
                     index + 1,
                     """
                         invoke-static { }, $EXTENSION_CLASS->isTranslucentNavigationBarBackgroundForced()Z
-                        move-result v$freeRegister
-                        if-eqz v$freeRegister, :keep_clip_to_padding
-                        const/4 v$freeRegister, 0x0
-                        invoke-virtual { v$listRegister, v$freeRegister }, Landroid/support/v7/widget/RecyclerView;->setClipToPadding(Z)V
+                        move-result t0
+                        if-eqz t0, :keep_clip_to_padding
+                        const/4 t0, 0x0
+                        invoke-virtual { v$listRegister, t0 }, Landroid/support/v7/widget/RecyclerView;->setClipToPadding(Z)V
                         :keep_clip_to_padding
                         nop
                     """
@@ -556,7 +568,7 @@ val navigationBarPatch = patch(
         // navigation buttons. If the navigation bar is hidden in the Shorts player, nothing makes
         // that room, so the Shorts player makes it itself. The first parameter is the layout
         // of the Shorts player fragment.
-        ShortsBottomBarContainerFingerprint.method.apply {
+        ShortsPlayerViewCreatedFingerprint.method.apply {
             addInstruction(
                 0,
                 "invoke-static { p1 }, $EXTENSION_CLASS->setShortsPlayerBottomInset(Landroid/view/View;)V"
@@ -565,14 +577,21 @@ val navigationBarPatch = patch(
             // The height of the navigation bar is passed to the object that reserves that room below
             // the Shorts player, right after the view. Other patches can change the height after
             // it's read, so the room is replaced where it's passed.
-            val getHeightIndex = indexOfFirstInstructionOrThrow(methodCall(name = "getHeight"))
-            val reserveRoomIndex = indexOfFirstInstructionOrThrow(getHeightIndex, Opcode.INVOKE_DIRECT_RANGE)
+            // The index of the height parameter, or null if the method has no view and height parameters.
+            fun MethodReference.heightParameterIndex(): Int? {
+                val parameterTypes = parameterTypes.map { it.toString() }
+                return parameterTypes.indices.firstOrNull { index ->
+                    parameterTypes[index] == "Landroid/view/View;" && parameterTypes.getOrNull(index + 1) == "I"
+                }?.plus(1)
+            }
+
+            val reserveRoomIndex = indexOfFirstInstructionOrThrow {
+                opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                        getReference<MethodReference>()!!.heightParameterIndex() != null
+            }
             val reserveRoomInstruction = getInstruction<RegisterRangeInstruction>(reserveRoomIndex)
-            val parameterTypes = reserveRoomInstruction.getReference<MethodReference>()!!
-                .parameterTypes.map { it.toString() }
-            val heightParameterIndex = parameterTypes.indices.first { index ->
-                parameterTypes[index] == "Landroid/view/View;" && parameterTypes.getOrNull(index + 1) == "I"
-            } + 1
+            val heightParameterIndex = reserveRoomInstruction.getReference<MethodReference>()!!
+                .heightParameterIndex()!!
             // The first register is the instance.
             val heightRegister = reserveRoomInstruction.startRegister + 1 + heightParameterIndex
 
@@ -704,7 +723,7 @@ val navigationBarPatch = patch(
             }
 
             if (is_21_23_or_greater) {
-                AutoHideNavigationBarOnDismissMiniplayerFingerprint.method.addInstructionsWithLabels(
+                AutoHideNavigationBarOnDismissMiniplayerFingerprint.method.addInstructions(
                     0,
                     """
                         invoke-static { }, $EXTENSION_CLASS->disableAutoHidingNavigationBar()Z
@@ -843,7 +862,7 @@ val navigationBarPatch = patch(
         PivotBarRendererFingerprint.method.apply {
             val pivotBarItemType = parameterTypes.first().toString()
 
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     # The parameter register can be higher than 15.
@@ -907,7 +926,7 @@ val navigationBarPatch = patch(
             )
         )
 
-        PreferenceScreen.GENERAL.addPreferences(
+        PreferenceScreen.NAVIGATION.addPreferences(
             PreferenceScreenPreference(
                 key = "morphe_toolbar_screen",
                 sorting = Sorting.UNSORTED,
@@ -1049,20 +1068,21 @@ val navigationBarPatch = patch(
                 getButtonMethod
             )
 
-            castButtonSelection.method.apply {
+            // The method returns the button in the register of its first parameter,
+            // so the parameters are cloned to keep the provider of the Cast button in p0.
+            castButtonSelection.method.cloneParameters().apply {
                 instructions.withIndex()
                     .filter { (_, instruction) -> instruction.opcode == Opcode.RETURN_OBJECT }
                     .map { (index, _) -> index }
                     .sortedDescending()
                     .forEach { returnIndex ->
                         val buttonRegister = getInstruction<OneRegisterInstruction>(returnIndex).registerA
-                        val freeRegister = findFreeRegister(returnIndex, buttonRegister)
 
                         addInstructionsAtControlFlowLabel(
                             returnIndex,
                             """
-                                instance-of v$freeRegister, v$buttonRegister, ${companionButtonClass.type}
-                                if-eqz v$freeRegister, :cast_button
+                                instance-of t0, v$buttonRegister, ${companionButtonClass.type}
+                                if-eqz t0, :cast_button
                                 # The provider of the Cast button is the first parameter.
                                 invoke-static { p0, v$buttonRegister }, $EXTENSION_CLASS->getToolbarCastButton(${TOOLBAR_BUTTON_PROVIDER_INTERFACE}Ljava/lang/Object;)Ljava/lang/Object;
                                 move-result-object v$buttonRegister
@@ -1106,15 +1126,15 @@ val navigationBarPatch = patch(
                 if (methods.any { method -> method.name == "setEnabled" }) {
                     throw PatchException("MediaRouteButton already overrides setEnabled")
                 }
-                addBridge(
-                    "setEnabled", listOf("Z"), "V", 2,
-                    """
+                addMethod(
+                    name = "setEnabled",
+                    parameters = listOf("Z"),
+                    smali = """
                         invoke-static { p0, p1 }, $EXTENSION_CLASS->getToolbarCastButtonEnabled(Landroid/view/View;Z)Z
                         move-result p1
                         invoke-super { p0, p1 }, $superclass->setEnabled(Z)V
                         return-void
-                    """,
-                    AccessFlags.PUBLIC.value
+                    """
                 )
             }
         }
@@ -1262,18 +1282,15 @@ val navigationBarPatch = patch(
 
                 val protoListIndex = it.instructionMatches.first().index
                 val protoListRegister = getInstruction<FiveRegisterInstruction>(protoListIndex).registerC
-                val freeRegisters = getFreeRegisterProvider(protoListIndex, 2)
-                val protoListFreeRegister = freeRegisters.getFreeRegister()
-                val byteRegister = freeRegisters.getFreeRegister()
 
-                addInstructionsWithLabels(
+                addInstructions(
                     protoListIndex,
                     """
                         invoke-interface { v$protoListRegister }, ${immutableMethodRef.get()}
-                        move-result v$protoListFreeRegister
+                        move-result t0
                         
                         # Check if ProtoList is immutable or not.
-                        if-nez v$protoListFreeRegister, :immutable
+                        if-nez t0, :immutable
                         
                         # If mutable, copy the ProtoList.
                         invoke-static { v$protoListRegister }, ${mutableCopyMethodRef.get()}
@@ -1281,21 +1298,21 @@ val navigationBarPatch = patch(
                         
                         # Generate Settings Button Bytes (BEFORE modifying list)
                         invoke-static { v$protoListRegister }, $EXTENSION_CLASS->createToolbarSettingsButton(Ljava/util/List;)[B
-                        move-result-object v$byteRegister
+                        move-result-object t1
                         
                         # Modify list (removes hidden buttons to free up layout space)
                         invoke-static { v$protoListRegister }, $EXTENSION_CLASS->modifyToolbarButtons(Ljava/util/List;)V
                         
-                        if-eqz v$byteRegister, :order
+                        if-eqz t1, :order
 
                         # Parse bytes back into native Buttons wrapper class
-                        sget-object v$protoListFreeRegister, $buttonsClass->a:$buttonsClass
-                        invoke-static { v$protoListFreeRegister, v$byteRegister }, ${parseByteArrayMethodRef.get()!!}
-                        move-result-object v$protoListFreeRegister
-                        check-cast v$protoListFreeRegister, $buttonsClass
+                        sget-object t0, $buttonsClass->a:$buttonsClass
+                        invoke-static { t0, t1 }, ${parseByteArrayMethodRef.get()!!}
+                        move-result-object t0
+                        check-cast t0, $buttonsClass
                         
                         # Append to the list natively
-                        invoke-interface { v$protoListRegister, v$protoListFreeRegister }, Ljava/util/List;->add(Ljava/lang/Object;)Z
+                        invoke-interface { v$protoListRegister, t0 }, Ljava/util/List;->add(Ljava/lang/Object;)Z
 
                         :order
                         invoke-static { v$protoListRegister }, $EXTENSION_CLASS->applyToolbarButtonsOrder(Ljava/util/List;)V
@@ -1345,39 +1362,33 @@ val navigationBarPatch = patch(
                     val iconTypeLookupMethod = IconTypeFromValueFingerprint.originalMethod
 
                     val pivotBarItemOptionalType = PivotBarRendererFingerprint.method.returnType
-                    // Non range invoke instructions, so 4-bit registers are required.
-                    val freeRegisters = getFreeRegisterProvider(insertIndex, 4)
-                    val browseIdRegister = freeRegisters.getFreeRegister4Bit()
-                    val labelRegister = freeRegisters.getFreeRegister4Bit()
-                    val iconRegister = freeRegisters.getFreeRegister4Bit()
-                    val iconOnlyRegister = freeRegisters.getFreeRegister4Bit()
 
-                    addInstructionsWithLabels(
+                    addInstructions(
                         insertIndex,
                         """
                             # Add the Subscriptions button, if the server removed it.
                             invoke-static { v$insertRegister }, $EXTENSION_SUBSCRIPTIONS_CLASS->needsSubscriptionsPivotBarItem(Ljava/util/List;)Z
-                            move-result v$browseIdRegister
-                            if-eqz v$browseIdRegister, :skip_subscriptions
+                            move-result t0
+                            if-eqz t0, :skip_subscriptions
 
-                            const-string v$browseIdRegister, "FEsubscriptions"
+                            const-string t0, "FEsubscriptions"
                             invoke-static { }, $EXTENSION_SUBSCRIPTIONS_CLASS->getSubscriptionsLabel()Ljava/lang/String;
-                            move-result-object v$labelRegister
+                            move-result-object t1
                             invoke-static { }, $EXTENSION_SUBSCRIPTIONS_CLASS->getSubscriptionsIconType()I
-                            move-result v$iconRegister
-                            invoke-static { v$iconRegister }, $iconTypeLookupMethod
-                            move-result-object v$iconRegister
+                            move-result t2
+                            invoke-static { t2 }, $iconTypeLookupMethod
+                            move-result-object t2
                             invoke-static { }, $EXTENSION_SUBSCRIPTIONS_CLASS->isSubscriptionsIconOnly()Z
-                            move-result v$iconOnlyRegister
-                            invoke-static { v$browseIdRegister, v$labelRegister, v$iconRegister, v$iconOnlyRegister }, ${PivotBarItemProtoFactoryFingerprint.method}
-                            move-result-object v$browseIdRegister
-                            invoke-static { v$browseIdRegister }, ${PivotBarRendererFingerprint.method}
-                            move-result-object v$browseIdRegister
-                            const/4 v$labelRegister, 0x0
-                            invoke-virtual { v$browseIdRegister, v$labelRegister }, $pivotBarItemOptionalType->orElse(Ljava/lang/Object;)Ljava/lang/Object;
-                            move-result-object v$browseIdRegister
+                            move-result t3
+                            invoke-static { t0, t1, t2, t3 }, ${PivotBarItemProtoFactoryFingerprint.method}
+                            move-result-object t0
+                            invoke-static { t0 }, ${PivotBarRendererFingerprint.method}
+                            move-result-object t0
+                            const/4 t1, 0x0
+                            invoke-virtual { t0, t1 }, $pivotBarItemOptionalType->orElse(Ljava/lang/Object;)Ljava/lang/Object;
+                            move-result-object t0
 
-                            invoke-static { v$insertRegister, v$browseIdRegister }, $EXTENSION_SUBSCRIPTIONS_CLASS->addSubscriptionsPivotBarItem(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;
+                            invoke-static { v$insertRegister, t0 }, $EXTENSION_SUBSCRIPTIONS_CLASS->addSubscriptionsPivotBarItem(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;
                             move-result-object v$insertRegister
                             :skip_subscriptions
                             nop

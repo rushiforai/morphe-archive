@@ -168,7 +168,7 @@ class StickerCreatorPatchTest {
         apks.forEach { apk ->
             val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
             val classes = container.dexEntryNames.flatMap { container.getEntry(it)!!.dexFile.classes }
-            // An APK without the sticker panel's code (48.0.3's APKMirror bundle) gets no Create
+            // An APK without the sticker panel's code (48.0.4's APKMirror bundle) gets no Create
             // button, which is only right when the canvas saver is gone with it.
             if (classes.none { it.type == FAVOURITE_STICKER_PAGE }) {
                 assertEquals("${apk.name}: canvas savers without a sticker panel", 0, taken(CanvasStickerSaverFingerprint, classes).size)

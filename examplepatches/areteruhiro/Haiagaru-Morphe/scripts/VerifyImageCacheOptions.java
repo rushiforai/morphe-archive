@@ -55,6 +55,15 @@ public final class VerifyImageCacheOptions {
         NodeList escaped = ((Element) sanitized.getElementsByTagName("string-array").item(1)).getElementsByTagName("item");
         check(escaped.item(4).getTextContent().equals("\\4096"));
         check(escaped.item(10).getTextContent().equals("\\262144"));
+        String doublePrefix = "\\\\";
+        Document doubleEscaped = parse("<resources>" + labels + array("values",
+                doublePrefix + "300", doublePrefix + "500", doublePrefix + "1024", doublePrefix + "2048")
+                + "</resources>");
+        ImageCacheSizeOptions.expand(doubleEscaped);
+        NodeList doubleItems = ((Element) doubleEscaped.getElementsByTagName("string-array").item(1))
+                .getElementsByTagName("item");
+        check(doubleItems.item(4).getTextContent().equals(doublePrefix + "4096"));
+        check(doubleItems.item(10).getTextContent().equals(doublePrefix + "262144"));
         // Also run on actual decoded original resources when supplied.
         for (String path : args) {
             Document real = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(path);

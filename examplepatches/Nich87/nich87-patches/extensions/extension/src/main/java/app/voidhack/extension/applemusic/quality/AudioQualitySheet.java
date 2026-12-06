@@ -38,6 +38,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
@@ -117,6 +118,7 @@ final class AudioQualitySheet {
     private final int uiSampleRate;
     private final String uiCodec;
     private final int uiCapabilities;
+    private final long openingQueueId;
 
     private String lastTrackTitle = "";
     private String lastTrackSubtitle = "";
@@ -124,6 +126,9 @@ final class AudioQualitySheet {
     private boolean infoExpanded;
     private boolean outputOptionsExpanded;
     private boolean useLiveSource;
+    private RadioGroup playbackModes;
+    private RadioButton spatialOption;
+    private RadioButton bestOption;
     private boolean dismissing;
     private boolean draggingHwVolume;
     private int currentHwVolMinDb256;
@@ -173,6 +178,7 @@ final class AudioQualitySheet {
         this.uiSampleRate = uiSampleRate;
         this.uiCodec = uiCodec;
         this.uiCapabilities = uiCapabilities;
+        this.openingQueueId = SpatialRenditions.currentQueueId();
 
         String[] initialMeta = AudioQualityController.resolveTrackMetadata(badgeView, activity);
         this.lastTrackTitle = initialMeta[0];
@@ -291,11 +297,7 @@ final class AudioQualitySheet {
         trackSubtitle.setPadding(dp(1), 0, 0, dp(12));
         body.addView(trackSubtitle);
 
-        boolean trackSupportsAtmos = (uiCapabilities & AudioQualityModels.CAP_DOLBY_ATMOS) != 0
-                || uiVariant == AudioQualityModels.VARIANT_DOLBY_ATMOS;
-        if (AudioQualityFeatures.playbackQualitySwitch() && trackSupportsAtmos) {
-            addPlaybackModeSelector(body);
-        }
+        if (AudioQualityFeatures.playbackQualitySwitch()) addPlaybackModeSelector(body);
 
         LinearLayout outputSummary = new LinearLayout(activity);
         outputSummary.setOrientation(LinearLayout.VERTICAL);
@@ -704,33 +706,41 @@ final class AudioQualitySheet {
 
     private void toggleUsbDirectDriver() {
         if (!AudioQualityFeatures.usbDacOutput()) return;
-        boolean currentlyEnabled = UsbDirectAudioEngine.isEnabled(activity);
-        if (currentlyEnabled) {
-            UsbDirectAudioEngine.setEnabled(activity, false);
-            usbDirectToggleSwitch.setChecked(false);
-            refresh();
-            sheet.postDelayed(this::refresh, 380L);
-            return;
-        }
         UsbDevice usbDevice = UsbDirectAudioEngine.findConnectedUsbAudioDevice(activity);
-        if (usbDevice == null) {
-            refresh();
-            return;
-        }
-        if (UsbDirectAudioEngine.hasUsbPermission(activity, usbDevice)) {
-            UsbDirectAudioEngine.setEnabled(activity, true);
-            usbDirectToggleSwitch.setChecked(true);
-            refresh();
-            sheet.postDelayed(this::refresh, 260L);
-        } else {
-            UsbDirectAudioEngine.requestUsbPermission(activity, usbDevice, granted -> {
-                if (granted) {
-                    UsbDirectAudioEngine.setEnabled(activity, true);
-                    usbDirectToggleSwitch.setChecked(true);
-                }
+        boolean currentlyEnabled = UsbDirectAudioEngine.isEnabled(activity);
+        boolean hasPerm = usbDevice != null && UsbDirectAudioEngine.hasUsbPermission(activity, usbDevice);
+        UsbDirectLifecyclePolicy.ToggleAction action =
+                UsbDirectLifecyclePolicy.resolveToggleAction(currentlyEnabled, usbDevice != null, hasPerm);
+        switch (action) {
+            case DISABLE:
+                UsbDirectAudioEngine.setEnabled(activity, false);
+                usbDirectToggleSwitch.setChecked(false);
                 refresh();
-                sheet.postDelayed(this::refresh, 300L);
-            });
+                sheet.postDelayed(this::refresh, 380L);
+                break;
+            case ENABLE:
+                UsbDirectAudioEngine.setEnabled(activity, true);
+                usbDirectToggleSwitch.setChecked(true);
+                refresh();
+                sheet.postDelayed(this::refresh, 260L);
+                break;
+            case REQUEST_PERMISSION_AND_ENABLE:
+                UsbDirectAudioEngine.requestUsbPermission(activity, usbDevice, granted -> {
+                    if (granted && UsbDirectAudioEngine.findConnectedUsbAudioDevice(activity) != null) {
+                        UsbDirectAudioEngine.setEnabled(activity, true);
+                        usbDirectToggleSwitch.setChecked(true);
+                    } else if (UsbDirectAudioEngine.isEnabled(activity)) {
+                        UsbDirectAudioEngine.setEnabled(activity, false);
+                        usbDirectToggleSwitch.setChecked(false);
+                    }
+                    refresh();
+                    sheet.postDelayed(this::refresh, 300L);
+                });
+                break;
+            case IGNORE:
+            default:
+                refresh();
+                break;
         }
     }
 
@@ -775,6 +785,7 @@ final class AudioQualitySheet {
         trackSubtitle.setText(trackLine);
         trackSubtitle.setVisibility(trackLine.isEmpty() ? View.GONE : View.VISIBLE);
         renderCurrentOutput(data);
+        if (playbackModes != null) updatePlaybackModes();
 
         // Stage 1: Source
         sourceNode.setIcon(AudioQualityIcons.Glyph.MUSIC_NOTE);
@@ -782,7 +793,8 @@ final class AudioQualitySheet {
                 AudioQualityStrings.text(activity, "stage_source"),
                 data.sourceCodecLabel
         ));
-        sourceNode.title.setText(tierTitle(data.tier));
+        sourceNode.title.setText(SpatialRenditions.playingBinaural()
+                ? AudioQualityStrings.text(activity, "playback_mode_binaural") : tierTitle(data.tier));
         sourceNode.spec.setText(formatSourceSpec(data));
         sourceNode.setDetail(buildSourceDetail(data));
 
@@ -833,7 +845,7 @@ final class AudioQualitySheet {
         if (showUsbDirectToggle) {
             usbDirectToggleSwitch.setChecked(data.usbDirect.settingEnabled);
             usbDirectToggleTitle.setText(AudioQualityStrings.text(activity, "usb_direct_toggle_title"));
-            if (!data.usbDirect.permissionGranted && !data.usbDirect.settingEnabled) {
+            if (data.usbDirect.deviceAttached && !data.usbDirect.permissionGranted) {
                 usbDirectToggleSubtitle.setText(AudioQualityStrings.text(activity, "usb_direct_toggle_perm_desc"));
             } else {
                 usbDirectToggleSubtitle.setText(AudioQualityStrings.text(activity, "usb_direct_toggle_desc"));
@@ -1547,18 +1559,76 @@ final class AudioQualitySheet {
         params.bottomMargin = dp(10);
         body.addView(modes, params);
 
-        RadioButton atmos = addPlaybackMode(modes, "playback_mode_atmos", PlaybackQualitySwitch.ATMOS);
-        atmos.setEnabled(PlaybackQualitySwitch.isDolbyAtmosAvailable());
-        RadioButton best = addPlaybackMode(modes, "playback_mode_best", PlaybackQualitySwitch.BEST_QUALITY);
-        int current = PlaybackQualitySwitch.mode();
-        if (current == PlaybackQualitySwitch.ATMOS) {
-            modes.check(atmos.getId());
-        } else if (current == PlaybackQualitySwitch.BEST_QUALITY) {
-            modes.check(best.getId());
+        playbackModes = modes;
+        spatialOption = addPlaybackMode(modes, "playback_mode_atmos");
+        bestOption = addPlaybackMode(modes, "playback_mode_best");
+        spatialOption.setOnClickListener(v -> chooseSpatialMode());
+        bestOption.setOnClickListener(v -> selectPlaybackMode(PlaybackQualitySwitch.BEST_QUALITY));
+        updatePlaybackModes();
+    }
+
+    private boolean trackHasAtmos() {
+        return SpatialRenditions.trackHasAtmos(openingQueueId, (uiCapabilities & AudioQualityModels.CAP_DOLBY_ATMOS) != 0
+                || uiVariant == AudioQualityModels.VARIANT_DOLBY_ATMOS);
+    }
+
+    private void updatePlaybackModes() {
+        Boolean binaural = SpatialRenditions.binauralAvailable();
+        boolean trackAtmos = trackHasAtmos();
+        if (!trackAtmos && !Boolean.TRUE.equals(binaural)) {
+            playbackModes.setVisibility(View.GONE);
+            return;
+        }
+        playbackModes.setVisibility(View.VISIBLE);
+        boolean atmos = trackAtmos && PlaybackQualitySwitch.isDolbyAtmosAvailable();
+        int mode = PlaybackQualitySwitch.mode();
+        boolean useBinaural = !atmos || (!Boolean.FALSE.equals(binaural)
+                && (mode == PlaybackQualitySwitch.BINAURAL
+                || mode == PlaybackQualitySwitch.DEFAULT && SpatialRenditions.playingBinaural()));
+        String key = useBinaural ? "playback_mode_binaural" : "playback_mode_atmos";
+        spatialOption.setText(AudioQualityStrings.text(activity, key));
+        spatialOption.setEnabled(atmos || !Boolean.FALSE.equals(binaural));
+        if (mode == PlaybackQualitySwitch.BEST_QUALITY) {
+            playbackModes.check(bestOption.getId());
+        } else if (spatialOption.isEnabled() && (useBinaural
+                ? mode == PlaybackQualitySwitch.BINAURAL || SpatialRenditions.playingBinaural()
+                : mode == PlaybackQualitySwitch.ATMOS)) {
+            playbackModes.check(spatialOption.getId());
+        } else {
+            playbackModes.clearCheck();
         }
     }
 
-    private RadioButton addPlaybackMode(RadioGroup modes, String labelKey, int mode) {
+    private void chooseSpatialMode() {
+        boolean atmos = trackHasAtmos() && PlaybackQualitySwitch.isDolbyAtmosAvailable();
+        Boolean binaural = SpatialRenditions.binauralAvailable();
+        if (!atmos || Boolean.FALSE.equals(binaural)) {
+            selectPlaybackMode(atmos ? PlaybackQualitySwitch.ATMOS : PlaybackQualitySwitch.BINAURAL);
+            return;
+        }
+        // RadioButton checks itself before the click. Keep the previous choice until the user picks a mix.
+        updatePlaybackModes();
+        PopupMenu menu = new PopupMenu(new android.view.ContextThemeWrapper(activity, android.R.style.Theme_Material), spatialOption);
+        menu.getMenu().add(0, PlaybackQualitySwitch.ATMOS, 0, AudioQualityStrings.text(activity, "playback_mode_atmos"));
+        menu.getMenu().add(0, PlaybackQualitySwitch.BINAURAL, 1, AudioQualityStrings.text(activity,
+                binaural == null ? "playback_mode_check_binaural" : "playback_mode_binaural"));
+        menu.getMenu().setGroupCheckable(0, true, true);
+        android.view.MenuItem current = menu.getMenu().findItem(PlaybackQualitySwitch.mode());
+        if (current != null) current.setChecked(true);
+        menu.setOnMenuItemClickListener(item -> {
+            selectPlaybackMode(item.getItemId());
+            return true;
+        });
+        menu.show();
+    }
+
+    private void selectPlaybackMode(int mode) {
+        useLiveSource = true;
+        PlaybackQualitySwitch.select(mode);
+        updatePlaybackModes();
+    }
+
+    private RadioButton addPlaybackMode(RadioGroup modes, String labelKey) {
         RadioButton option = new RadioButton(activity);
         option.setId(View.generateViewId());
         option.setButtonDrawable((Drawable) null);
@@ -1582,12 +1652,6 @@ final class AudioQualitySheet {
         background.addState(new int[0], new ColorDrawable(Color.TRANSPARENT));
         option.setBackground(ripple(background, 11));
         modes.addView(option, new RadioGroup.LayoutParams(0, -1, 1f));
-        option.setOnClickListener(view -> {
-            if (PlaybackQualitySwitch.mode() != mode) {
-                useLiveSource = true;
-                PlaybackQualitySwitch.select(mode);
-            }
-        });
         return option;
     }
 

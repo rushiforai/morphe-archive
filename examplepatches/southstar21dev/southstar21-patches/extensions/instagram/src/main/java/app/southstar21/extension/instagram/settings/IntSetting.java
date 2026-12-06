@@ -38,6 +38,11 @@ public final class IntSetting extends Setting {
         return prefs == null ? getDefault() : clamp(prefs.getInt(key, getDefault()));
     }
 
+    @Override
+    boolean storedMatchesDefault() {
+        return get() == getDefault();
+    }
+
     public void set(int value) {
         Settings.preferences().edit().putInt(key, clamp(value)).apply();
     }

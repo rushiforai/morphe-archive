@@ -222,6 +222,12 @@ public final class Steer {
     /** From the directions screen, as it starts its request session [s] (prefetched directions too). */
     public static void session(Object s) {
         session = new java.lang.ref.WeakReference<>(s);
+        if (SavedOnMap.shouldForceRoutePreviewMarkers()) {
+            SavedOnMap.refresh();
+        }
+        if (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON) {
+            MobileCameraOverlay.onSettingsOrStateChanged();
+        }
         final double[] route = waiting;
         waiting = null;
         if (route != null && on()) {

@@ -1,6 +1,7 @@
 package app.voidhack.extension.applemusic.lyrics;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
@@ -110,6 +111,13 @@ public final class KaraokePronunciation {
     }
 
     private KaraokePronunciation() {}
+
+    public static boolean keepOriginalPrimary(Context context) {
+        Configuration config = context.getResources().getConfiguration();
+        return config.orientation != Configuration.ORIENTATION_LANDSCAPE
+                || config.smallestScreenWidthDp < 600 || config.screenWidthDp < 720
+                || LrclibStrings.id(context, "layout", "voidhack_split_media_controls") == 0;
+    }
 
     public static boolean usesLineGuide(Object songPtr) {
         if (songPtr == null) return false;

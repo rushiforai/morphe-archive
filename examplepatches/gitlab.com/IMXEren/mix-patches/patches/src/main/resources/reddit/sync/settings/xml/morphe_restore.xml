@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Restore content" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_enabled" android:title="Undelete" android:summary="Restore removed posts, comments and banned subreddits from Arctic Shift" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_hidden" android:title="Unhide profile feed" android:summary="Include posts and comments missing from Reddit's profile feed (marked 🥷)" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_deleted_authors" android:title="Restore deleted authors" android:summary="Show the original name of posts and comments whose author deleted their account" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_archive_marker" android:title="Archive marker" android:summary="Mark feed items loaded from Arctic Shift" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_clear_media_cache" android:persistent="false" android:title="Clear media cache" android:summary="Remove cached media" />
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Show removed posts" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_author" android:title="🗑️ Removed by author" android:defaultValue="false" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_mod" android:title="🧹 Removed by subreddit mod" android:defaultValue="false" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_admin" android:title="🚓 Removed by Reddit admins" android:defaultValue="false" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_spam" android:title="🤖 Removed by anti-spam" android:defaultValue="false" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_takedown" android:title="©️ Removed by takedown notice" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_aeo" android:title="👿 Removed by Anti-Evil Operations" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_banned" android:title="🚫 Banned subreddit" android:defaultValue="true" />
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Show removed comments" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_comment_author" android:title="🗑️ Removed by author" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_comment_mod" android:title="🧹 Removed by subreddit mod" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_comment_admin" android:title="🚓 Removed by Reddit admins" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_comment_spam" android:title="🤖 Removed by anti-spam" android:defaultValue="false" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_comment_takedown" android:title="©️ Removed by takedown notice" android:defaultValue="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_restore_comment_aeo" android:title="👿 Removed by Anti-Evil Operations" android:defaultValue="true" />
+    </PreferenceCategory>
+</PreferenceScreen>

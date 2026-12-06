@@ -106,17 +106,19 @@ public final class GboardKeyEffectsRuntime {
                 View bgTarget = resolveKeyboardGridContainer(hitKey, host);
                 if (bgTarget != null && bgTarget.getWidth() > 0 && bgTarget.getHeight() > 0) {
                     GboardKeyEffectsBackgroundDrawable bgDrawable = ensureBackgroundDrawable(bgTarget);
-                    int[] bgLoc = new int[2];
-                    bgTarget.getLocationOnScreen(bgLoc);
-                    float lx = rawX - bgLoc[0];
-                    float ly = rawY - bgLoc[1];
-                    if (hitKey != null) {
-                        int[] kLoc = new int[2];
-                        hitKey.getLocationOnScreen(kLoc);
-                        lx = (kLoc[0] - bgLoc[0]) + hitKey.getWidth() * 0.5f;
-                        ly = (kLoc[1] - bgLoc[1]) + hitKey.getHeight() * 0.5f;
+                    if (bgDrawable != null) {
+                        int[] bgLoc = new int[2];
+                        bgTarget.getLocationOnScreen(bgLoc);
+                        float lx = rawX - bgLoc[0];
+                        float ly = rawY - bgLoc[1];
+                        if (hitKey != null) {
+                            int[] kLoc = new int[2];
+                            hitKey.getLocationOnScreen(kLoc);
+                            lx = (kLoc[0] - bgLoc[0]) + hitKey.getWidth() * 0.5f;
+                            ly = (kLoc[1] - bgLoc[1]) + hitKey.getHeight() * 0.5f;
+                        }
+                        bgDrawable.spawn(lx, ly, bgMode, palette, intensity);
                     }
-                    bgDrawable.spawn(lx, ly, bgMode, palette, intensity);
                 }
             }
 
@@ -165,13 +167,42 @@ public final class GboardKeyEffectsRuntime {
                 return parentView;
             }
         }
-        return host;
+        View bodyFallback = findVisibleSoftKeyboardView(host);
+        return bodyFallback != null ? bodyFallback : host;
+    }
+
+    private static View findVisibleSoftKeyboardView(View view) {
+        if (view == null || view.getVisibility() != View.VISIBLE) return null;
+        String cls = view.getClass().getSimpleName();
+        if (cls != null && cls.contains("SoftKeyboardView")
+                && view.getWidth() > 0 && view.getHeight() > 0) {
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View match = findVisibleSoftKeyboardView(group.getChildAt(i));
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isFrostedGlassRoot(View target, Drawable existing) {
+        if (existing != null && existing.getClass().getName().contains("FrostedGlass")) {
+            return true;
+        }
+        Object tag = target.getTag();
+        return tag instanceof String s
+                && (".keyboard-base-area.keyboard-outline".equals(s) || ".keyboard-base-area".equals(s));
     }
 
     private static GboardKeyEffectsBackgroundDrawable ensureBackgroundDrawable(View target) {
         Drawable existing = target.getBackground();
         if (existing instanceof GboardKeyEffectsBackgroundDrawable bg) {
             return bg;
+        }
+        if (isFrostedGlassRoot(target, existing)) {
+            return null;
         }
         GboardKeyEffectsBackgroundDrawable wrapped =
                 new GboardKeyEffectsBackgroundDrawable(existing, target);
@@ -321,7 +352,15 @@ public final class GboardKeyEffectsRuntime {
                     || event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN);
             boolean handled = delegate.dispatchTouchEvent(event);
             if (isDown) {
-                onTouchDown(imsRef.get(), event);
+                InputMethodService ims = imsRef.get();
+                onTouchDown(ims, event);
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    try {
+                        dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsRuntime
+                                .onTouchDown(ims, event);
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
             return handled;
         }

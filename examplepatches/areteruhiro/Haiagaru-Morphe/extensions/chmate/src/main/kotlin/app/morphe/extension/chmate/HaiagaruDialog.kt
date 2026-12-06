@@ -170,6 +170,7 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
     }
 
     override fun show() {
+        if (spec.activity.isFinishing || spec.activity.isDestroyed) return
         generation++
         actionPending = false
         dismissed = false
@@ -179,7 +180,14 @@ class HaiagaruDialog private constructor(private val spec: Builder) :
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             decorView.visibility = View.VISIBLE
         }
-        super.show()
+        try {
+            super.show()
+        } catch (expired: WindowManager.BadTokenException) {
+            dismissed = true
+            composeContent?.disposeComposition()
+            android.util.Log.w("HaiagaruDialog", "Dialog owner window expired", expired)
+            return
+        }
         traceWindow("show-super-return")
         window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))

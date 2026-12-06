@@ -1,6 +1,7 @@
 package app.morphe.extension.youtube.swipecontrols
 
 import android.graphics.Color
+import app.morphe.extension.shared.settings.EnumSetting
 import app.morphe.extension.shared.settings.Setting
 import app.morphe.extension.shared.settings.preference.SeekBarPreference
 import app.morphe.extension.shared.utils.Utils.validateColor
@@ -8,6 +9,7 @@ import app.morphe.extension.shared.utils.Utils.validateValue
 import app.morphe.extension.youtube.settings.Settings
 import app.morphe.extension.youtube.shared.LockModeState
 import app.morphe.extension.youtube.shared.PlayerType
+import app.morphe.extension.youtube.shared.ShortsSeekbar
 import app.morphe.extension.youtube.swipecontrols.controller.gesture.core.SwipeDetector.SwipeDirection
 
 /**
@@ -26,21 +28,31 @@ class SwipeControlsConfigurationProvider {
         SEEK,
     }
 
-    /** Makes a setting available when at least one edge has an assigned action. */
+    /**
+     * Where a touch started. The zone settings, the zone size and the gesture rules depend on it.
+     * The host sets it when a gesture begins and it stays the same until the next gesture.
+     */
+    enum class SwipeSurface {
+        /** The watch player: its four edge zones apply. */
+        PLAYER,
+
+        /** The Shorts player: only the Shorts top and bottom zones apply. */
+        SHORTS,
+    }
+
+    /** Makes a setting available when at least one player or Shorts edge has an assigned action. */
     class AnySwipeZoneAvailability : Setting.Availability {
         override fun isAvailable() =
-            Settings.SWIPE_LEFT_ZONE.get() != SwipeZoneAction.OFF ||
-                Settings.SWIPE_RIGHT_ZONE.get() != SwipeZoneAction.OFF ||
-                Settings.SWIPE_TOP_ZONE.get() != SwipeZoneAction.OFF ||
-                Settings.SWIPE_BOTTOM_ZONE.get() != SwipeZoneAction.OFF
+            (playerEdgeSettings() + shortsEdgeSettings()).any { it.get() != SwipeZoneAction.OFF }
 
-        override fun getParentSettings(): List<Setting<*>> =
-            listOf(
-                Settings.SWIPE_LEFT_ZONE,
-                Settings.SWIPE_RIGHT_ZONE,
-                Settings.SWIPE_TOP_ZONE,
-                Settings.SWIPE_BOTTOM_ZONE,
-            )
+        override fun getParentSettings(): List<Setting<*>> = playerEdgeSettings() + shortsEdgeSettings()
+    }
+
+    /** Makes a setting available when at least one edge of the watch player has an assigned action. */
+    class PlayerSwipeZonesAvailability : Setting.Availability {
+        override fun isAvailable() = playerEdgeSettings().any { it.get() != SwipeZoneAction.OFF }
+
+        override fun getParentSettings(): List<Setting<*>> = playerEdgeSettings()
     }
 
     /** Makes a setting available when a side zone has an assigned action. */
@@ -53,8 +65,19 @@ class SwipeControlsConfigurationProvider {
             listOf(Settings.SWIPE_LEFT_ZONE, Settings.SWIPE_RIGHT_ZONE)
     }
 
-    /** Makes a setting available when a top or bottom zone has an assigned action. */
+    /** Makes a setting available when a top or bottom zone of the watch player or of Shorts has an assigned action. */
     class HorizontalSwipeZonesAvailability : Setting.Availability {
+        override fun isAvailable() =
+            Settings.SWIPE_TOP_ZONE.get() != SwipeZoneAction.OFF ||
+                Settings.SWIPE_BOTTOM_ZONE.get() != SwipeZoneAction.OFF ||
+                shortsEdgeSettings().any { it.get() != SwipeZoneAction.OFF }
+
+        override fun getParentSettings(): List<Setting<*>> =
+            listOf(Settings.SWIPE_TOP_ZONE, Settings.SWIPE_BOTTOM_ZONE) + shortsEdgeSettings()
+    }
+
+    /** Makes a setting available when a top or bottom zone of the watch player has an assigned action. */
+    class PlayerHorizontalSwipeZonesAvailability : Setting.Availability {
         override fun isAvailable() =
             Settings.SWIPE_TOP_ZONE.get() != SwipeZoneAction.OFF ||
                 Settings.SWIPE_BOTTOM_ZONE.get() != SwipeZoneAction.OFF
@@ -63,28 +86,34 @@ class SwipeControlsConfigurationProvider {
             listOf(Settings.SWIPE_TOP_ZONE, Settings.SWIPE_BOTTOM_ZONE)
     }
 
-    /** Makes a setting available when any edge is assigned the requested action. */
-    class SwipeActionAvailability(private val action: SwipeZoneAction) : Setting.Availability {
-        override fun isAvailable() =
-            Settings.SWIPE_LEFT_ZONE.get() == action ||
-                Settings.SWIPE_RIGHT_ZONE.get() == action ||
-                Settings.SWIPE_TOP_ZONE.get() == action ||
-                Settings.SWIPE_BOTTOM_ZONE.get() == action
+    /** Makes a setting available when a top or bottom zone of Shorts has an assigned action. */
+    class ShortsHorizontalSwipeZonesAvailability : Setting.Availability {
+        override fun isAvailable() = shortsEdgeSettings().any { it.get() != SwipeZoneAction.OFF }
 
-        override fun getParentSettings(): List<Setting<*>> =
-            listOf(
-                Settings.SWIPE_LEFT_ZONE,
-                Settings.SWIPE_RIGHT_ZONE,
-                Settings.SWIPE_TOP_ZONE,
-                Settings.SWIPE_BOTTOM_ZONE,
-            )
+        override fun getParentSettings(): List<Setting<*>> = shortsEdgeSettings()
+    }
+
+    /** Makes a setting available when any player or Shorts edge is assigned the requested action. */
+    class SwipeActionAvailability(private val action: SwipeZoneAction) : Setting.Availability {
+        override fun isAvailable() = (playerEdgeSettings() + shortsEdgeSettings()).any { it.get() == action }
+
+        override fun getParentSettings(): List<Setting<*>> = playerEdgeSettings() + shortsEdgeSettings()
     }
 
     // region swipe enable
 
+    /**
+     * The surface of the current gesture.
+     * Everything below that depends on it, like the zone actions, reads it for every touch.
+     */
+    var surface = SwipeSurface.PLAYER
+
+    private val isShortsSurface: Boolean
+        get() = surface == SwipeSurface.SHORTS
+
     /** Whether any assigned edge can handle swipes in the current player mode. */
     val enableSwipeControls: Boolean
-        get() = hasAssignedZones() && (isFullscreenVideo || enablePortraitSwipeControls)
+        get() = hasAssignedZones() && (isShortsSurface || isFullscreenVideo || enablePortraitSwipeControls)
 
     internal fun hasAssignedZones(): Boolean =
         leftZoneAction != SwipeZoneAction.OFF || rightZoneAction != SwipeZoneAction.OFF ||
@@ -98,28 +127,41 @@ class SwipeControlsConfigurationProvider {
         get() = portraitSwipeEnabled && PlayerType.current == PlayerType.WATCH_WHILE_MAXIMIZED
 
     /**
-     * The action assigned to the left swipe zone.
+     * Whether the gesture starts on a view that keeps its own touch handling: the portrait watch player
+     * and Shorts. Such a touch is never consumed at DOWN. Taps, long presses and unrelated scrolls
+     * continue to the native view until a swipe is claimed.
+     */
+    val usesInlineGestures: Boolean
+        get() = isShortsSurface || enablePortraitSwipeControls
+
+    /**
+     * The action assigned to the left swipe zone. Shorts has no side zones, because
+     * a vertical swipe pages through Shorts.
      */
     val leftZoneAction: SwipeZoneAction
-        get() = Settings.SWIPE_LEFT_ZONE.get()
+        get() = if (isShortsSurface) SwipeZoneAction.OFF else Settings.SWIPE_LEFT_ZONE.get()
 
     /**
      * The action assigned to the right swipe zone.
      */
     val rightZoneAction: SwipeZoneAction
-        get() = Settings.SWIPE_RIGHT_ZONE.get()
+        get() = if (isShortsSurface) SwipeZoneAction.OFF else Settings.SWIPE_RIGHT_ZONE.get()
 
     /**
      * The action assigned to the top swipe zone.
      */
     val topZoneAction: SwipeZoneAction
-        get() = Settings.SWIPE_TOP_ZONE.get()
+        get() = if (isShortsSurface) shortsAction(Settings.SWIPE_SHORTS_TOP_ZONE) else Settings.SWIPE_TOP_ZONE.get()
 
     /**
      * The action assigned to the bottom swipe zone.
      */
     val bottomZoneAction: SwipeZoneAction
-        get() = Settings.SWIPE_BOTTOM_ZONE.get()
+        get() = if (isShortsSurface) {
+            shortsAction(Settings.SWIPE_SHORTS_BOTTOM_ZONE)
+        } else {
+            Settings.SWIPE_BOTTOM_ZONE.get()
+        }
 
     /**
      * Indicates whether swipe controls for adjusting volume are enabled.
@@ -152,6 +194,26 @@ class SwipeControlsConfigurationProvider {
             bottomZoneAction == action
 
     /**
+     * Whether the action is assigned to any watch player or Shorts edge. The host creates its
+     * volume and brightness controllers once, so they must exist for every surface that needs them.
+     */
+    internal fun isActionAssignedOnAnySurface(action: SwipeZoneAction) =
+        playerEdgeSettings().any { it.get() == action } ||
+            shortsAction(Settings.SWIPE_SHORTS_TOP_ZONE) == action ||
+            shortsAction(Settings.SWIPE_SHORTS_BOTTOM_ZONE) == action
+
+    /**
+     * A Shorts seek goes through the Shorts seekbar. If the patch could not hook it, the gesture
+     * is left to the native player instead of doing nothing.
+     */
+    private fun shortsAction(setting: EnumSetting<SwipeZoneAction>): SwipeZoneAction {
+        val action = setting.get()
+        if (action == SwipeZoneAction.SEEK && !ShortsSeekbar.isHookInstalled()) return SwipeZoneAction.OFF
+
+        return action
+    }
+
+    /**
      * Fix https://github.com/inotia00/ReVanced_Extended/issues/3052.
      */
     val fixTapAndHoldSpeed = Settings.FIX_SWIPE_TAP_AND_HOLD_SPEED.get()
@@ -166,10 +228,10 @@ class SwipeControlsConfigurationProvider {
             PlayerType.current == PlayerType.WATCH_WHILE_FULLSCREEN
 
     /**
-     * is the video player currently in lock mode?
+     * is the video player currently in lock mode? Shorts has no lock mode.
      */
     val isScreenLocked: Boolean
-        get() = LockModeState.current.isLocked()
+        get() = !isShortsSurface && LockModeState.current.isLocked()
 
     val enableSwipeControlsLockMode: Boolean
         get() = Settings.SWIPE_LOCK_MODE.get()
@@ -180,10 +242,11 @@ class SwipeControlsConfigurationProvider {
 
     /**
      * Indicates whether volume key controls should be overridden by swipe controls.
-     * Returns true if volume controls are enabled and the video is in fullscreen mode.
+     * Returns true if a watch player edge controls the volume and the video is in fullscreen mode.
+     * Shorts zones never take over the volume keys.
      */
     val overwriteVolumeKeyControls: Boolean
-        get() = enableVolumeControls && isFullscreenVideo
+        get() = playerEdgeSettings().any { it.get() == SwipeZoneAction.VOLUME } && isFullscreenVideo
 
     // endregion
 
@@ -345,10 +408,7 @@ class SwipeControlsConfigurationProvider {
         )
     }
 
-    /**
-     * Percentage of the effective player height reserved at the top and bottom for horizontal swipes.
-     */
-    val horizontalSwipeZoneSize: Int by lazy {
+    private val playerHorizontalZoneSize: Int by lazy {
         validateValue(
             Settings.SWIPE_HORIZONTAL_ZONE,
             0,
@@ -356,6 +416,30 @@ class SwipeControlsConfigurationProvider {
             "revanced_swipe_overlay_rect_size_invalid_toast"
         )
     }
+
+    private val shortsHorizontalZoneSize: Int by lazy {
+        validateValue(
+            Settings.SWIPE_SHORTS_HORIZONTAL_ZONE,
+            0,
+            50,
+            "revanced_swipe_overlay_rect_size_invalid_toast"
+        )
+    }
+
+    /**
+     * Percentage of the effective player height reserved at the top and bottom for horizontal swipes.
+     * Shorts has an area setting of its own.
+     */
+    val horizontalSwipeZoneSize: Int
+        get() = if (isShortsSurface) shortsHorizontalZoneSize else playerHorizontalZoneSize
+
+    /**
+     * How many times larger than the vertical movement the horizontal movement must be before a swipe
+     * counts as horizontal. Diagonal movement in Shorts stays with the native pager that pages by
+     * vertical swipes. The watch player keeps its plain dominant axis rule.
+     */
+    val horizontalDominance: Float
+        get() = if (isShortsSurface) SHORTS_HORIZONTAL_DOMINANCE else 1f
 
     /**
      * Defines the style of the swipe controls overlay, determining its layout and appearance.
@@ -455,4 +539,13 @@ class SwipeControlsConfigurationProvider {
 
     // endregion
 
+    private companion object {
+        const val SHORTS_HORIZONTAL_DOMINANCE = 1.5f
+    }
 }
+
+private fun playerEdgeSettings(): List<EnumSetting<SwipeControlsConfigurationProvider.SwipeZoneAction>> =
+    listOf(Settings.SWIPE_LEFT_ZONE, Settings.SWIPE_RIGHT_ZONE, Settings.SWIPE_TOP_ZONE, Settings.SWIPE_BOTTOM_ZONE)
+
+private fun shortsEdgeSettings(): List<EnumSetting<SwipeControlsConfigurationProvider.SwipeZoneAction>> =
+    listOf(Settings.SWIPE_SHORTS_TOP_ZONE, Settings.SWIPE_SHORTS_BOTTOM_ZONE)

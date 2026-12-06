@@ -191,6 +191,8 @@ val messageMenuPatch = bytecodePatch(
         } else {
             patchLog.warning("Add Repeat to the message menu: ${hide.missing}. The patch goes on without Hide for me.")
         }
+        // Hide for me in the selection bar rides Select between's bar hooks and Hide for me's list and notice.
+        if (between.missing == null && hide.missing == null) enableCapability("selectionHide")
         val alsoDelete = resolveAlsoDeleteChecked()
         if (alsoDelete.missing == null) {
             alsoDelete.apply()

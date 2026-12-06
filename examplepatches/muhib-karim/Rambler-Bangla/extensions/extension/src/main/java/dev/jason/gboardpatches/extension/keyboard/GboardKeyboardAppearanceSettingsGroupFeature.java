@@ -18,7 +18,8 @@ import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettings
 
 /**
  * Patches → Keyboard → Appearance & Theme.
- * Groups Frosted Glass, Custom Theme, Rounded Keyboard, Spacebar Logo & Emoji Size.
+ * Groups AMOLED Dark Keyboard, Frosted Glass, Custom Theme, Rounded Keyboard, Spacebar Logo
+ * & Emoji Size.
  */
 public final class GboardKeyboardAppearanceSettingsGroupFeature
         implements GboardPatchesSettingsContract.Feature {
@@ -38,6 +39,7 @@ public final class GboardKeyboardAppearanceSettingsGroupFeature
                 GboardSettingsText.get(context,
                         R.string.gboard_patches_group_keyboard_empty_summary),
                 Arrays.asList(
+                        new GboardAmoledDarkKeyboardSettingsFeature(context),
                         new GboardFrostedGlassSettingsFeature(context),
                         new GboardCustomThemeSettingsFeature(context),
                         new GboardRoundedKeyboardSettingsFeature(context),

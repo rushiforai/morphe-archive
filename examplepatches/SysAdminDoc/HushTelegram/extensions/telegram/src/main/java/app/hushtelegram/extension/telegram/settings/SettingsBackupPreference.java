@@ -534,6 +534,14 @@ public class SettingsBackupPreference extends Preference {
                 lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Background dim"),
                         HushTelegramPreferenceFragment.percent(Settings.LIST_BACKGROUND_DIM.savedValue()),
                         HushTelegramPreferenceFragment.percent((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.CHAT_LIST_BANNER_OPACITY) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Banner opacity"),
+                        HushTelegramPreferenceFragment.percent(Settings.CHAT_LIST_BANNER_OPACITY.savedValue()),
+                        HushTelegramPreferenceFragment.percent((Integer) change.getValue())));
+            } else if (change.getKey() == Settings.CHAT_LIST_BANNER_ZOOM) {
+                lines.add(L10n.f("%1$s: %2$s to %3$s", L10n.t("Banner picture zoom"),
+                        HushTelegramPreferenceFragment.percent(Settings.CHAT_LIST_BANNER_ZOOM.savedValue()),
+                        HushTelegramPreferenceFragment.percent((Integer) change.getValue())));
             }
         }
         return lines;
@@ -620,6 +628,9 @@ public class SettingsBackupPreference extends Preference {
                             ListBackground.changed();
                         }
                         if (named.contains(Settings.CHAT_LIST_BANNER)) ChatListBanner.changed();
+                        if (named.contains(Settings.CHAT_LIST_BANNER_OPACITY) || named.contains(Settings.CHAT_LIST_BANNER_ZOOM)) {
+                            ChatListBanner.redraw();
+                        }
                         importing(null);
                         finish(run);
                         if (result != null) tell(IMPORT, result);

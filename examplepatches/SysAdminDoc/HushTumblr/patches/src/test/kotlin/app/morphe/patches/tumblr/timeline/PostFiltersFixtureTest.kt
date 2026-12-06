@@ -20,6 +20,7 @@ import app.morphe.patches.tumblr.ads.hideAdsPatch
 import app.morphe.patches.tumblr.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.tumblr.rootmute.DASHBOARD_TAB
 import app.morphe.patches.tumblr.rootmute.FRAGMENT
+import app.morphe.patches.tumblr.rootmute.dashboardPagePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -56,12 +57,12 @@ class PostFiltersFixtureTest {
             assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.IF_EQZ,
                 Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT, Opcode.CONST_4, Opcode.RETURN_OBJECT),
                 body.map { it.opcode })
-            assertEquals("$POST->d0()$POST_HEADER_CONTEXT", body[0].methodRef().toString())
+            assertEquals("$POST->e0()$POST_HEADER_CONTEXT", body[0].methodRef().toString())
             assertEquals("$POST_HEADER_CONTEXT->c()Ljava/lang/String;", body[3].methodRef().toString())
             assertEquals(body.take(6).sumOf { it.codeUnits }, body.take(2).sumOf { it.codeUnits } +
                 (body[2] as OffsetInstruction).codeOffset)
             assertEquals(0, (body[6] as NarrowLiteralInstruction).narrowLiteral)
-            for ((name, target) in mapOf("hushFollowed" to "z1", "hushCanEdit" to "P")) {
+            for ((name, target) in mapOf("hushFollowed" to "B1", "hushCanEdit" to "Q")) {
                 val direct = post.methods.single { it.name == name }.instructionList()
                 assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN), direct.map { it.opcode })
                 assertEquals("$POST->$target()Z", direct[0].methodRef().toString())
@@ -95,7 +96,7 @@ class PostFiltersFixtureTest {
             val tagKey = postWriter.indexOfFirst { it.stringRef() == "tags" }
             assertTrue("${build.name}: current-post tags key", tagKey >= 0)
             val getter = postWriter.drop(tagKey + 1).first { it.methodRef()?.definingClass == POST }.methodRef()!!
-            assertEquals("$POST->l1()Ljava/util/List;", getter.toString())
+            assertEquals("$POST->n1()Ljava/util/List;", getter.toString())
             val tagField = classes.getValue(POST).methods.single { it.name == getter.name && it.parameterTypes.isEmpty() }
                 .instructionList().first().fieldRef()!!
             assertEquals(POST, tagField.definingClass)
@@ -167,7 +168,7 @@ class PostFiltersFixtureTest {
             assertTrue("${build.name}: Post is a HushPaidPost", HUSH_PAID_POST in post.interfaces)
             val canEdit = post.methods.single { it.name == "hushCanEdit" }.instructionList()
             assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN), canEdit.map { it.opcode })
-            assertEquals("$POST->P()Z", canEdit[0].methodRef().toString())
+            assertEquals("$POST->Q()Z", canEdit[0].methodRef().toString())
             for ((flag, on) in mapOf("hideOwnReblogs" to 1, "ownReblogPosts" to 1, "hideAds" to 0, "paidPostHeader" to 0)) {
                 val first = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == flag }
                     .implementation!!.instructions.first()
@@ -205,7 +206,7 @@ class PostFiltersFixtureTest {
 
             // The getters each adapter writes under "filtered", "tags" and "content".
             val calls = mapOf(
-                "hushFiltered" to "$POST->c0()$FILTERED",
+                "hushFiltered" to "$POST->d0()$FILTERED",
                 "hushFilteredTags" to "$FILTERED->b()Ljava/util/List;",
                 "hushFilteredContent" to "$FILTERED->a()Ljava/util/List;",
             )
@@ -250,7 +251,39 @@ class PostFiltersFixtureTest {
             assertTrue("${build.name}: hushCommunity is public", AccessFlags.PUBLIC.isSet(community.accessFlags))
             val body = community.instructionList()
             assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode })
-            assertEquals("${build.name}: the community getter", "$POST->W0()$SHORT_COMMUNITY_INFO", body[0].methodRef().toString())
+            assertEquals("${build.name}: the community getter", "$POST->Y0()$SHORT_COMMUNITY_INFO", body[0].methodRef().toString())
+        }
+    }
+
+    /**
+     * #24: the community post switches of Hide suggested communities and Hide text posts tell a
+     * community you joined by the getter ShortCommunityInfo's adapter writes under "is_member", and
+     * act through the dashboard page hook.
+     */
+    @Test
+    fun `The community switches bridge whether you're a member of a post's community`() {
+        for ((name, patch) in listOf("Hide suggested communities" to hideSuggestedCommunitiesPatch,
+            "Hide text posts" to hideTextPostsPatch)) {
+            assertTrue("$name brings the member bridge", communityMemberBridgePatch in patch.dependencies)
+            assertTrue("$name filters the dashboard's pages", dashboardPagePatch in patch.dependencies)
+        }
+        assertTrue("the member bridge brings the community one", communityPostBridgePatch in communityMemberBridgePatch.dependencies)
+        for (build in Fixtures.declaredBuilds()) {
+            val types = setOf(COMMUNITY_INFO_BRIDGE.model, COMMUNITY_INFO_BRIDGE.adapter)
+            val classes = FixtureDex.classes(build, types)
+            assertEquals("${build.name}: ShortCommunityInfo and its adapter", types, classes.keys)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.values)
+
+            communityMemberBridgePatch.execute(context)
+
+            val community = context.mutableClassDefBy(SHORT_COMMUNITY_INFO)
+            assertTrue("${build.name}: ShortCommunityInfo is a HushCommunityInfo", HUSH_COMMUNITY_INFO in community.interfaces)
+            val member = community.methods.single { it.name == "hushCommunityMember" && it.parameterTypes.isEmpty() }
+            assertEquals("${build.name}: hushCommunityMember returns a boolean", "Z", member.returnType)
+            assertTrue("${build.name}: hushCommunityMember is public", AccessFlags.PUBLIC.isSet(member.accessFlags))
+            val body = member.instructionList()
+            assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN), body.map { it.opcode })
+            assertEquals("${build.name}: the is_member getter", "$SHORT_COMMUNITY_INFO->i()Z", body[0].methodRef().toString())
         }
     }
 
@@ -273,7 +306,7 @@ class PostFiltersFixtureTest {
             assertTrue("${build.name}: hushLiked is public", AccessFlags.PUBLIC.isSet(liked.accessFlags))
             val body = liked.instructionList()
             assertEquals(listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN), body.map { it.opcode })
-            assertEquals("${build.name}: the liked getter", "$POST->A1()Z", body[0].methodRef().toString())
+            assertEquals("${build.name}: the liked getter", "$POST->C1()Z", body[0].methodRef().toString())
             for (flag in listOf("hideLikedPosts", "likedPosts")) {
                 val first = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == flag }
                     .implementation!!.instructions.first()

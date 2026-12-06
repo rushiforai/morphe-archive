@@ -15,13 +15,18 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
@@ -32,7 +37,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 
-/** The Save to sheet a pin opens when you save it (#32, #33), in each declared APK. */
+/** The Save to sheet a pin opens when you save it (#32, #33, #48), in each declared APK. */
 @Category(FixtureTests::class)
 class BoardPickerFixtureTest {
     @Test
@@ -46,7 +51,7 @@ class BoardPickerFixtureTest {
             val heightBefore = original(classes, height)
             hideSuggestedBoardsPatch.execute(context)
             expandBoardListPatch.execute(context)
-            for (name in listOf("hideSuggestedBoards", "suggestedBoards", "expandBoardList", "boardListHeight")) {
+            for (name in listOf("hideSuggestedBoards", "suggestedBoards", "expandBoardList", "boardListHeight", "boardSavePause")) {
                 assertEquals("${build.name}: $name", 1, flag(context, name))
             }
 
@@ -82,6 +87,99 @@ class BoardPickerFixtureTest {
     }
 
     @Test
+    fun `each declared APK hands the list sheet's suggested names, their count and its opening state to the extension`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = boardPickerClasses(build).values.toList()
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            val names = context.legacySuggestions("test")
+            val state = context.legacySheetState("test")
+            val (fragment, _) = context.legacyBoardSheet("test")
+            val pause = context.legacySavePause("test")
+            val namesBefore = original(classes, names.method)
+            val stateBefore = original(classes, state.method)
+            val pauseBefore = original(classes, pause.method)
+            assertTrue("${build.name}: the names go in before their count", names.append < names.store)
+            hideSuggestedBoardsPatch.execute(context)
+            expandBoardListPatch.execute(context)
+
+            // The names list goes to the extension right before it's added, and the count right before it's kept.
+            val loader = patched(context, namesBefore)
+            assertEquals(build.name, namesBefore.instructions().count { it.opcode != Opcode.NOP } + 3, loader.count { it.opcode != Opcode.NOP })
+            val clear = loader[names.append]
+            assertEquals(build.name, Opcode.INVOKE_STATIC_RANGE, clear.opcode)
+            assertEquals(build.name, SUGGESTED_BOARD_NAMES_HOOK, (clear as ReferenceInstruction).reference.toString())
+            assertEquals(build.name, names.list, (clear as RegisterRangeInstruction).startRegister)
+            assertEquals(build.name, 1, clear.registerCount)
+            assertEquals("${build.name}: the add itself stays", render(namesBefore.instructions()[names.append]), render(loader[names.append + 1]))
+            val count = loader[names.store + 1]
+            assertEquals(build.name, Opcode.INVOKE_STATIC_RANGE, count.opcode)
+            assertEquals(build.name, SUGGESTED_BOARD_NAME_COUNT_HOOK, (count as ReferenceInstruction).reference.toString())
+            assertEquals(build.name, names.count, (count as RegisterRangeInstruction).startRegister)
+            assertEquals(build.name, Opcode.MOVE_RESULT, loader[names.store + 2].opcode)
+            assertEquals(build.name, names.count, (loader[names.store + 2] as OneRegisterInstruction).registerA)
+            assertEquals("${build.name}: the count is kept as before", render(namesBefore.instructions()[names.store]), render(loader[names.store + 3]))
+            assertEquals("${build.name}: nothing else in the loader moves", namesBefore.instructions().filter { it.opcode != Opcode.NOP }.map { render(it) },
+                loader.filterIndexed { at, it -> at != names.append && at !in names.store + 1..names.store + 2 && it.opcode != Opcode.NOP }
+                    .map { render(it) })
+            assertTrue("${build.name}: nothing lands past the hooks", landings(loader).none { it == names.append + 1 || it == names.store + 3 })
+
+            // The state goes to the extension with the fragment right before the sheet is told it.
+            val opener = patched(context, stateBefore)
+            assertEquals(build.name, stateBefore.instructions().count { it.opcode != Opcode.NOP } + 2, opener.count { it.opcode != Opcode.NOP })
+            val ask = opener[state.index]
+            assertEquals(build.name, Opcode.INVOKE_STATIC, ask.opcode)
+            assertEquals(build.name, BOARD_SHEET_STATE_HOOK, (ask as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: the fragment, then the state", listOf(state.fragment, state.state),
+                (ask as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+            assertEquals(build.name, Opcode.MOVE_RESULT, opener[state.index + 1].opcode)
+            assertEquals(build.name, state.state, (opener[state.index + 1] as OneRegisterInstruction).registerA)
+            val told = opener[state.index + 2]
+            assertEquals("${build.name}: the sheet is told the answer", render(stateBefore.instructions()[state.index]), render(told))
+            assertTrue("${build.name}: nothing lands past the hook", landings(opener).none { it == state.index + 2 })
+            assertTrue("${build.name}: the fragment register holds the list's fragment",
+                stateBefore.instructions().take(state.index).any { (it as? ReferenceInstruction)?.reference?.toString() == fragment })
+
+            // #48: the pause before a board tap's save goes to the extension between the long that
+            // sets it and the timer that waits it out.
+            val stock = pauseBefore.instructions()
+            val wait = stock[pause.index] as WideLiteralInstruction
+            assertEquals("${build.name}: the pause is the long the stock body loads", wait.wideLiteral, pause.pause)
+            assertTrue("${build.name}: Pinterest waits before it saves", pause.pause > 0)
+            assertEquals("${build.name}: the long's low half", (wait as OneRegisterInstruction).registerA, pause.register)
+            val saver = patched(context, pauseBefore)
+            assertEquals(build.name, stock.count { it.opcode != Opcode.NOP } + 2, saver.count { it.opcode != Opcode.NOP })
+            assertEquals("${build.name}: the long stays", render(stock[pause.index]), render(saver[pause.index]))
+            val pauseHook = saver[pause.index + 1]
+            assertEquals(build.name, Opcode.INVOKE_STATIC_RANGE, pauseHook.opcode)
+            assertEquals(build.name, BOARD_SAVE_PAUSE_HOOK, (pauseHook as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: both halves of the long", listOf(pause.register, 2),
+                (pauseHook as RegisterRangeInstruction).let { listOf(it.startRegister, it.registerCount) })
+            assertEquals(build.name, Opcode.MOVE_RESULT_WIDE, saver[pause.index + 2].opcode)
+            assertEquals("${build.name}: the answer goes back where the pause was", pause.register,
+                (saver[pause.index + 2] as OneRegisterInstruction).registerA)
+            assertEquals("${build.name}: the timer still runs, with the answer", render(stock[pause.index + 1]), render(saver[pause.index + 3]))
+            assertEquals("${build.name}: nothing else in the tap moves", stock.filter { it.opcode != Opcode.NOP }.map { render(it) },
+                saver.filterIndexed { at, it -> at !in pause.index + 1..pause.index + 2 && it.opcode != Opcode.NOP }.map { render(it) })
+            assertTrue("${build.name}: nothing lands past the hook", landings(saver).none { it == pause.index + 3 })
+        }
+    }
+
+    @Test
+    fun `without the pause the sheet still expands and Save right away stays off`() {
+        val build = Fixtures.declaredBuilds().last()
+        val classes = boardPickerClasses(build)
+        val pause = PatchContexts.of(ExtensionDex.classes() + classes.values).legacySavePause("test")
+        val input = ExtensionDex.classes() + classes.values.map { owner -> if (owner.type != pause.method.definingClass) owner else
+            ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile,
+                owner.annotations, owner.fields, owner.methods.filterNot { it.name == pause.method.name && it.parameterTypes == pause.method.parameterTypes }) }
+        val context = PatchContexts.of(input)
+        expandBoardListPatch.execute(context)
+        assertEquals(1, flag(context, "expandBoardList"))
+        assertEquals(1, flag(context, "boardListHeight"))
+        assertEquals("no pause hooked, so its switch stays hidden", 0, flag(context, "boardSavePause"))
+    }
+
+    @Test
     fun `a missing model, sheet or status stub refuses with the sheet untouched`() {
         val build = Fixtures.declaredBuilds().last()
         val classes = boardPickerClasses(build)
@@ -90,6 +188,10 @@ class BoardPickerFixtureTest {
         val model = probe.suggestedBoardModel("test")
         val picker = probe.boardPicker("test").type
         val loader = probe.suggestedBoardAdd("test").method.definingClass
+        val rows = probe.legacyBoardRows("test").definingClass
+        val names = probe.legacySuggestions("test").method.definingClass
+        val (fragment, _) = probe.legacyBoardSheet("test")
+        val opener = probe.legacySheetState("test").method.definingClass
         fun without(stub: String) = classes.values + extension.map { owner -> if (owner.type != SETTINGS_STATUS) owner else
             ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile,
                 owner.annotations, owner.fields, owner.methods.filterNot { it.name == stub }) }
@@ -97,9 +199,13 @@ class BoardPickerFixtureTest {
         val noModel = Triple("missing suggested board model", dropping(model), "suggested board model: expected one exact target, found 0")
         val patches = listOf(
             Triple(hideSuggestedBoardsPatch, listOf("hideSuggestedBoards", "suggestedBoards"),
-                listOf(noModel, Triple("missing cell loader", dropping(loader), "suggested board add: expected one exact target, found 0"))),
-            Triple(expandBoardListPatch, listOf("expandBoardList", "boardListHeight"),
-                listOf(noModel, Triple("missing Save to sheet", dropping(picker), "Save to sheet: expected one exact target, found 0"))),
+                listOf(noModel, Triple("missing cell loader", dropping(loader), "suggested board add: expected one exact target, found 0"),
+                    Triple("missing list sheet rows", dropping(rows), "board list row types: expected one exact target, found 0"),
+                    Triple("missing list sheet loader", dropping(names), "suggested board name count write: expected one exact target, found 0"))),
+            Triple(expandBoardListPatch, listOf("expandBoardList", "boardListHeight", "boardSavePause"),
+                listOf(noModel, Triple("missing Save to sheet", dropping(picker), "Save to sheet: expected one exact target, found 0"),
+                    Triple("missing list sheet fragment", dropping(fragment), "board list fragment: expected one exact target, found 0"),
+                    Triple("missing list sheet opener", dropping(opener), "board list sheet state: expected one exact target, found 0"))),
         )
         for ((patch, flags, cases) in patches) {
             val stubCases = flags.map { Triple("missing $it stub", without(it), it) }
@@ -130,6 +236,28 @@ class BoardPickerFixtureTest {
     }
 
     private fun patched(context: BytecodePatchContext, method: Method) = context.mutable(method).implementation!!.instructions.toList()
+
+    /** An instruction without its branch offsets, a widened goto read as a goto. */
+    private fun render(instruction: Instruction): String = buildString {
+        append(if (instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) Opcode.GOTO else instruction.opcode)
+        (instruction as? ReferenceInstruction)?.let { append(' ').append(it.reference) }
+        when (instruction) {
+            is FiveRegisterInstruction -> append(listOf(instruction.registerC, instruction.registerD, instruction.registerE,
+                instruction.registerF, instruction.registerG).take(instruction.registerCount))
+            is RegisterRangeInstruction -> append(" v${instruction.startRegister}+${instruction.registerCount}")
+            is TwoRegisterInstruction -> append(" v${instruction.registerA} v${instruction.registerB}")
+            is OneRegisterInstruction -> append(" v${instruction.registerA}")
+        }
+    }
+
+    /** Where every branch and switch case in a patched body lands, by index. */
+    private fun landings(body: List<Instruction>): List<Int> = body.flatMap { instruction ->
+        when (instruction) {
+            is BuilderOffsetInstruction -> listOf(instruction.target.location.index)
+            is BuilderSwitchPayload -> instruction.switchElements.map { it.target.location.index }
+            else -> emptyList()
+        }
+    }
 }
 
 /**
@@ -156,5 +284,13 @@ internal fun boardPickerClasses(build: File): Map<String, ClassDef> {
         found += loaded
         wanted = loaded.values.flatMap { listOfNotNull(it.superclass) + it.interfaces }.toSet() - found.keys
     }
+    // The list sheet (#32, #33): every class loading its row ids or its extras or a board tap's
+    // already-saved flag (#48), then whatever writes the count of suggested names its row types read.
+    val legacy = setOf(COLLAGE_ROW, FULL_SCREEN_EXTRA, OPEN_EXPANDED_EXTRA, ALREADY_SAVED)
+    FixtureDex.classesWhere(build, { true }) { method -> method.strings().any { it in legacy } }.forEach { found[it.type] = it }
+    val count = legacySuggestedCount(PatchContexts.of(found.values.toList()).legacyBoardRows(build.name), build.name).toString()
+    FixtureDex.classesWhere(build, { true }) { method ->
+        method.instructions().any { it.opcode == Opcode.IPUT && (it as ReferenceInstruction).reference.toString() == count }
+    }.forEach { found[it.type] = it }
     return found
 }

@@ -85,65 +85,65 @@ public final class AccountDexFixture {
     static void add(Map<String, ClassDef> classes, boolean patched) {
         int pub = AccessFlags.PUBLIC.getValue(), ctor = pub | AccessFlags.CONSTRUCTOR.getValue();
         List<Instruction> persist = nops(73);
-        persist.set(50, field(Opcode.IGET_OBJECT, 0, 1, USER, "A", STRING));
-        persist.set(51, call(Opcode.INVOKE_STATIC, USER, "y0", "V", new int[]{0}, STRING));
-        persist.set(70, field(Opcode.IGET_OBJECT, 1, 1, USER, "J", AGE));
+        persist.set(50, field(Opcode.IGET_OBJECT, 0, 1, USER, "B", STRING));
+        persist.set(51, call(Opcode.INVOKE_STATIC, USER, "A0", "V", new int[]{0}, STRING));
+        persist.set(70, field(Opcode.IGET_OBJECT, 1, 1, USER, "K", AGE));
         persist.set(71, call(Opcode.INVOKE_STATIC, USER, "R", "V", new int[]{1}, AGE));
         persist.set(72, end());
         if (patched) { persist.add(72, hook("commitAccount")); persist.add(0, rangeHook("beginAccountChange", 1)); }
-        List<Instruction> fresh = nops(127);
+        List<Instruction> fresh = nops(130);
         fresh.set(0, call(Opcode.INVOKE_DIRECT, OBJECT, "<init>", "V", new int[]{2}));
         fresh.set(1, call(Opcode.INVOKE_VIRTUAL, RESPONSE, "getUserInfo", MODEL, new int[]{3})); fresh.set(2, result(0, true));
         fresh.set(6, call(Opcode.INVOKE_VIRTUAL, RESPONSE, "getUserInfo", MODEL, new int[]{3})); fresh.set(7, result(3, true));
-        fresh.set(39, call(Opcode.INVOKE_VIRTUAL, MODEL, "getBlogs", "Ljava/util/List;", new int[]{3})); fresh.set(40, result(0, true));
-        fresh.set(41, field(Opcode.IPUT_OBJECT, 0, 2, USER, "k", "Ljava/util/List;"));
-        fresh.set(42, call(Opcode.INVOKE_VIRTUAL, MODEL, "getCanModifySafeMode", "Z", new int[]{3})); fresh.set(43, result(0, false));
-        fresh.set(44, field(Opcode.IPUT_BOOLEAN, 0, 2, USER, "l", "Z"));
-        fresh.set(87, call(Opcode.INVOKE_VIRTUAL, MODEL, "getAge", "Ljava/lang/Integer;", new int[]{3})); fresh.set(88, result(0, true));
-        fresh.set(89, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 4)); fresh.set(90, integer(0, 0));
-        fresh.set(91, new ImmutableInstruction10t(Opcode.GOTO, 9));
-        fresh.set(92, call(Opcode.INVOKE_VIRTUAL, MODEL, "getAge", "Ljava/lang/Integer;", new int[]{3})); fresh.set(93, result(0, true));
-        fresh.set(94, call(Opcode.INVOKE_VIRTUAL, "Ljava/lang/Integer;", "intValue", "I", new int[]{0})); fresh.set(95, result(0, false));
-        fresh.set(96, field(Opcode.IPUT, 0, 2, USER, "C", "I"));
-        fresh.set(103, call(Opcode.INVOKE_VIRTUAL, MODEL, "getUserUuid", STRING, new int[]{3})); fresh.set(104, result(0, true));
-        fresh.set(105, field(Opcode.IPUT_OBJECT, 0, 2, USER, "A", STRING));
-        fresh.set(123, call(Opcode.INVOKE_VIRTUAL, MODEL, "getAgeVerification", AGE, new int[]{3})); fresh.set(124, result(3, true));
-        fresh.set(125, field(Opcode.IPUT_OBJECT, 3, 2, USER, "J", AGE)); fresh.set(126, end());
+        fresh.set(42, call(Opcode.INVOKE_VIRTUAL, MODEL, "getBlogs", "Ljava/util/List;", new int[]{3})); fresh.set(43, result(0, true));
+        fresh.set(44, field(Opcode.IPUT_OBJECT, 0, 2, USER, "l", "Ljava/util/List;"));
+        fresh.set(45, call(Opcode.INVOKE_VIRTUAL, MODEL, "getCanModifySafeMode", "Z", new int[]{3})); fresh.set(46, result(0, false));
+        fresh.set(47, field(Opcode.IPUT_BOOLEAN, 0, 2, USER, "m", "Z"));
+        fresh.set(90, call(Opcode.INVOKE_VIRTUAL, MODEL, "getAge", "Ljava/lang/Integer;", new int[]{3})); fresh.set(91, result(0, true));
+        fresh.set(92, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 4)); fresh.set(93, integer(0, 0));
+        fresh.set(94, new ImmutableInstruction10t(Opcode.GOTO, 9));
+        fresh.set(95, call(Opcode.INVOKE_VIRTUAL, MODEL, "getAge", "Ljava/lang/Integer;", new int[]{3})); fresh.set(96, result(0, true));
+        fresh.set(97, call(Opcode.INVOKE_VIRTUAL, "Ljava/lang/Integer;", "intValue", "I", new int[]{0})); fresh.set(98, result(0, false));
+        fresh.set(99, field(Opcode.IPUT, 0, 2, USER, "D", "I"));
+        fresh.set(106, call(Opcode.INVOKE_VIRTUAL, MODEL, "getUserUuid", STRING, new int[]{3})); fresh.set(107, result(0, true));
+        fresh.set(108, field(Opcode.IPUT_OBJECT, 0, 2, USER, "B", STRING));
+        fresh.set(126, call(Opcode.INVOKE_VIRTUAL, MODEL, "getAgeVerification", AGE, new int[]{3})); fresh.set(127, result(3, true));
+        fresh.set(128, field(Opcode.IPUT_OBJECT, 3, 2, USER, "K", AGE)); fresh.set(129, end());
         List<Method> user = new ArrayList<>(List.of(method(USER, "<init>", "V", ctor, 4, fresh, RESPONSE),
-                method(USER, "M", "V", pub, 2, persist), method(USER, "y0", "V", pub | AccessFlags.STATIC.getValue(), 2,
+                method(USER, "N", "V", pub, 2, persist), method(USER, "A0", "V", pub | AccessFlags.STATIC.getValue(), 2,
                         List.of(new ImmutableInstruction21c(Opcode.CONST_STRING, 0, new ImmutableStringReference("user_uuid")),
                                 call(Opcode.INVOKE_STATIC, "Lcom/tumblr/Remember;", "o", "Lcom/tumblr/Remember;", new int[]{0, 1}, STRING, STRING), end()), STRING),
                 method(USER, "R", "V", pub | AccessFlags.STATIC.getValue(), 1, List.of(end()), AGE)));
         if (patched) user.add(method(USER, "hushAccountId", STRING, pub, 2,
-                List.of(field(Opcode.IGET_OBJECT, 0, 1, USER, "A", STRING), returns(0, true))));
-        classes.put(USER, clazz(USER, patched ? List.of(UUID) : List.of(), List.of(immutableField(USER, "A", STRING),
-                immutableField(USER, "C", "I"), immutableField(USER, "l", "Z"), immutableField(USER, "J", AGE), immutableField(USER, "E", STRING),
-                immutableField(USER, "k", "Ljava/util/List;")), user));
+                List.of(field(Opcode.IGET_OBJECT, 0, 1, USER, "B", STRING), returns(0, true))));
+        classes.put(USER, clazz(USER, patched ? List.of(UUID) : List.of(), List.of(immutableField(USER, "B", STRING),
+                immutableField(USER, "D", "I"), immutableField(USER, "m", "Z"), immutableField(USER, "K", AGE), immutableField(USER, "E", STRING),
+                immutableField(USER, "l", "Ljava/util/List;")), user));
         List<Instruction> made = new ArrayList<>(List.of(call(Opcode.INVOKE_DIRECT, OBJECT, "<init>", "V", new int[]{0}),
-                field(Opcode.IPUT_OBJECT, 1, 0, "Lnw5;", "a", "Lgw5;"), end()));
+                field(Opcode.IPUT_OBJECT, 1, 0, "Li06;", "a", "Lb06;"), end()));
         if (patched) made.add(2, rangeHook("requestCreated", 0));
-        List<Instruction> accept = new ArrayList<>(List.of(field(Opcode.IGET_OBJECT, 0, 0, "Lnw5;", "a", "Lgw5;"),
-                type(Opcode.CHECK_CAST, 1, RESPONSE), call(Opcode.INVOKE_STATIC, "Lgw5;", "v", "V", new int[]{0, 1}, "Lgw5;", RESPONSE), end()));
+        List<Instruction> accept = new ArrayList<>(List.of(field(Opcode.IGET_OBJECT, 0, 0, "Li06;", "a", "Lb06;"),
+                type(Opcode.CHECK_CAST, 1, RESPONSE), call(Opcode.INVOKE_STATIC, "Lb06;", "v", "V", new int[]{0, 1}, "Lb06;", RESPONSE), end()));
         if (patched) {
             accept.add(3, hook("requestExited")); accept.add(0, rangeHook("requestEntered", 0));
             accept.add(new ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 1)); accept.add(hook("requestExited"));
             accept.add(new ImmutableInstruction11x(Opcode.THROW, 1));
         }
-        classes.put("Lnw5;", clazz("Lnw5;", List.of(), List.of(immutableField("Lnw5;", "a", "Lgw5;")), List.of(
-                method("Lnw5;", "<init>", "V", ctor, 2, made, "Lgw5;"),
-                method("Lnw5;", "accept", "V", pub, 2, accept, patched ? caught(accept, 1, 4, 6) : List.of(), OBJECT))));
-        classes.put("Lgw5;", clazz("Lgw5;", List.of(), List.of(immutableField("Lgw5;", "e", "Lcom/tumblr/rumblr/TumblrService;")), List.of(
-                method("Lgw5;", "f", "Lao4;", pub, 3,
-                        List.of(field(Opcode.IGET_OBJECT, 0, 2, "Lgw5;", "e", "Lcom/tumblr/rumblr/TumblrService;"),
-                                call(Opcode.INVOKE_STATIC, "Lbxj;", "u", "Lbxj;", new int[]{0}, OBJECT), result(0, true), type(Opcode.NEW_INSTANCE, 1, "Lnw5;"),
-                                call(Opcode.INVOKE_DIRECT, "Lnw5;", "<init>", "V", new int[]{1, 2}, "Lgw5;"),
-                                call(Opcode.INVOKE_VIRTUAL, "Lbxj;", "l", "Lbxj;", new int[]{0, 1}, "Lb25;"), result(0, true),
-                                call(Opcode.INVOKE_VIRTUAL, "Lbxj;", "t", "Lao4;", new int[]{0}), result(0, true), returns(0, true))),
-                method("Lgw5;", "v", "V", pub | AccessFlags.STATIC.getValue(), 2,
-                        List.of(call(Opcode.INVOKE_DIRECT, "Lgw5;", "D", "V", new int[]{0, 1}, RESPONSE), end()), "Lgw5;", RESPONSE),
-                method("Lgw5;", "D", "V", AccessFlags.PRIVATE.getValue(), 3,
+        classes.put("Li06;", clazz("Li06;", List.of(), List.of(immutableField("Li06;", "a", "Lb06;")), List.of(
+                method("Li06;", "<init>", "V", ctor, 2, made, "Lb06;"),
+                method("Li06;", "accept", "V", pub, 2, accept, patched ? caught(accept, 1, 4, 6) : List.of(), OBJECT))));
+        classes.put("Lb06;", clazz("Lb06;", List.of(), List.of(immutableField("Lb06;", "e", "Lcom/tumblr/rumblr/TumblrService;")), List.of(
+                method("Lb06;", "f", "Ler4;", pub, 3,
+                        List.of(field(Opcode.IGET_OBJECT, 0, 2, "Lb06;", "e", "Lcom/tumblr/rumblr/TumblrService;"),
+                                call(Opcode.INVOKE_STATIC, "Ln6k;", "u", "Ln6k;", new int[]{0}, OBJECT), result(0, true), type(Opcode.NEW_INSTANCE, 1, "Li06;"),
+                                call(Opcode.INVOKE_DIRECT, "Li06;", "<init>", "V", new int[]{1, 2}, "Lb06;"),
+                                call(Opcode.INVOKE_VIRTUAL, "Ln6k;", "l", "Ln6k;", new int[]{0, 1}, "Lq55;"), result(0, true),
+                                call(Opcode.INVOKE_VIRTUAL, "Ln6k;", "t", "Ler4;", new int[]{0}), result(0, true), returns(0, true))),
+                method("Lb06;", "v", "V", pub | AccessFlags.STATIC.getValue(), 2,
+                        List.of(call(Opcode.INVOKE_DIRECT, "Lb06;", "D", "V", new int[]{0, 1}, RESPONSE), end()), "Lb06;", RESPONSE),
+                method("Lb06;", "D", "V", AccessFlags.PRIVATE.getValue(), 3,
                         List.of(type(Opcode.NEW_INSTANCE, 0, USER), call(Opcode.INVOKE_DIRECT, USER, "<init>", "V", new int[]{0, 2}, RESPONSE),
-                                call(Opcode.INVOKE_VIRTUAL, USER, "M", "V", new int[]{0}), end()), RESPONSE))));
+                                call(Opcode.INVOKE_VIRTUAL, USER, "N", "V", new int[]{0}), end()), RESPONSE))));
         List<Instruction> replace = new ArrayList<>(List.of(new ImmutableInstruction11x(Opcode.MONITOR_ENTER, 2),
                 new ImmutableInstruction21c(Opcode.CONST_STRING, 0, new ImmutableStringReference("AuthToken2")),
                 call(Opcode.INVOKE_STATIC, "Lcom/tumblr/Remember;", "o", "Lcom/tumblr/Remember;", new int[]{0, 3}, STRING, STRING),
@@ -153,19 +153,19 @@ public final class AccountDexFixture {
                 new ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 0), new ImmutableInstruction11x(Opcode.MONITOR_EXIT, 2), new ImmutableInstruction11x(Opcode.THROW, 0)));
         if (patched) { replace.add(5, hook("credentialsChanged")); replace.add(1, hook("credentialsChanging")); }
         List<Instruction> reset = new ArrayList<>(List.of(new ImmutableInstruction11x(Opcode.MONITOR_ENTER, 2),
-                call(Opcode.INVOKE_DIRECT, "Ljy0;", "a", "V", new int[]{2}), new ImmutableInstruction11x(Opcode.MONITOR_EXIT, 2), end(),
+                call(Opcode.INVOKE_DIRECT, "Lky0;", "a", "V", new int[]{2}), new ImmutableInstruction11x(Opcode.MONITOR_EXIT, 2), end(),
                 new ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 0), new ImmutableInstruction11x(Opcode.MONITOR_EXIT, 2), new ImmutableInstruction11x(Opcode.THROW, 0)));
         if (patched) reset.add(1, hook("logout"));
-        classes.put("Ljy0;", clazz("Ljy0;", List.of(), List.of(), List.of(
-                method("Ljy0;", "r", "V", pub | AccessFlags.DECLARED_SYNCHRONIZED.getValue(), 5, replace,
+        classes.put("Lky0;", clazz("Lky0;", List.of(), List.of(), List.of(
+                method("Lky0;", "r", "V", pub | AccessFlags.DECLARED_SYNCHRONIZED.getValue(), 5, replace,
                         caught(replace, 1, patched ? 7 : 5, patched ? 9 : 7), STRING, STRING),
-                method("Ljy0;", "p", "V", pub | AccessFlags.DECLARED_SYNCHRONIZED.getValue(), 4, reset,
-                        caught(reset, 1, patched ? 3 : 2, patched ? 5 : 4), "Lt0n;"),
-                method("Ljy0;", "a", "V", AccessFlags.PRIVATE.getValue(), 1, List.of(end())))));
+                method("Lky0;", "p", "V", pub | AccessFlags.DECLARED_SYNCHRONIZED.getValue(), 4, reset,
+                        caught(reset, 1, patched ? 3 : 2, patched ? 5 : 4), "Lran;"),
+                method("Lky0;", "a", "V", AccessFlags.PRIVATE.getValue(), 1, List.of(end())))));
         List<Instruction> logout = new ArrayList<>(List.of(integer(0, 0), call(Opcode.INVOKE_STATIC, "Lcom/tumblr/Remember;", "b", "V", new int[]{}), returns(0, true)));
         if (patched) logout.add(0, hook("logout"));
-        classes.put("Lu7c;", clazz("Lu7c;", List.of(), List.of(), List.of(method("Lu7c;", "m", OBJECT, AccessFlags.PRIVATE.getValue(), 13,
-                logout, "Landroid/content/Context;", "Z", "Lhz5;"))));
+        classes.put("Lgfc;", clazz("Lgfc;", List.of(), List.of(), List.of(method("Lgfc;", "m", OBJECT, AccessFlags.PRIVATE.getValue(), 13,
+                logout, "Landroid/content/Context;", "Z", "Lc36;"))));
         if (!patched) return;
         classes.put(UUID, contract(UUID, new String[]{"hushAccountId"}, new String[]{STRING}, new String[][]{new String[0]}));
         List<Method> hooks = new ArrayList<>();

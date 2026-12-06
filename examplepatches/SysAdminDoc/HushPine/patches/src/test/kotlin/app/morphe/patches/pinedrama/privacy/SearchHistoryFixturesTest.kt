@@ -27,7 +27,7 @@ class SearchHistoryFixturesTest {
     @Test
     fun `each declared host has exactly one history recorder and its manual search log where it keeps one`() {
         val expected = mapOf(
-            "48.0.3" to "LX/0M64;",
+            "48.0.4" to "LX/0GnV;",
         )
         assertEquals(Fixtures.declaredVersions().toSet(), expected.keys)
         Fixtures.forEachDeclared { apk ->
@@ -56,7 +56,7 @@ class SearchHistoryFixturesTest {
                 setOf(recorder.definingClass), historyWriters.map { it.definingClass }.toSet())
             assertEquals("$version: record and delete", 2, historyWriters.size)
 
-            // 48.0.3 has no ManualSearchPvStore, so no per-query log to guard.
+            // 48.0.4 has no ManualSearchPvStore, so no per-query log to guard.
             val manual = methods.filter(::isManualSearchRecorder)
             if (methods.none { it.definingClass == MANUAL_SEARCH_PV_STORE }) {
                 assertTrue("$version: a manual search log without its store", manual.isEmpty())
@@ -75,17 +75,17 @@ class SearchHistoryFixturesTest {
 
     @Test
     fun `the delete method and a changed recorder are not taken for the record method`() {
-        val delete = method("LX/0D1m;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
+        val delete = method("LX/0G8X;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
             "const-string v0, \"deleteSearchHistory, repo = \"\nreturn-void")
         assertFalse(isSearchHistoryRecorder(delete))
-        val renamedTag = method("LX/0D1m;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
+        val renamedTag = method("LX/0G8X;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
             "const-string v0, \"recordSearchHistoryV2, repo:\"\nreturn-void")
         assertFalse("the tag is matched whole", isSearchHistoryRecorder(renamedTag))
         // The tag on its own is not what the host loads: every line opens with it and a comma.
-        val bareTag = method("LX/0D1m;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
+        val bareTag = method("LX/0G8X;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
             "const-string v0, \"recordSearchHistory\"\nreturn-void")
         assertFalse(isSearchHistoryRecorder(bareTag))
-        val record = method("LX/0D1m;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
+        val record = method("LX/0G8X;", listOf(SEARCH_HISTORY, "Ljava/lang/String;"), static = false,
             "const-string v0, \"recordSearchHistory, repo:\"\nreturn-void")
         assertTrue(isSearchHistoryRecorder(record))
         val wrongStore = method("LX/0Ijz;", listOf("Ljava/lang/String;", "Ljava/lang/String;"), static = true,
@@ -96,7 +96,7 @@ class SearchHistoryFixturesTest {
     @Test
     fun `a writer without a free local refuses the guard before writing it`() {
         val full = MutableMethod(ImmutableMethod(
-            "LX/0D1m;", "LIZ", listOf(ImmutableMethodParameter(SEARCH_HISTORY, null, null),
+            "LX/0G8X;", "LIZ", listOf(ImmutableMethodParameter(SEARCH_HISTORY, null, null),
                 ImmutableMethodParameter("Ljava/lang/String;", null, null)), "V",
             AccessFlags.PUBLIC.value, null, null,
             ImmutableMethodImplementation(3, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null),

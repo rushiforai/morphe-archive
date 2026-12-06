@@ -1,0 +1,151 @@
+name: Build and Release Morphe Patch Bundle
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'extensions/**'
+      - 'patches/**'
+      - 'scripts/build-v6-bundle.sh'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional release version (e.g. 2.9.9-blitzer.8). Leave blank to auto-increment.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-mpp-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release version
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY' > "$GITHUB_OUTPUT"
+          import json, os, re, subprocess
+
+          input_ver = os.environ.get('INPUT_VERSION', '').strip().lstrip('v')
+
+          if input_ver:
+              version = input_ver
+          else:
+              current = '2.9.9-blitzer.7'
+              if os.path.exists('patches-bundle.json'):
+                  try:
+                      current = json.load(open('patches-bundle.json', encoding='utf-8')).get('version', current)
+                  except Exception:
+                      pass
+
+              # Check if a GitHub release already exists for v{current}; if so, increment trailing integer
+              existing_tags = set(
+                  subprocess.check_output(['git', 'tag', '--list'], text=True).splitlines()
+              )
+              version = current
+              while f'v{version}' in existing_tags:
+                  m = re.match(r'^(.*?)(\d+)$', version)
+                  if m:
+                      version = f"{m.group(1)}{int(m.group(2)) + 1}"
+                  else:
+                      version = f"{version}.1"
+
+          tag = f'v{version}'
+          filename = f'patches-{version}.mpp'
+          repo = os.environ['GITHUB_REPOSITORY']
+          download_url = f'https://github.com/{repo}/releases/download/{tag}/{filename}'
+
+          print(f'version={version}')
+          print(f'tag={tag}')
+          print(f'filename={filename}')
+          print(f'download_url={download_url}')
+          PY
+
+      - name: Build Google Maps .mpp patch bundle
+        env:
+          FORCE_REBUILD: '1'
+          BUNDLE_VERSION: ${{ steps.meta.outputs.version }}
+          BUNDLE_FILENAME: ${{ steps.meta.outputs.filename }}
+          BUNDLE_DOWNLOAD_URL: ${{ steps.meta.outputs.download_url }}
+        run: |
+          bash scripts/build-v6-bundle.sh
+          test -s "bundles/${BUNDLE_FILENAME}"
+          unzip -tq "bundles/${BUNDLE_FILENAME}"
+          (cd bundles && sha256sum "${BUNDLE_FILENAME}" > "${BUNDLE_FILENAME}.sha256")
+          cat "bundles/${BUNDLE_FILENAME}.sha256"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          FILENAME: ${{ steps.meta.outputs.filename }}
+        run: |
+          SHA256="$(awk '{print $1}' "bundles/${FILENAME}.sha256")"
+          BYTES="$(stat -c%s "bundles/${FILENAME}")"
+
+          cat > /tmp/release-notes.md <<EOF
+          ## Ungoogled Maps — Live Blitzer.de Edition (${TAG})
+
+          Compiled Google Maps–only Morphe patch bundle with live Blitzer.de speed cameras, always-visible navigation map icons, route-locked alerts, background Watcher Mode, and the full Ungoogled Maps patch suite (35 patches).
+
+          ### Install in Morphe Manager
+          - **One-tap add:** https://morphe.software/add-source?github=${GITHUB_REPOSITORY}
+          - **Manual remote source:** \`github.com/${GITHUB_REPOSITORY}\`
+
+          ### Package Details
+          - **File:** \`${FILENAME}\`
+          - **Size:** \`${BYTES}\` bytes
+          - **SHA-256:** \`${SHA256}\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "bundles/${FILENAME}" \
+              "bundles/${FILENAME}.sha256" \
+              --clobber
+            gh release edit "${TAG}" \
+              --title "Ungoogled Maps Blitzer ${TAG}" \
+              --notes-file /tmp/release-notes.md \
+              --latest
+          else
+            gh release create "${TAG}" \
+              "bundles/${FILENAME}" \
+              "bundles/${FILENAME}.sha256" \
+              --title "Ungoogled Maps Blitzer ${TAG}" \
+              --notes-file /tmp/release-notes.md \
+              --latest
+          fi
+
+      - name: Update patches-bundle.json on main
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          if git diff --cached --quiet; then
+            echo "patches-bundle.json already up to date"
+            exit 0
+          fi
+          git commit -m "chore(release): update patches-bundle.json for ${TAG} [skip ci]"
+          git checkout -- bundles/ 2>/dev/null || true
+          git pull --rebase origin main
+          git push origin HEAD:main

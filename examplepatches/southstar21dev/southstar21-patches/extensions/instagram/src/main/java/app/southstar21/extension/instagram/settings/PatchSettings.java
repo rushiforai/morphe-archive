@@ -14,7 +14,8 @@ import java.util.concurrent.Callable;
 public final class PatchSettings {
     public final String title;
     public final String description;
-    public final BooleanSetting enabled;
+    /** The patch's switch. Not final only so {@link #switchesLive()} can swap it while the patch is set up. */
+    public BooleanSetting enabled;
     /** Every setting, in page order. */
     public final List<Setting> settings;
     /** The settings as shown on the patch's page. */
@@ -32,6 +33,19 @@ public final class PatchSettings {
     public interface PreviewFactory {
         /** @param refresh rebuilds the page, e.g. after the preview applied a preset */
         android.view.View create(android.app.Activity activity, Runnable refresh);
+    }
+
+    /**
+     * Opens a full screen editor for some of the patch's settings, in place of a customization
+     * page; search opens it on the setting it found.
+     */
+    public interface Studio {
+        /**
+         * @param focus   the setting to show first, or null
+         * @param onClose runs once it's closed, e.g. to rebuild the page under it
+         * @param fromIcon the patch's icon it was opened from, to fly in from, or null
+         */
+        void open(android.app.Activity activity, Setting focus, Runnable onClose, android.view.View fromIcon);
     }
 
     /** Builds a short looping demo of one setting, shown behind its "?" button. */
@@ -109,6 +123,24 @@ public final class PatchSettings {
         this(key, title, description, included, new SettingsGroup(null, settings));
     }
 
+    /**
+     * The patch starts and stops while the app runs, so its switch doesn't ask for a restart.
+     * Call it while setting the patch up, before anything reads {@link #enabled}.
+     */
+    public PatchSettings switchesLive() {
+        enabled = new BooleanSetting(enabled.key, enabled.title, enabled.summary, false, enabled::getDefault);
+        return this;
+    }
+
+    /** Still being worked on: the menu shows a "Beta" badge by its name. */
+    public boolean beta;
+
+    /** Marks the patch as a beta: a "Beta" badge by its name on its menu row and page. */
+    public PatchSettings beta() {
+        beta = true;
+        return this;
+    }
+
     /** Sets the icon shown for this patch. */
     public PatchSettings icon(Icons.Glyph glyph, int color) {
         this.glyph = glyph;
@@ -143,7 +175,40 @@ public final class PatchSettings {
         return this;
     }
 
-    /** With several customization pages: which one the patch's page links to, by index. */
+    /** The full screen editor, its name and its settings in groups (for search), or null. */
+    public Studio studio;
+    public String studioTitle;
+    public List<SettingsGroup> studioGroups = Collections.emptyList();
+
+    /**
+     * Adds a full screen editor for {@code groups}. It has no row of its own (the patch's
+     * {@link #header} opens it); search finds its settings and opens it on them.
+     */
+    public PatchSettings studio(String title, Studio studio, SettingsGroup... groups) {
+        List<SettingsGroup> list = new ArrayList<>();
+        for (SettingsGroup group : groups) {
+            if (group.settings.isEmpty()) continue;
+            list.add(group);
+            for (Setting setting : group.settings) {
+                if (!customizeSettings.contains(setting)) customizeSettings.add(setting);
+            }
+        }
+        this.studio = studio;
+        this.studioTitle = title;
+        this.studioGroups = Collections.unmodifiableList(list);
+        return this;
+    }
+
+    /** The full screen editor is the patch's page: its row and its search results open it. */
+    public boolean studioIsPage;
+
+    /** Makes the {@link #studio} the patch's page. */
+    public PatchSettings opensStudio() {
+        studioIsPage = true;
+        return this;
+    }
+
+    /** With several customization pages: which one the patch's page links to, by index; -1 for none. */
     public PatchSettings chooseCustomize(Callable<Integer> chooser) {
         this.customizeChooser = chooser;
         return this;
@@ -158,7 +223,8 @@ public final class PatchSettings {
         } catch (Exception ignored) {
             // The first page.
         }
-        return customizePages.get(Math.max(0, Math.min(customizePages.size() - 1, index)));
+        if (index < 0) return null;
+        return customizePages.get(Math.min(customizePages.size() - 1, index));
     }
 
     /** Adds a block under the patch's on/off switch. */
@@ -177,6 +243,33 @@ public final class PatchSettings {
     public PatchSettings demos(DemoFactory demo) {
         this.demo = demo;
         return this;
+    }
+
+    /** Every setting reset with the patch: its switch, its rows, unlisted ones and customization. */
+    public List<Setting> allSettings() {
+        List<Setting> all = new ArrayList<>();
+        all.add(enabled);
+        for (Setting s : settings) if (!all.contains(s)) all.add(s);
+        for (Setting s : unlisted) if (!all.contains(s)) all.add(s);
+        for (Setting s : customizeSettings) if (!all.contains(s)) all.add(s);
+        return all;
+    }
+
+    /**
+     * What "Reset to defaults" on the patch's page puts back: {@link #allSettings()} without the
+     * patch's own switch, which only the user turns on or off.
+     */
+    public List<Setting> pageSettings() {
+        List<Setting> all = allSettings();
+        all.remove(enabled);
+        return all;
+    }
+
+    /** Forgets every stored value of this patch but its on/off switch, for "Reset to defaults" on its page. */
+    public void resetSettings() {
+        for (Setting s : settings) s.reset();
+        for (Setting s : unlisted) s.reset();
+        resetCustomization();
     }
 
     /** Forgets every stored value of the customization page. */
@@ -200,8 +293,6 @@ public final class PatchSettings {
     /** Forgets every stored value of this patch, including the on/off switch. */
     public void reset() {
         enabled.reset();
-        for (Setting s : settings) s.reset();
-        for (Setting s : unlisted) s.reset();
-        resetCustomization();
+        resetSettings();
     }
 }

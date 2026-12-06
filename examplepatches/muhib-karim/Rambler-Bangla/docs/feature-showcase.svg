@@ -1,101 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="540" viewBox="0 0 1280 540" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v36.0.0 — Feature Overview Poster</title>
-  <desc id="desc">Six-card visual summary of Rambler Bangla v36.0.0 features: Live Gemini Rambler+ Bangla &amp; Mixed Voice Typing, SwiftKey Mode, Instant @Mention Full-Email &amp; Digit Personalized Strip, Hex Waveforms Dictation Haptics &amp; Auto-Learn, Drag-to-Reorder Clipboard with Power Tools, and AMOLED Dark Logo &amp; Auto-Updater.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="title desc">
+  <title id="title">Rambler Bangla v37.2.0 — Feature Overview Poster</title>
+  <desc id="desc">Six-pillar architectural overview of Rambler Bangla v37.2.0: RBLM v3 Context LM (104k trigrams, 1,663 merges, 42 BanglaBERT edges) with Pure-Java RBCS v1 and RBPN v1 CRFs, Live Dictation Playground with 3-Mode Bangla ITN and Spoken Commands, Personalized Strip 2.0 with Macros and Tabbed Manager, Calculator 2.0 with Fail-Closed Privacy, Reorganized Settings with Insights 2.0 and Atomic Clipboard, and AMOLED Dark with Single-Flight SHA-256 OTA.</desc>
   <defs>
     <linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#07152B"/>
-      <stop offset="1" stop-color="#0E2849"/>
+      <stop offset="0" stop-color="#040B16"/>
+      <stop offset="1" stop-color="#0B1F3B"/>
     </linearGradient>
     <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#113152"/>
-      <stop offset="1" stop-color="#0C2440"/>
+      <stop offset="0" stop-color="#0F2644"/>
+      <stop offset="1" stop-color="#091A31"/>
     </linearGradient>
   </defs>
 
-  <rect width="1280" height="540" rx="18" fill="url(#canvas)"/>
-  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="1280" height="560" rx="18" fill="url(#canvas)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="558.5" rx="17.25" fill="none" stroke="#1E3D61" stroke-width="1.5"/>
+
+  <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
     <!-- Header -->
-    <text x="44" y="52" font-size="24" font-weight="700" fill="#FFFFFF">Everything Inside Rambler Bangla <tspan fill="#F6B13E">v36.0.0</tspan></text>
-    <text x="44" y="78" font-size="14.5" fill="#9EC0E0">60 selectable Morphe patches for Gboard 18.5.4 — 3-mode Bangla/Mixed/English voice, SwiftKey Mode, @/email/digit strip &amp; GPL-3.0.</text>
+    <text x="44" y="52" font-size="25" font-weight="800" fill="#F2F6FC">Everything Inside Rambler Bangla <tspan fill="#F6B13E">v37.2.0</tspan></text>
+    <text x="44" y="78" font-size="14.2" fill="#AFC5DF">RBLM v3 + RBCS v1 / RBPN v1 CRFs · Live Dictation Playground · Strip 2.0 · Calculator 2.0 · Reorganized Settings · 60 Morphe Patches · GPL-3.0.</text>
 
     <!-- Row 1 -->
-    <!-- Card 1 -->
+    <!-- Card 1: Deterministic Orthography & RBLM v3 + CRFs -->
     <g transform="translate(44 104)">
-      <rect width="380" height="192" rx="14" fill="url(#card)" stroke="#2B5379" stroke-width="1.4"/>
-      <rect x="20" y="20" width="134" height="24" rx="12" fill="#1C4670"/>
-      <text x="87" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F6B13E">3-MODE VOICE</text>
-      <text x="20" y="74" font-size="19" font-weight="700" fill="#FFFFFF">Bangla, Mixed &amp; English</text>
-      <text x="20" y="100" font-size="13.5" fill="#B3C9E2">English (US) = English/Phonetic Latin · Bangla =</text>
-      <text x="20" y="120" font-size="13.5" fill="#B3C9E2">100% Natural Bengali · abc-&gt;Bangla = True Mixed</text>
-      <text x="20" y="140" font-size="13.5" fill="#B3C9E2">Bangla + English inside the same sentence.</text>
-      <rect x="20" y="154" width="340" height="24" rx="6" fill="#07152B"/>
-      <text x="30" y="170" font-size="12" fill="#9BE0B0">Context LM · Beam+G2P · 144k lex · ০-৯ numerals</text>
+      <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#F6B13E" stroke-opacity="0.55" stroke-width="1.5"/>
+      <rect x="14" y="0" width="352" height="3.5" rx="1.75" fill="#F6B13E"/>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">UPGRADED IN v37.2.0 · RBLM v3 + CRFs</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">RBLM v3 &amp; Pure-Java CRFs</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">150,230-word BD lexicon, 160k bigrams, 64k</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">skip-bigrams, 104k trigrams, 1,663 merges &amp;</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">42 BanglaBERT edges + RBCS v1 / RBPN v1 CRFs.</text>
+      <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">&lt;5 ms · Zero native weights · Zero hallucinations</text>
     </g>
 
-    <!-- Card 2 -->
+    <!-- Card 2: Live Dictation Playground, ITN & 3-Mode Voice -->
     <g transform="translate(450 104)">
-      <rect width="380" height="192" rx="14" fill="url(#card)" stroke="#2B5379" stroke-width="1.4"/>
-      <rect x="20" y="20" width="164" height="24" rx="12" fill="#1C4670"/>
-      <text x="102" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F6B13E">PERSONALIZED STRIP</text>
-      <text x="20" y="74" font-size="19" font-weight="700" fill="#FFFFFF">@, Full Email &amp; Digit Strip</text>
-      <text x="20" y="100" font-size="13.5" fill="#B3C9E2">Learns @handles, full emails &amp; digit IDs locally.</text>
-      <text x="20" y="120" font-size="13.5" fill="#B3C9E2">Type 4 -&gt; immediately suggests 42alex@example.com</text>
-      <text x="20" y="140" font-size="13.5" fill="#B3C9E2">on Gboard's native strip with drag-to-remove.</text>
-      <rect x="20" y="154" width="340" height="24" rx="6" fill="#07152B"/>
-      <text x="30" y="170" font-size="12" fill="#F6B13E">@username | 4 -&gt; 42alex@example.com | 0 OTP</text>
+      <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
+      <rect x="14" y="0" width="352" height="3.5" rx="1.75" fill="#8BE3A8"/>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">3-MODE VOICE · LIVE PLAYGROUND</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Live Dictation Playground &amp; ITN</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Pure Bangla, Mixed (RBCS v1) &amp; English bypass,</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">Spoken Bangla ITN, Spoken Edit Commands &amp;</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">interactive stage-by-stage Playground + Fix 2.0.</text>
+      <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">20,607 Loans · 25,074 Banglish · Fix &amp; Learn 2.0</text>
     </g>
 
-    <!-- Card 3 -->
+    <!-- Card 3: Personalized Strip 2.0 -->
     <g transform="translate(856 104)">
-      <rect width="380" height="192" rx="14" fill="url(#card)" stroke="#2B5379" stroke-width="1.4"/>
-      <rect x="20" y="20" width="144" height="24" rx="12" fill="#1C4670"/>
-      <text x="92" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9BE0B0">OPT-IN MIGRATION</text>
-      <text x="20" y="74" font-size="19" font-weight="700" fill="#FFFFFF">SwiftKey Mode</text>
-      <text x="20" y="100" font-size="13.5" fill="#B3C9E2">Native strip Shift casing (word-&gt;Word-&gt;WORD),</text>
-      <text x="20" y="120" font-size="13.5" fill="#B3C9E2">smart punctuation trim, text &amp; clipboard shortcuts,</text>
-      <text x="20" y="140" font-size="13.5" fill="#B3C9E2">and on-device typing stats — all OFF by default.</text>
-      <rect x="20" y="154" width="340" height="24" rx="6" fill="#07152B"/>
-      <text x="30" y="170" font-size="12" fill="#9BE0B0">No preset · double-tap Caps Lock stays native</text>
+      <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#5FA3DA" stroke-opacity="0.6" stroke-width="1.5"/>
+      <rect x="14" y="0" width="352" height="3.5" rx="1.75" fill="#5FA3DA"/>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8EC2EE" letter-spacing="0.7">NEW IN v37.2.0 · STRIP 2.0</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Personalized Strip 2.0 &amp; Macros</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Learns @mentions, #hashtags, /commands &amp;</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">/snippets on Gboard's strip, live /date /time</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">/now /bdate macros, 50 pins &amp; tabbed Manager.</text>
+      <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#F6B13E">Zero password / PIN / OTP / incognito capture</text>
     </g>
 
     <!-- Row 2 -->
-    <!-- Card 4 -->
-    <g transform="translate(44 318)">
-      <rect width="380" height="192" rx="14" fill="url(#card)" stroke="#2B5379" stroke-width="1.4"/>
-      <rect x="20" y="20" width="154" height="24" rx="12" fill="#1C4670"/>
-      <text x="97" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F6B13E">RAMBLER POWER</text>
-      <text x="20" y="74" font-size="19" font-weight="700" fill="#FFFFFF">Hex Waveforms &amp; AI Rules</text>
-      <text x="20" y="100" font-size="13.5" fill="#B3C9E2">Hex Dot Scope &amp; Wave, Per-App Custom Rules,</text>
-      <text x="20" y="120" font-size="13.5" fill="#B3C9E2">Voice dictionary + Auto-Learn, Contacts Sync,</text>
-      <text x="20" y="140" font-size="13.5" fill="#B3C9E2">opt-in Dictation Haptics &amp; Spacebar Hold.</text>
-      <rect x="20" y="154" width="340" height="24" rx="6" fill="#07152B"/>
-      <text x="30" y="170" font-size="12.5" fill="#9BE0B0">Snippets · Find/Replace · Stats · Toolbar Overflow</text>
+    <!-- Card 4: Calculator 2.0 & SwiftKey Mode -->
+    <g transform="translate(44 328)">
+      <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
+      <rect x="14" y="0" width="352" height="3" rx="1.5" fill="#8BE3A8" fill-opacity="0.65"/>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.7">CALCULATOR 2.0 · SWIFTKEY MODE</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Calculator 2.0 &amp; Typing Tools</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Inline %, ^, commas, Bengali (০-৯) digits &amp;</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">AMOLED #000000 pills with incognito guard;</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">opt-in SwiftKey Shift cycle &amp; local stats.</text>
+      <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">Fail-closed privacy · SwiftKey OFF by default</text>
     </g>
 
-    <!-- Card 5 -->
-    <g transform="translate(450 318)">
-      <rect width="380" height="192" rx="14" fill="url(#card)" stroke="#2B5379" stroke-width="1.4"/>
-      <rect x="20" y="20" width="140" height="24" rx="12" fill="#1C4670"/>
-      <text x="90" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F6B13E">POWER TOOLS</text>
-      <text x="20" y="74" font-size="19" font-weight="700" fill="#FFFFFF">Drag Clipboard, Calc &amp; LAN</text>
-      <text x="20" y="100" font-size="13.5" fill="#B3C9E2">Tap &amp; hold drag-to-reorder clipboards (saved</text>
-      <text x="20" y="120" font-size="13.5" fill="#B3C9E2">permanently), Web Clipboard + image sync,</text>
-      <text x="20" y="140" font-size="13.5" fill="#B3C9E2">LAN FTP, Calculator, OCR &amp; AI Writing Tools.</text>
-      <rect x="20" y="154" width="340" height="24" rx="6" fill="#07152B"/>
-      <text x="30" y="170" font-size="12.5" fill="#9EC0E0">Drag Reorder · Editing Shortcuts · Bluetooth Mic</text>
+    <!-- Card 5: Reorganized Settings & Insights 2.0 -->
+    <g transform="translate(450 328)">
+      <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
+      <rect x="14" y="0" width="352" height="3" rx="1.5" fill="#F6B13E" fill-opacity="0.65"/>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.7">REORGANIZED SETTINGS · INSIGHTS 2.0</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">Clean Settings &amp; Power Tools</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Deduplicated Settings: AMOLED in Appearance,</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">Quick Hub in Voice, Hide Icon in System; 7-day</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">sparklines, Hex waves &amp; atomic drag clipboard.</text>
+      <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#AFC5DF">60 Morphe patches · Direct Boot CE safe</text>
     </g>
 
-    <!-- Card 6 -->
-    <g transform="translate(856 318)">
-      <rect width="380" height="192" rx="14" fill="url(#card)" stroke="#2B5379" stroke-width="1.4"/>
-      <rect x="20" y="20" width="144" height="24" rx="12" fill="#1C4670"/>
-      <text x="92" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F6B13E">LOOK &amp; UPDATES</text>
-      <text x="20" y="74" font-size="19" font-weight="700" fill="#FFFFFF">AMOLED, Logo &amp; Auto-OTA</text>
-      <text x="20" y="100" font-size="13.5" fill="#B3C9E2">Custom adaptive logo, Hide Launcher Icon, live</text>
-      <text x="20" y="120" font-size="13.5" fill="#B3C9E2">AMOLED #000000 toggle, Frosted Glass, Rboard</text>
-      <text x="20" y="140" font-size="13.5" fill="#B3C9E2">Themes &amp; SHA-256 verified GitHub Auto-Updater.</text>
-      <rect x="20" y="154" width="340" height="24" rx="6" fill="#07152B"/>
-      <text x="30" y="170" font-size="12" fill="#9BE0B0">About -&gt; App updates · SHA-256 verified OTA</text>
+    <!-- Card 6: Themes & Auto-OTA -->
+    <g transform="translate(856 328)">
+      <rect width="380" height="202" rx="14" fill="url(#card)" stroke="#1E3D61" stroke-width="1.4"/>
+      <rect x="14" y="0" width="352" height="3" rx="1.5" fill="#5FA3DA" fill-opacity="0.65"/>
+      <text x="22" y="34" font-size="11.5" font-weight="700" fill="#8EC2EE" letter-spacing="0.7">LOOK, BACKUP &amp; AUTO-OTA</text>
+      <text x="22" y="64" font-size="17" font-weight="800" fill="#F2F6FC">AMOLED Dark &amp; SHA-256 OTA</text>
+      <text x="22" y="92" font-size="12.8" fill="#C4D7EC">Live AMOLED #000000 toggle, Frosted Glass,</text>
+      <text x="22" y="112" font-size="12.8" fill="#C4D7EC">in-app back stack + Hub update banner, 5 MB</text>
+      <text x="22" y="132" font-size="12.8" fill="#C4D7EC">backups &amp; single-flight SHA256SUMS.txt OTA.</text>
+      <rect x="22" y="156" width="336" height="28" rx="7" fill="#061224" stroke="#1E3D61"/>
+      <text x="190" y="174" text-anchor="middle" font-size="10.8" font-weight="600" fill="#8BE3A8">Settings → About → Updates · Zero telemetry</text>
     </g>
   </g>
 </svg>

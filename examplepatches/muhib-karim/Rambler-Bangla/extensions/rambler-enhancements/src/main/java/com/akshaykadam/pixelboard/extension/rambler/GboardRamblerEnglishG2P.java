@@ -70,7 +70,7 @@ public final class GboardRamblerEnglishG2P {
     };
 
     private static final String[] EN_DERIV_SUFFIXES = new String[] {
-            "able", "ible", "ment", "ness", "less", "tion", "sion", "wise", "ware", "hood", "ship"
+            "able", "ible", "ment", "ness", "less", "wise", "ware", "hood", "ship"
     };
 
     private static final String[] COMP_INFL_SUFFIXES = new String[] {
@@ -83,7 +83,8 @@ public final class GboardRamblerEnglishG2P {
         java.util.HashSet<String> s = new java.util.HashSet<>(24);
         java.util.Collections.addAll(s,
                 "ing", "ers", "est", "ish", "ism", "ist", "ize", "ise",
-                "ous", "ive", "ary", "ory", "ity", "ion", "ment", "ness", "less");
+                "ous", "ive", "ary", "ory", "ity", "ion", "ment", "ness", "less",
+                "able", "ible", "tion", "sion");
         return java.util.Collections.unmodifiableSet(s);
     }
 
@@ -174,6 +175,15 @@ public final class GboardRamblerEnglishG2P {
                         return combined;
                     }
                 }
+                String[] sufSplit = findDerivationalSuffixSplit(lo, englishSet);
+                if (sufSplit != null) {
+                    String stemBn = resolveEnglishStem(sufSplit[0], englishSet);
+                    String sufBn = derivationalSuffixToBangla(sufSplit[1]);
+                    String combined = resolveAndConcat(stemBn, sufBn);
+                    if (combined != null) {
+                        return combined;
+                    }
+                }
             }
         }
         ArrayList<Ph> phones = englishToPhonemes(lo);
@@ -183,9 +193,31 @@ public final class GboardRamblerEnglishG2P {
         return phonemesToBangla(phones, lo);
     }
 
+    private static String derivationalSuffixToBangla(String suf) {
+        switch (suf) {
+            case "able": return "\u09c7\u09ac\u09b2"; // েবল (falls back to এবল after non-consonant)
+            case "ible": return "\u09bf\u09ac\u09b2"; // িবল (falls back to ইবল after non-consonant)
+            case "ment": return "\u09ae\u09c7\u09a8\u09cd\u099f"; // মেন্ট
+            case "ness": return "\u09a8\u09c7\u09b8"; // নেস
+            case "less": return "\u09b2\u09c7\u09b8"; // লেস
+            case "wise": return "\u0993\u09af\u09bc\u09be\u0987\u099c"; // ওয়াইজ
+            case "ware": return "\u0993\u09af\u09bc\u09cd\u09af\u09be\u09b0"; // ওয়্যার
+            case "hood": return "\u09b9\u09c1\u09a1"; // হুড
+            case "ship": return "\u09b6\u09bf\u09aa"; // শিপ
+            default: return null;
+        }
+    }
+
     private static String resolveAndConcat(String leftBn, String rightBn) {
         if (leftBn == null || leftBn.isEmpty() || rightBn == null || rightBn.isEmpty()) {
             return null;
+        }
+        char last = leftBn.charAt(leftBn.length() - 1);
+        if ("\u09c7\u09ac\u09b2".equals(rightBn) && !isBnConsonantChar(last)) {
+            return leftBn + "\u098f\u09ac\u09b2";
+        }
+        if ("\u09bf\u09ac\u09b2".equals(rightBn) && !isBnConsonantChar(last)) {
+            return leftBn + "\u0987\u09ac\u09b2";
         }
         return leftBn + rightBn;
     }
@@ -278,8 +310,11 @@ public final class GboardRamblerEnglishG2P {
         for (String suf : EN_DERIV_SUFFIXES) {
             if (n - suf.length() >= 4 && lo.endsWith(suf)) {
                 String stem = lo.substring(0, n - suf.length());
-                if (englishSet.contains(stem) || englishSet.contains(stem + "e")) {
+                if (englishSet.contains(stem)) {
                     return new String[] {stem, suf};
+                }
+                if (englishSet.contains(stem + "e")) {
+                    return new String[] {stem + "e", suf};
                 }
             }
         }
@@ -393,26 +428,26 @@ public final class GboardRamblerEnglishG2P {
                 if (rem == 5 && w.endsWith("stion")) {
                     add(out, "S", false);
                     add(out, "CH", false);
-                    add(out, "AH", true);
+                    add(out, "SCHWA", true);
                     add(out, "N", false);
                     break;
                 }
                 if (rem == 5 && w.endsWith("ation")) {
                     add(out, "EY", true);
                     add(out, "SH", false);
-                    add(out, "AH", true);
+                    add(out, "SCHWA", true);
                     add(out, "N", false);
                     break;
                 }
                 if (rem == 4 && w.endsWith("tion")) {
                     add(out, "SH", false);
-                    add(out, "AH", true);
+                    add(out, "SCHWA", true);
                     add(out, "N", false);
                     break;
                 }
                 if (rem == 4 && w.endsWith("sion")) {
                     add(out, "SH", false);
-                    add(out, "AH", true);
+                    add(out, "SCHWA", true);
                     add(out, "N", false);
                     break;
                 }
@@ -438,7 +473,7 @@ public final class GboardRamblerEnglishG2P {
                 }
                 if (rem == 4 && (w.endsWith("ious") || w.endsWith("eous"))) {
                     add(out, "IY", true);
-                    add(out, "AH", true);
+                    add(out, "SCHWA", true);
                     add(out, "S", false);
                     break;
                 }
@@ -468,10 +503,14 @@ public final class GboardRamblerEnglishG2P {
                     break;
                 }
                 if (rem == 4 && (w.endsWith("able") || w.endsWith("ible"))) {
-                    add(out, w.charAt(i) == 'a' ? "AE" : "EH", true);
+                    add(out, w.charAt(i) == 'a' ? "EY" : "IH", true);
                     add(out, "B", false);
-                    add(out, "AH", true);
+                    add(out, "SCHWA", true);
                     add(out, "L", false);
+                    break;
+                }
+                if (rem == 3 && w.endsWith("que")) {
+                    add(out, "K", false);
                     break;
                 }
                 if (rem == 3 && w.endsWith("ing") && n >= 5) {
@@ -479,7 +518,9 @@ public final class GboardRamblerEnglishG2P {
                     add(out, "NG", false);
                     break;
                 }
-                if (rem == 2 && w.endsWith("ed") && n >= 4) {
+                if (rem == 2 && w.endsWith("ed") && n >= 4
+                        && !w.endsWith("bed") && !w.endsWith("shed") && !w.endsWith("fled")
+                        && !w.endsWith("sled") && !w.endsWith("shred") && !w.endsWith("bred")) {
                     char prev = w.charAt(i - 1);
                     if (prev == 't' || prev == 'd') {
                         add(out, "EH", true);
@@ -499,9 +540,19 @@ public final class GboardRamblerEnglishG2P {
                     add(out, "IY", true);
                     break;
                 }
-                if (rem == 2 && w.endsWith("le") && !isV(w.charAt(i - 1)) && n >= 4) {
-                    add(out, "AH", true);
+                if (rem == 3 && w.endsWith("les") && !isV(w.charAt(i - 1)) && w.charAt(i - 1) != 'y' && n >= 5) {
+                    add(out, "SCHWA", true);
                     add(out, "L", false);
+                    add(out, "S", false);
+                    break;
+                }
+                if (rem == 2 && w.endsWith("le") && !isV(w.charAt(i - 1)) && w.charAt(i - 1) != 'y' && n >= 4) {
+                    add(out, "SCHWA", true);
+                    add(out, "L", false);
+                    break;
+                }
+                if (rem == 2 && w.endsWith("gn") && n >= 4) {
+                    add(out, "N", false);
                     break;
                 }
             }
@@ -525,7 +576,11 @@ public final class GboardRamblerEnglishG2P {
             }
             if (rem >= 3 && w.startsWith("dge", i)) {
                 add(out, "JH", false);
-                i += 3;
+                if (rem == 3 || (rem == 4 && w.charAt(i + 3) == 'd')) {
+                    i += 3; // bridge, judge, edge, badge, judged (silent -e)
+                } else {
+                    i += 2; // widget, gadget, budget, ledger, judges (pronounced 'e')
+                }
                 continue;
             }
             if (rem >= 3 && w.startsWith("igh", i)) {
@@ -534,12 +589,12 @@ public final class GboardRamblerEnglishG2P {
                 continue;
             }
             if (rem >= 4 && w.startsWith("ough", i)) {
-                add(out, "AO", true);
+                add(out, "AO_SHORT", true);
                 i += 4;
                 continue;
             }
             if (rem >= 4 && w.startsWith("augh", i)) {
-                add(out, "AO", true);
+                add(out, "AO_SHORT", true);
                 i += 4;
                 continue;
             }
@@ -582,9 +637,19 @@ public final class GboardRamblerEnglishG2P {
                 continue;
             }
             if (rem >= 2 && w.startsWith("qu", i)) {
-                add(out, "K", false);
-                add(out, "OW", true);
-                add(out, "Y_GLIDE", false);
+                if (isShortFollowingI(w, i + 2, n)) {
+                    add(out, "K", false);
+                    add(out, "UW", true);
+                } else if (i + 2 < n && w.charAt(i + 2) == 'o') {
+                    add(out, "K", false);
+                    add(out, "OW", true);
+                    i += 3;
+                    continue;
+                } else {
+                    add(out, "K", false);
+                    add(out, "OW", true);
+                    add(out, "Y_GLIDE", false);
+                }
                 i += 2;
                 continue;
             }
@@ -689,7 +754,12 @@ public final class GboardRamblerEnglishG2P {
                 continue;
             }
             if (rem >= 2 && (w.startsWith("au", i) || w.startsWith("aw", i))) {
-                add(out, "AO", true);
+                add(out, "AO_SHORT", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("eu", i)) {
+                add(out, "YU", true);
                 i += 2;
                 continue;
             }
@@ -743,15 +813,17 @@ public final class GboardRamblerEnglishG2P {
                     } else if (i == n - 1) {
                         add(out, "AA", true);
                     } else if (i + 1 < n && w.charAt(i + 1) == 'l' && (i + 2 == n || !isV(w.charAt(i + 2)))) {
-                        add(out, "AO", true);
+                        boolean shortAll = (i + 2 < n && (w.charAt(i + 2) == 'l' || w.charAt(i + 2) == 'k' || w.charAt(i + 2) == 't'));
+                        add(out, shortAll ? "AO_SHORT" : "AA", true);
                     } else {
                         add(out, "AE", true);
                     }
                     break;
                 case 'e':
                     if ((i == n - 1 && n >= 3 && !isEOnlyVowelWord(w))
-                            || isSilentSuffixE(w, i, n)) {
-                        // silent final -e or silent VCe before derivational suffix
+                            || isSilentSuffixE(w, i, n)
+                            || isSilentPluralE(w, i, n)) {
+                        // silent final -e, silent VCe before derivational suffix, or silent -e before -s (codes, bytes, files)
                     } else if (i + 1 < n && isV(w.charAt(i + 1))) {
                         add(out, "IY", true);
                     } else {
@@ -760,7 +832,8 @@ public final class GboardRamblerEnglishG2P {
                     break;
                 case 'i':
                     if (isLongVCe(w, i, n)
-                            || (i + 2 < n && w.startsWith("nd", i + 1) && i + 3 == n)) {
+                            || (i + 2 < n && w.startsWith("nd", i + 1) && i + 3 == n)
+                            || (i + 2 < n && w.startsWith("gn", i + 1) && i + 3 == n)) {
                         add(out, "AY", true);
                     } else {
                         add(out, "IH", true);
@@ -850,8 +923,12 @@ public final class GboardRamblerEnglishG2P {
                     add(out, "V", false);
                     break;
                 case 'w':
-                    add(out, "OW", true);
-                    add(out, "Y_GLIDE", false);
+                    if (isShortFollowingI(w, i + 1, n)) {
+                        add(out, "UW", true);
+                    } else {
+                        add(out, "OW", true);
+                        add(out, "Y_GLIDE", false);
+                    }
                     break;
                 case 'x':
                     if (i == 0) {
@@ -925,7 +1002,7 @@ public final class GboardRamblerEnglishG2P {
                     prevVowel = true;
                     continue;
                 }
-                if ("AO_SHORT".equals(p.code)) {
+                if ("AO_SHORT".equals(p.code) || "SCHWA".equals(p.code)) {
                     if (!prevConsonant) {
                         if (prevVowel) {
                             sb.append("\u09af\u09bc");
@@ -933,7 +1010,7 @@ public final class GboardRamblerEnglishG2P {
                         sb.append('\u0985'); // অ (on, off, option)
                         prevVowel = true;
                     } else {
-                        // Closed short English 'o' after consonant uses inherent অ (block, stop, log, top)
+                        // Closed short English 'o' or unstressed schwa after consonant uses inherent অ
                         prevVowel = false;
                     }
                     prevConsonant = false;
@@ -979,7 +1056,11 @@ public final class GboardRamblerEnglishG2P {
                 if (prevConsonant) {
                     sb.append(mapMatra(p.code));
                 } else {
-                    if (prevVowel) {
+                    boolean suppressUwGlide = prevVowel
+                            && ("IH".equals(p.code) || "IY".equals(p.code))
+                            && idx > 0
+                            && "UW".equals(phones.get(idx - 1).code);
+                    if (prevVowel && !suppressUwGlide) {
                         sb.append("\u09af\u09bc"); // glide য় (NFC) between vowels (fluency -> ফ্লুয়েন্সি)
                     }
                     sb.append(mapIndepVowel(p.code));
@@ -1069,7 +1150,7 @@ public final class GboardRamblerEnglishG2P {
         switch (v) {
             case "AA":
             case "AH": return "\u09be"; // া
-            case "AO": return "\u09cb"; // ো
+            case "AO": return "";       // inherent অ
             case "EH":
             case "EY": return "\u09c7"; // ে
             case "IH":
@@ -1101,16 +1182,61 @@ public final class GboardRamblerEnglishG2P {
         list.add(new Ph(code, isVowel));
     }
 
+    private static boolean isShortFollowingI(String w, int iIdx, int n) {
+        if (iIdx >= n || w.charAt(iIdx) != 'i') {
+            return false;
+        }
+        // Long /aɪ/ contexts (wide, wire, wife, wipe, wine, wise, wild, quiet, quite, require)
+        // must keep OW+Y_GLIDE (ওয়াইড, ওয়াইফ, ওয়াইজ), NOT UW (উয়আইড).
+        if (isLongVCe(w, iIdx, n)) {
+            return false;
+        }
+        if (iIdx + 2 < n && (w.startsWith("ld", iIdx + 1) || w.startsWith("re", iIdx + 1))) {
+            return false;
+        }
+        if (iIdx + 1 < n && isV(w.charAt(iIdx + 1))) {
+            return false;
+        }
+        return true;
+    }
+
     private static boolean isLongVCe(String w, int i, int n) {
         if (i + 2 >= n || isV(w.charAt(i + 1)) || w.charAt(i + 2) != 'e') {
             return false;
         }
+        // Exempt unstressed Latinate -ive/-ice/-ite suffixes (active, service, notice, definite)
+        if (w.charAt(i) == 'i' && n >= 6) {
+            char mid = w.charAt(i + 1);
+            if ((mid == 'v' || mid == 'c') && (i + 3 == n || (i + 4 == n && w.charAt(i + 3) == 's'))) {
+                return false;
+            }
+            if (mid == 't' && n >= 7 && i + 3 == n) {
+                return false;
+            }
+        }
         if (i + 3 == n) {
             return true;
         }
-        // Handle -es, -ed, -ly after silent -e (e.g. accurately, updates, files, codes)
-        return (i + 4 == n && (w.charAt(i + 3) == 's' || w.charAt(i + 3) == 'd'))
-                || (i + 5 == n && w.endsWith("ly"));
+        // Handle -es, -ed, -er, -ly, -ful, -less, -ment, -ness after silent -e
+        return (i + 4 == n && (w.charAt(i + 3) == 's' || w.charAt(i + 3) == 'd' || w.charAt(i + 3) == 'r'))
+                || (i + 5 == n && w.endsWith("ly"))
+                || (i + 6 == n && w.endsWith("ful"))
+                || (i + 7 == n && (w.endsWith("less") || w.endsWith("ment") || w.endsWith("ness")));
+    }
+
+    private static boolean isSilentPluralE(String w, int i, int n) {
+        if (i < 2 || i + 2 != n || w.charAt(n - 1) != 's' || isV(w.charAt(i - 1))) {
+            return false;
+        }
+        char prev = w.charAt(i - 1);
+        // Sibilants pronounce -es (boxes, faces, pages, cases, pushes, matches)
+        if (prev == 's' || prev == 'x' || prev == 'z' || prev == 'c' || prev == 'g') {
+            return false;
+        }
+        if (prev == 'h' && i >= 2 && (w.charAt(i - 2) == 's' || w.charAt(i - 2) == 'c')) {
+            return false;
+        }
+        return true;
     }
 
     private static boolean isSilentSuffixE(String w, int i, int n) {
@@ -1119,7 +1245,7 @@ public final class GboardRamblerEnglishG2P {
         }
         return (i + 3 == n && w.endsWith("ly"))
                 || (i + 4 == n && w.endsWith("ful"))
-                || (i + 5 == n && (w.endsWith("ment") || w.endsWith("ness")));
+                || (i + 5 == n && (w.endsWith("ment") || w.endsWith("ness") || w.endsWith("less")));
     }
 
     private static boolean isOpenSyllableU(String w, int i, int n) {

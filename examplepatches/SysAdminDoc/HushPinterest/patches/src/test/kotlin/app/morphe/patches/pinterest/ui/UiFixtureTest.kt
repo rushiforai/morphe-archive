@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.actions.PIN_SHEET_LOCATION
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -29,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.VariableRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -39,6 +41,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
@@ -74,11 +77,13 @@ class UiFixtureTest {
         "amoledBlack" to "blackSheets", "amoledBlack" to "blackBoards", "amoledBlack" to "blackToasts",
         "amoledBlack" to "blackButtons", "amoledBlack" to "blackSearchGuides",
         "amoledBlack" to "blackSettingsCard", "amoledBlack" to "blackSearchBubbles",
+        "amoledBlack" to "transparentGestureBar",
         "hideSearchHistory" to "recentSearchRows", "hideSearchHistory" to "recentSearchHeading",
         "hideComments" to "suggestedReplies", "hideComments" to "commentPreviews",
         "hideNavigationButtons" to "homeTabs", "hideSearchHistory" to "searchLanding",
         "hideNavigationButtons" to "searchKeyboard", "hidePinMenuItems" to "pinMenuRows",
-        "hideSearchHistory" to "searchSuggestions",
+        "hideSearchHistory" to "searchSuggestions", "hideHeaderButtons" to "creatorHub",
+        "hideNavigationButtons" to "navBadge",
     )
 
     @Test fun `every interface family matches each supported vendor build without a warning`() {
@@ -381,7 +386,9 @@ class UiFixtureTest {
             assertEquals(1, modified.calls().count { it.definingClass == UI_HOOKS && it.name == "disableUpdateNag" })
             val called = modified.instructions().map { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
             val guard = called.indexOfFirst { it?.definingClass == UI_HOOKS && it.name == "disableUpdateNag" }
-            val prompt = called.indexOfFirst { it?.definingClass?.startsWith(PLAY_CORE_UPDATES) == true }
+            val playCore = playCoreUpdateClasses(classes)
+            assertTrue("${build.name}: Play Core's update manager and service ($playCore)", playCore.size == 2)
+            val prompt = called.indexOfFirst { it?.definingClass in playCore }
             assertTrue("${build.name}: the update hook runs before Play Core's update call ($guard, $prompt)",
                 guard >= 0 && prompt > guard)
         }
@@ -542,6 +549,50 @@ class UiFixtureTest {
         }
     }
 
+    @Test fun `the gesture bar puts the one experiment ask in, shared with the experiment patches`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val lookup = classes.flatMap { it.methods }.single { EXPERIMENT_ACTIVATED in it.strings() }
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            amoledBlackPatch.execute(context)
+            assertFlag(context, "transparentGestureBar", true)
+            val asked = PinPageKit.patched(context, lookup)
+            assertEquals(build.name, EXPERIMENT_HOOK, PinPageKit.target(asked[0]))
+            assertEquals("${build.name}: Pinterest's lookup follows", PinPageKit.kinds(lookup.instructions()), PinPageKit.kinds(asked.drop(4)))
+            // The shared hook runs too when an experiment patch is picked, before or after AMOLED black.
+            experimentHookPatch.execute(context)
+            val first = PatchContexts.of(ExtensionDex.classes() + classes)
+            experimentHookPatch.execute(first)
+            amoledBlackPatch.execute(first)
+            assertFlag(first, "transparentGestureBar", true)
+            for ((order, patched) in listOf("AMOLED black first" to context, "the shared hook first" to first)) {
+                assertEquals("${build.name}, $order: one ask, however many patches use it", 1,
+                    PinPageKit.patched(patched, lookup).count { PinPageKit.target(it) == EXPERIMENT_HOOK })
+                assertEquals("${build.name}, $order", PinPageKit.kinds(lookup.instructions()),
+                    PinPageKit.kinds(PinPageKit.patched(patched, lookup).drop(4)))
+            }
+        }
+    }
+
+    @Test fun `a build that no longer checks the see-through navigation keeps AMOLED black and says the gesture bar stays`() {
+        val build = Fixtures.declaredBuilds().last()
+        val classes = read(build)
+        val readers = classes.filter { owner -> owner.methods.any { TRANSPARENT_NAV_EXPERIMENT in it.strings() } }
+        val lookup = classes.filter { owner -> owner.methods.any { EXPERIMENT_ACTIVATED in it.strings() } }
+        assertTrue("Pinterest reads the experiment in ${build.name}", readers.isNotEmpty())
+        assertEquals("the lookup's own class", 1, lookup.size)
+        // Without a reader the switch would do nothing; without the lookup there's nowhere to answer.
+        for ((reason, left) in listOf("no reader" to readers, "no lookup" to lookup)) {
+            val context = PatchContexts.of(ExtensionDex.classes() + (classes - left.toSet()))
+            val warnings = PatchLogCapture.warnings { amoledBlackPatch.execute(context) }
+            assertEquals("$reason: $warnings", 1, warnings.size)
+            assertTrue("$reason: ${warnings.single()}", warnings.single().contains("gesture bar"))
+            assertFlag(context, "transparentGestureBar", false)
+            assertFlag(context, "blackBottomBar", true)
+            assertFlag(context, "amoledBlack", true)
+        }
+    }
+
     private fun List<ClassDef>.searchPage() = single { owner ->
         owner.methods.any { method -> method.fields().any { it.name == SEARCH_LANDING_ID } }
     }
@@ -575,6 +626,85 @@ class UiFixtureTest {
         assertFlag(context, "searchLanding", false)
         assertFlag(context, "searchHistory", true)
         assertFlag(context, "hideSearchHistory", true)
+    }
+
+    private fun Method.setsUpSearchHeader() = returnType == "V" && parameters() == listOf(HEADER_BAR)
+
+    private fun Instruction.putsSearchBarInHeader() =
+        (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            ((this as ReferenceInstruction).reference as MethodReference).parameterTypes.take(2)
+                .map { it.toString() } == listOf(HEADER_BAR, "Landroid/content/Context;")
+
+    @Test fun `the Search page asks the extension where its search bar goes right after Pinterest answers, and nothing else changes`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val stock = classes.searchPage().methods.single { it.setsUpSearchHeader() }
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            hideSearchHistoryPatch.execute(context)
+            assertFlag(context, "searchLanding", true)
+            val body = context.mutable(stock).implementation!!.instructions.toList()
+            val at = body.indices.single { ((body[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == SEARCH_BAR_BELOW_HOOK }
+            val question = (body[at - 2] as ReferenceInstruction).reference as MethodReference
+            assertEquals("${build.name}: Pinterest's question", "Z", question.returnType)
+            assertTrue("${build.name}: Pinterest's question takes nothing", question.parameterTypes.isEmpty())
+            assertEquals(build.name, Opcode.MOVE_RESULT, body[at - 1].opcode)
+            val answer = (body[at - 1] as OneRegisterInstruction).registerA
+            val hook = body[at]
+            val argument = when (hook) {
+                is RegisterRangeInstruction -> hook.startRegister
+                is FiveRegisterInstruction -> hook.registerC
+                else -> error("${build.name}: ${hook.opcode} is no call")
+            }
+            assertEquals("${build.name}: the hook reads Pinterest's answer", answer, argument)
+            assertEquals(build.name, 1, (hook as VariableRegisterInstruction).registerCount)
+            assertEquals(build.name, Opcode.MOVE_RESULT, body[at + 1].opcode)
+            assertEquals("${build.name}: the hook's answer replaces Pinterest's", answer, (body[at + 1] as OneRegisterInstruction).registerA)
+            // The answer goes on, untouched, to the test that skips the header's own search bar when it's yes.
+            val test = (at + 2 until body.size).first { body[it].opcode == Opcode.IF_NEZ }
+            assertEquals("${build.name}: the test reads the hook's answer", answer, (body[test] as OneRegisterInstruction).registerA)
+            assertTrue("${build.name}: nothing writes the answer before its test", (at + 2 until test).none { writesRegister(body[it], answer) })
+            val bar = body.indexOfFirst { it.putsSearchBarInHeader() }
+            assertTrue("${build.name}: the header's search bar comes after the test", bar > test)
+            assertTrue("${build.name}: a yes skips the header's search bar",
+                (body[test] as BuilderOffsetInstruction).target.location.index > bar)
+            assertEquals(build.name, stock.instructions().map { it.opcode }.filter { it != Opcode.NOP },
+                (body.take(at) + body.drop(at + 2)).map { it.opcode }.filter { it != Opcode.NOP })
+        }
+    }
+
+    @Test fun `a Search page that places its search bar some other way leaves Blank out before any change`() {
+        val build = Fixtures.declaredBuilds().last()
+        val classes = read(build)
+        val page = classes.searchPage()
+        val found = searchBarAnswer(page)
+        val stock = found.method.instructions().toList()
+        val test = (found.index until stock.size).first { stock[it].opcode == Opcode.IF_NEZ }
+        val bar = stock.indexOfFirst { it.putsSearchBarInHeader() }
+        fun nops(count: Int) = List(count) { ImmutableInstruction10x(Opcode.NOP) }
+        fun changed(change: (List<Instruction>) -> List<Instruction>) = replace(page, { it.setsUpSearchHeader() }, change = change)
+        fun swap(at: Int, with: List<Instruction>): (List<Instruction>) -> List<Instruction> = { body -> body.take(at) + with + body.drop(at + 1) }
+        val cases = linkedMapOf(
+            "no header setup" to (ImmutableClassDef(page.type, page.accessFlags, page.superclass, page.interfaces, page.sourceFile,
+                page.annotations, page.fields, page.methods.filter { !it.setsUpSearchHeader() }) to
+                "The Search page's header setup: expected one exact target, found 0"),
+            "a fixed answer" to (changed(swap(found.index - 1, listOf(ImmutableInstruction11n(Opcode.CONST_4, found.register, 0)))) to
+                "decides on its search bar some other way"),
+            "no test on the answer" to (changed(swap(test, nops(stock[test].codeUnits))) to "the Search page's header always gets its search bar"),
+            "no search bar in the header" to (changed(swap(bar, nops(stock[bar].codeUnits))) to "no longer puts a search bar in the header"),
+        )
+        for ((reason, case) in cases) {
+            val (swapped, message) = case
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.map { if (it.type == page.type) swapped else it })
+            val warnings = PatchLogCapture.warnings { hideSearchHistoryPatch.execute(context) }
+            assertEquals("$reason: $warnings", 1, warnings.size)
+            assertTrue("$reason: ${warnings.single()}", warnings.single().contains("Blank Search page left out"))
+            assertTrue("$reason left out for another reason: ${warnings.single()}", warnings.single().contains(message))
+            assertTrue("$reason left a hook on the page", context.mutableClassDefBy(page.type).methods.none { method ->
+                method.calls().any { it.definingClass == INTERFACE_CONTROLS }
+            })
+            assertFlag(context, "searchLanding", false)
+            assertFlag(context, "searchHistory", true)
+        }
     }
 
     @Test fun `the bottom bar offers every press to the extension and returns only when it was taken`() {
@@ -818,8 +948,12 @@ class UiFixtureTest {
         val classes = read(Fixtures.declaredBuilds().last())
         val owner = classes.single { type -> type.methods.any { "inAppUpdateManager" in it.strings() } }
         val coroutine: (Method) -> Boolean = { "inAppUpdateManager" in it.strings() }
+        val playCore = playCoreUpdateClasses(classes)
         val isPrompt: (Instruction) -> Boolean = {
-            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass?.startsWith(PLAY_CORE_UPDATES) == true
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass in playCore
+        }
+        val manager = owner.methods.single(coroutine).implementation!!.instructions.firstNotNullOf { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass?.takeIf { it in playCore }
         }
         // Retargeting a call keeps its size, so every branch offset still holds.
         fun retarget(instruction: Instruction, owner: String): Instruction {
@@ -838,7 +972,7 @@ class UiFixtureTest {
         // they survive the shift; the try ranges don't, and the patch must refuse before reading them.
         val earlyPrompt = replace(owner, coroutine, keepTries = false) { body ->
             listOf(ImmutableInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0,
-                ImmutableMethodReference("${PLAY_CORE_UPDATES}Moved;", "prompt", emptyList(), "V"))) + body
+                ImmutableMethodReference(manager, "prompt", emptyList(), "V"))) + body
         }
         val noPrompt = replace(owner, coroutine) { body ->
             body.map { if (isPrompt(it)) retarget(it, "Lhush/test/NotPlayCore;") else it }
@@ -1010,14 +1144,19 @@ class UiFixtureTest {
                         if (keepTries) implementation.tryBlocks else null, null))
             })
 
+    /** The classes naming Play Core's update check line, as the patch finds them. */
+    private fun playCoreUpdateClasses(classes: List<ClassDef>): Set<String> =
+        classes.filter { owner -> owner.methods.any { PLAY_CORE_UPDATE_CHECK in it.strings() } }.mapTo(mutableSetOf()) { it.type }
+
     private fun read(build: File): List<ClassDef> {
         val anchors = setOf("sg_android_new_screenshot_api_14", "ai_fwd_android_assistant_ask_mode", "BottomNavTabModel(type=",
-            "BottomNavBar tab insertion out of range", "confirmEmailButton", "inAppUpdateManager",
-            "unifiedCommentsModulePresenterFactory", "CommentsZone(isVisible=", INBOX_UPDATES_FEED, ONE_BAR_MODULES)
+            "BottomNavBar tab insertion out of range", "confirmEmailButton", "inAppUpdateManager", PLAY_CORE_UPDATE_CHECK,
+            "unifiedCommentsModulePresenterFactory", "CommentsZone(isVisible=", INBOX_UPDATES_FEED, ONE_BAR_MODULES,
+            TRANSPARENT_NAV_EXPERIMENT, EXPERIMENT_ACTIVATED)
         val required = (SEARCH_HISTORY_VIEWS + TYPEAHEAD_ROW + COMMENT_PREVIEW + COMMENTS_IMAGES + COMMENTS_QUICK_REPLIES + HEADER_BAR + BOTTOM_BAR +
             BLUR_VIEW + PIN_MENU + "Lcom/pinterest/activity/pin/view/modules/PinCloseupVideoModule;" +
             BOARD_TOOL_BAR + PROFILE_PILL + PROFILE_FILTER_BAR + BOARD_HEADER_IMAGE + TOAST_CONTAINER + TAB_LAYOUT +
-            GESTALT_BUTTON + SEARCH_GUIDE).toSet()
+            GESTALT_BUTTON + SEARCH_GUIDE + GESTALT_INDICATOR).toSet()
         val found = mutableMapOf<String, ClassDef>()
         // Every class with a section adder, kept below only when it holds the Updates feed.
         val adders = mutableListOf<ClassDef>()
@@ -1035,7 +1174,8 @@ class UiFixtureTest {
                             it.name == PIN_MENU_CARD || it.name == PIN_DETAILS_SHEET || it.name == GREETING_ROW ||
                             it.name == SEARCH_LANDING_ID || it.name == SEARCH_BUBBLE_FILL ||
                             it.definingClass == SETTINGS_PROFILE_PREVIEW && it.type == CARD_VIEW ||
-                            it.name == GESTALT_SHEET_COORDINATOR || it.name == LEGO_CLOSE_STICKY } }
+                            it.name == GESTALT_SHEET_COORDINATOR || it.name == LEGO_CLOSE_STICKY ||
+                            it.name == CREATOR_HUB_TEXT || method.name == "<init>" && it.name == BOARD_SUGGESTIONS_LAYOUT } }
                 if (match) found[owner.type] = ImmutableClassDef.of(owner)
             }
         }

@@ -8,8 +8,11 @@ import android.text.InputType;
 import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaNormalizer;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerPunctuation;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSpokenCommands;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -18,15 +21,19 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Post-dictation productivity pipeline for Gboard Rambler:
@@ -49,8 +56,15 @@ public final class RamblerTextPipeline {
     public static final String PREF_KEY_REPLACE_RULES_JSON = "pref_rambler_replace_rules_v1";
     public static final String PREF_KEY_HISTORY_JSON = "pref_rambler_history_v1";
     public static final int MAX_HISTORY_ENTRIES = 50;
+    public static final int MAX_HISTORY_ENTRY_CHARS = 1000;
     private static final long DEDUP_HISTORY_WINDOW_MS = 2000L;
     private static final long IME_ACTION_POST_DELAY_MS = 35L;
+    private static final int MAX_PATTERN_CACHE_SIZE = 128;
+
+    private static final List<String> DEFAULT_BANGLA_SEND_TRIGGERS =
+            Collections.unmodifiableList(Arrays.asList("সেন্ড করো", "পাঠিয়ে দাও"));
+    private static final List<String> DEFAULT_BANGLA_SEARCH_TRIGGERS =
+            Collections.unmodifiableList(Arrays.asList("সার্চ করো", "খুঁজে দাও"));
 
     // Preserves abbreviations like "e.g.", "i.e.", "U.S.", "a.m.", "Mr.", "Dr.", "vs.", "etc."
     private static final Pattern DOTTED_ABBREVIATION =
@@ -60,6 +74,15 @@ public final class RamblerTextPipeline {
     private static List<SnippetRule> cachedSnippets = Collections.emptyList();
     private static String cachedReplaceRulesRaw;
     private static List<ReplaceRule> cachedReplaceRules = Collections.emptyList();
+
+    private static final Object PATTERN_CACHE_LOCK = new Object();
+    private static final LinkedHashMap<String, Pattern> PATTERN_CACHE =
+            new LinkedHashMap<String, Pattern>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Pattern> eldest) {
+                    return size() > MAX_PATTERN_CACHE_SIZE;
+                }
+            };
 
     public static final class SnippetRule {
         public final String id;
@@ -83,6 +106,7 @@ public final class RamblerTextPipeline {
         public final String replace;
         public final boolean regex;
         public final boolean caseSensitive;
+        public final boolean wholeWord;
         public final List<String> packages;
         public final boolean enabled;
 
@@ -94,6 +118,18 @@ public final class RamblerTextPipeline {
                 boolean caseSensitive,
                 Collection<String> packages,
                 boolean enabled) {
+            this(id, find, replace, regex, caseSensitive, false, packages, enabled);
+        }
+
+        public ReplaceRule(
+                String id,
+                String find,
+                String replace,
+                boolean regex,
+                boolean caseSensitive,
+                boolean wholeWord,
+                Collection<String> packages,
+                boolean enabled) {
             this.id = (id == null || id.trim().isEmpty())
                     ? "rep_" + System.currentTimeMillis()
                     : id.trim();
@@ -101,6 +137,7 @@ public final class RamblerTextPipeline {
             this.replace = replace == null ? "" : replace;
             this.regex = regex;
             this.caseSensitive = caseSensitive;
+            this.wholeWord = wholeWord;
             LinkedHashSet<String> cleaned = new LinkedHashSet<String>();
             if (packages != null) {
                 for (String pkg : packages) {
@@ -121,6 +158,56 @@ public final class RamblerTextPipeline {
                 return false;
             }
             return packages.contains(packageName.trim());
+        }
+    }
+
+    public static final class StageStep {
+        public final String stage;
+        public final String input;
+        public final String output;
+        public final String note;
+        public final boolean changed;
+        public final long durationUs;
+
+        public StageStep(
+                String stage,
+                String input,
+                String output,
+                String note,
+                boolean changed,
+                long durationUs) {
+            this.stage = stage == null ? "" : stage;
+            this.input = input == null ? "" : input;
+            this.output = output == null ? "" : output;
+            this.note = note == null ? "" : note;
+            this.changed = changed;
+            this.durationUs = Math.max(0L, durationUs);
+        }
+    }
+
+    public static final class PipelineTrace {
+        public final String raw;
+        public final String finalText;
+        public final String effectivePromptPreview;
+        public final long totalLatencyUs;
+        public final int matchedAction;
+        public final List<StageStep> steps;
+
+        public PipelineTrace(
+                String raw,
+                String finalText,
+                String effectivePromptPreview,
+                long totalLatencyUs,
+                int matchedAction,
+                List<StageStep> steps) {
+            this.raw = raw == null ? "" : raw;
+            this.finalText = finalText == null ? "" : finalText;
+            this.effectivePromptPreview = effectivePromptPreview == null ? "" : effectivePromptPreview;
+            this.totalLatencyUs = Math.max(0L, totalLatencyUs);
+            this.matchedAction = matchedAction;
+            this.steps = steps == null
+                    ? Collections.<StageStep>emptyList()
+                    : Collections.unmodifiableList(new ArrayList<StageStep>(steps));
         }
     }
 
@@ -155,6 +242,10 @@ public final class RamblerTextPipeline {
     }
 
     private static final Object HISTORY_LOCK = new Object();
+    private static final String MANUAL_INCOGNITO_RUNTIME_CLASS =
+            "dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime";
+    private static volatile Method cachedManualIncognitoPredicate;
+    private static volatile boolean manualIncognitoChecked;
     private static volatile EditorInfo activeEditorInfo;
     private static volatile Class<?> cachedExtClass;
     private static volatile Field cachedExtContextField;
@@ -162,8 +253,42 @@ public final class RamblerTextPipeline {
     private static volatile Method cachedPcnEditorInfoMethod;
     private static volatile Method cachedPcnPerformActionMethod;
     private static volatile ActionDispatcher actionDispatcherOverrideForTesting;
+    private static final AtomicBoolean PUNCT_PRELOAD_STARTED = new AtomicBoolean(false);
 
     private RamblerTextPipeline() {
+    }
+
+    /** Clears cached foreground {@link EditorInfo} when the keyboard hides to prevent stale reuse. */
+    public static void clearActiveEditorInfo() {
+        activeEditorInfo = null;
+    }
+
+    /**
+     * Queries optional {@code GboardManualIncognitoRuntime.applyIncognitoPredicate(false)} via a
+     * one-time cached reflective lookup; returns {@code false} only when the optional class is absent.
+     */
+    static boolean isManualIncognitoActive() {
+        Method method = cachedManualIncognitoPredicate;
+        if (method == null && !manualIncognitoChecked) {
+            try {
+                Class<?> cls = Class.forName(MANUAL_INCOGNITO_RUNTIME_CLASS);
+                method = cls.getMethod("applyIncognitoPredicate", boolean.class);
+                cachedManualIncognitoPredicate = method;
+            } catch (ClassNotFoundException | NoSuchMethodException missing) {
+                // Optional extension module absent in minimal builds.
+            } catch (Throwable ignored) {
+                return false;
+            }
+            manualIncognitoChecked = true;
+        }
+        if (method == null) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(method.invoke(null, Boolean.FALSE));
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     static void clearForTesting() {
@@ -174,6 +299,15 @@ public final class RamblerTextPipeline {
         cachedPcnEditorInfoMethod = null;
         cachedPcnPerformActionMethod = null;
         actionDispatcherOverrideForTesting = null;
+        synchronized (RULES_CACHE_LOCK) {
+            cachedSnippetsRaw = null;
+            cachedSnippets = Collections.emptyList();
+            cachedReplaceRulesRaw = null;
+            cachedReplaceRules = Collections.emptyList();
+        }
+        synchronized (PATTERN_CACHE_LOCK) {
+            PATTERN_CACHE.clear();
+        }
     }
 
     static void setActionDispatcherForTesting(ActionDispatcher dispatcher) {
@@ -204,9 +338,32 @@ public final class RamblerTextPipeline {
     }
 
     private static final AtomicBoolean USER_DICT_SYNC_STARTED = new AtomicBoolean(false);
+    private static final AtomicBoolean PENDING_DICT_FLUSH_RUNNING = new AtomicBoolean(false);
+
+    /** Fail-closed Direct-Boot user-unlocked check (SecurityException / errors return {@code false}). */
+    static boolean isUserUnlockedSafely(Context ctx) {
+        if (ctx == null) {
+            return false;
+        }
+        if (android.os.Build.VERSION.SDK_INT < 24) {
+            return true;
+        }
+        try {
+            android.os.UserManager um =
+                    (android.os.UserManager) ctx.getSystemService(Context.USER_SERVICE);
+            return um == null || um.isUserUnlocked();
+        } catch (SecurityException se) {
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 
     private static void syncUserDictionaryWordsOnceAsync(Context ctx) {
-        if (ctx == null || !USER_DICT_SYNC_STARTED.compareAndSet(false, true)) {
+        if (ctx == null || !isUserUnlockedSafely(ctx)) {
+            return;
+        }
+        if (!USER_DICT_SYNC_STARTED.compareAndSet(false, true)) {
             return;
         }
         try {
@@ -220,10 +377,85 @@ public final class RamblerTextPipeline {
                     RamblerMuseStatsBridge.readWords(targetCtx);
                 } catch (Throwable ignored) {
                 }
+                cleanupLegacyNeuralCache(targetCtx);
             }, "rambler-user-dict-sync");
             t.setDaemon(true);
             t.setPriority(Thread.NORM_PRIORITY);
             t.start();
+        } catch (Throwable ignored) {
+            USER_DICT_SYNC_STARTED.set(false);
+        }
+    }
+
+    private static void flushPendingDictionaryWordsAsync(Context ctx) {
+        if (ctx == null || !isUserUnlockedSafely(ctx)) {
+            return;
+        }
+        if (!PENDING_DICT_FLUSH_RUNNING.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            Context appCtx = ctx.getApplicationContext();
+            final Context targetCtx = appCtx != null ? appCtx : ctx;
+            Thread t = new Thread(() -> {
+                try {
+                    RamblerBackupManager.flushPendingDictionaryWords(targetCtx);
+                } catch (Throwable ignored) {
+                } finally {
+                    PENDING_DICT_FLUSH_RUNNING.set(false);
+                }
+            }, "rambler-dict-flush");
+            t.setDaemon(true);
+            t.setPriority(Thread.NORM_PRIORITY);
+            t.start();
+        } catch (Throwable ignored) {
+            PENDING_DICT_FLUSH_RUNNING.set(false);
+        }
+    }
+
+    /**
+     * One-shot upgrade cleanup for users updating from v37.0.0: deletes any leftover cached
+     * {@code rambler-neural/} directory (GGUF model / extracted native library) in both CE and
+     * DE app storage so users immediately reclaim disk space cleanly.
+     */
+    private static void cleanupLegacyNeuralCache(Context ctx) {
+        if (ctx == null) {
+            return;
+        }
+        try {
+            java.io.File filesDir = ctx.getFilesDir();
+            if (filesDir != null) {
+                cleanupLegacyNeuralCacheDir(new java.io.File(filesDir, "rambler-neural"));
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                Context deCtx = ctx.createDeviceProtectedStorageContext();
+                java.io.File deFilesDir = deCtx == null ? null : deCtx.getFilesDir();
+                if (deFilesDir != null) {
+                    cleanupLegacyNeuralCacheDir(new java.io.File(deFilesDir, "rambler-neural"));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void cleanupLegacyNeuralCacheDir(java.io.File dir) {
+        if (dir == null || !dir.exists()) {
+            return;
+        }
+        try {
+            if (dir.isDirectory()) {
+                java.io.File[] children = dir.listFiles();
+                if (children != null) {
+                    for (java.io.File child : children) {
+                        cleanupLegacyNeuralCacheDir(child);
+                    }
+                }
+            }
+            //noinspection ResultOfMethodCallIgnored
+            dir.delete();
         } catch (Throwable ignored) {
         }
     }
@@ -250,6 +482,27 @@ public final class RamblerTextPipeline {
             com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.preload();
             com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLM.preload();
             GboardRamblerScriptFix.preloadDictionary();
+            if (!GboardRamblerPunctuation.isLoaded() && PUNCT_PRELOAD_STARTED.compareAndSet(false, true)) {
+                Thread t = new Thread(() -> {
+                    try {
+                        GboardRamblerPunctuation.preload();
+                    } catch (Throwable ignored) {
+                        if (!GboardRamblerPunctuation.isLoaded()) {
+                            PUNCT_PRELOAD_STARTED.set(false);
+                        }
+                    } finally {
+                        if (!GboardRamblerPunctuation.isLoaded()) {
+                            PUNCT_PRELOAD_STARTED.set(false);
+                        }
+                    }
+                }, "rambler-punct-preload");
+                t.setDaemon(true);
+                try {
+                    t.start();
+                } catch (Throwable startErr) {
+                    PUNCT_PRELOAD_STARTED.set(false);
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -416,14 +669,40 @@ public final class RamblerTextPipeline {
         try {
             Context ctx = RamblerFlagRuntime.resolveContext();
             EditorInfo editorInfo = resolveEditorInfo(pcn);
-            String text = rawText;
+            // Pure-JVM unit tests invoke processCommitText(null, text) with jvmLayoutKind != 0
+            // and no Android Context/pcn; on Android/Robolectric, null EditorInfo always fails closed.
+            boolean headlessJvmLayoutTest = (pcn == null && ctx == null && editorInfo == null
+                    && GboardRamblerScriptFix.jvmLayoutKind != 0);
+            boolean sensitiveField = headlessJvmLayoutTest
+                    ? isManualIncognitoActive()
+                    : isSensitiveOrIncognitoField(editorInfo);
+            // Fail-closed privacy guard: never mutate, log, learn, or dispatch actions in
+            // password / PIN / incognito / unknown fields.
+            if (sensitiveField) {
+                return rawText;
+            }
 
-            // Rambler Bangla phonetic & multilingual voice script normalization runs first
-            // so downstream snippets, Find & Replace, history, and stats see Bengali Unicode.
-            // Fail-closed: sensitive / password / incognito fields pass through untouched.
-            if (banglaOn && !isSensitiveOrIncognitoField(editorInfo)
-                    && (ctx == null ? GboardRamblerScriptFixSettings.isEnabled()
-                    : GboardRamblerScriptFixSettings.isEnabled(ctx))) {
+            String text = rawText;
+            int preMatchedAction = 0;
+
+            // 1. Detect & strip Voice Send / Search suffix triggers BEFORE Bangla script conversion
+            //    so English triggers (e.g. "আমি এখন বাসায় যাচ্ছি, hit send.") are matched cleanly
+            //    instead of being transliterated into "হিট সেন্ড।".
+            if (productivityOn && ctx != null && !text.isEmpty()) {
+                ProcessedCommit preDirect = detectAndStripDirectActionSuffix(ctx, text, editorInfo);
+                if (preDirect.imeActionToTrigger != 0) {
+                    text = preDirect.text;
+                    preMatchedAction = preDirect.imeActionToTrigger;
+                }
+            }
+
+            // 2. Rambler Bangla phonetic & multilingual voice script normalization runs next
+            //    so downstream Spoken Commands, Snippets, Find & Replace, history, and stats see
+            //    normalized Bengali Unicode.
+            boolean banglaEnabled = ctx == null
+                    ? GboardRamblerScriptFixSettings.isEnabled()
+                    : GboardRamblerScriptFixSettings.isEnabled(ctx);
+            if (banglaOn && banglaEnabled && !text.isEmpty()) {
                 try {
                     String converted = GboardRamblerScriptFix.processVoice(text);
                     if (converted != null) {
@@ -435,42 +714,42 @@ public final class RamblerTextPipeline {
             }
 
             if (!productivityOn || ctx == null) {
+                if (banglaOn && banglaEnabled && !text.isEmpty()
+                        && preMatchedAction == 0
+                        && !isSearchBarField(editorInfo)
+                        && GboardRamblerScriptFix.currentLayout3() != 3) {
+                    text = applyAutoPunctuationSafely(ctx, text);
+                }
                 return text;
             }
             String packageName = editorInfo != null
                     ? editorInfo.packageName
                     : RamblerFlagRuntime.getActivePackageName();
 
-            boolean sensitiveField = isSensitiveOrIncognitoField(editorInfo);
-            ProcessedCommit result = transformText(ctx, text, editorInfo, packageName);
+            ProcessedCommit result = transformTextInternal(
+                    ctx, text, editorInfo, packageName, preMatchedAction, banglaOn && banglaEnabled);
 
-            if (!sensitiveField) {
-                RamblerDictationStats.onDictationCommitted(ctx, result.text);
-            }
+            RamblerDictationStats.onDictationCommitted(ctx, result.text);
 
             // Auto "learn from my fixes" (opt-in; default OFF). Records the dictated span so a
-            // later manual correction can be classified. Wrapped by the tracker, which never
-            // throws and never acts in password/PIN/incognito fields.
+            // later manual correction can be classified.
             RamblerLearnedFixesTracker.onDictationCommitted(
                     ctx, pcn, editorInfo, text, result.text);
 
-            // Also learn any @handles / @domains dictated via Rambler voice typing
-            // (fail-closed: skipped in password/incognito fields).
+            // Also learn any @handles / @domains dictated via Rambler voice typing.
             if (RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS
-                    && ctx != null
-                    && !sensitiveField
                     && RamblerAtMentionStore.isEnabled(ctx)) {
                 RamblerAtMentionStore.recordTokensFromText(ctx, result.text);
             }
 
-            if (!sensitiveField && RamblerEnhancementsSettings.readHistoryEnabled(ctx)) {
+            if (RamblerEnhancementsSettings.readHistoryEnabled(ctx)) {
                 String trimmed = result.text.trim();
                 if (!trimmed.isEmpty()) {
                     recordHistory(ctx, packageName, trimmed, System.currentTimeMillis());
                 }
             }
 
-            RamblerBackupManager.flushPendingDictionaryWords(ctx);
+            flushPendingDictionaryWordsAsync(ctx);
 
             if (result.imeActionToTrigger != 0 && pcn != null) {
                 dispatchImeAction(pcn, result.imeActionToTrigger);
@@ -482,10 +761,13 @@ public final class RamblerTextPipeline {
         }
     }
 
-    /** Fail-closed guard: never run Bangla script conversion in password or incognito fields. */
+    /** Fail-closed guard: never run Bangla script conversion or logging in password, incognito, or unknown fields. */
     public static boolean isSensitiveOrIncognitoField(EditorInfo editorInfo) {
+        if (isManualIncognitoActive()) {
+            return true;
+        }
         if (editorInfo == null) {
-            return false;
+            return true;
         }
         if ((editorInfo.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
             return true;
@@ -504,34 +786,71 @@ public final class RamblerTextPipeline {
         return false;
     }
 
+    private static String applyAutoPunctuationSafely(Context ctx, String text) {
+        try {
+            boolean autoPunctOn = ctx == null
+                    ? GboardRamblerScriptFixSettings.isAutoPunctuationEnabled()
+                    : readAutoPunctEnabled(ctx);
+            if (!autoPunctOn) {
+                return text;
+            }
+            String punctMode = ctx == null
+                    ? GboardRamblerScriptFixSettings.getAutoPunctuationMode()
+                    : readAutoPunctMode(ctx);
+            String punctuated = GboardRamblerBanglaNormalizer.applyAutoPunctuation(
+                    text, punctMode, true);
+            return punctuated != null ? punctuated : text;
+        } catch (Throwable banglaErr) {
+            logWarningSafely("Rambler Bangla applyAutoPunctuation failed; preserving text", banglaErr);
+            return text;
+        }
+    }
+
     public static ProcessedCommit transformText(
             Context context, String rawText, EditorInfo editorInfo, String packageName) {
+        return transformTextInternal(context, rawText, editorInfo, packageName, 0, false);
+    }
+
+    private static ProcessedCommit transformTextInternal(
+            Context context,
+            String rawText,
+            EditorInfo editorInfo,
+            String packageName,
+            int preMatchedAction,
+            boolean runAutoPunct) {
         if (rawText == null || context == null) {
-            return new ProcessedCommit(rawText == null ? "" : rawText, 0);
+            return new ProcessedCommit(rawText == null ? "" : rawText, preMatchedAction);
+        }
+        if (isSensitiveOrIncognitoField(editorInfo)) {
+            return new ProcessedCommit(rawText, 0);
         }
         String text = rawText;
-        int matchedAction = 0;
+        int matchedAction = preMatchedAction;
 
-        // 1. Hands-free Voice Send / Search suffix detection (strictly gated on EditorInfo action).
-        int supportedAction = supportedDirectAction(editorInfo);
-        if (supportedAction == EditorInfo.IME_ACTION_SEND
-                && RamblerEnhancementsSettings.readVoiceSendEnabled(context)) {
-            List<String> triggers = parseTriggerPhrases(
-                    RamblerEnhancementsSettings.readVoiceSendTriggers(context));
-            String stripped = stripMatchingSuffix(text, triggers);
-            if (stripped != null) {
-                text = stripped;
-                matchedAction = EditorInfo.IME_ACTION_SEND;
+        // 1. Hands-free Voice Send / Search suffix detection (if not already stripped pre-voice,
+        //    also catches Romanized Bengali triggers converted to "পাঠিয়ে দাও" / "খুঁজে দাও" by voice).
+        if (matchedAction == 0 && !text.isEmpty()) {
+            ProcessedCommit direct = detectAndStripDirectActionSuffix(context, text, editorInfo);
+            if (direct.imeActionToTrigger != 0) {
+                text = direct.text;
+                matchedAction = direct.imeActionToTrigger;
             }
-        } else if (supportedAction == EditorInfo.IME_ACTION_SEARCH
-                && RamblerEnhancementsSettings.readVoiceSearchEnabled(context)) {
-            List<String> triggers = parseTriggerPhrases(
-                    RamblerEnhancementsSettings.readVoiceSearchTriggers(context));
-            String stripped = stripMatchingSuffix(text, triggers);
-            if (stripped != null) {
-                text = stripped;
-                matchedAction = EditorInfo.IME_ACTION_SEARCH;
-            }
+        }
+
+        // 1.5. Precision-guarded Spoken Formatting & Inline Edit Commands (opt-in / pref-gated).
+        if (!text.isEmpty() && readSpokenEditCommandsEnabled(context)) {
+            text = GboardRamblerSpokenCommands.apply(text, readSpokenEditBanglaAliasesEnabled(context));
+        }
+
+        // 1.75. On-device Bangla Auto-Punctuation runs AFTER post-voice Voice Send/Search suffix
+        //       stripping and Spoken Edit Commands (skipped on search bars, after Voice Send/Search
+        //       strip, and in English layout).
+        if (runAutoPunct
+                && !text.isEmpty()
+                && matchedAction == 0
+                && !isSearchBarField(editorInfo)
+                && GboardRamblerScriptFix.currentLayout3() != 3) {
+            text = applyAutoPunctuationSafely(context, text);
         }
 
         // 2. Deterministic Voice Snippets (longest trigger first, literal replacement).
@@ -545,7 +864,6 @@ public final class RamblerTextPipeline {
 
         // 2.5. Auto-learned fixes (opt-in; sensitive-field gated; manual Find & Replace rules win).
         if (!text.isEmpty()
-                && !isSensitiveOrIncognitoField(editorInfo)
                 && RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
             List<RamblerLearnedFixes.FixRecord> learned = RamblerLearnedFixes.readActiveFixes(context);
             if (!learned.isEmpty()) {
@@ -565,7 +883,7 @@ public final class RamblerTextPipeline {
             }
         }
 
-        // 3. Post-dictation Find & Replace (plain or regex, global or per-app).
+        // 3. Post-dictation Find & Replace (plain, whole-word, or regex, global or per-app).
         if (!text.isEmpty()) {
             text = applyReplaceRules(text, packageName, replaceRules);
         }
@@ -588,6 +906,368 @@ public final class RamblerTextPipeline {
         }
 
         return new ProcessedCommit(text, matchedAction);
+    }
+
+    private static ProcessedCommit detectAndStripDirectActionSuffix(
+            Context context, String text, EditorInfo editorInfo) {
+        if (context == null || text == null || text.isEmpty()) {
+            return new ProcessedCommit(text == null ? "" : text, 0);
+        }
+        int supportedAction = supportedDirectAction(editorInfo);
+        if (supportedAction == EditorInfo.IME_ACTION_SEND
+                && RamblerEnhancementsSettings.readVoiceSendEnabled(context)) {
+            List<String> triggers = mergeTriggersWithDefaults(
+                    parseTriggerPhrases(RamblerEnhancementsSettings.readVoiceSendTriggers(context)),
+                    DEFAULT_BANGLA_SEND_TRIGGERS);
+            String stripped = stripMatchingSuffix(text, triggers);
+            if (stripped != null) {
+                return new ProcessedCommit(stripped, EditorInfo.IME_ACTION_SEND);
+            }
+        } else if (supportedAction == EditorInfo.IME_ACTION_SEARCH
+                && RamblerEnhancementsSettings.readVoiceSearchEnabled(context)) {
+            List<String> triggers = mergeTriggersWithDefaults(
+                    parseTriggerPhrases(RamblerEnhancementsSettings.readVoiceSearchTriggers(context)),
+                    DEFAULT_BANGLA_SEARCH_TRIGGERS);
+            String stripped = stripMatchingSuffix(text, triggers);
+            if (stripped != null) {
+                return new ProcessedCommit(stripped, EditorInfo.IME_ACTION_SEARCH);
+            }
+        }
+        return new ProcessedCommit(text, 0);
+    }
+
+    private static List<String> mergeTriggersWithDefaults(
+            List<String> configured, List<String> builtinDefaults) {
+        LinkedHashSet<String> merged = new LinkedHashSet<String>();
+        if (configured != null) {
+            merged.addAll(configured);
+        }
+        if (builtinDefaults != null) {
+            merged.addAll(builtinDefaults);
+        }
+        List<String> sorted = new ArrayList<String>(merged);
+        Collections.sort(sorted, (a, b) -> Integer.compare(b.length(), a.length()));
+        return sorted;
+    }
+
+    private static boolean readSpokenEditCommandsEnabled(Context ctx) {
+        return GboardRamblerScriptFixSettings.isSpokenEditCommandsEnabled(ctx);
+    }
+
+    private static boolean readSpokenEditBanglaAliasesEnabled(Context ctx) {
+        return GboardRamblerScriptFixSettings.isSpokenEditBanglaAliasesEnabled(ctx);
+    }
+
+    private static boolean readBanglaItnEnabled(Context ctx) {
+        return GboardRamblerScriptFixSettings.isBanglaItnEnabled(ctx);
+    }
+
+    private static boolean readAutoPunctEnabled(Context ctx) {
+        return GboardRamblerScriptFixSettings.isAutoPunctuationEnabled(ctx);
+    }
+
+    private static String readAutoPunctMode(Context ctx) {
+        return GboardRamblerScriptFixSettings.getAutoPunctuationMode(ctx);
+    }
+
+    /**
+     * Pure, 100% side-effect-free full pipeline trace for the Dictation Playground and diagnostics UI.
+     * Never writes history, stats, learned fixes, @mentions, or conversion counters, and never
+     * dispatches an IME action.
+     */
+    public static PipelineTrace traceTransform(
+            Context ctx,
+            String input,
+            int forcedLayout3,
+            boolean banglaDigits,
+            String mockPkg,
+            boolean mockSearchField) {
+        long totalStartNs = System.nanoTime();
+        String raw = input == null ? "" : input;
+        String pkg = (mockPkg == null || mockPkg.trim().isEmpty()) ? null : mockPkg.trim();
+        List<StageStep> steps = new ArrayList<StageStep>();
+
+        EditorInfo mockEditor = new EditorInfo();
+        mockEditor.packageName = pkg;
+        mockEditor.inputType = InputType.TYPE_CLASS_TEXT;
+        mockEditor.imeOptions = mockSearchField
+                ? EditorInfo.IME_ACTION_SEARCH
+                : EditorInfo.IME_ACTION_SEND;
+
+        String effectivePromptPreview = buildEffectivePromptPreview(ctx, forcedLayout3, banglaDigits, pkg);
+        String curr = raw;
+        int matchedAction = 0;
+
+        // 1. Pre-voice Voice Send / Search suffix detection
+        if (ctx != null && !curr.isEmpty()) {
+            long t0 = System.nanoTime();
+            String before = curr;
+            ProcessedCommit preDirect = detectAndStripDirectActionSuffix(ctx, curr, mockEditor);
+            if (preDirect.imeActionToTrigger != 0) {
+                curr = preDirect.text;
+                matchedAction = preDirect.imeActionToTrigger;
+            }
+            steps.add(new StageStep(
+                    "Voice Send / Search",
+                    before,
+                    curr,
+                    matchedAction == EditorInfo.IME_ACTION_SEND ? "Matched SEND trigger"
+                            : (matchedAction == EditorInfo.IME_ACTION_SEARCH ? "Matched SEARCH trigger" : "No suffix trigger"),
+                    matchedAction != 0 || !curr.equals(before),
+                    (System.nanoTime() - t0) / 1000L));
+        }
+
+        // 2. Bangla voice pipeline trace (100% side-effect-free; Auto-Punctuation runs after
+        //    post-voice Voice Send/Search and Spoken Edit Commands below).
+        boolean banglaEnabled = ctx == null
+                ? GboardRamblerScriptFixSettings.isEnabled()
+                : GboardRamblerScriptFixSettings.isEnabled(ctx);
+        int effectiveLayout = (forcedLayout3 >= 1 && forcedLayout3 <= 3)
+                ? forcedLayout3
+                : GboardRamblerScriptFix.currentLayout3();
+        if (banglaEnabled && !curr.isEmpty()) {
+            boolean itnEnabled = ctx == null
+                    ? GboardRamblerScriptFixSettings.isBanglaItnEnabled()
+                    : readBanglaItnEnabled(ctx);
+            PipelineTrace voiceTrace = GboardRamblerScriptFix.traceVoice(
+                    curr,
+                    forcedLayout3,
+                    banglaDigits,
+                    itnEnabled,
+                    false,
+                    GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF);
+            for (StageStep step : voiceTrace.steps) {
+                if (!"Auto-Punctuation".equals(step.stage)) {
+                    steps.add(step);
+                }
+            }
+            curr = voiceTrace.finalText;
+        }
+
+        // 2.5. Post-voice Bengali suffix fallback (e.g. Romanized "pathiye dao" -> "পাঠিয়ে দাও")
+        if (ctx != null && matchedAction == 0 && !curr.isEmpty()) {
+            long t0 = System.nanoTime();
+            String before = curr;
+            ProcessedCommit postDirect = detectAndStripDirectActionSuffix(ctx, curr, mockEditor);
+            if (postDirect.imeActionToTrigger != 0) {
+                curr = postDirect.text;
+                matchedAction = postDirect.imeActionToTrigger;
+                steps.add(new StageStep(
+                        "Voice Send / Search (Bangla)",
+                        before,
+                        curr,
+                        matchedAction == EditorInfo.IME_ACTION_SEND ? "Matched Bengali SEND trigger" : "Matched Bengali SEARCH trigger",
+                        true,
+                        (System.nanoTime() - t0) / 1000L));
+            }
+        }
+
+        // 3. Spoken Edit Commands
+        if (ctx != null && !curr.isEmpty()) {
+            long t0 = System.nanoTime();
+            String before = curr;
+            boolean spokenOn = readSpokenEditCommandsEnabled(ctx);
+            boolean bnAliases = readSpokenEditBanglaAliasesEnabled(ctx);
+            if (spokenOn) {
+                curr = GboardRamblerSpokenCommands.apply(curr, bnAliases);
+            }
+            steps.add(new StageStep(
+                    "Spoken Edit Commands",
+                    before,
+                    curr,
+                    !spokenOn ? "Disabled" : (curr.equals(before) ? "No command matched" : "Applied spoken command"),
+                    !curr.equals(before),
+                    (System.nanoTime() - t0) / 1000L));
+        }
+
+        // 3.5. On-device Bangla Auto-Punctuation (after post-voice Voice Send/Search & Spoken Edit Commands)
+        if (banglaEnabled && !curr.isEmpty() && effectiveLayout != 3) {
+            long tPunct = System.nanoTime();
+            String beforePunct = curr;
+            boolean autoPunctSetting = ctx == null
+                    ? GboardRamblerScriptFixSettings.isAutoPunctuationEnabled()
+                    : readAutoPunctEnabled(ctx);
+            String rawPunctMode = ctx == null
+                    ? GboardRamblerScriptFixSettings.getAutoPunctuationMode()
+                    : readAutoPunctMode(ctx);
+            String normMode = GboardRamblerScriptFixSettings.normalizeAutoPunctuationMode(rawPunctMode);
+            boolean punctActive = autoPunctSetting
+                    && !mockSearchField
+                    && matchedAction == 0
+                    && !GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF.equals(normMode);
+            if (punctActive) {
+                String punctuated = GboardRamblerBanglaNormalizer.applyAutoPunctuation(
+                        curr, normMode, true);
+                if (punctuated != null) {
+                    curr = punctuated;
+                }
+            }
+            String punctNote;
+            if (!autoPunctSetting || GboardRamblerScriptFixSettings.AUTO_PUNCT_MODE_OFF.equals(normMode)) {
+                punctNote = "Off";
+            } else if (mockSearchField) {
+                punctNote = "Skipped (search bar)";
+            } else if (matchedAction != 0) {
+                punctNote = "Skipped (voice action)";
+            } else if (curr.equals(beforePunct)) {
+                punctNote = "Mode: " + normMode + " (unchanged)";
+            } else {
+                punctNote = "Mode: " + normMode + " (applied)";
+            }
+            steps.add(new StageStep(
+                    "Auto-Punctuation",
+                    beforePunct,
+                    curr,
+                    punctNote,
+                    !curr.equals(beforePunct),
+                    (System.nanoTime() - tPunct) / 1000L));
+        }
+
+        if (ctx != null) {
+            // 4. Snippets
+            if (!curr.isEmpty()) {
+                long t0 = System.nanoTime();
+                String before = curr;
+                List<SnippetRule> snippets = readSnippets(ctx);
+                curr = applySnippets(curr, snippets);
+                steps.add(new StageStep(
+                        "Voice Snippets",
+                        before,
+                        curr,
+                        snippets.isEmpty() ? "No snippets configured" : (curr.equals(before) ? "No match" : "Expanded snippet"),
+                        !curr.equals(before),
+                        (System.nanoTime() - t0) / 1000L));
+            }
+
+            List<ReplaceRule> replaceRules = curr.isEmpty()
+                    ? Collections.<ReplaceRule>emptyList()
+                    : readReplaceRules(ctx);
+
+            // 5. Auto-Learned Fixes
+            if (!curr.isEmpty() && RamblerEnhancementsSettings.readAutoLearnFixesEnabled(ctx)) {
+                long t0 = System.nanoTime();
+                String before = curr;
+                List<RamblerLearnedFixes.FixRecord> learned = RamblerLearnedFixes.readActiveFixes(ctx);
+                if (!learned.isEmpty()) {
+                    java.util.Set<String> manualKeys = Collections.emptySet();
+                    if (!replaceRules.isEmpty()) {
+                        manualKeys = new LinkedHashSet<String>();
+                        for (ReplaceRule r : replaceRules) {
+                            if (r != null && r.enabled && !r.find.isEmpty() && r.appliesToPackage(pkg)) {
+                                String pk = RamblerLearnedFixes.phraseKey(r.find);
+                                if (!pk.isEmpty()) {
+                                    manualKeys.add(pk);
+                                }
+                            }
+                        }
+                    }
+                    curr = RamblerLearnedFixes.apply(learned, curr, manualKeys);
+                }
+                steps.add(new StageStep(
+                        "Auto-Learned Fixes",
+                        before,
+                        curr,
+                        curr.equals(before) ? "No active fix matched" : "Applied learned fix",
+                        !curr.equals(before),
+                        (System.nanoTime() - t0) / 1000L));
+            }
+
+            // 6. Find & Replace
+            if (!curr.isEmpty()) {
+                long t0 = System.nanoTime();
+                String before = curr;
+                curr = applyReplaceRules(curr, pkg, replaceRules);
+                steps.add(new StageStep(
+                        "Find & Replace",
+                        before,
+                        curr,
+                        replaceRules.isEmpty() ? "No rules configured" : (curr.equals(before) ? "No match" : "Applied replace rule"),
+                        !curr.equals(before),
+                        (System.nanoTime() - t0) / 1000L));
+            }
+
+            // 7. Strip Trailing Period
+            if (!curr.isEmpty()) {
+                long t0 = System.nanoTime();
+                String before = curr;
+                boolean strip = shouldStripTrailingPeriod(ctx, mockEditor, pkg);
+                if (strip) {
+                    curr = stripTrailingPeriod(curr);
+                }
+                steps.add(new StageStep(
+                        "Strip Trailing Period",
+                        before,
+                        curr,
+                        !strip ? "Off for this field" : (curr.equals(before) ? "No trailing period" : "Stripped trailing period/dari"),
+                        !curr.equals(before),
+                        (System.nanoTime() - t0) / 1000L));
+            }
+
+            // 8. Auto-Search on Commit check
+            if (matchedAction == 0
+                    && !curr.trim().isEmpty()
+                    && RamblerEnhancementsSettings.readAutoSearchOnCommitEnabled(ctx)
+                    && RamblerEnhancementsSettings.isAutoSearchAppSelected(ctx, pkg)) {
+                int searchBarAction = supportedSearchBarAction(mockEditor);
+                if (searchBarAction != 0) {
+                    matchedAction = searchBarAction;
+                    steps.add(new StageStep(
+                            "Auto-Search on Commit",
+                            curr,
+                            curr,
+                            "Would dispatch IME_ACTION_SEARCH",
+                            true,
+                            0L));
+                }
+            }
+        }
+
+        long totalUs = (System.nanoTime() - totalStartNs) / 1000L;
+        return new PipelineTrace(raw, curr, effectivePromptPreview, totalUs, matchedAction, steps);
+    }
+
+    private static String buildEffectivePromptPreview(
+            Context ctx, int forcedLayout3, boolean banglaDigits, String packageName) {
+        try {
+            int layout = (forcedLayout3 >= 1 && forcedLayout3 <= 3)
+                    ? forcedLayout3
+                    : GboardRamblerScriptFix.currentLayout3();
+            String banglaInstr = null;
+            boolean banglaEnabled = ctx == null
+                    ? GboardRamblerScriptFixSettings.isEnabled()
+                    : GboardRamblerScriptFixSettings.isEnabled(ctx);
+            if (banglaEnabled) {
+                if (layout == 1) {
+                    banglaInstr = banglaDigits
+                            ? (RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_INSTRUCTION
+                                    + RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_DIGITS_RULE)
+                            : RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_INSTRUCTION;
+                } else if (layout == 2) {
+                    banglaInstr = RamblerCustomInstructionRules.GEMINI_MIXED_BANGLA_INSTRUCTION;
+                }
+            }
+            String resolved = null;
+            if (ctx != null) {
+                List<RamblerCustomInstructionRules.Rule> rules = RamblerCustomInstructionRules.readRules(ctx);
+                java.util.Set<String> disabled = RamblerCustomInstructionRules.readDisabledApps(ctx);
+                String defaultInstr = "";
+                try {
+                    defaultInstr = RamblerMuseStatsBridge.readCustomInstruction(ctx);
+                } catch (Throwable ignored) {
+                }
+                resolved = RamblerCustomInstructionRules.resolveEffectiveInstruction(
+                        packageName, defaultInstr, rules, disabled);
+            }
+            if (banglaInstr != null && resolved != null && !resolved.isEmpty()) {
+                return banglaInstr + "\n" + resolved;
+            }
+            if (banglaInstr != null) {
+                return banglaInstr;
+            }
+            return resolved == null ? "" : resolved;
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     public static boolean shouldStripTrailingPeriod(Context context, String packageName) {
@@ -707,6 +1387,21 @@ public final class RamblerTextPipeline {
         return list;
     }
 
+    private static Pattern compileCached(String regex, int flags) {
+        String key = flags + ":" + regex;
+        synchronized (PATTERN_CACHE_LOCK) {
+            Pattern cached = PATTERN_CACHE.get(key);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        Pattern compiled = Pattern.compile(regex, flags);
+        synchronized (PATTERN_CACHE_LOCK) {
+            PATTERN_CACHE.put(key, compiled);
+        }
+        return compiled;
+    }
+
     /**
      * If {@code text} ends with any trigger phrase (case-insensitive, with optional trailing
      * punctuation like "." or "!" and a word boundary before the trigger), returns the cleaned
@@ -732,7 +1427,7 @@ public final class RamblerTextPipeline {
             }
             regex.append("[\\s.!?,;\\u2026\\u3002\\uFF01\\uFF1F\\u0964]*$");
 
-            Pattern pattern = Pattern.compile(regex.toString());
+            Pattern pattern = compileCached(regex.toString(), 0);
             Matcher matcher = pattern.matcher(text);
             if (!matcher.find()) {
                 continue;
@@ -754,7 +1449,8 @@ public final class RamblerTextPipeline {
         }
         List<SnippetRule> active = new ArrayList<SnippetRule>();
         for (SnippetRule rule : rules) {
-            if (rule != null && rule.enabled && !rule.trigger.isEmpty()) {
+            if (rule != null && rule.enabled && !rule.trigger.isEmpty()
+                    && rule.expansion.length() <= MAX_SNIPPET_EXPANSION_LEN) {
                 active.add(rule);
             }
         }
@@ -762,6 +1458,7 @@ public final class RamblerTextPipeline {
             return text;
         }
         Collections.sort(active, (a, b) -> Integer.compare(b.trigger.length(), a.trigger.length()));
+        final int maxOutputLen = Math.max(4096, text.length() * 4);
         String current = text;
         for (SnippetRule rule : active) {
             String trigger = rule.trigger;
@@ -784,9 +1481,8 @@ public final class RamblerTextPipeline {
                 regex.append("(?![\\p{L}\\p{M}\\p{N}_])");
             }
             try {
-                Pattern pattern = Pattern.compile(regex.toString());
-                current = pattern.matcher(current)
-                        .replaceAll(Matcher.quoteReplacement(rule.expansion));
+                Pattern pattern = compileCached(regex.toString(), 0);
+                current = replaceLiteralBounded(pattern, current, rule.expansion, maxOutputLen);
             } catch (Throwable ignored) {
                 // Skip invalid snippet pattern safely.
             }
@@ -794,14 +1490,699 @@ public final class RamblerTextPipeline {
         return current;
     }
 
+    private static String replaceLiteralBounded(
+            Pattern pattern, String input, String literalReplacement, int maxOutputLen) {
+        Matcher matcher = pattern.matcher(input);
+        if (!matcher.find()) {
+            return input;
+        }
+        StringBuilder sb = new StringBuilder(Math.min(maxOutputLen, input.length() + 32));
+        int last = 0;
+        do {
+            int segLen = matcher.start() - last;
+            if (sb.length() + segLen + literalReplacement.length() > maxOutputLen) {
+                return input;
+            }
+            sb.append(input, last, matcher.start()).append(literalReplacement);
+            last = matcher.end();
+        } while (matcher.find());
+        int tailLen = input.length() - last;
+        if (sb.length() + tailLen > maxOutputLen) {
+            return input;
+        }
+        sb.append(input, last, input.length());
+        return sb.toString();
+    }
+
+    private static final int MAX_REGEX_PATTERN_LEN = 256;
+    private static final int MAX_REGEX_INPUT_LEN = 8192;
+    private static final int MAX_REGEX_CHAR_ACCESSES = 200_000;
+    public static final int MAX_REPLACE_RULE_REPLACE_LEN = 2048;
+    public static final int MAX_SNIPPET_EXPANSION_LEN = 4096;
+    private static final int MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS = 2;
+
+    private static final int ATOM_NONE = 0;
+    private static final int ATOM_ANY = 1;
+    private static final int ATOM_WORD = 2;
+    private static final int ATOM_DIGIT = 3;
+    private static final int ATOM_SPACE = 4;
+    private static final int ATOM_CLASS = 5;
+    private static final int ATOM_LITERAL = 6;
+    private static final int ATOM_GROUP = 7;
+
+    private static final class RegexStepLimitException extends RuntimeException {
+    }
+
+    /** Step-limited CharSequence wrapper that aborts catastrophic regex backtracking in <2 ms. */
+    private static final class BoundedCharSequence implements CharSequence {
+        private final CharSequence delegate;
+        private final int[] remaining;
+
+        BoundedCharSequence(CharSequence delegate, int[] remaining) {
+            this.delegate = delegate;
+            this.remaining = remaining;
+        }
+
+        @Override
+        public int length() {
+            return delegate.length();
+        }
+
+        @Override
+        public char charAt(int index) {
+            if (--remaining[0] < 0) {
+                throw new RegexStepLimitException();
+            }
+            return delegate.charAt(index);
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            return new BoundedCharSequence(delegate.subSequence(start, end), remaining);
+        }
+
+        @Override
+        public String toString() {
+            return delegate.toString();
+        }
+    }
+
+    /**
+     * Validates a Find &amp; Replace pattern and replacement template before saving.
+     *
+     * @return {@code null} if valid, or a human-readable error message explaining why it is invalid
+     */
+    public static String validateReplaceRulePattern(String find, String replace, boolean regex) {
+        if (find == null || find.isEmpty()) {
+            return "Find pattern cannot be empty.";
+        }
+        if (replace != null && replace.length() > MAX_REPLACE_RULE_REPLACE_LEN) {
+            return "Replacement text is too long (maximum " + MAX_REPLACE_RULE_REPLACE_LEN + " characters).";
+        }
+        if (!regex) {
+            return null;
+        }
+        if (find.length() > MAX_REGEX_PATTERN_LEN) {
+            return "Regex pattern is too long (maximum " + MAX_REGEX_PATTERN_LEN + " characters).";
+        }
+        if (hasUnsafeRegexQuantifier(find)) {
+            return "Unsafe regex quantifier detected (nested quantifier, ambiguous alternation, overlapping or excessive unbounded quantifiers, or quantified backreference).";
+        }
+        final Pattern compiled;
+        try {
+            compiled = Pattern.compile(find);
+        } catch (PatternSyntaxException err) {
+            String desc = err.getDescription();
+            return "Invalid regex syntax" + (desc == null || desc.isEmpty() ? "." : (": " + desc));
+        }
+        if (replace != null && !replace.isEmpty()) {
+            int groupCount = compiled.matcher("").groupCount();
+            int len = replace.length();
+            for (int i = 0; i < len; i++) {
+                char c = replace.charAt(i);
+                if (c == '\\') {
+                    if (i + 1 >= len) {
+                        return "Replacement cannot end with a single trailing backslash (\\).";
+                    }
+                    i++;
+                    continue;
+                }
+                if (c == '$') {
+                    if (i + 1 >= len) {
+                        return "Replacement contains a dangling '$' (escape literal '$' as '\\$').";
+                    }
+                    char nxt = replace.charAt(i + 1);
+                    if (nxt == '{') {
+                        int close = replace.indexOf('}', i + 2);
+                        if (close <= i + 2) {
+                            return "Unclosed named capture group reference '${...}' in replacement.";
+                        }
+                        String name = replace.substring(i + 2, close);
+                        if (!isValidGroupName(name) || !find.contains("(?<" + name + ">")) {
+                            return "Replacement references unknown capture group '${" + name + "}'.";
+                        }
+                        i = close;
+                    } else if (nxt >= '0' && nxt <= '9') {
+                        int j = i + 1;
+                        long refNum = 0L;
+                        while (j < len && replace.charAt(j) >= '0' && replace.charAt(j) <= '9') {
+                            refNum = Math.min(1_000_000L, refNum * 10L + (replace.charAt(j) - '0'));
+                            j++;
+                        }
+                        if (refNum > groupCount) {
+                            return groupCount == 0
+                                    ? ("Replacement references capture group $" + refNum + ", but pattern has no capture groups.")
+                                    : ("Replacement references capture group $" + refNum + ", but pattern only has " + groupCount + " group(s).");
+                        }
+                        i = j - 1;
+                    } else {
+                        return "Invalid group reference '$" + nxt + "' in replacement (escape literal '$' as '\\$').";
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isValidGroupName(String name) {
+        if (name == null || name.isEmpty()) {
+            return false;
+        }
+        char first = name.charAt(0);
+        if (!((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z'))) {
+            return false;
+        }
+        for (int i = 1; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Detects nested or ambiguous quantified groups ({@code (a+)+}, {@code ((a)+)+},
+     * {@code (a{1,5})+}, {@code (a|a)+}), quantified backreferences ({@code (a+)\1+},
+     * {@code (?<x>a+)\k<x>+}), more than {@value #MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS} top-level
+     * unbounded quantifiers ({@code *}, {@code +}, {@code {m,}}), and adjacent overlapping
+     * quantified atoms ({@code .*.*}, {@code .+.+}, {@code \w+\w+}).
+     */
+    static boolean hasUnsafeRegexQuantifier(String pattern) {
+        if (pattern == null || pattern.isEmpty()) {
+            return false;
+        }
+        int n = pattern.length();
+        boolean[] groupHasRisk = new boolean[64];
+        int[] prevQuantKind = new int[64];
+        char[] prevQuantChar = new char[64];
+        int[] qMeta = new int[4];
+        int depth = 0;
+        int topLevelUnbounded = 0;
+
+        for (int i = 0; i < n; i++) {
+            char c = pattern.charAt(i);
+            if (c == '(') {
+                if (depth + 1 >= groupHasRisk.length) {
+                    return true;
+                }
+                depth++;
+                groupHasRisk[depth] = false;
+                prevQuantKind[depth] = ATOM_NONE;
+                prevQuantChar[depth] = 0;
+                // Skip standard group prefixes like (?:, (?=, (?!, (?<=, (?<!, (?<name>, (?i)
+                if (i + 1 < n && pattern.charAt(i + 1) == '?') {
+                    int p = i + 2;
+                    if (p < n) {
+                        char q = pattern.charAt(p);
+                        if (q == ':' || q == '=' || q == '!' || q == '>') {
+                            i = p;
+                        } else if (q == '<' && p + 1 < n) {
+                            char q2 = pattern.charAt(p + 1);
+                            if (q2 == '=' || q2 == '!') {
+                                i = p + 1;
+                            } else {
+                                int close = pattern.indexOf('>', p + 1);
+                                if (close > p + 1) {
+                                    i = close;
+                                }
+                            }
+                        } else {
+                            int fp = p;
+                            while (fp < n) {
+                                char fc = pattern.charAt(fp);
+                                if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || fc == '-') {
+                                    fp++;
+                                } else {
+                                    break;
+                                }
+                            }
+                            if (fp < n && pattern.charAt(fp) == ':') {
+                                i = fp;
+                            } else if (fp < n && pattern.charAt(fp) == ')') {
+                                // Standalone inline flag like (?i): pop group immediately without disturbing adjacency.
+                                i = fp;
+                                depth--;
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+            if (c == ')') {
+                boolean innerRisk = depth > 0 && groupHasRisk[depth];
+                if (depth > 0) {
+                    depth--;
+                }
+                boolean hasQuant = scanRegexQuantifier(pattern, i + 1, qMeta);
+                boolean followedByRiskQuant = hasQuant && qMeta[3] != 0;
+                if (innerRisk && followedByRiskQuant) {
+                    return true;
+                }
+                if (depth > 0 && (innerRisk || followedByRiskQuant)) {
+                    groupHasRisk[depth] = true;
+                }
+                if (hasQuant) {
+                    i = qMeta[0];
+                    if (depth == 0 && qMeta[1] != 0) {
+                        topLevelUnbounded++;
+                        if (topLevelUnbounded > MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS) {
+                            return true;
+                        }
+                    }
+                    if (qMeta[2] != 0) {
+                        if (prevQuantKind[depth] != ATOM_NONE
+                                && atomsMayOverlap(prevQuantKind[depth], prevQuantChar[depth], ATOM_GROUP, '\0')) {
+                            return true;
+                        }
+                        prevQuantKind[depth] = ATOM_GROUP;
+                        prevQuantChar[depth] = '\0';
+                    } else {
+                        prevQuantKind[depth] = ATOM_NONE;
+                        prevQuantChar[depth] = '\0';
+                    }
+                } else {
+                    prevQuantKind[depth] = ATOM_NONE;
+                    prevQuantChar[depth] = '\0';
+                }
+                continue;
+            }
+            if (c == '|') {
+                if (depth > 0) {
+                    groupHasRisk[depth] = true;
+                }
+                prevQuantKind[depth] = ATOM_NONE;
+                prevQuantChar[depth] = '\0';
+                continue;
+            }
+            if (c == '^' || c == '$') {
+                prevQuantKind[depth] = ATOM_NONE;
+                prevQuantChar[depth] = '\0';
+                continue;
+            }
+
+            int curKind = ATOM_LITERAL;
+            char curChar = c;
+            if (c == '[') {
+                int j = i + 1;
+                boolean negated = false;
+                if (j < n && pattern.charAt(j) == '^') {
+                    negated = true;
+                    j++;
+                }
+                if (j < n && pattern.charAt(j) == ']') {
+                    j++;
+                }
+                boolean hasWs = false;
+                while (j < n) {
+                    char cc = pattern.charAt(j);
+                    if (cc == '\\' && j + 1 < n) {
+                        char esc = pattern.charAt(j + 1);
+                        if (esc == 's' || esc == 'W' || esc == 'D'
+                                || esc == 't' || esc == 'n' || esc == 'r' || esc == 'f') {
+                            hasWs = true;
+                        }
+                        j += 2;
+                        continue;
+                    }
+                    if (cc == ']') {
+                        break;
+                    }
+                    if (Character.isWhitespace(cc)) {
+                        hasWs = true;
+                    }
+                    j++;
+                }
+                i = Math.min(j, n - 1);
+                curKind = (negated || hasWs) ? ATOM_ANY : ATOM_CLASS;
+                curChar = '\0';
+            } else if (c == '\\') {
+                if (i + 1 >= n) {
+                    prevQuantKind[depth] = ATOM_NONE;
+                    prevQuantChar[depth] = '\0';
+                    continue;
+                }
+                char next = pattern.charAt(i + 1);
+                if (next >= '1' && next <= '9') {
+                    int j = i + 2;
+                    while (j < n && pattern.charAt(j) >= '0' && pattern.charAt(j) <= '9') {
+                        j++;
+                    }
+                    if (j < n && isRegexQuantifierStart(pattern.charAt(j))) {
+                        return true;
+                    }
+                    if (depth > 0) {
+                        groupHasRisk[depth] = true;
+                    }
+                    prevQuantKind[depth] = ATOM_NONE;
+                    prevQuantChar[depth] = '\0';
+                    i = j - 1;
+                    continue;
+                }
+                if (next == 'k' && i + 2 < n && pattern.charAt(i + 2) == '<') {
+                    int close = pattern.indexOf('>', i + 3);
+                    if (close > i + 3) {
+                        int after = close + 1;
+                        if (after < n && isRegexQuantifierStart(pattern.charAt(after))) {
+                            return true;
+                        }
+                        if (depth > 0) {
+                            groupHasRisk[depth] = true;
+                        }
+                        prevQuantKind[depth] = ATOM_NONE;
+                        prevQuantChar[depth] = '\0';
+                        i = close;
+                        continue;
+                    }
+                }
+                if (next == 'b' || next == 'B' || next == 'A' || next == 'Z' || next == 'z' || next == 'G') {
+                    prevQuantKind[depth] = ATOM_NONE;
+                    prevQuantChar[depth] = '\0';
+                    i++;
+                    continue;
+                }
+                if (next == 'Q') {
+                    int endQ = pattern.indexOf("\\E", i + 2);
+                    i = endQ >= 0 ? (endQ + 1) : (n - 1);
+                    prevQuantKind[depth] = ATOM_NONE;
+                    prevQuantChar[depth] = '\0';
+                    continue;
+                }
+                if ((next == 'p' || next == 'P') && i + 2 < n && pattern.charAt(i + 2) == '{') {
+                    int close = pattern.indexOf('}', i + 3);
+                    i = close > i + 2 ? close : (i + 1);
+                    curKind = (next == 'P') ? ATOM_ANY : ATOM_CLASS;
+                    curChar = '\0';
+                } else {
+                    i++;
+                    if (next == 'w') {
+                        curKind = ATOM_WORD;
+                        curChar = '\0';
+                    } else if (next == 'd') {
+                        curKind = ATOM_DIGIT;
+                        curChar = '\0';
+                    } else if (next == 's') {
+                        curKind = ATOM_SPACE;
+                        curChar = '\0';
+                    } else if (next == 'W' || next == 'D' || next == 'S') {
+                        curKind = ATOM_ANY;
+                        curChar = '\0';
+                    } else {
+                        curKind = ATOM_LITERAL;
+                        curChar = (next == 't') ? '\t' : (next == 'n') ? '\n' : (next == 'r') ? '\r' : next;
+                    }
+                }
+            } else if (c == '.') {
+                curKind = ATOM_ANY;
+                curChar = '\0';
+            }
+
+            if (scanRegexQuantifier(pattern, i + 1, qMeta)) {
+                i = qMeta[0];
+                boolean isUnbounded = qMeta[1] != 0;
+                boolean isVarLen = qMeta[2] != 0;
+                boolean isRiskQuant = qMeta[3] != 0;
+                if (depth > 0 && isRiskQuant) {
+                    groupHasRisk[depth] = true;
+                }
+                if (depth == 0 && isUnbounded) {
+                    topLevelUnbounded++;
+                    if (topLevelUnbounded > MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS) {
+                        return true;
+                    }
+                }
+                if (isVarLen) {
+                    if (prevQuantKind[depth] != ATOM_NONE
+                            && atomsMayOverlap(prevQuantKind[depth], prevQuantChar[depth], curKind, curChar)) {
+                        return true;
+                    }
+                    prevQuantKind[depth] = curKind;
+                    prevQuantChar[depth] = curChar;
+                } else {
+                    prevQuantKind[depth] = ATOM_NONE;
+                    prevQuantChar[depth] = '\0';
+                }
+            } else {
+                prevQuantKind[depth] = ATOM_NONE;
+                prevQuantChar[depth] = '\0';
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Scans a regex quantifier starting at {@code pos}. Populates {@code outMeta} with
+     * {@code [endIdxInclusive, isUnbounded, isVariableLength, isGroupRiskQuant]}.
+     */
+    private static boolean scanRegexQuantifier(String pattern, int pos, int[] outMeta) {
+        int n = pattern.length();
+        if (pos >= n) {
+            return false;
+        }
+        char q = pattern.charAt(pos);
+        if (q == '*' || q == '+') {
+            int end = pos;
+            if (end + 1 < n && (pattern.charAt(end + 1) == '?' || pattern.charAt(end + 1) == '+')) {
+                end++;
+            }
+            outMeta[0] = end;
+            outMeta[1] = 1;
+            outMeta[2] = 1;
+            outMeta[3] = 1;
+            return true;
+        }
+        if (q == '?') {
+            int end = pos;
+            if (end + 1 < n && (pattern.charAt(end + 1) == '?' || pattern.charAt(end + 1) == '+')) {
+                end++;
+            }
+            outMeta[0] = end;
+            outMeta[1] = 0;
+            outMeta[2] = 0;
+            outMeta[3] = 0;
+            return true;
+        }
+        if (q == '{') {
+            int k = pos + 1;
+            int min = 0;
+            int minDigits = 0;
+            while (k < n && pattern.charAt(k) >= '0' && pattern.charAt(k) <= '9') {
+                min = Math.min(1_000_000, min * 10 + (pattern.charAt(k) - '0'));
+                minDigits++;
+                k++;
+            }
+            if (minDigits == 0 || k >= n) {
+                return false;
+            }
+            if (pattern.charAt(k) == '}') {
+                int end = k;
+                if (end + 1 < n && (pattern.charAt(end + 1) == '?' || pattern.charAt(end + 1) == '+')) {
+                    end++;
+                }
+                outMeta[0] = end;
+                outMeta[1] = 0;
+                outMeta[2] = 0;
+                outMeta[3] = 1;
+                return true;
+            }
+            if (pattern.charAt(k) == ',') {
+                k++;
+                int max = 0;
+                int maxDigits = 0;
+                while (k < n && pattern.charAt(k) >= '0' && pattern.charAt(k) <= '9') {
+                    max = Math.min(1_000_000, max * 10 + (pattern.charAt(k) - '0'));
+                    maxDigits++;
+                    k++;
+                }
+                if (k < n && pattern.charAt(k) == '}') {
+                    int end = k;
+                    if (end + 1 < n && (pattern.charAt(end + 1) == '?' || pattern.charAt(end + 1) == '+')) {
+                        end++;
+                    }
+                    boolean unbounded = maxDigits == 0;
+                    boolean varLen = unbounded || max != min;
+                    outMeta[0] = end;
+                    outMeta[1] = unbounded ? 1 : 0;
+                    outMeta[2] = varLen ? 1 : 0;
+                    outMeta[3] = 1;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean atomsMayOverlap(int k1, char c1, int k2, char c2) {
+        if (k1 == ATOM_NONE || k2 == ATOM_NONE) {
+            return false;
+        }
+        if (k1 == ATOM_ANY || k2 == ATOM_ANY || k1 == ATOM_GROUP || k2 == ATOM_GROUP) {
+            return true;
+        }
+        if (k1 == k2) {
+            if (k1 == ATOM_LITERAL) {
+                return Character.toLowerCase(c1) == Character.toLowerCase(c2);
+            }
+            return true;
+        }
+        if (k1 == ATOM_SPACE || k2 == ATOM_SPACE) {
+            int otherKind = (k1 == ATOM_SPACE) ? k2 : k1;
+            char otherChar = (k1 == ATOM_SPACE) ? c2 : c1;
+            return otherKind == ATOM_LITERAL && Character.isWhitespace(otherChar);
+        }
+        if ((k1 == ATOM_WORD && k2 == ATOM_DIGIT) || (k1 == ATOM_DIGIT && k2 == ATOM_WORD)) {
+            return true;
+        }
+        if (k1 == ATOM_CLASS || k2 == ATOM_CLASS) {
+            int otherKind = (k1 == ATOM_CLASS) ? k2 : k1;
+            char otherChar = (k1 == ATOM_CLASS) ? c2 : c1;
+            if (otherKind == ATOM_WORD || otherKind == ATOM_DIGIT) {
+                return true;
+            }
+            return otherKind == ATOM_LITERAL && !Character.isWhitespace(otherChar);
+        }
+        if (k1 == ATOM_LITERAL || k2 == ATOM_LITERAL) {
+            int classKind = (k1 == ATOM_LITERAL) ? k2 : k1;
+            char lit = (k1 == ATOM_LITERAL) ? c1 : c2;
+            if (classKind == ATOM_DIGIT) {
+                return lit >= '0' && lit <= '9';
+            }
+            if (classKind == ATOM_WORD) {
+                return (lit >= 'a' && lit <= 'z')
+                        || (lit >= 'A' && lit <= 'Z')
+                        || (lit >= '0' && lit <= '9')
+                        || lit == '_';
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRegexQuantifierStart(char c) {
+        return c == '+' || c == '*' || c == '{';
+    }
+
+    private static String truncateSurrogateSafe(String value, int maxLen) {
+        if (value == null || value.length() <= maxLen) {
+            return value;
+        }
+        int cut = maxLen;
+        if (cut > 0 && Character.isHighSurrogate(value.charAt(cut - 1))) {
+            cut--;
+        }
+        return value.substring(0, cut);
+    }
+
+    /**
+     * Bounded replacement template expander equivalent to {@link Matcher#appendReplacement}
+     * ({@code \x}, {@code \$}, {@code $0}..{@code $N}, {@code ${name}}) that checks
+     * {@code sb.length() + addLen > maxOutputLen} BEFORE appending every literal segment or
+     * capture group, preventing single-match {@code $0} OOM amplification.
+     */
+    private static boolean appendBoundedReplacement(
+            StringBuilder sb,
+            Matcher matcher,
+            String source,
+            String template,
+            int maxOutputLen) {
+        if (template == null || template.isEmpty()) {
+            return true;
+        }
+        int len = template.length();
+        int groupCount = matcher.groupCount();
+        int i = 0;
+        while (i < len) {
+            char c = template.charAt(i);
+            if (c == '\\') {
+                i++;
+                if (i >= len) {
+                    throw new IllegalArgumentException("character to be escaped is missing");
+                }
+                if (sb.length() + 1 > maxOutputLen) {
+                    return false;
+                }
+                sb.append(template.charAt(i));
+                i++;
+            } else if (c == '$') {
+                i++;
+                if (i >= len) {
+                    throw new IllegalArgumentException("Illegal group reference: group index is missing");
+                }
+                char next = template.charAt(i);
+                if (next == '{') {
+                    int close = template.indexOf('}', i + 1);
+                    if (close <= i + 1) {
+                        throw new IllegalArgumentException("named capturing group is missing trailing '}'");
+                    }
+                    String name = template.substring(i + 1, close);
+                    String groupVal = matcher.group(name);
+                    if (groupVal != null) {
+                        if (sb.length() + groupVal.length() > maxOutputLen) {
+                            return false;
+                        }
+                        sb.append(groupVal);
+                    }
+                    i = close + 1;
+                } else if (next >= '0' && next <= '9') {
+                    int refNum = next - '0';
+                    if (refNum > groupCount) {
+                        throw new IndexOutOfBoundsException("No group " + refNum);
+                    }
+                    i++;
+                    while (i < len) {
+                        char digit = template.charAt(i);
+                        if (digit < '0' || digit > '9') {
+                            break;
+                        }
+                        int nextRef = refNum * 10 + (digit - '0');
+                        if (nextRef <= groupCount) {
+                            refNum = nextRef;
+                            i++;
+                        } else {
+                            break;
+                        }
+                    }
+                    int gs = matcher.start(refNum);
+                    int ge = matcher.end(refNum);
+                    if (gs >= 0 && ge >= gs) {
+                        int gLen = ge - gs;
+                        if (sb.length() + gLen > maxOutputLen) {
+                            return false;
+                        }
+                        sb.append(source, gs, ge);
+                    }
+                } else {
+                    throw new IllegalArgumentException("Illegal group reference");
+                }
+            } else {
+                int literalStart = i;
+                i++;
+                while (i < len) {
+                    char ch = template.charAt(i);
+                    if (ch == '\\' || ch == '$') {
+                        break;
+                    }
+                    i++;
+                }
+                int segLen = i - literalStart;
+                if (sb.length() + segLen > maxOutputLen) {
+                    return false;
+                }
+                sb.append(template, literalStart, i);
+            }
+        }
+        return true;
+    }
+
     public static String applyReplaceRules(
             String text, String packageName, List<ReplaceRule> rules) {
         if (text == null || text.isEmpty() || rules == null || rules.isEmpty()) {
             return text;
         }
+        final int maxOutputLen = Math.max(4096, text.length() * 4);
         String current = text;
         for (ReplaceRule rule : rules) {
-            if (rule == null || !rule.enabled || rule.find.isEmpty()) {
+            if (rule == null || !rule.enabled || rule.find.isEmpty()
+                    || rule.replace.length() > MAX_REPLACE_RULE_REPLACE_LEN) {
                 continue;
             }
             if (!rule.appliesToPackage(packageName)) {
@@ -810,15 +2191,50 @@ public final class RamblerTextPipeline {
             try {
                 int flags = rule.caseSensitive ? 0 : (Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
                 if (rule.regex) {
-                    Pattern p = Pattern.compile(rule.find, flags);
-                    current = p.matcher(current).replaceAll(rule.replace);
+                    if (rule.find.length() > MAX_REGEX_PATTERN_LEN
+                            || current.length() > MAX_REGEX_INPUT_LEN
+                            || hasUnsafeRegexQuantifier(rule.find)) {
+                        continue;
+                    }
+                    Pattern p = compileCached(rule.find, flags);
+                    BoundedCharSequence bounded = new BoundedCharSequence(
+                            current, new int[] {MAX_REGEX_CHAR_ACCESSES});
+                    Matcher m = p.matcher(bounded);
+                    if (m.find()) {
+                        StringBuilder sb = new StringBuilder(Math.min(maxOutputLen, current.length() + 32));
+                        int lastAppendPos = 0;
+                        boolean exceeded = false;
+                        do {
+                            int matchStart = m.start();
+                            int prefixLen = matchStart - lastAppendPos;
+                            if (sb.length() + prefixLen > maxOutputLen) {
+                                exceeded = true;
+                                break;
+                            }
+                            sb.append(current, lastAppendPos, matchStart);
+                            if (!appendBoundedReplacement(sb, m, current, rule.replace, maxOutputLen)) {
+                                exceeded = true;
+                                break;
+                            }
+                            lastAppendPos = m.end();
+                        } while (m.find());
+                        if (!exceeded) {
+                            int tailLen = current.length() - lastAppendPos;
+                            if (sb.length() + tailLen <= maxOutputLen) {
+                                sb.append(current, lastAppendPos, current.length());
+                                current = sb.toString();
+                            }
+                        }
+                    }
                 } else {
-                    Pattern p = Pattern.compile(Pattern.quote(rule.find), flags);
-                    current = p.matcher(current)
-                            .replaceAll(Matcher.quoteReplacement(rule.replace));
+                    String patternStr = rule.wholeWord
+                            ? ("(?<![\\p{L}\\p{N}\\p{M}_])" + Pattern.quote(rule.find) + "(?![\\p{L}\\p{N}\\p{M}_])")
+                            : Pattern.quote(rule.find);
+                    Pattern p = compileCached(patternStr, flags);
+                    current = replaceLiteralBounded(p, current, rule.replace, maxOutputLen);
                 }
             } catch (Throwable ignored) {
-                // Invalid regex or backreference must never crash Gboard.
+                // Invalid regex, ReDoS step-limit abort, or bad backreference must never crash Gboard.
             }
         }
         return current;
@@ -861,15 +2277,15 @@ public final class RamblerTextPipeline {
         return core.substring(0, end - 1) + text.substring(end);
     }
 
-    // ---- Snippets persistence ----
+    // ---- Snippets persistence (CE-only; never written to DE storage) ----
 
     public static List<SnippetRule> readSnippets(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return Collections.emptyList();
         }
-        String raw = prefs.getString(PREF_KEY_SNIPPETS_JSON, null);
         synchronized (RULES_CACHE_LOCK) {
+            String raw = prefs.getString(PREF_KEY_SNIPPETS_JSON, null);
             if (raw == null ? cachedSnippetsRaw == null : raw.equals(cachedSnippetsRaw)) {
                 return cachedSnippets;
             }
@@ -881,55 +2297,59 @@ public final class RamblerTextPipeline {
     }
 
     public static boolean writeSnippets(Context context, List<SnippetRule> rules) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return false;
         }
         String raw = serializeSnippetsJson(rules);
-        boolean ok = prefs.edit()
-                .putString(PREF_KEY_SNIPPETS_JSON, raw)
-                .commit();
-        if (ok) {
-            synchronized (RULES_CACHE_LOCK) {
+        synchronized (RULES_CACHE_LOCK) {
+            boolean ok = prefs.edit()
+                    .putString(PREF_KEY_SNIPPETS_JSON, raw)
+                    .commit();
+            if (ok) {
                 cachedSnippetsRaw = raw;
                 cachedSnippets = Collections.unmodifiableList(parseSnippetsJson(raw));
             }
+            return ok;
         }
-        return ok;
     }
 
     public static boolean upsertSnippet(Context context, SnippetRule rule) {
         if (context == null || rule == null) {
             return false;
         }
-        List<SnippetRule> list = new ArrayList<SnippetRule>(readSnippets(context));
-        boolean replaced = false;
-        for (int i = 0; i < list.size(); i++) {
-            if (rule.id.equals(list.get(i).id)) {
-                list.set(i, rule);
-                replaced = true;
-                break;
+        synchronized (RULES_CACHE_LOCK) {
+            List<SnippetRule> list = new ArrayList<SnippetRule>(readSnippets(context));
+            boolean replaced = false;
+            for (int i = 0; i < list.size(); i++) {
+                if (rule.id.equals(list.get(i).id)) {
+                    list.set(i, rule);
+                    replaced = true;
+                    break;
+                }
             }
+            if (!replaced) {
+                list.add(rule);
+            }
+            return writeSnippets(context, list);
         }
-        if (!replaced) {
-            list.add(rule);
-        }
-        return writeSnippets(context, list);
     }
 
     public static boolean deleteSnippet(Context context, String id) {
         if (context == null || id == null) {
             return false;
         }
-        List<SnippetRule> list = new ArrayList<SnippetRule>(readSnippets(context));
-        boolean removed = false;
-        for (int i = list.size() - 1; i >= 0; i--) {
-            if (id.equals(list.get(i).id)) {
-                list.remove(i);
-                removed = true;
+        synchronized (RULES_CACHE_LOCK) {
+            List<SnippetRule> list = new ArrayList<SnippetRule>(readSnippets(context));
+            boolean removed = false;
+            for (int i = list.size() - 1; i >= 0; i--) {
+                if (id.equals(list.get(i).id)) {
+                    list.remove(i);
+                    removed = true;
+                }
             }
+            return removed && writeSnippets(context, list);
         }
-        return removed && writeSnippets(context, list);
     }
 
     static List<SnippetRule> parseSnippetsJson(String raw) {
@@ -946,7 +2366,8 @@ public final class RamblerTextPipeline {
                 }
                 String id = obj.optString("id", "snip_" + i);
                 String trigger = obj.optString("trigger", "");
-                String expansion = obj.optString("expansion", "");
+                String expansion = truncateSurrogateSafe(
+                        obj.optString("expansion", ""), MAX_SNIPPET_EXPANSION_LEN);
                 boolean enabled = obj.optBoolean("enabled", true);
                 if (!trigger.trim().isEmpty()) {
                     out.add(new SnippetRule(id, trigger, expansion, enabled));
@@ -981,15 +2402,15 @@ public final class RamblerTextPipeline {
         return array.toString();
     }
 
-    // ---- Find & Replace persistence ----
+    // ---- Find & Replace persistence (CE-only; never written to DE storage) ----
 
     public static List<ReplaceRule> readReplaceRules(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return Collections.emptyList();
         }
-        String raw = prefs.getString(PREF_KEY_REPLACE_RULES_JSON, null);
         synchronized (RULES_CACHE_LOCK) {
+            String raw = prefs.getString(PREF_KEY_REPLACE_RULES_JSON, null);
             if (raw == null ? cachedReplaceRulesRaw == null : raw.equals(cachedReplaceRulesRaw)) {
                 return cachedReplaceRules;
             }
@@ -1001,55 +2422,59 @@ public final class RamblerTextPipeline {
     }
 
     public static boolean writeReplaceRules(Context context, List<ReplaceRule> rules) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return false;
         }
         String raw = serializeReplaceRulesJson(rules);
-        boolean ok = prefs.edit()
-                .putString(PREF_KEY_REPLACE_RULES_JSON, raw)
-                .commit();
-        if (ok) {
-            synchronized (RULES_CACHE_LOCK) {
+        synchronized (RULES_CACHE_LOCK) {
+            boolean ok = prefs.edit()
+                    .putString(PREF_KEY_REPLACE_RULES_JSON, raw)
+                    .commit();
+            if (ok) {
                 cachedReplaceRulesRaw = raw;
                 cachedReplaceRules = Collections.unmodifiableList(parseReplaceRulesJson(raw));
             }
+            return ok;
         }
-        return ok;
     }
 
     public static boolean upsertReplaceRule(Context context, ReplaceRule rule) {
         if (context == null || rule == null) {
             return false;
         }
-        List<ReplaceRule> list = new ArrayList<ReplaceRule>(readReplaceRules(context));
-        boolean replaced = false;
-        for (int i = 0; i < list.size(); i++) {
-            if (rule.id.equals(list.get(i).id)) {
-                list.set(i, rule);
-                replaced = true;
-                break;
+        synchronized (RULES_CACHE_LOCK) {
+            List<ReplaceRule> list = new ArrayList<ReplaceRule>(readReplaceRules(context));
+            boolean replaced = false;
+            for (int i = 0; i < list.size(); i++) {
+                if (rule.id.equals(list.get(i).id)) {
+                    list.set(i, rule);
+                    replaced = true;
+                    break;
+                }
             }
+            if (!replaced) {
+                list.add(rule);
+            }
+            return writeReplaceRules(context, list);
         }
-        if (!replaced) {
-            list.add(rule);
-        }
-        return writeReplaceRules(context, list);
     }
 
     public static boolean deleteReplaceRule(Context context, String id) {
         if (context == null || id == null) {
             return false;
         }
-        List<ReplaceRule> list = new ArrayList<ReplaceRule>(readReplaceRules(context));
-        boolean removed = false;
-        for (int i = list.size() - 1; i >= 0; i--) {
-            if (id.equals(list.get(i).id)) {
-                list.remove(i);
-                removed = true;
+        synchronized (RULES_CACHE_LOCK) {
+            List<ReplaceRule> list = new ArrayList<ReplaceRule>(readReplaceRules(context));
+            boolean removed = false;
+            for (int i = list.size() - 1; i >= 0; i--) {
+                if (id.equals(list.get(i).id)) {
+                    list.remove(i);
+                    removed = true;
+                }
             }
+            return removed && writeReplaceRules(context, list);
         }
-        return removed && writeReplaceRules(context, list);
     }
 
     static List<ReplaceRule> parseReplaceRulesJson(String raw) {
@@ -1066,9 +2491,11 @@ public final class RamblerTextPipeline {
                 }
                 String id = obj.optString("id", "rep_" + i);
                 String find = obj.optString("find", "");
-                String replace = obj.optString("replace", "");
+                String replace = truncateSurrogateSafe(
+                        obj.optString("replace", ""), MAX_REPLACE_RULE_REPLACE_LEN);
                 boolean regex = obj.optBoolean("regex", false);
                 boolean caseSensitive = obj.optBoolean("caseSensitive", false);
+                boolean wholeWord = obj.optBoolean("wholeWord", false);
                 boolean enabled = obj.optBoolean("enabled", true);
                 List<String> pkgs = new ArrayList<String>();
                 JSONArray pkgArray = obj.optJSONArray("packages");
@@ -1081,7 +2508,7 @@ public final class RamblerTextPipeline {
                     }
                 }
                 if (!find.isEmpty()) {
-                    out.add(new ReplaceRule(id, find, replace, regex, caseSensitive, pkgs, enabled));
+                    out.add(new ReplaceRule(id, find, replace, regex, caseSensitive, wholeWord, pkgs, enabled));
                 }
             }
             return out;
@@ -1105,6 +2532,9 @@ public final class RamblerTextPipeline {
                     obj.put("replace", rule.replace);
                     obj.put("regex", rule.regex);
                     obj.put("caseSensitive", rule.caseSensitive);
+                    if (rule.wholeWord) {
+                        obj.put("wholeWord", true);
+                    }
                     obj.put("enabled", rule.enabled);
                     if (!rule.packages.isEmpty()) {
                         JSONArray pkgArray = new JSONArray();
@@ -1122,11 +2552,18 @@ public final class RamblerTextPipeline {
         return array.toString();
     }
 
-    // ---- Local Dictation History persistence ----
+    // ---- Local Dictation History persistence (CE-only; never written to DE storage) ----
+
+    private static SharedPreferences historyPrefsCredentialOnlyOrNull(Context context) {
+        if (context == null || !isUserUnlockedSafely(context)) {
+            return null;
+        }
+        return RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+    }
 
     public static List<HistoryEntry> readHistory(Context context) {
         synchronized (HISTORY_LOCK) {
-            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            SharedPreferences prefs = historyPrefsCredentialOnlyOrNull(context);
             if (prefs == null) {
                 return Collections.emptyList();
             }
@@ -1140,8 +2577,15 @@ public final class RamblerTextPipeline {
             return false;
         }
         String trimmed = text.trim();
+        if (trimmed.length() > MAX_HISTORY_ENTRY_CHARS) {
+            int cut = MAX_HISTORY_ENTRY_CHARS;
+            if (Character.isHighSurrogate(trimmed.charAt(cut - 1))) {
+                cut--;
+            }
+            trimmed = trimmed.substring(0, cut);
+        }
         synchronized (HISTORY_LOCK) {
-            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            SharedPreferences prefs = historyPrefsCredentialOnlyOrNull(context);
             if (prefs == null) {
                 return false;
             }
@@ -1171,7 +2615,7 @@ public final class RamblerTextPipeline {
             return false;
         }
         synchronized (HISTORY_LOCK) {
-            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            SharedPreferences prefs = historyPrefsCredentialOnlyOrNull(context);
             if (prefs == null) {
                 return false;
             }
@@ -1195,7 +2639,7 @@ public final class RamblerTextPipeline {
             return false;
         }
         synchronized (HISTORY_LOCK) {
-            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            SharedPreferences prefs = historyPrefsCredentialOnlyOrNull(context);
             return prefs != null && prefs.edit().remove(PREF_KEY_HISTORY_JSON).commit();
         }
     }
@@ -1293,12 +2737,19 @@ public final class RamblerTextPipeline {
                 if (getter != null) {
                     Object res = getter.invoke(pcn);
                     if (res instanceof EditorInfo) {
-                        activeEditorInfo = (EditorInfo) res;
-                        return (EditorInfo) res;
+                        EditorInfo resolved = (EditorInfo) res;
+                        activeEditorInfo = resolved;
+                        return resolved;
                     }
+                    // Real Gboard PCN has an EditorInfo getter that returned null — fail closed.
+                    return null;
                 }
+                // Test / synthetic PCN object without an EditorInfo getter: use activeEditorInfo
+                // (which is cleared on keyboard hide via clearActiveEditorInfo()).
+                return activeEditorInfo;
             } catch (Throwable ignored) {
-                // Fall back to cached EditorInfo from onActivateInternal.
+                // Fail closed rather than falling back to a potentially stale activeEditorInfo.
+                return null;
             }
         }
         return activeEditorInfo;

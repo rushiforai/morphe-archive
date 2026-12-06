@@ -40,6 +40,11 @@ public final class HtcSettings {
         return v instanceof String ? (String) v : def;
     }
 
+    /** No Android application on the JVM. */
+    public static android.content.Context context() {
+        return null;
+    }
+
     /** Clears storage and settings between tests. */
     public static void reset() {
         STORAGE.clear();

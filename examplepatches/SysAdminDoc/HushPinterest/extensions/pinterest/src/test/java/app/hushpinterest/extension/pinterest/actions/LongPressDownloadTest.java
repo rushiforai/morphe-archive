@@ -13,6 +13,9 @@ import android.app.Dialog;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -32,6 +35,7 @@ import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowDownloadManager;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -69,7 +73,8 @@ public class LongPressDownloadTest {
         Utils.setActivity(activity);
         PauseForTests.resume();
         PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_DOWNLOADS, PatchFamily.Capability.LONG_PRESS_MENU,
-                PatchFamily.Capability.LONG_PRESS_CHOICES, PatchFamily.Capability.LONG_PRESS_VIEW));
+                PatchFamily.Capability.LONG_PRESS_CHOICES, PatchFamily.Capability.LONG_PRESS_VIEW,
+                PatchFamily.Capability.LONG_PRESS_STAYS));
         Settings.DOWNLOAD_PINS.save(true);
         Settings.LONG_PRESS_DOWNLOAD.save(true);
         NativeMenu.label = android.R.string.ok;
@@ -85,7 +90,10 @@ public class LongPressDownloadTest {
         Settings.LONG_PRESS_HIDE_SEND_APP.save(false);
         Settings.LONG_PRESS_DOWNLOAD.save(false);
         Settings.LONG_PRESS_VIEW.save(false);
+        Settings.LONG_PRESS_STAYS.save(false);
         Settings.DOWNLOAD_PINS.save(false);
+        // Forget any menu a test left open, so the next one starts with none.
+        LongPressDownload.opened(null);
         CopyImage.connection = PinTransfer.NETWORK;
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
@@ -543,6 +551,174 @@ public class LongPressDownloadTest {
         assertTrue(ShadowDialog.getShownDialogs().isEmpty());
     }
 
+    /**
+     * With Keep the long-press menu open on (#48), the lift that opened the menu on no button leaves it
+     * open, focused so Back reaches it. A tap on a button then clicks it once, though Pinterest hands
+     * the menu each press twice, and closes the menu at once, the way a release on it does.
+     */
+    @Test public void aLiftOnNoButtonLeavesTheMenuOpenAndATapOnAButtonClicksIt() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.LONG_PRESS_STAYS.save(true);
+        Menu menu = placedMenu();
+        List<Object> clicked = clicks(menu);
+        openAndLift(menu);
+        assertTrue(menu.isShown());
+        assertTrue(menu.closes.isEmpty());
+        assertTrue("Back reaches the menu", menu.isFocused());
+
+        tap(menu, 160, 50, 160, 50);
+        assertEquals(List.of(menu.items.get(2)), clicked);
+        assertEquals("closed at once, as after a release on it", List.of(false), menu.closes);
+        assertFalse(menu.isFocused());
+        assertFalse(menu.isFocusableInTouchMode());
+    }
+
+    /**
+     * A press anywhere but a button goes to Pinterest, which closes the menu on it. That press's lift
+     * is a later one, so it doesn't keep the menu again while the close animates.
+     */
+    @Test public void aPressOffTheButtonsClosesAKeptMenuTheWayPinterestDoes() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.LONG_PRESS_STAYS.save(true);
+        Menu menu = placedMenu();
+        List<Object> clicked = clicks(menu);
+        openAndLift(menu);
+        tap(menu, 150, 300, 150, 300);
+        assertTrue(clicked.isEmpty());
+        assertEquals("Pinterest's own animated close, once", List.of(true), menu.closes);
+        assertTrue("still closing", menu.isShown());
+        assertFalse(menu.isFocused());
+    }
+
+    @Test public void aReleaseOnAButtonStaysPinterests() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.LONG_PRESS_STAYS.save(true);
+        Menu menu = placedMenu();
+        List<Object> clicked = clicks(menu);
+        menu.choice = menu.items.get(1);
+        openAndLift(menu);
+        assertEquals(List.of(menu.items.get(1)), clicked);
+        assertEquals(List.of(false), menu.closes);
+        assertFalse(menu.isFocused());
+    }
+
+    @Test public void slidingOffAPressedButtonClicksNothingAndKeepsTheMenu() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.LONG_PRESS_STAYS.save(true);
+        Menu menu = placedMenu();
+        List<Object> clicked = clicks(menu);
+        openAndLift(menu);
+        tap(menu, 50, 50, 150, 300);
+        assertTrue(clicked.isEmpty());
+        assertTrue(menu.closes.isEmpty());
+        assertTrue(menu.isFocused());
+
+        tap(menu, 270, 50, 270, 50);
+        assertEquals(List.of(menu.items.get(3)), clicked);
+        assertEquals(List.of(false), menu.closes);
+    }
+
+    @Test public void backClosesAKeptMenuAndIsPinterestsAgainAfter() {
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.LONG_PRESS_STAYS.save(true);
+        Menu menu = placedMenu();
+        openAndLift(menu);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)));
+        assertTrue(activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)));
+        assertEquals(List.of(true), menu.closes);
+        assertFalse(menu.isFocused());
+        assertFalse(activity.isFinishing());
+
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK));
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
+        assertEquals(List.of(true), menu.closes);
+        assertTrue("with the menu let go, Back goes back", activity.isFinishing());
+    }
+
+    /** Off, paused or in a build without its hook, the lift on no button closes the menu as Pinterest does. */
+    @Test public void offPausedOrWithoutItsHookALiftOnNoButtonClosesTheMenu() {
+        Runnable[] ways = {
+                () -> {},
+                () -> {
+                    Settings.LONG_PRESS_STAYS.save(true);
+                    PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+                },
+                () -> {
+                    Settings.LONG_PRESS_STAYS.save(true);
+                    PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_DOWNLOADS, PatchFamily.Capability.LONG_PRESS_MENU));
+                },
+        };
+        for (Runnable way : ways) {
+            Settings.LONG_PRESS_DOWNLOAD.save(false);
+            way.run();
+            Menu menu = placedMenu();
+            openAndLift(menu);
+            assertEquals(List.of(true), menu.closes);
+            assertFalse(menu.isFocused());
+            reset();
+            prepare();
+        }
+    }
+
+    /** Download in a kept menu saves the pin: the tap clicks it while the menu still names the pin. */
+    @Test public void tappingDownloadInAKeptMenuSavesThePin() throws Exception {
+        Settings.LONG_PRESS_STAYS.save(true);
+        Menu menu = placedMenu();
+        openAndLift(menu);
+        View download = (View) menu.items.get(4);
+        assertEquals(LongPressDownload.ITEM_TAG, download.getTag());
+        place(download, 0, 150);
+        tap(menu, 50, 200, 50, 200);
+        assertEquals(List.of(false), menu.closes);
+        settle();
+        assertEquals(1, Shadows.shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE)).getRequestCount());
+    }
+
+    /** A menu on screen with Save, Send and Search image side by side along its top, 100 pixels square each. */
+    private Menu placedMenu() {
+        Menu menu = new Menu(activity);
+        activity.setContentView(menu);
+        List<Object> buttons = new ArrayList<>();
+        for (int i = 0; i < 3; i++) buttons.add(place(new Button(activity, LongPressDownload.SAVE + i), i * 110, 0));
+        menu.layout(buttons);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        return menu;
+    }
+
+    private static View place(View button, int left, int top) {
+        FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(100, 100);
+        at.leftMargin = left;
+        at.topMargin = top;
+        button.setLayoutParams(at);
+        return button;
+    }
+
+    private static List<Object> clicks(Menu menu) {
+        List<Object> clicked = new ArrayList<>();
+        for (Object item : menu.items.subList(1, menu.items.size())) ((View) item).setOnClickListener(clicked::add);
+        return clicked;
+    }
+
+    /** A pin held until the menu opens for it, then lifted where no button is. */
+    private void openAndLift(Menu menu) {
+        long down = SystemClock.uptimeMillis();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500));
+        menu.show(new Event(pin("7")));
+        menu.touch(MotionEvent.obtain(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, 150, 300, 0));
+    }
+
+    /** A later press at one point and lift at another. Pinterest hands the menu the press twice, from its intercept and its listener. */
+    private void tap(Menu menu, float x, float y, float liftX, float liftY) {
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+        long down = SystemClock.uptimeMillis();
+        MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0);
+        menu.touch(press);
+        menu.touch(press);
+        menu.touch(MotionEvent.obtain(down, down + 10, MotionEvent.ACTION_MOVE, liftX, liftY, 0));
+        menu.touch(MotionEvent.obtain(down, down + 20, MotionEvent.ACTION_UP, liftX, liftY, 0));
+    }
+
     /** Pinterest's own options in the newer list, in the order its builder adds them. */
     private static ArrayList<Object> options() {
         return new ArrayList<>(List.of(NativeOption.SAVE, NativeOption.SEND, NativeOption.SEARCH));
@@ -637,13 +813,50 @@ public class LongPressDownloadTest {
 
     static final class Board {}
 
-    /** Pinterest's menu: lays out an origin marker and the buttons, and keeps the shown model's id. */
+    /**
+     * Pinterest's menu: lays out an origin marker and the buttons, and keeps the shown model's id.
+     * Its touch handling and close work the way the real one's do: a press closes an open menu, and a
+     * release clicks the button its own pick chose, if any, then closes. An animated close keeps the
+     * menu showing until the animation ends, and a second close meanwhile does nothing.
+     */
     static final class Menu extends FrameLayout {
         final ArrayList<Object> items = new ArrayList<>();
         String shown;
         int layouts;
+        boolean open, closing;
+        /** The button the menu's own pick answers for any release. */
+        Object choice;
+        /** Each close that went through, true for an animated one. */
+        final List<Boolean> closes = new ArrayList<>();
 
         Menu(Context context) { super(context); }
+
+        @Override public boolean isShown() { return super.isShown() && open; }
+
+        /** The menu's touch listener: the hook first, then Pinterest's own handling. */
+        boolean touch(MotionEvent event) {
+            if (LongPressDownload.menuTouch(this, event) != 0) return true;
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    if (open) close(true);
+                    return false;
+                case MotionEvent.ACTION_UP:
+                    if (!open) return false;
+                    if (choice != null) ((View) choice).performClick();
+                    close(choice == null);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        void close(boolean animated) {
+            if (closing) return;
+            closes.add(animated);
+            shown = null;
+            if (animated) closing = true;
+            else open = false;
+        }
 
         void layout(List<Object> buttons) {
             for (Object item : items) removeView((View) item);
@@ -662,6 +875,8 @@ public class LongPressDownloadTest {
         void show(Event event) {
             LongPressDownload.show(this, event);
             if (event.model instanceof Map) shown = (String) ((Map<?, ?>) event.model).get("id");
+            open = true;
+            closing = false;
         }
     }
 
@@ -704,5 +919,7 @@ public class LongPressDownloadTest {
             builtWith = label;
             return VIEW_ICON;
         }
+        @Implementation protected static Object menuChoice(Object menu, int x, int y) { return ((Menu) menu).choice; }
+        @Implementation protected static void closeMenu(Object menu, boolean animated) { ((Menu) menu).close(animated); }
     }
 }

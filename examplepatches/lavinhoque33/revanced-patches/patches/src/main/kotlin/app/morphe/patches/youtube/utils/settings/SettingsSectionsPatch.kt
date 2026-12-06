@@ -2,23 +2,28 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.patches.youtube.utils.settings
 
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patches.shared.misc.settings.DOWNLOADS_SCREEN
+import app.morphe.patches.shared.misc.settings.KEY_ATTRIBUTE
 import app.morphe.patches.shared.misc.settings.PRIVACY_SCREEN
 import app.morphe.patches.shared.misc.settings.SETTINGS_SCREEN_PREFIX
 import app.morphe.patches.shared.misc.settings.SETTINGS_SECTIONS_DESCRIPTION
 import app.morphe.patches.shared.misc.settings.SETTINGS_SECTIONS_NAME
 import app.morphe.patches.shared.misc.settings.SettingsSections
 import app.morphe.patches.shared.misc.settings.TITLE_ATTRIBUTE
+import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_ENTRY_KEY
+import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_SECTION_KEY
 import app.morphe.patches.shared.misc.settings.copySettingsSectionsResources
 import app.morphe.patches.shared.misc.settings.movePreferencesTo
 import app.morphe.patches.shared.misc.settings.preferenceChild
 import app.morphe.patches.shared.misc.settings.preferenceChildren
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.util.Utils.printWarn
 import org.w3c.dom.Element
 
 @Suppress("unused")
@@ -89,16 +94,16 @@ internal fun arrangeYouTubeSettings(root: Element) {
     )
     misc?.movePreferencesTo(navigation, "revanced_back_button_always_exits_feed")
 
+    // Change share sheet is an experimental flag: it stays in Advanced, under the Experimental flags title.
     val privacy = sections.screen(PRIVACY_SCREEN, "revanced_settings_screen_privacy_links")
     misc?.movePreferencesTo(
         privacy,
         "${SETTINGS_SCREEN_PREFIX}watch_history", "revanced_bypass_url_redirects", "revanced_open_links_externally",
-        "morphe_sanitize_sharing_links", "morphe_replace_links_with_shortener", "revanced_change_share_sheet",
+        "morphe_sanitize_sharing_links", "morphe_replace_links_with_shortener",
     )
 
     val backup = sections.promote(misc, BACKUP) ?: sections.screen(BACKUP, "revanced_settings_screen_backup")
     backup.setAttribute(TITLE_ATTRIBUTE, "@string/revanced_settings_screen_backup")
-    backup.removeAttribute("android:summary")
     root.movePreferencesTo(backup, "${SETTINGS_SCREEN_PREFIX}about", prepend = true)
     misc?.movePreferencesTo(
         backup,
@@ -125,4 +130,35 @@ internal fun arrangeYouTubeSettings(root: Element) {
     sections.group("app", "${SETTINGS_SCREEN_PREFIX}general", APPEARANCE, NAVIGATION, PRIVACY_SCREEN)
     sections.group("miscellaneous", BACKUP, "${SETTINGS_SCREEN_PREFIX}misc")
     sections.finish()
+}
+
+private const val LAYOUT_ATTRIBUTE = "android:layout"
+
+/**
+ * Puts the RVX entry of YouTube's Cairo settings under a heading that carries the RVX name.
+ *
+ * The heading takes the layout of the stock category titles. YouTube 21.45 and newer inflate their own category
+ * class (`SettingsSectionHeaderCategory`) instead of `PreferenceCategory`, so a category is any element named so.
+ */
+internal fun addRvxEntryHeading(root: Element) {
+    val entry = root.preferenceChild(YOUTUBE_SETTINGS_ENTRY_KEY) ?: return
+    val layout = root.preferenceChildren()
+        .firstOrNull { it.tagName.endsWith("Category") && it.hasAttribute(LAYOUT_ATTRIBUTE) }
+        ?.getAttribute(LAYOUT_ATTRIBUTE)
+    if (layout.isNullOrEmpty()) {
+        printWarn("Settings sections: Cairo has no category layout; keeping the native RVX entry unchanged.")
+        return
+    }
+
+    val heading = root.ownerDocument.createElement("PreferenceCategory").apply {
+        setAttribute(KEY_ATTRIBUTE, YOUTUBE_SETTINGS_SECTION_KEY)
+        setAttribute(TITLE_ATTRIBUTE, "@string/revanced_settings_title")
+        setAttribute(LAYOUT_ATTRIBUTE, layout)
+        setAttribute("android:persistent", "false")
+        setAttribute("app:iconSpaceReserved", "false")
+    }
+    root.insertBefore(heading, entry)
+    heading.appendChild(entry)
+    entry.setAttribute(TITLE_ATTRIBUTE, "@string/settings")
+    entry.setAttribute("android:persistent", "false")
 }

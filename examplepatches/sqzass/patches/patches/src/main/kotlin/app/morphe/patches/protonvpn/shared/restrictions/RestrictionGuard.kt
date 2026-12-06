@@ -43,7 +43,7 @@ internal fun restrictionGuardFingerprint(settingGetter: String): Fingerprint {
         ),
         custom = { method, _ ->
             method.parameterTypes.firstOrNull()?.toString() == LOCAL_USER_SETTINGS &&
-                method.parameterTypes.any { it.toString() == vpnUser }
+                method.parameters.any { it.toString() == vpnUser }
         },
     )
 }

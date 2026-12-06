@@ -1,0 +1,859 @@
+package org.classicbudget.patch;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The open budget, read through the live original adapter, and writes through the original
+ * transaction-form save path (core.backend.r), so balances, payees, knowledge and sync behave
+ * exactly as for a transaction typed by hand.
+ */
+final class BankImportStore {
+    private static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
+    static final String C = "com.youneedabudget.ynab.core.";
+    static final String INCOME_GUID = "Category/__ImmediateIncome__";
+    private static final String REVIEW_CATEGORY = "c.deleted=0 AND COALESCE(c.guid,'')!='Category/__Split__'"
+        + " AND (c.masterCategoryId IS NULL OR (m.deleted=0 AND m.name!='__Hidden__'"
+        + " AND COALESCE(m.guid,'')!='MasterCategory/__Hidden__'))";
+    /** core.backend.r action: 0 = DELETE, 1 = SAVE (packed-switch in r.a(); the form saves with 1). */
+    static final int SAVE = 1;
+    static final int DELETE = 0;
+
+    final Context context;
+    final Object budget;   // core.backend.j of the open budget
+    final Object adapter;  // core.c.f
+    final SQLiteDatabase db;
+    final String key;      // database file name: unique per budget on this phone
+    final String folder;
+
+    static final class Account {
+        long id;
+        String guid, name;
+        boolean onBudget;
+    }
+
+    static final class Category {
+        long id;
+        String name, group;
+    }
+
+    private BankImportStore(Context context, Object budget, String key) throws Exception {
+        this.context = context.getApplicationContext();
+        this.budget = budget;
+        this.key = key;
+        adapter = no(budget, "i");
+        db = (SQLiteDatabase) no(adapter, "c");
+        String f = "";
+        try (Cursor c = db.rawQuery("SELECT value FROM keyValue WHERE name='budgetFolder'", null)) {
+            if (c.moveToFirst()) f = c.getString(0);
+        }
+        folder = f == null ? "" : f;
+    }
+
+    static Object call(Object target, String name, Class<?>[] types, Object... args) throws Exception {
+        try {
+            return target.getClass().getMethod(name, types).invoke(target, args);
+        } catch (InvocationTargetException wrapped) {
+            Throwable cause = wrapped.getCause();
+            throw cause instanceof Exception ? (Exception) cause : wrapped;
+        }
+    }
+
+    static Object no(Object target, String name) throws Exception {
+        return call(target, name, new Class<?>[0]);
+    }
+
+    static File database(Context context) {
+        String open = context.getSharedPreferences(context.getPackageName() + "_preferences", 0).getString("lastBudget", null);
+        if (open != null && open.contains("#") && Arrays.asList(context.databaseList()).contains(open)) return context.getDatabasePath(open);
+        return null;
+    }
+
+    /** The budget the user has open now; refuses when it is not unambiguous. */
+    static BankImportStore open(Context context) throws Exception {
+        File selected = database(context);
+        if (selected == null) throw new EnableBankingCore.BankException(tr("Open the budget in the app first (budget screen), then come back here.", "Najpierw otwórz budżet w aplikacji (ekran budżetu), potem wróć tutaj."));
+        Object app = Class.forName(C + "app.d").getMethod("j").invoke(null);
+        Field field = Class.forName(C + "app.d").getDeclaredField("h");
+        field.setAccessible(true);
+        Map<?, ?> map = (Map<?, ?>) field.get(app);
+        Object current = null;
+        synchronized (map) {
+            for (Object b : map.values()) {
+                if (selected.getName().equals(no(b, "j"))) {
+                    if (current != null) throw new EnableBankingCore.BankException(tr("The open budget is ambiguous.", "Niejednoznaczny otwarty budżet."));
+                    current = b;
+                }
+            }
+        }
+        if (current == null) throw new EnableBankingCore.BankException(tr("Open the budget screen first, then come back here.", "Otwórz najpierw ekran budżetu, potem wróć tutaj."));
+        return new BankImportStore(context, current, selected.getName());
+    }
+
+    /** Writes go to TEST/COPY budgets unless the owner explicitly allowed the real one. */
+    boolean writable() {
+        String upper = folder.toUpperCase(Locale.ROOT);
+        return upper.contains("TEST") || upper.contains("COPY")
+            || EnableBankingStore.prefs(context).getBoolean("real_budget", false);
+    }
+
+    String currency() throws Exception {
+        java.util.Locale locale = (java.util.Locale)no(budget,"f");
+        return java.util.Currency.getInstance(locale).getCurrencyCode();
+    }
+
+    int scale() throws Exception {
+        return (Integer)no(no(budget,"b"),"a");
+    }
+
+    long units(String amount, String code) throws Exception {
+        if (!currency().equals(code)) throw new EnableBankingCore.BankException(tr("The transaction and budget currency must be the same.", "Waluta operacji i budżetu musi być taka sama."));
+        try {
+            return new java.math.BigDecimal(amount).movePointRight(scale()).longValueExact();
+        } catch (ArithmeticException incompatible) {
+            throw new EnableBankingCore.BankException(tr("The budget cannot store the exact amount of this transaction.", "Budżet nie może zapisać dokładnej kwoty tej operacji."));
+        }
+    }
+
+    String budgetName() {
+        String name = folder.replace('\\', '/');
+        int slash = name.lastIndexOf('/');
+        return slash >= 0 && slash < name.length() - 1 ? name.substring(slash + 1) : (name.isEmpty() ? key : name);
+    }
+
+    List<Account> accounts() {
+        List<Account> out = new ArrayList<>();
+        try (Cursor c = db.rawQuery("SELECT _id, guid, name, onBudget FROM accountTable WHERE deleted=0 AND hidden=0 ORDER BY sequence, name", null)) {
+            while (c.moveToNext()) {
+                Account a = new Account();
+                a.id = c.getLong(0);
+                a.guid = c.getString(1);
+                a.name = c.getString(2);
+                a.onBudget = c.getInt(3) != 0;
+                out.add(a);
+            }
+        }
+        return out;
+    }
+
+    Account account(String guid) {
+        for (Account a : accounts()) if (a.guid != null && a.guid.equals(guid)) return a;
+        return null;
+    }
+
+    /** Active payee names for picking a rule target; transfer payees ("Transfer : …") are not ordinary payees. */
+    List<String> payees() {
+        List<String> out = new ArrayList<>();
+        String sql = "SELECT DISTINCT name FROM payeeTable WHERE deleted = 0 AND COALESCE(active, 1) != 0 AND name IS NOT NULL AND name != ''"
+            + " AND name NOT LIKE 'Transfer : %' ORDER BY name COLLATE NOCASE";
+        try (Cursor c = db.rawQuery(sql, null)) {
+            while (c.moveToNext()) out.add(c.getString(0));
+        }
+        return out;
+    }
+
+    List<Category> categories() {
+        List<Category> out = new ArrayList<>();
+        String sql = "SELECT c._id, c.name, m.name FROM categoryTable c JOIN masterCategoryTable m ON m._id = c.masterCategoryId"
+            + " WHERE c.deleted = 0 AND m.deleted = 0 AND m.name NOT LIKE '\\_\\_%' ESCAPE '\\' AND COALESCE(m.guid,'') != 'MasterCategory/__Hidden__'"
+            + " ORDER BY m.sequence, c.sequence";
+        try (Cursor c = db.rawQuery(sql, null)) {
+            while (c.moveToNext()) {
+                Category k = new Category();
+                k.id = c.getLong(0);
+                k.name = c.getString(1);
+                k.group = c.getString(2);
+                out.add(k);
+            }
+        }
+        long income = incomeCategory();
+        if (income > 0) {
+            Category k = new Category();
+            k.id = income;
+            k.name = tr("Income for this month", "Dochód w tym miesiącu");
+            k.group = tr("Income", "Dochód");
+            out.add(0, k);
+        }
+        return out;
+    }
+
+    long incomeCategory() {
+        try (Cursor c = db.rawQuery("SELECT _id FROM categoryTable WHERE guid = ? AND deleted = 0", new String[] {INCOME_GUID})) {
+            return c.moveToFirst() ? c.getLong(0) : 0;
+        }
+    }
+
+    String categoryName(long id) {
+        if (id == incomeCategory()) return tr("Income for this month", "Dochód w tym miesiącu");
+        try (Cursor c = db.rawQuery("SELECT name FROM categoryTable WHERE _id = ?", new String[] {Long.toString(id)})) {
+            return c.moveToFirst() ? c.getString(0) : "?";
+        }
+    }
+
+    /** Payee rule first, then the category last used with this payee (the Plus/original suggestion). */
+    long suggestCategory(String payee, boolean inflow) {
+        if (inflow) {
+            long income = incomeCategory();
+            if (income > 0) return income;
+        }
+        if (payee == null || payee.isEmpty()) return 0;
+        try (Cursor c = db.rawQuery(categoryQuery(), new String[] {payee})) {
+            if (c.moveToFirst() && !c.isNull(0)) {
+                long id = c.getLong(0);
+                try (Cursor k = db.rawQuery("SELECT 1 FROM categoryTable WHERE _id = ? AND deleted = 0 AND COALESCE(guid,'') != 'Category/__Split__'",
+                    new String[] {Long.toString(id)})) {
+                    if (k.moveToFirst()) return id;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // A malformed rule must not stop the import; the user picks the category.
+        }
+        return 0;
+    }
+
+    private static String categoryQuery() {
+        try {
+            return (String) Class.forName("org.classicbudget.patch.AccountSuggest").getMethod("categorySql").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError absent) {
+            return "SELECT t.categoryId FROM txnTable t JOIN payeeTable p ON t.payeeId = p._id WHERE p.name = ?1 AND t.deleted = 0"
+                + " AND t.categoryId IS NOT NULL ORDER BY t._id DESC LIMIT 1";
+        }
+    }
+
+    /** Reuse the owner's rule, then their previous accepted choice for the same kind of transaction. */
+    long notificationCategory(String payee, Account account, boolean inflow) {
+        if (account == null || !account.onBudget || payee.isEmpty()) return 0;
+        try (Cursor c = db.rawQuery(categoryQuery(), new String[] {payee})) {
+            int rule = c.getColumnIndex("cb_remember");
+            if (rule >= 0 && c.moveToFirst() && c.getInt(rule) == 1) {
+                long id = c.getLong(0);
+                String sql = "SELECT 1 FROM categoryTable c LEFT JOIN masterCategoryTable m ON m._id=c.masterCategoryId"
+                    + " WHERE c._id=? AND " + REVIEW_CATEGORY;
+                try (Cursor category = db.rawQuery(sql, new String[] {Long.toString(id)})) {
+                    if (category.moveToFirst()) return id;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // A malformed payee rule still leaves the ordinary review path available.
+        }
+        String sql = "SELECT c._id FROM txnTable t JOIN payeeTable p ON p._id=t.payeeId"
+            + " JOIN categoryTable c ON c._id=t.categoryId LEFT JOIN masterCategoryTable m ON m._id=c.masterCategoryId"
+            + " WHERE p.name=?1 COLLATE NOCASE AND p.deleted=0 AND t.accountId=?2 AND t.accepted=1 AND t.deleted=0"
+            + " AND t.amount!=0 AND (t.amount>0)=CAST(?3 AS INTEGER) AND t.parentId IS NULL"
+            + " AND t.targAccountId IS NULL AND COALESCE(t.transferGuid,'')='' AND " + REVIEW_CATEGORY
+            + " ORDER BY t.date DESC,t._id DESC LIMIT 1";
+        try (Cursor c = db.rawQuery(sql, new String[] {payee, Long.toString(account.id), inflow ? "1" : "0"})) {
+            return c.moveToFirst() ? c.getLong(0) : 0;
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
+    }
+
+    /** Working balance of the account (all live top-level rows), in budget units. */
+    long balance(long accountId) {
+        try (Cursor c = db.rawQuery("SELECT COALESCE(SUM(amount),0) FROM txnTable WHERE accountId=? AND deleted=0 AND parentId IS NULL",
+            new String[] {Long.toString(accountId)})) {
+            return c.moveToFirst() ? c.getLong(0) : 0;
+        }
+    }
+
+    /** Top-level rows of the account near the bank dates, plus every row that carries a bank marker. */
+    List<BankImportCore.Existing> existing(long accountId, String from, String to) {
+        List<BankImportCore.Existing> out = new ArrayList<>();
+        readExisting(out, " AND ((t.date BETWEEN ? AND ?) OR t.memo LIKE '%[bank:%')",
+            new String[]{Long.toString(accountId), from, to});
+        return out;
+    }
+
+    /**
+     * Date of the earliest entry since {@code from} that the bank has not confirmed yet (uncleared, no bank marker,
+     * not a YNAB balance adjustment), or null. A checkpoint never hides such an entry: the download reaches back to it.
+     */
+    String earliestUnconfirmed(long accountId, String from) {
+        List<BankImportCore.Existing> found = new ArrayList<>();
+        readExisting(found, " AND t.deleted=0 AND t.amount!=0 AND substr(t.date,1,10)>=? ORDER BY t.date",
+            new String[] {Long.toString(accountId), from});
+        for (BankImportCore.Existing e : found) {
+            // Also a pending line imported earlier: it must still be seen when it is booked or released.
+            if (e.cleared == 0 && !e.adjustment && (BankImportCore.markers(e.memo).isEmpty()
+                || !BankImportCore.pendingMarkers(e.memo).isEmpty())) return e.date;
+        }
+        return null;
+    }
+
+    /** The newest YNAB balance adjustment of the account: {date, amount} or null. */
+    BankImportCore.Existing latestAdjustment(long accountId) {
+        List<BankImportCore.Existing> found = new ArrayList<>();
+        readExisting(found, " AND t.deleted=0 AND p.name IN ('Manual Balance Adjustment','Reconciliation Balance Adjustment','Starting Balance')"
+            + " ORDER BY t.date DESC LIMIT 1", new String[] {Long.toString(accountId)});
+        for (BankImportCore.Existing e : found) if (e.adjustment) return e;
+        return null;
+    }
+
+    /**
+     * "Wyrównaj do banku": one cleared "Manual Balance Adjustment" for the remaining difference, like YNAB's own
+     * reconciliation (payee by its fixed name, income of this month on budget accounts), through the original saver.
+     */
+    void adjustToBank(long accountId, long amount, String memo) throws Exception {
+        if (!writable()) throw new EnableBankingCore.BankException(tr("Writing is enabled only in TEST/COPY budgets. ", "Zapis jest włączony tylko w budżetach TEST/COPY. ")
+            + tr("For a real budget, tick “Write to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
+        if (amount == 0) return;
+        Object state = Class.forName(C + "app.a.b").newInstance();
+        call(state, "b", new Class<?>[] {long.class}, accountId);
+        call(state, "b", new Class<?>[] {String.class}, "Manual Balance Adjustment");
+        if (onBudget(accountId)) {
+            long income = incomeCategory();
+            if (income <= 0) throw new EnableBankingCore.BankException(tr("The budget has no income category for the current month.", "Brak kategorii przychodu bieżącego miesiąca w budżecie."));
+            call(state, "c", new Class<?>[] {long.class}, income);
+        }
+        call(state, "e", new Class<?>[] {long.class}, amount);
+        call(state, "d", new Class<?>[] {String.class}, memo);
+        date(state, today(0));
+        call(state, "a", new Class<?>[] {int.class}, 1);
+        Set<?> touched;
+        db.beginTransaction();
+        try {
+            List<Object> one = new ArrayList<>();
+            one.add(state);
+            Object saver = Class.forName(C + "backend.r").getConstructor(Context.class, List.class, int.class,
+                android.location.Location.class, Class.forName(C + "backend.j")).newInstance(context, one, SAVE, null, budget);
+            touched = (Set<?>) no(saver, "a");
+            if (touched == null) throw new EnableBankingCore.BankException(tr("The original save returned no result.", "Oryginalny zapis nie zwrócił wyniku."));
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        Object months = Class.forName(C + "c.m").getMethod("d").invoke(null);
+        call(months, "a", new Class<?>[] {Class.forName(C + "c.f"), Iterable.class}, adapter, touched);
+        no(adapter, "d");
+        queueSync();
+    }
+
+    /** Entries of every other visible account in the period (for a purchase typed into the wrong account). */
+    List<BankImportCore.Existing> otherAccounts(long exceptId, String from, String to) {
+        List<BankImportCore.Existing> out = new ArrayList<>();
+        for (Account a : accounts()) {
+            if (a.id == exceptId) continue;
+            List<BankImportCore.Existing> found = new ArrayList<>();
+            readExisting(found, " AND t.deleted=0 AND substr(t.date,1,10) BETWEEN ? AND ?", new String[] {Long.toString(a.id), from, to});
+            for (BankImportCore.Existing e : found) {
+                e.accountId = a.id;
+                e.accountName = a.name;
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    /** Date (YYYY-MM-DD) of the account's oldest entry, or null for an empty account. */
+    String oldestEntry(long accountId) {
+        try (Cursor c = db.rawQuery("SELECT MIN(substr(date,1,10)) FROM txnTable WHERE accountId=? AND deleted=0 AND parentId IS NULL",
+            new String[] {Long.toString(accountId)})) {
+            return c.moveToFirst() && !c.isNull(0) ? c.getString(0) : null;
+        }
+    }
+
+    /** Explicit lookup also includes transfers beyond the automatic booking window. */
+    List<BankImportCore.Existing> transfers(long accountId, long units, String date) {
+        List<BankImportCore.Existing> out = new ArrayList<>();
+        readExisting(out, " AND t.deleted=0 AND t.amount=? AND (t.targAccountId>0 OR COALESCE(t.transferGuid,'')!='')"
+            + " ORDER BY ABS(julianday(substr(t.date,1,10))-julianday(?)), t._id DESC",
+            new String[]{Long.toString(accountId), Long.toString(units), date});
+        return out;
+    }
+
+    private void readExisting(List<BankImportCore.Existing> out, String filter, String[] args) {
+        String sql = "SELECT t._id, t.date, t.amount, t.memo, t.deleted, t.cleared, p.name,"
+            + " (t.targAccountId>0 OR COALESCE(t.transferGuid,'')!=''),"
+            + " EXISTS (SELECT 1 FROM txnTable ch WHERE ch.parentId=t._id AND ch.deleted=0), a.name, t.categoryId"
+            + " FROM txnTable t LEFT JOIN payeeTable p ON p._id=t.payeeId"
+            + " LEFT JOIN accountTable a ON a._id=t.targAccountId"
+            + " WHERE t.accountId=? AND t.parentId IS NULL" + filter;
+        try (Cursor c = db.rawQuery(sql, args)) {
+            while (c.moveToNext()) {
+                BankImportCore.Existing e = new BankImportCore.Existing();
+                e.id = c.getLong(0);
+                e.date = c.getString(1);
+                e.amount = c.getLong(2);
+                e.memo = c.getString(3);
+                e.deleted = c.getInt(4) != 0;
+                e.cleared = c.isNull(5) ? 0 : clearedValue(c.getString(5));
+                e.payee = c.getString(6);
+                e.transfer = c.getInt(7) != 0;
+                if (e.transfer && !c.isNull(9)) e.payee = "Transfer : " + c.getString(9);
+                e.split = c.getInt(8) != 0;
+                e.categoryId = c.getLong(10);
+                e.adjustment = BankImportCore.isAdjustmentPayee(e.payee);
+                // The original stores signed amounts; dates are YYYY-MM-DD.
+                if (e.date != null && e.date.length() >= 10) {
+                    e.date = e.date.substring(0, 10);
+                    out.add(e);
+                }
+            }
+        }
+    }
+
+    /**
+     * Due occurrences of this account's scheduled transactions: the date the original scheduler enters next.
+     * Skipped: definitions linked to another entry (transferGuid; read-only in Plus too) and occurrences whose
+     * id is already in the register (the original scheduler's own guard, core.backend.q.a(String,a)).
+     * Scheduled transfers INTO this account are not offered (they belong to the source account's definition).
+     */
+    List<BankImportCore.Scheduled> scheduled(long accountId) {
+        return readSchedules(accountId, null);
+    }
+
+    /** Explicit transfer selection includes the next available occurrence on either side, regardless of date. */
+    List<BankImportCore.Scheduled> transferSchedules(long accountId, long units) {
+        return readSchedules(accountId, units);
+    }
+
+    private List<BankImportCore.Scheduled> readSchedules(long accountId, Long units) {
+        List<BankImportCore.Scheduled> out = new ArrayList<>();
+        String filter;
+        String[] args;
+        if (units == null) {
+            filter = "s.accountId=?";
+            args = new String[]{Long.toString(accountId)};
+        } else {
+            filter = "s.targAccountId>0 AND ((s.accountId=? AND s.amount=?) OR (s.targAccountId=? AND s.amount=?))";
+            args = new String[]{Long.toString(accountId), Long.toString(units), Long.toString(accountId), Long.toString(-units)};
+        }
+        String sql = "SELECT s._id, s.guid, s.date, s.amount, s.frequency, p.name, s.memo, s.targAccountId,"
+            + " (SELECT COUNT(*) FROM scheduledTxnTable ch WHERE ch.parentId = s._id AND ch.deleted = 0)"
+            + ", s.accountId, src.name, dst.name FROM scheduledTxnTable s LEFT JOIN payeeTable p ON p._id = s.payeeId"
+            + " LEFT JOIN accountTable src ON src._id=s.accountId LEFT JOIN accountTable dst ON dst._id=s.targAccountId"
+            + " WHERE s.deleted = 0 AND s.parentId IS NULL AND " + filter + " AND COALESCE(s.transferGuid, '') = ''"
+            + " AND NOT EXISTS (SELECT 1 FROM txnTable t WHERE t.guid LIKE s.guid || '_' || substr(s.date, 1, 10) || '%') ORDER BY s.date, s._id";
+        try (Cursor c = db.rawQuery(sql, args)) {
+            while (c.moveToNext()) {
+                BankImportCore.Scheduled s = new BankImportCore.Scheduled();
+                s.id = c.getLong(0);
+                s.guid = c.getString(1);
+                s.date = c.getString(2);
+                s.amount = c.getLong(3);
+                s.frequency = c.getString(4);
+                s.payee = c.getString(5);
+                s.memo = c.getString(6);
+                s.transfer = !c.isNull(7) && c.getLong(7) > 0;
+                s.split = c.getInt(8) > 0;
+                s.sourceAccountId = c.getLong(9);
+                s.targetAccountId = c.getLong(7);
+                s.reverse = s.transfer && s.targetAccountId == accountId;
+                if (s.reverse) s.amount = -s.amount;
+                if (s.transfer) s.payee = "Transfer : " + c.getString(s.reverse ? 10 : 11);
+                if (s.guid == null || s.date == null || s.date.length() < 10) continue;
+                s.date = s.date.substring(0, 10);
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    private static int clearedValue(String stored) {
+        if (stored == null) return 0;
+        if (stored.matches("\\d+")) return Integer.parseInt(stored);
+        return "Cleared".equalsIgnoreCase(stored) ? 1 : "Reconciled".equalsIgnoreCase(stored) ? 2 : 0;
+    }
+
+    /** One import line chosen in the review. */
+    static final class Write {
+        BankImportCore.Decision decision;
+        long accountId;
+        Account transferAccount;
+        long matchId;       // > 0: update this manual entry instead of creating one
+        /** != null: the manual entry (matchId) had this amount and is corrected to the bank's (a typo). */
+        Long fixFrom;
+        BankImportCore.Scheduled schedule;  // != null: enter this scheduled occurrence and link it
+        String payee;
+        long categoryId;
+        /** != null: the same purchase typed into another account; removed there once this line is saved here. */
+        BankImportCore.Existing moveFrom;
+    }
+
+    static final class Result {
+        int created, matched, updated, removed, entered, moved;
+        final Set<BankImportCore.Decision> saved = new java.util.HashSet<>();
+        final List<String> failed = new ArrayList<>();
+    }
+
+    /**
+     * Each line is one original save (core.backend.r commits every transaction separately anyway), so a
+     * rejected line never hides what was already written. The original follow-up (budget months, observers,
+     * sync) always runs for everything that was saved.
+     */
+    Result save(List<Write> writes) throws Exception {
+        if (!writable()) throw new EnableBankingCore.BankException(tr("Writing is enabled only in TEST/COPY budgets. ", "Zapis jest włączony tylko w budżetach TEST/COPY. ")
+            + tr("For a real budget, tick “Write to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
+        Class<?> adapterClass = Class.forName(C + "c.f");
+        Set<Long> matches = new java.util.HashSet<>();
+        Set<Long> schedules = new java.util.HashSet<>();
+        Set<String> markers = new java.util.HashSet<>();
+        for (Write w : writes) {
+            BankImportCore.Decision decision = w.decision;
+            if (decision.action == BankImportCore.Action.UNSUPPORTED || decision.action == BankImportCore.Action.ALREADY
+                || (decision.action != BankImportCore.Action.STALE && units(decision.row.amount, decision.row.currency) != decision.amount)) {
+                throw new EnableBankingCore.BankException(tr("Refresh the review and check the transaction currency and amount.", "Odśwież przegląd i sprawdź walutę oraz kwotę operacji."));
+            }
+            if ((w.matchId > 0 && !matches.add(w.matchId)) || (w.schedule != null && !schedules.add(w.schedule.id))
+                || (!w.decision.marker.isEmpty() && !markers.add(w.decision.marker))) {
+                throw new EnableBankingCore.BankException(tr("Several selected transactions point to the same entry or schedule. Choose one match.", "Kilka wybranych operacji wskazuje ten sam wpis lub zlecenie. Wybierz jedno połączenie."));
+            }
+            boolean newLine = w.matchId <= 0 && w.schedule == null && w.decision.action != BankImportCore.Action.UPDATE && w.decision.action != BankImportCore.Action.STALE;
+            boolean categoryRequired = onBudget(w.accountId);
+            if (w.transferAccount != null) {
+                Account target = account(w.transferAccount.guid);
+                if (!newLine || target == null || target.id == w.accountId || target.id != w.transferAccount.id
+                    || !target.name.equals(w.transferAccount.name) || target.onBudget != w.transferAccount.onBudget) {
+                    throw new EnableBankingCore.BankException(tr("The transfer account changed. Choose it again.", "Konto transferu zmieniło się. Wybierz je ponownie."));
+                }
+                categoryRequired = categoryRequired != target.onBudget;
+            }
+            long peer = w.transferAccount != null ? w.transferAccount.id
+                : w.schedule != null && w.schedule.transfer ? (w.schedule.reverse ? w.schedule.sourceAccountId : w.schedule.targetAccountId) : 0;
+            if (peer > 0) for (Write other : writes) {
+                if (other.accountId == peer && other.decision.amount == -decision.amount
+                    && BankImportCore.dayDistance(other.decision.row.date, decision.row.date) <= BankImportCore.MATCH_DAYS) {
+                    throw new EnableBankingCore.BankException(tr("Save the transfer first, then match the download from the other account with its entry.", "Zapisz najpierw sam transfer, a potem połącz pobranie z drugiego konta z jego wpisem."));
+                }
+            }
+            if (newLine && w.categoryId <= 0 && categoryRequired) {
+                throw new EnableBankingCore.BankException(tr("Choose a category for: ", "Wybierz kategorię dla: ") + w.decision.row.date + " " + w.decision.row.amount);
+            }
+        }
+        Result result = new Result();
+        java.util.Set<Object> categories = new java.util.HashSet<>();
+        try {
+            for (Write w : writes) {
+                String label = w.decision.row.date + " " + w.decision.row.amount + " " + w.payee;
+                try {
+                    Set<?> touched = saveOne(w);
+                    result.saved.add(w.decision);
+                    if (touched != null) categories.addAll(touched);
+                    if (w.decision.action == BankImportCore.Action.STALE) result.removed++;
+                    else if (w.decision.updatesHold(w.matchId)) result.updated++;
+                    else if (w.schedule != null) result.entered++;
+                    else if (w.matchId > 0) result.matched++;
+                    else result.created++;
+                    if (w.moveFrom != null) {
+                        try {
+                            fixUnconfirmed(w.moveFrom.accountId, w.moveFrom.id, w.moveFrom.amount, null);
+                            result.moved++;
+                        } catch (Exception kept) {
+                            result.failed.add(label + tr(" — saved, but the entry in “", " — zapisano, ale wpis w „") + w.moveFrom.accountName + tr("” remained: ", "” został: ")
+                                + String.valueOf(kept.getMessage()).replaceAll("\\.+$", "") + tr(". Delete it manually.", ". Usuń go ręcznie."));
+                        }
+                    }
+                } catch (Exception rejected) {
+                    // Messages of the original saver (core.backend.r$a) are its own fixed English texts.
+                    String why = rejected instanceof EnableBankingCore.BankException || rejected.getClass().getName().startsWith(C)
+                        ? String.valueOf(rejected.getMessage()) : rejected.getClass().getSimpleName();
+                    result.failed.add(label + " — " + why);
+                }
+            }
+        } finally {
+            if (result.created + result.matched + result.updated + result.removed + result.entered > 0) {
+                // Same follow-up as the original transaction form (core.app.a.e): budget months, then observers.
+                Object months = Class.forName(C + "c.m").getMethod("d").invoke(null);
+                call(months, "a", new Class<?>[] {adapterClass, Iterable.class}, adapter, categories);
+                no(adapter, "d");
+                queueSync();
+            }
+        }
+        return result;
+    }
+
+    /**
+     * A manual entry the bank has not confirmed, changed from the "W YNAB, ale nie w banku" list: deleted
+     * (newAmount null) or given another amount. Plain uncleared one-account entries only, through the original
+     * saver, with the same follow-up as a review save. The entry must still have the amount the user saw.
+     */
+    void fixUnconfirmed(long accountId, long id, long expected, Long newAmount) throws Exception {
+        if (!writable()) throw new EnableBankingCore.BankException(tr("Writing is enabled only in TEST/COPY budgets. ", "Zapis jest włączony tylko w budżetach TEST/COPY. ")
+            + tr("For a real budget, tick “Write to the real budget”.", "Dla prawdziwego budżetu zaznacz „Zapisuj do prawdziwego budżetu”."));
+        Set<?> touched;
+        db.beginTransaction();
+        try {
+            try (Cursor c = db.rawQuery("SELECT amount, cleared, COALESCE(transferGuid,''), targAccountId,"
+                + " EXISTS (SELECT 1 FROM txnTable ch WHERE ch.parentId=t._id AND ch.deleted=0)"
+                + " FROM txnTable t WHERE _id=? AND accountId=? AND deleted=0 AND parentId IS NULL",
+                new String[] {Long.toString(id), Long.toString(accountId)})) {
+                if (!c.moveToFirst() || c.getLong(0) != expected) {
+                    throw new EnableBankingCore.BankException(tr("The entry changed since the download. Refresh the review.", "Wpis zmienił się od pobrania. Odśwież przegląd."));
+                }
+                if ((!c.isNull(1) && clearedValue(c.getString(1)) != 0) || !c.getString(2).isEmpty() || c.getLong(3) > 0 || c.getInt(4) != 0) {
+                    throw new EnableBankingCore.BankException(tr("Only a plain, uncleared entry can be changed here. Fix a transfer or split in YNAB.", "Tu zmieniam tylko zwykły, nierozliczony wpis. Transfer lub podział popraw w YNAB."));
+                }
+            }
+            Object state = load(id);
+            int mode = SAVE;
+            if (newAmount == null) mode = DELETE;
+            else call(state, "e", new Class<?>[] {long.class}, newAmount.longValue());
+            List<Object> one = new ArrayList<>();
+            one.add(state);
+            Object saver = Class.forName(C + "backend.r").getConstructor(Context.class, List.class, int.class,
+                android.location.Location.class, Class.forName(C + "backend.j")).newInstance(context, one, mode, null, budget);
+            touched = (Set<?>) no(saver, "a");
+            if (touched == null) throw new EnableBankingCore.BankException(tr("The original save returned no result.", "Oryginalny zapis nie zwrócił wyniku."));
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        // Same follow-up as save(): budget months, observers, sync.
+        Object months = Class.forName(C + "c.m").getMethod("d").invoke(null);
+        call(months, "a", new Class<?>[] {Class.forName(C + "c.f"), Iterable.class}, adapter, touched);
+        no(adapter, "d");
+        queueSync();
+    }
+
+    private Object load(long id) throws Exception {
+        // Instance b(f,J) loads a register transaction (txnTable); the static a(f,J) loads a scheduled one.
+        Object state = Class.forName(C + "app.a.b").newInstance();
+        call(state, "b", new Class<?>[] {Class.forName(C + "c.f"), long.class}, adapter, id);
+        if (((Long) no(state, "w")) != id || ((Long) no(state, "u")) <= 0) {
+            throw new EnableBankingCore.BankException(tr("Could not load the entry from the budget.", "Nie udało się wczytać wpisu z budżetu."));
+        }
+        return state;
+    }
+
+    static void date(Object state, String date) throws Exception {
+        call(state, "f", new Class<?>[] {int.class}, Integer.parseInt(date.substring(0, 4)));
+        call(state, "e", new Class<?>[] {int.class}, Integer.parseInt(date.substring(5, 7)));
+        call(state, "b", new Class<?>[] {int.class}, Integer.parseInt(date.substring(8, 10)));
+    }
+
+    private Set<?> saveOne(Write w) throws Exception {
+        // Serialize the marker/snapshot checks with the native write, also across two review screens.
+        db.beginTransaction();
+        try {
+            Set<?> touched = writeChecked(w);
+            db.setTransactionSuccessful();
+            return touched;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private Set<?> writeChecked(Write w) throws Exception {
+        // The review may remain open across several saves. Recheck the bank ID before every creation or link.
+        if (w.decision.action != BankImportCore.Action.UPDATE && w.decision.action != BankImportCore.Action.STALE
+            && !w.decision.updatesHold(w.matchId)) {
+            String booked = w.decision.marker;
+            String pending = booked.substring(0, booked.length() - 1) + "~]";
+            try (Cursor c = db.rawQuery("SELECT 1 FROM txnTable WHERE accountId=? AND (instr(memo,?)>0 OR instr(memo,?)>0) LIMIT 1",
+                new String[]{Long.toString(w.accountId), booked, pending})) {
+                if (c.moveToFirst()) throw new EnableBankingCore.BankException(tr("This transaction is already in the register. Refresh the download.", "Ta operacja jest już w rejestrze. Odśwież pobranie."));
+            }
+        }
+        if (w.matchId > 0) {
+            BankImportCore.Existing snapshot = w.decision.existing(w.matchId);
+            if (snapshot == null) throw new EnableBankingCore.BankException(tr("The entry to match is missing.", "Brak wskazanego wpisu do połączenia."));
+            try (Cursor c = db.rawQuery("SELECT amount,memo,cleared FROM txnTable WHERE _id=? AND accountId=? AND deleted=0",
+                new String[]{Long.toString(w.matchId), Long.toString(w.accountId)})) {
+                boolean found = c.moveToFirst();
+                // A transfer's other side may already carry this save's marker: YNAB 4 shares the memo of both sides.
+                boolean memoSame = found && (android.text.TextUtils.equals(c.getString(1), snapshot.memo)
+                    || snapshot.transfer && BankImportCore.onlyPeerMarkerAdded(snapshot.memo, c.getString(1)));
+                if (!found || c.getLong(0) != snapshot.amount || !memoSame
+                    || (!c.isNull(2) ? clearedValue(c.getString(2)) : 0) != snapshot.cleared) {
+                    throw new EnableBankingCore.BankException(tr("The entry changed since the download. Refresh the review.", "Wpis zmienił się od pobrania. Odśwież przegląd."));
+                }
+            }
+        }
+        if (w.schedule != null) return enterScheduled(w);
+        BankRow row = w.decision.row;
+        BankImportCore.Action action = w.decision.action;
+        Object state;
+        int mode = SAVE;
+        if (action == BankImportCore.Action.STALE) {
+            // A released card hold: remove the uncleared line we imported. Only on explicit confirmation.
+            state = load(w.decision.candidates.get(0).id);
+            if (((Integer) no(state, "d")) != 0) throw new EnableBankingCore.BankException(tr("The entry is already reconciled; not deleting it.", "Wpis jest już uzgodniony; nie usuwam."));
+            mode = DELETE;
+        } else if (w.decision.updatesHold(w.matchId)) {
+            // The pending line is booked now: bank amount and date, cleared; exactly one current marker.
+            state = load(w.matchId > 0 ? w.matchId : w.decision.candidates.get(0).id);
+            String currentMemo = (String) no(state, "A");
+            BankImportCore.Existing target = w.decision.existing(w.matchId);
+            String memo;
+            if (target != null && target.transfer) {
+                String pending = w.decision.marker.substring(0, w.decision.marker.length() - 1) + "~]";
+                memo = currentMemo.replace(pending, w.decision.marker);
+            } else {
+                String base = BankImportCore.withoutMarkers(currentMemo);
+                memo = base.isEmpty() ? w.decision.marker : base + " " + w.decision.marker;
+            }
+            call(state, "d", new Class<?>[] {String.class}, memo);
+            call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
+            date(state, row.date);
+            call(state, "a", new Class<?>[] {int.class}, 1);
+        } else if (w.matchId > 0) {
+            state = load(w.matchId);
+            long expected = w.fixFrom != null ? w.fixFrom : w.decision.amount;
+            if (((Long) no(state, "u")) != w.accountId || ((Long) no(state, "y")) != expected) {
+                throw new EnableBankingCore.BankException(tr("The selected entry changed amount or account. Download again.", "Wybrany wpis zmienił kwotę lub konto. Pobierz ponownie."));
+            }
+            // A typo found by the user: the bank's amount wins, the rest of the entry (date, payee, category) stays.
+            if (w.fixFrom != null) call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
+            call(state, "d", new Class<?>[] {String.class}, BankImportCore.memo((String) no(state, "A"), row,
+                BankImportCore.writtenMarker(row, w.decision.marker)));
+            if (!row.pending) {
+                // The user's date stays (Actual's default, "update dates" off): with a 7-day window the bank's
+                // booking date could move an entry into another month of the budget.
+                // The bank confirmed it: cleared. A reconciled entry is never lowered back to cleared.
+                if (((Integer) no(state, "d")) == 0) call(state, "a", new Class<?>[] {int.class}, 1);
+            }
+        } else {
+            state = Class.forName(C + "app.a.b").newInstance();
+            call(state, "b", new Class<?>[] {long.class}, w.accountId);
+            String payee = w.transferAccount == null ? BankImportCore.safePayee(w.payee) : "Transfer : " + w.transferAccount.name;
+            call(state, "b", new Class<?>[] {String.class}, payee);
+            if (w.transferAccount != null) {
+                // Classic resolves the special payee by name. Verify the resolved ID before its native saver runs.
+                long target = (Long) call(state, "a", new Class<?>[]{Class.forName(C + "c.f")}, adapter);
+                if (target != w.transferAccount.id) throw new EnableBankingCore.BankException(tr("The name does not point to the selected transfer account.", "Nazwa nie wskazuje wybranego konta transferu."));
+            }
+            if (w.categoryId > 0) call(state, "c", new Class<?>[] {long.class}, w.categoryId);
+            call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
+            call(state, "d", new Class<?>[] {String.class}, BankImportCore.memo("", row, BankImportCore.writtenMarker(row, w.decision.marker)));
+            // "accepted" stays as the phone form leaves it (false): YNAB 4 on Windows then shows it for acceptance.
+            date(state, row.date);
+            // Pending lines stay uncleared until the bank books them.
+            call(state, "a", new Class<?>[] {int.class}, row.pending ? 0 : 1);
+        }
+        List<Object> one = new ArrayList<>();
+        one.add(state);
+        Object saver = Class.forName(C + "backend.r").getConstructor(Context.class, List.class, int.class,
+            android.location.Location.class, Class.forName(C + "backend.j")).newInstance(context, one, mode, null, budget);
+        Set<?> touched = (Set<?>) no(saver, "a");
+        if (touched == null) throw new EnableBankingCore.BankException(tr("The original save returned no result.", "Oryginalny zapis nie zwrócił wyniku."));
+        return touched;
+    }
+
+    /**
+     * Enters one scheduled occurrence exactly like the original scheduler (core.backend.q.a(Context)): the
+     * transaction state from the definition (static app.a.b.a(f,J)), the occurrence id "<guid>_<date>_0" (and
+     * "_T_0" for the transfer side), accepted=false, dateEnteredFromSchedule=today; then, in the same DB
+     * transaction, the definition moves to its next date (c.v.a) or, for "Once", is removed (c.z.a). Differences
+     * to the scheduler, all from the bank: booking date, cleared, the bank marker in the memo and (plain
+     * definitions only) the bank amount.
+     */
+    private Set<?> enterScheduled(Write w) throws Exception {
+        BankRow row = w.decision.row;
+        BankImportCore.Scheduled s = w.schedule;
+        String frequency;
+        int twiceDay;
+        String sql = "SELECT date, frequency, twiceAMonthStartDay, amount, accountId, targAccountId, guid FROM scheduledTxnTable WHERE _id = ? AND deleted = 0 AND parentId IS NULL";
+        try (Cursor c = db.rawQuery(sql, new String[] {Long.toString(s.id)})) {
+            String date = c.moveToFirst() ? c.getString(0) : null;
+            if (date == null || !date.startsWith(s.date) || !s.guid.equals(c.getString(6))
+                || c.getLong(3) != (s.reverse ? -s.amount : s.amount) || c.getLong(4) != s.sourceAccountId
+                || c.getLong(5) != s.targetAccountId || w.accountId != (s.reverse ? s.targetAccountId : s.sourceAccountId)) {
+                throw new EnableBankingCore.BankException(tr("The schedule changed meanwhile (already entered?). Download again.", "Zlecenie zmieniło się w międzyczasie (już wprowadzone?). Pobierz ponownie."));
+            }
+            frequency = c.getString(1);
+            twiceDay = c.getInt(2);
+        }
+        try (Cursor c = db.rawQuery("SELECT 1 FROM txnTable WHERE guid LIKE ?", new String[] {s.guid + "_" + s.date + "%"})) {
+            if (c.moveToFirst()) throw new EnableBankingCore.BankException(tr("This schedule occurrence is already in the register.", "To wystąpienie zlecenia jest już w rejestrze."));
+        }
+        if (w.decision.amount != s.amount && !s.simple()) {
+            throw new EnableBankingCore.BankException(tr("The amount differs from the schedule (transfer or split): add it as new or fix the schedule.", "Kwota różni się od zlecenia (przelew lub podział): dodaj jako nową albo popraw zlecenie."));
+        }
+        Class<?> adapterClass = Class.forName(C + "c.f");
+        Class<?> dateClass = Class.forName("a.a.a");
+        Object state;
+        try {
+            state = Class.forName(C + "app.a.b").getMethod("a", adapterClass, long.class).invoke(null, adapter, s.id);
+        } catch (InvocationTargetException wrapped) {
+            throw wrapped.getCause() instanceof Exception ? (Exception) wrapped.getCause() : wrapped;
+        }
+        String occurrence = BankImportCore.occurrenceGuid(s);
+        date(state, row.date);
+        call(state, "c", new Class<?>[] {String.class}, occurrence);
+        call(state, "e", new Class<?>[] {String.class}, occurrence + "_T_0");
+        call(state, "a", new Class<?>[] {boolean.class}, false);
+        Object today = no(Class.forName(C + "app.d").getMethod("k").invoke(null), "a");
+        call(state, "a", new Class<?>[] {dateClass}, today);
+        call(state, "d", new Class<?>[] {String.class}, BankImportCore.memo((String) no(state, "A"), row,
+            BankImportCore.writtenMarker(row, w.decision.marker)));
+        if (w.decision.amount != s.amount) call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
+        call(state, "a", new Class<?>[] {int.class}, row.pending || s.reverse ? 0 : 1);
+        List<Object> one = new ArrayList<>();
+        one.add(state);
+        Object saver = Class.forName(C + "backend.r").getConstructor(Context.class, List.class, int.class,
+            android.location.Location.class, Class.forName(C + "backend.j")).newInstance(context, one, SAVE, null, budget);
+        Set<?> touched = (Set<?>) no(saver, "a");
+        if (touched == null) throw new EnableBankingCore.BankException(tr("The original save returned no result.", "Oryginalny zapis nie zwrócił wyniku."));
+        if (s.reverse && !row.pending) {
+            // The original scheduler enters the source side first. Clear the side actually reported by the bank.
+            long peerId;
+            try (Cursor peer = db.rawQuery("SELECT b._id FROM txnTable a JOIN txnTable b ON b.guid=a.transferGuid"
+                + " WHERE a.guid=? AND b.accountId=? AND b.amount=? AND b.deleted=0",
+                new String[]{occurrence, Long.toString(w.accountId), Long.toString(w.decision.amount)})) {
+                if (!peer.moveToFirst()) throw new EnableBankingCore.BankException(tr("The other side of the schedule was not found.", "Nie znaleziono drugiej strony zlecenia."));
+                peerId = peer.getLong(0);
+            }
+            Object peer = load(peerId);
+            call(peer, "a", new Class<?>[]{int.class}, 1);
+            Object savePeer = Class.forName(C + "backend.r").getConstructor(Context.class, List.class, int.class,
+                android.location.Location.class, Class.forName(C + "backend.j")).newInstance(context,
+                java.util.Collections.singletonList(peer), SAVE, null, budget);
+            Set<?> peerTouched = (Set<?>) no(savePeer, "a");
+            if (peerTouched == null) throw new EnableBankingCore.BankException(tr("The transfer clearing was not saved.", "Nie zapisano rozliczenia transferu."));
+            Set<Object> both = new java.util.HashSet<>(touched);
+            both.addAll(peerTouched);
+            touched = both;
+        }
+        Object knowledge = no(budget, "e");
+        if ("Once".equals(frequency)) {
+            Object table = Class.forName(C + "c.v").getMethod("d").invoke(null);
+            Class.forName(C + "c.z").getMethod("a", adapterClass, Class.forName(C + "c.k"), long.class, Class.forName(C + "cloud.q"))
+                .invoke(null, adapter, table, s.id, knowledge);
+        } else {
+            Object at = dateClass.getConstructor(String.class).newInstance(s.date);
+            Object next = Class.forName(C + "c.v").getMethod("a", dateClass, String.class, int.class).invoke(null, at, frequency, twiceDay);
+            Object builder = Class.forName(C + "c.ai").newInstance();
+            call(builder, "c", new Class<?>[] {String.class}, call(next, "a", new Class<?>[] {String.class}, "YYYY-MM-DD"));
+            call(builder, "d", new Class<?>[] {boolean.class}, false);
+            call(builder, "f", new Class<?>[] {String.class}, no(knowledge, "f"));
+            call(builder, "a", new Class<?>[] {adapterClass, long.class}, adapter, s.id);
+        }
+        return touched;
+    }
+
+    boolean onBudget(long accountId) {
+        try (Cursor c = db.rawQuery("SELECT onBudget FROM accountTable WHERE _id = ?", new String[] {Long.toString(accountId)})) {
+            return !c.moveToFirst() || c.getInt(0) != 0;
+        }
+    }
+
+    /** This screen is not the original overview: queue the original sync so the import is not left unsent. */
+    void queueSync() {
+        try {
+            Class<?> reason = Class.forName(C + "cloud.o$a");
+            Class.forName(C + "cloud.o").getMethod("a", Context.class, Class.forName(C + "cloud.g"), reason)
+                .invoke(null, context, budget, reason.getField("a").get(null));
+        } catch (Throwable ignored) {
+            // Saved locally; the original overview sends it when the budget screen is opened.
+        }
+    }
+
+    static String today(int minusDays) {
+        Calendar c = Calendar.getInstance();
+        c.add(Calendar.DAY_OF_YEAR, -minusDays);
+        return String.format(Locale.ROOT, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+    }
+}

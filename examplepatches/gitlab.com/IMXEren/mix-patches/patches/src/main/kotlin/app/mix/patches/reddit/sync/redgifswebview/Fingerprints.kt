@@ -9,7 +9,7 @@ package app.mix.patches.reddit.sync.redgifswebview
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.util.getReference
+import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val IMAGE_VIEWER_FRAGMENT_CLASS =
@@ -17,20 +17,27 @@ internal const val IMAGE_VIEWER_FRAGMENT_CLASS =
 internal const val WEBVIEW_FRAGMENT_CLASS =
     "Lcom/laurencedawson/reddit_sync/ui/fragments/WebViewFragment;"
 
-// All failures in Sync's Redgifs Volley request chain reach this listener. Match the stable
-// interface callback and outer fragment structure without relying on the inner class name.
-internal val redgifsErrorListenerFingerprint = Fingerprint(
+// The Redgifs listener also calls the fragment's one-argument failure handler;
+// other ImageViewer error listeners have the same fields and callback signature.
+internal object RedgifsErrorListenerFingerprint : Fingerprint(
     name = "onErrorResponse",
     parameters = listOf("Lcom/android/volley/VolleyError;"),
     returnType = "V",
-    custom = { _, classDef ->
+    interfaces = listOf("Lcom/android/volley/Response\$ErrorListener;"),
+    custom = { method, classDef ->
         classDef.type.startsWith(IMAGE_VIEWER_FRAGMENT_CLASS.dropLast(1) + "$") &&
                 classDef.fields.any { it.type == IMAGE_VIEWER_FRAGMENT_CLASS } &&
-                classDef.fields.any { it.type == "Ljava/lang/String;" }
+                classDef.fields.any { it.type == "Ljava/lang/String;" } &&
+                method.instructions.any {
+                    val reference = it.getReference<MethodReference>()
+                    reference?.definingClass == IMAGE_VIEWER_FRAGMENT_CLASS &&
+                            reference.parameterTypes == listOf(IMAGE_VIEWER_FRAGMENT_CLASS) &&
+                            reference.returnType == "V"
+                }
     },
 )
 
-internal val webViewClientOnPageFinishedFingerprint = Fingerprint(
+internal object WebViewClientOnPageFinishedFingerprint : Fingerprint(
     name = "onPageFinished",
     parameters = listOf("Landroid/webkit/WebView;", "Ljava/lang/String;"),
     returnType = "V",
@@ -39,15 +46,15 @@ internal val webViewClientOnPageFinishedFingerprint = Fingerprint(
     },
 )
 
-// Match onViewCreated by the cookie-clearing call rather than Sync's obfuscated method name.
-internal val webViewFragmentOnViewCreatedFingerprint = Fingerprint(
+// Match onViewCreated by its CookieManager lookup, which survives either session patch.
+internal object WebViewFragmentOnViewCreatedFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
     returnType = "V",
     custom = { method, classDef ->
         classDef.type == WEBVIEW_FRAGMENT_CLASS && method.instructions.any {
             val reference = it.getReference<MethodReference>()
             reference?.definingClass == "Landroid/webkit/CookieManager;" &&
-                    reference.name == "removeAllCookie"
+                    reference.name == "getInstance"
         }
     },
 )

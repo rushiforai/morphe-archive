@@ -11,6 +11,9 @@ gets fixed where it can be and a warning where it can't, since wording never hol
 The indexed bundle description ends with the cut release's ### groups so Morphe Manager can show the
 current release's full change list.
 
+A bullet labeled **Tooling:** or **Docs:** is a development-only change. It stays in CHANGELOG.md and
+never reaches the GitHub notes, Manager's text or What's new.
+
 Between releases the README's install steps and the bug form name the PineDrama build the published
 release patches, and a "- Next release:" line under Supported target names the one main declares.
 index moves both onto that build and drops the line.
@@ -29,6 +32,7 @@ NOTES = ROOT / "extensions/pinedrama/src/main/l10n/notes"
 LANGUAGES = ("az", "de", "es", "in", "it", "pt-rBR", "ru", "tr", "zh-Hans")
 VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 GUIDE = "concepts/patch-development.md"
+DEV_ONLY = re.compile(r"^\* \*\*(?:Tooling|Docs):\*\* ")
 # The README's Supported target lines, and the line naming the build the next release patches.
 SUPPORTED_VERSION = re.compile(
     r"^- Version: \[(?P<version>\d+\.\d+\.\d+)\]\((?P<url>[^)\s]+)\), on APKMirror since (?P<date>\d{4}-\d{2}-\d{2})\.$",
@@ -84,16 +88,21 @@ def bullets(body: str) -> list[str]:
     return [line for line in body.split("\n") if line.startswith("* ")]
 
 
-def grouped_changelog(body: str) -> str:
-    """The ### groups Manager shows. Loose bullets go under Changes and a line under a bullet joins it."""
+def grouped_changelog(body: str, shipped: bool = False) -> str:
+    """The ### groups Manager shows. Loose bullets go under Changes and a line under a bullet joins it.
+    With shipped, development-only bullets and any group they leave empty are dropped."""
     groups: dict[str, list[str]] = {}
     heading = "Changes"
+    skipping = False
     for line in body.split("\n"):
         if line.startswith("### "):
             heading = line[4:].strip() or "Changes"
+            skipping = False
         elif line.startswith("* "):
-            groups.setdefault(heading, []).append(line)
-        elif line.strip() and groups.get(heading):
+            skipping = shipped and DEV_ONLY.match(line) is not None
+            if not skipping:
+                groups.setdefault(heading, []).append(line)
+        elif line.strip() and not skipping and groups.get(heading):
             groups[heading][-1] += " " + line.strip()
     return "\n\n".join(f"### {name}\n\n" + "\n".join(items) for name, items in groups.items())
 
@@ -112,16 +121,16 @@ def cut(args) -> None:
     if newest and tuple(map(int, args.version.split("."))) <= tuple(map(int, newest.group(1).split("."))):
         fail(f"{args.version} must be newer than {newest.group(1)}")
     grouped = grouped_changelog(body)
-    items = bullets(grouped)
-    if not items:
+    if not bullets(grouped):
         fail("Unreleased is empty")
+    items = bullets(grouped_changelog(body, shipped=True))
     heading = f"## {args.version} ({date})"
     new = "## Unreleased\n\n" + heading + "\n\n" + grouped + "\n\n"
     start = text.index("## Unreleased\n")
     end = start + len("## Unreleased\n") + len(body)
     write(CHANGELOG, text[:start] + new + text[end:].lstrip("\n"))
-    # What's new reads en.txt, one summary per bullet. A draft that doesn't line up gives way to
-    # the CHANGELOG's own words.
+    # What's new reads en.txt, one summary per shipped bullet. A draft that doesn't line up gives
+    # way to the CHANGELOG's own words.
     english = NOTES / "en.txt"
     table = read(english)
     drafted = section(table, "Unreleased")
@@ -137,7 +146,8 @@ def cut(args) -> None:
         if path.exists() and (section(read(path), "Unreleased") or "").strip():
             write(path, read(path).replace("## Unreleased\n", heading + "\n", 1))
             translated += 1
-    print(f"[release] {len(items)} bullets under {heading}; What's new drafted in {translated} of {len(LANGUAGES)} tables")
+    print(f"[release] {len(bullets(grouped))} bullets under {heading}, {len(items)} of them shipped; "
+          f"What's new drafted in {translated} of {len(LANGUAGES)} tables")
 
 
 MANAGER = re.compile(r"Use Morphe Manager (\d+\.\d+\.\d+) or newer")
@@ -155,7 +165,7 @@ def github_notes(args) -> None:
     body = section(read(CHANGELOG), args.version + " (")
     if body is None:
         fail(f"CHANGELOG has no published {args.version}")
-    items = bullets(grouped_changelog(body))
+    items = bullets(grouped_changelog(body, shipped=True))
     intro = read(Path(args.intro)).strip()
     update = (f"Refresh the HushPine source in Morphe Manager {manager_floor()} or newer and patch PineDrama "
               "again. Keep the manager's existing signing key so your login and settings carry over. "
@@ -318,7 +328,7 @@ def index(args) -> None:
     release_body = section(read(CHANGELOG), args.version)
     if release_body is None:
         fail(f"CHANGELOG has no dated {args.version} heading. Run cut first.")
-    groups = grouped_changelog(release_body)
+    groups = grouped_changelog(release_body, shipped=True)
     apks = "the supported APK" if len(targets) == 1 else f"all {counted(len(targets))} supported APKs"
     readme_summary = undash(readme_summary)
     description = undash(

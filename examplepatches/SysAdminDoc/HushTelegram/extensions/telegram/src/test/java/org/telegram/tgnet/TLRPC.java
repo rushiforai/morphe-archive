@@ -94,8 +94,61 @@ public final class TLRPC {
     }
 
     public static class TL_messages_sendMedia {
+        public int flags;
         public InputPeer peer;
+        public InputMedia media;
+        public String message;
+        public long random_id;
+        public java.util.ArrayList<Object> entities = new java.util.ArrayList<>();
     }
+
+    /** An album's send: Telegram fills the list where it declares it. */
+    public static class TL_messages_sendMultiMedia {
+        public int flags;
+        public InputPeer peer;
+        public java.util.ArrayList<TL_inputSingleMedia> multi_media = new java.util.ArrayList<>();
+    }
+
+    public static class TL_inputSingleMedia {
+        public int flags;
+        public InputMedia media;
+        public long random_id;
+        public String message;
+        public java.util.ArrayList<Object> entities = new java.util.ArrayList<>();
+    }
+
+    public static class InputMedia {
+        public int flags;
+        public boolean spoiler;
+    }
+
+    public static class TL_inputMediaPhoto extends InputMedia {
+        public InputPhoto id;
+    }
+
+    public static class TL_inputMediaDocument extends InputMedia {
+        public InputDocument id;
+    }
+
+    public static class InputPhoto {
+        public long id;
+        public long access_hash;
+        public byte[] file_reference;
+    }
+
+    public static class TL_inputPhoto extends InputPhoto { }
+
+    public static class InputDocument {
+        public long id;
+        public long access_hash;
+        public byte[] file_reference;
+    }
+
+    public static class TL_inputDocument extends InputDocument { }
+
+    public static class Updates { }
+
+    public static class TL_updates extends Updates { }
 
     public static class TL_inputEncryptedChat {
         public int chat_id;
@@ -153,12 +206,16 @@ public final class TLRPC {
         public Peer peer_id;
         public TL_messageReactions reactions;
         public MessageMedia media;
+        public String message;
+        public java.util.ArrayList<Object> entities = new java.util.ArrayList<>();
+        public long grouped_id;
     }
 
     /** A message's attachment: a photo or a document, each null for the other kind. */
     public static class MessageMedia {
         public Photo photo;
         public Document document;
+        public boolean spoiler;
     }
 
     public static class TL_messageMediaPhoto extends MessageMedia { }
@@ -166,8 +223,15 @@ public final class TLRPC {
     public static class TL_messageMediaDocument extends MessageMedia { }
 
     public static class Photo {
+        public long id;
+        public long access_hash;
+        public byte[] file_reference;
         public java.util.ArrayList<PhotoSize> sizes = new java.util.ArrayList<>();
     }
+
+    public static class TL_photo extends Photo { }
+
+    public static class TL_photoEmpty extends Photo { }
 
     public static class PhotoSize {
         public String type;
@@ -185,7 +249,12 @@ public final class TLRPC {
 
     public static class TL_photoSizeEmpty extends PhotoSize { }
 
+    public static class TL_document extends Document { }
+
     public static class Document {
+        public long id;
+        public long access_hash;
+        public byte[] file_reference;
         public long size;
         public java.util.ArrayList<PhotoSize> thumbs = new java.util.ArrayList<>();
     }

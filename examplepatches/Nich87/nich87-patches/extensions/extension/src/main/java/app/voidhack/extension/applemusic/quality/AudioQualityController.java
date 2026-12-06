@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -12,12 +14,25 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.TextView;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /**
  * Entry points wired by AudioQualitySheetPatch into Apple Music's Now Playing
  * audio quality badge views and native settings navigation.
  */
 public final class AudioQualityController {
     private static final String TAG = "VoidhackAudioQuality";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    // Native bindings and refreshes use the main thread. The map follows the views' lifetime.
+    private static final Map<TextView, EntryState> BOUND_ENTRIES = new WeakHashMap<>();
+    private static final Runnable REFRESH_ENTRIES =
+            () -> BOUND_ENTRIES.forEach(AudioQualityController::renderQualityEntry);
+
+    private static final class EntryState {
+        boolean trackHasAtmos;
+        boolean aac;
+    }
 
     private AudioQualityController() {}
 
@@ -46,6 +61,40 @@ public final class AudioQualityController {
         } catch (Throwable t) {
             Log.w(TAG, "Failed to bind secondary audio badge", t);
         }
+    }
+
+    public static void updateQualityEntry(View badge, int capabilities, String codec) {
+        if (!AudioQualityFeatures.playbackQualitySwitch() || badge == null
+                || !(badge.getParent() instanceof View parent)) return;
+        if (!(parent.findViewWithTag("voidhack_quality_action") instanceof TextView entry)) return;
+        EntryState state = BOUND_ENTRIES.computeIfAbsent(entry, unused -> new EntryState());
+        state.trackHasAtmos = (capabilities & AudioQualityModels.CAP_DOLBY_ATMOS) != 0;
+        state.aac = "AAC".equals(AudioQualityModels.normalizeCodecLabel(codec));
+        renderQualityEntry(entry, state);
+    }
+
+    static synchronized void requestQualityEntryRefresh() {
+        if (AudioQualityFeatures.playbackQualitySwitch() && !MAIN.hasCallbacks(REFRESH_ENTRIES)) {
+            MAIN.post(REFRESH_ENTRIES);
+        }
+    }
+
+    private static void renderQualityEntry(TextView entry, EntryState state) {
+        if (!(entry.getParent() instanceof View parent)) return;
+        Context context = parent.getContext();
+        View nativeLabel = parent.findViewById(AudioQualityStrings.id(context, "id", "audio_badge_with_text"));
+        View nativeIcon = parent.findViewById(AudioQualityStrings.id(context, "id", "audio_badge_no_text"));
+        boolean spatial = state.trackHasAtmos
+                || Boolean.TRUE.equals(SpatialRenditions.binauralAvailable());
+        boolean binaural = SpatialRenditions.playingBinaural();
+        boolean show = spatial && (binaural || state.aac) && nativeIcon != null && nativeIcon.getVisibility() != View.VISIBLE
+                && nativeLabel != null && nativeLabel.getVisibility() != View.VISIBLE;
+        if (show) {
+            String label = binaural ? AudioQualityStrings.text(context, "playback_mode_binaural") : "AAC";
+            if (!label.contentEquals(entry.getText())) entry.setText(label);
+            if (!entry.hasOnClickListeners()) entry.setOnClickListener(v -> nativeIcon.performClick());
+        }
+        entry.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     /**

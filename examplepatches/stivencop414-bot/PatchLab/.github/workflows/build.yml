@@ -1,0 +1,57 @@
+name: Build
+
+# Builds the patch bundle for pull requests and for branches other than main, which the release
+# workflow does not run for. The bundle is uploaded, so changes can be tested on a device before a release.
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Build Obsidian native DEX and TypeScript runtime
+        run: bash extensions/obsidian/build_extensions.sh
+
+      - name: Build patches
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      # The extensions are smali in Kotlin strings, assembled only when an app is patched.
+      - name: Assemble extension smali
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:checkExtensionSmali --no-daemon
+
+      - name: Upload patch bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-${{ github.sha }}
+          path: patches/build/libs/patches-*.mpp
+          if-no-files-found: error

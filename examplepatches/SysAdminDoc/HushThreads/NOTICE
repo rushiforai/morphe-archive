@@ -29,16 +29,24 @@ Saving photos and videos comes from HushGram, the Instagram sibling, which
 took Hushfacebook's save engine and fitted it to Meta's media model that
 Threads shares.
 
-The Restart row in settings, and the way Threads reopens on the same settings
-page after it, come from HushPinterest, the Pinterest sibling.
+The count of changes waiting on a restart, and the way Threads reopens on the
+same settings page after it, come from HushPinterest, the Pinterest sibling.
 
-The settings screen's look, with the logo header that folds away, sections
-that open in place and the Pause button in the top bar, was designed for
-HushGram and comes here through Hushfacebook.
+The settings screen's look was designed for HushGram. The logo header that
+folds away and the Pause button in the top bar came here through
+Hushfacebook. The category pages, the green Tap to apply changes bar, the ?
+that opens a switch's description and the red "Meta can see this." lines
+were ported straight from HushGram.
 
 The Traditional Chinese translation started from the one NikolaJyun made in
 their HushThreads fork. Rows HushThreads shares with HushGram came from
 HushGram's Italian, Korean and Chinese tables.
+
+The Hide the Create group button patch was contributed by NikolaJyun in
+pull request #31, with the idea taken from HushGram's share sheet group
+buttons. The Arabic translation was contributed by hamedhani1998.
+Filter comments, and its reading of a reply's link preview, were contributed
+by Cuhosuaxemay in pull requests #21 and #35.
 
   HushThreads                 https://github.com/SysAdminDoc/HushThreads
   HushThreads (NikolaJyun)    https://github.com/NikolaJyun/HushThreads

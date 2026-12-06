@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.returnEarly
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_HABITNOW
+import app.rimixyz.patches.shared.verifyTarget
 
 private const val OBJECT = "Lcom/aantik/vmrunnerlogger/Object;"
 private const val RESTORE = "Lcom/aantik/vmrunnerlogger/RePairipRestore;"
@@ -80,7 +81,7 @@ val bypassPairIpInHabitNowPatch = patch(
     }
 
     execute {
-        verifyHabitNowTarget()
+        verifyTarget(COMPATIBILITY_HABITNOW)
 
         // 1. substui o unico launch do VM pelo restore dos valores baked
         HabitNowLaunchFingerprint.let { match ->

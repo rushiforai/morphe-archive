@@ -191,3 +191,28 @@ internal object MyAuthoredCustomFeedsListFingerprint : Fingerprint(
         ),
     ),
 )
+
+internal object ProfileScreenNavigatorFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Z",
+        "Lcom/reddit/profile/navigation/UserProfileDestination;",
+        "Lcom/reddit/analytics/goodvisits/screenreferrer/AnalyticsScreenReferrer;",
+        "Z",
+    ),
+    filters = listOf(
+        string("username"),
+        methodCall(
+            opcode = Opcode.INVOKE_DIRECT,
+            definingClass = "Lcom/reddit/profile/ui/screens/detail/ProfileDetailsScreen;",
+            name = "<init>",
+        ),
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("Landroid/content/Context;", "Lcom/reddit/screen/BaseScreen;", "L"),
+            returnType = "V",
+        ),
+    ),
+)

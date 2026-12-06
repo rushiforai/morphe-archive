@@ -9,14 +9,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -87,29 +85,6 @@ private object LyricsClock : Fingerprint(
     custom = { method, _ -> method.parameterTypes.take(2) == listOf(SONG_INFO_PTR, "J") },
 )
 
-internal val lrclibLyricsResources = resourcePatch {
-    execute {
-        listOf("values", "values-ja").forEach { directory ->
-            checkNotNull(
-                AppleMusicApplicationCreate::class.java.getResourceAsStream(
-                    "/applemusic/lyrics/$directory/voidhack_lrclib_lyrics.xml",
-                ),
-            ).use { input ->
-                document(input).use { translations ->
-                    document("res/$directory/strings.xml").use { destination ->
-                        val entries = translations.getElementsByTagName("string")
-                        for (index in 0 until entries.length) {
-                            destination.documentElement.appendChild(
-                                destination.importNode(entries.item(index), true),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /**
  * Shared internal TTML / lyrics lifecycle pipeline used by LRCLIB lyrics,
  * On-device pronunciation guides, and Lyrics editor so any combination of those
@@ -117,10 +92,9 @@ internal val lrclibLyricsResources = resourcePatch {
  */
 internal val lyricsBasePatch = bytecodePatch {
     dependsOn(
-        lrclibLyricsResources,
+        lyricsSettingsPatch,
         appleMusicOfficialPronunciation,
     )
-    extendWith("extensions/extension.mpe")
 
     execute {
         // 1. Capture application context on app startup.
@@ -238,24 +212,5 @@ internal val lyricsBasePatch = bytecodePatch {
             0,
             "invoke-static/range {p0 .. p3}, $KARAOKE_HOOK->syncPosition(Ljava/lang/Object;Ljava/lang/Object;J)V",
         )
-
-        // 6. Add dynamic Lyrics settings entry to Apple Music Settings.
-        LibrarySettingsCreated.method.addInstruction(
-            0,
-            "invoke-static/range {p0 .. p0}, $LYRICS_CONTROLLER->attachSettings(Ljava/lang/Object;)V",
-        )
-        LibrarySettingsItems.method.apply {
-            checkNotNull(implementation).instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }.reversed().forEach { (index, instruction) ->
-                    val register = (instruction as OneRegisterInstruction).registerA
-                    addInstructions(
-                        index,
-                        """
-                            invoke-static/range {v$register .. v$register}, $LYRICS_CONTROLLER->withSettings(Ljava/util/List;)Ljava/util/List;
-                            move-result-object v$register
-                        """,
-                    )
-                }
-        }
     }
 }

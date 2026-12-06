@@ -8,6 +8,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.settings.patchLabSettingsPatch
@@ -17,6 +18,7 @@ import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.returnEarly
+import app.morphe.util.requireLocalRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -221,6 +223,21 @@ val spoofVideoStreamsPatch = patch(
                 !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == STREAMING_DATA_DESCRIPTOR
             } ?: throw PatchException("No StreamingData field on $responseType")
 
+            // VideoDetails and PlayabilityStatus are protobuf messages, like the response: they descend from its
+            // topmost base class. A ByteString field, read between them, does not, whatever its obfuscated name.
+            fun superclassesOf(type: String): List<String> {
+                val chain = mutableListOf<String>()
+                var current = classDefByOrNull(type)?.superclass
+                while (current != null && current != "Ljava/lang/Object;" && current !in chain) {
+                    chain += current
+                    current = classDefByOrNull(current)?.superclass
+                }
+                return chain
+            }
+            val messageBase = superclassesOf(responseType).lastOrNull()
+                ?: throw PatchException("No protobuf base class above $responseType")
+            fun isMessage(type: String) = messageBase in superclassesOf(type)
+
             val insns = ctor.instructions.toList()
             val streamingPutIdx = ctor.indexOfFirstInstructionOrThrow {
                 opcode == Opcode.IPUT_OBJECT &&
@@ -233,7 +250,7 @@ val spoofVideoStreamsPatch = patch(
                 if (insn.opcode == Opcode.IGET_OBJECT) {
                     val f = insn.getReference<FieldReference>()
                     if (f != null && f.definingClass == responseType && f.type.startsWith("L") &&
-                        f.type != STREAMING_DATA_DESCRIPTOR && f.type != "Lbcax;"
+                        f.type != STREAMING_DATA_DESCRIPTOR && isMessage(f.type)
                     ) f else null
                 } else null
             } ?: throw PatchException("No VideoDetails field on $responseType")
@@ -388,7 +405,7 @@ val spoofVideoStreamsPatch = patch(
                     val f = insn.getReference<FieldReference>()
                     if (f != null && f.definingClass == responseType && f.type.startsWith("L") &&
                         f.type != STREAMING_DATA_DESCRIPTOR && f.type != videoDetailsField.type &&
-                        f.type != "Lbcax;"
+                        isMessage(f.type)
                     ) f else null
                 } else null
             } ?: throw PatchException("No PlayabilityStatus field on $responseType")
@@ -570,6 +587,7 @@ val spoofVideoStreamsPatch = patch(
                 !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == vdType
             } ?: throw PatchException("No $vdType field on $sabrStreamingModelType")
 
+            match.method.requireLocalRegisters(1)
             match.method.addInstructionsWithLabels(
                 0,
                 """
@@ -606,7 +624,15 @@ val spoofVideoStreamsPatch = patch(
                 throw PatchException("Could not find UMP boolean gate in ${openMethod.definingClass}->${openMethod.name}")
             }
             val flagReg = (insns[boolIdx] as TwoRegisterInstruction).registerA
-            val tmpReg = if (flagReg == 0) 1 else 0
+            // A register the original code writes before it reads it, so the hook can use it.
+            val tmpReg = try {
+                openMethod.findFreeRegister(boolIdx + 1, flagReg)
+            } catch (e: IllegalArgumentException) {
+                throw PatchException("No free register after the UMP gate in ${openMethod.definingClass}->${openMethod.name}: ${e.message}")
+            }
+            if (tmpReg > 15) {
+                throw PatchException("Free register v$tmpReg after the UMP gate is above v15, which iget-object cannot use")
+            }
             openMethod.addInstructionsWithLabels(
                 boolIdx + 1,
                 """
@@ -724,6 +750,7 @@ val spoofVideoStreamsPatch = patch(
         }
 
         // 6. Bypass Onesie compatibility constraint & Reel GetWatch feature flag while spoofing is active.
+        OnesieCompatibilityCheckFingerprint.method.requireLocalRegisters(1)
         OnesieCompatibilityCheckFingerprint.method.addInstructionsWithLabels(
             0,
             """
@@ -736,6 +763,7 @@ val spoofVideoStreamsPatch = patch(
                 nop
             """.trimIndent(),
         )
+        ReelWatchFeatureFlagFingerprint.methodOrNull?.requireLocalRegisters(1)
         ReelWatchFeatureFlagFingerprint.methodOrNull?.addInstructionsWithLabels(
             0,
             """

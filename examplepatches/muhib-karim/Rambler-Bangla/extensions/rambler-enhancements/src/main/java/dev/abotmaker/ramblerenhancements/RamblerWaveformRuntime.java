@@ -1,9 +1,9 @@
 package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -28,10 +28,19 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class RamblerWaveformRuntime {
     private static final String TAG = "RamblerWaveform";
     private static final long SPEECH_STALE_MS = 260L;
+    private static final long SETTINGS_CACHE_TTL_MS = 500L;
+    private static final int DEFAULT_THEME_ACCENT = 0xFF4285F4;
 
     private static final Object LOCK = new Object();
     private static final WeakHashMap<Drawable, Session> SESSIONS =
             new WeakHashMap<Drawable, Session>();
+
+    private static final Object SETTINGS_CACHE_LOCK = new Object();
+    private static volatile RamblerWaveformSettings.SettingsSnapshot cachedSettings;
+    private static volatile long settingsUpdatedMs = Long.MIN_VALUE;
+    private static volatile SharedPreferences settingsListenerPrefs;
+    private static final SharedPreferences.OnSharedPreferenceChangeListener SETTINGS_LISTENER =
+            (prefs, key) -> invalidateSettingsCache();
 
     private static volatile Context applicationContext;
     private static volatile RamblerWaveformSettings.SettingsSnapshot snapshotOverrideForTesting;
@@ -41,13 +50,22 @@ public final class RamblerWaveformRuntime {
     private RamblerWaveformRuntime() {
     }
 
+    private static void invalidateSettingsCache() {
+        cachedSettings = null;
+        settingsUpdatedMs = Long.MIN_VALUE;
+    }
+
     public static void seedApplicationContext(Context context) {
         if (context == null) {
             return;
         }
         Context app = context.getApplicationContext();
-        applicationContext = app != null ? app : context;
-        RamblerFlagRuntime.seedAndRefreshIfNeeded(context);
+        Context resolved = app != null ? app : context;
+        applicationContext = resolved;
+        // RamblerWaveformSettings.write* calls seedApplicationContext; invalidate the frame cache
+        // so user tuning/style changes take effect immediately on the next drawn frame.
+        invalidateSettingsCache();
+        RamblerFlagRuntime.seedAndRefreshIfNeeded(resolved);
     }
 
     static void setSnapshotOverrideForTesting(
@@ -57,9 +75,27 @@ public final class RamblerWaveformRuntime {
 
     static void clearForTesting() {
         snapshotOverrideForTesting = null;
+        applicationContext = null;
         handlesByDrawableClass.clear();
         synchronized (LOCK) {
             SESSIONS.clear();
+        }
+        synchronized (SETTINGS_CACHE_LOCK) {
+            if (settingsListenerPrefs != null) {
+                try {
+                    settingsListenerPrefs.unregisterOnSharedPreferenceChangeListener(
+                            SETTINGS_LISTENER);
+                } catch (Throwable ignored) {
+                }
+                settingsListenerPrefs = null;
+            }
+            cachedSettings = null;
+            settingsUpdatedMs = Long.MIN_VALUE;
+        }
+        synchronized (CONTEXT_META_LOCK) {
+            contextMetaUpdatedMs = Long.MIN_VALUE;
+            cachedReduceMotion = false;
+            cachedThemeAccent = DEFAULT_THEME_ACCENT;
         }
     }
 
@@ -88,7 +124,7 @@ public final class RamblerWaveformRuntime {
 
     public static void onSpeechLevel(int level, Drawable drawable, View view) {
         try {
-            if (view != null) {
+            if (view != null && applicationContext == null) {
                 seedApplicationContext(view.getContext());
             }
             if (drawable == null) {
@@ -133,10 +169,12 @@ public final class RamblerWaveformRuntime {
             }
 
             Context context = hostView != null ? hostView.getContext() : applicationContext;
-            if (context != null) {
-                seedApplicationContext(context);
+            if (applicationContext == null && context != null) {
+                Context app = context.getApplicationContext();
+                applicationContext = app != null ? app : context;
             }
-            RamblerWaveformSettings.SettingsSnapshot settings = resolveSettings(context);
+            long nowMs = SystemClock.uptimeMillis();
+            RamblerWaveformSettings.SettingsSnapshot settings = resolveSettingsCached(context, nowMs);
             if (settings == null) {
                 return false;
             }
@@ -154,16 +192,15 @@ public final class RamblerWaveformRuntime {
                 float stockDensity = context != null
                         ? context.getResources().getDisplayMetrics().density
                         : 3.0f;
-                long stockNow = SystemClock.uptimeMillis();
-                int stockLevel = (lastSpeechMs > 0L && (stockNow - lastSpeechMs) <= SPEECH_STALE_MS)
+                int stockLevel = (lastSpeechMs > 0L && (nowMs - lastSpeechMs) <= SPEECH_STALE_MS)
                         ? speechLevel
                         : 0;
-                DrawableState stockState = readDrawableState(drawable, session.drawableState);
+                DrawableState stockState = readDrawableState(drawable, session, 1.0f / 60.0f);
                 boolean stockPainted = session.stockBarRenderer.draw(
                         canvas,
                         stockBounds,
                         stockDensity,
-                        resolveThemeAccentCached(context, stockNow),
+                        resolveThemeAccentCached(context, nowMs),
                         stockLevel / 100.0f,
                         stockState.externalOpacity,
                         stockState.processing,
@@ -180,11 +217,8 @@ public final class RamblerWaveformRuntime {
                     ? context.getResources().getDisplayMetrics().density
                     : 3.0f;
             boolean isDark = context == null || isDarkMode(context);
-            long metaNow = SystemClock.uptimeMillis();
-            boolean reduceMotion = context != null && isReduceMotionCached(context, metaNow);
-            int themeAccent = resolveThemeAccentCached(context, metaNow);
-
-            DrawableState state = readDrawableState(drawable, session.drawableState);
+            boolean reduceMotion = context != null && isReduceMotionCached(context, nowMs);
+            int themeAccent = resolveThemeAccentCached(context, nowMs);
 
             long nowNanos = SystemClock.elapsedRealtimeNanos();
             float dt;
@@ -198,7 +232,8 @@ public final class RamblerWaveformRuntime {
             }
             session.lastDrawNanos = nowNanos;
 
-            long nowMs = SystemClock.uptimeMillis();
+            DrawableState state = readDrawableState(drawable, session, dt);
+
             int effectiveLevel = (lastSpeechMs > 0L && (nowMs - lastSpeechMs) <= SPEECH_STALE_MS)
                     ? speechLevel
                     : 0;
@@ -270,15 +305,67 @@ public final class RamblerWaveformRuntime {
     }
 
     static RamblerWaveformSettings.SettingsSnapshot resolveSettingsForLegacy(Context context) {
-        return resolveSettings(context);
+        return resolveSettingsCached(context, SystemClock.uptimeMillis());
     }
 
-    private static RamblerWaveformSettings.SettingsSnapshot resolveSettings(Context context) {
+    static boolean isReduceMotionForDrawable(Drawable drawable) {
+        View hostView = null;
+        if (drawable != null) {
+            synchronized (LOCK) {
+                Session session = SESSIONS.get(drawable);
+                if (session != null && session.hostView != null) {
+                    hostView = session.hostView.get();
+                }
+            }
+        }
+        Context context = hostView != null ? hostView.getContext() : applicationContext;
+        return context != null && isReduceMotionCached(context, SystemClock.uptimeMillis());
+    }
+
+    private static RamblerWaveformSettings.SettingsSnapshot resolveSettingsCached(
+            Context context, long nowMs) {
         RamblerWaveformSettings.SettingsSnapshot override = snapshotOverrideForTesting;
         if (override != null) {
             return override;
         }
-        return RamblerWaveformSettings.snapshot(context);
+        RamblerWaveformSettings.SettingsSnapshot snap = cachedSettings;
+        long updated = settingsUpdatedMs;
+        if (snap != null && updated != Long.MIN_VALUE) {
+            long age = nowMs - updated;
+            if (age >= 0L && age < SETTINGS_CACHE_TTL_MS) {
+                return snap;
+            }
+        }
+        synchronized (SETTINGS_CACHE_LOCK) {
+            RamblerWaveformSettings.SettingsSnapshot lockedSnap = cachedSettings;
+            long lockedUpdated = settingsUpdatedMs;
+            if (lockedSnap != null && lockedUpdated != Long.MIN_VALUE) {
+                long lockedAge = nowMs - lockedUpdated;
+                if (lockedAge >= 0L && lockedAge < SETTINGS_CACHE_TTL_MS) {
+                    return lockedSnap;
+                }
+            }
+            SharedPreferences prefs = RamblerWaveformSettings.preferencesOrNull(context);
+            if (prefs != null && settingsListenerPrefs != prefs) {
+                if (settingsListenerPrefs != null) {
+                    try {
+                        settingsListenerPrefs.unregisterOnSharedPreferenceChangeListener(
+                                SETTINGS_LISTENER);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                try {
+                    prefs.registerOnSharedPreferenceChangeListener(SETTINGS_LISTENER);
+                } catch (Throwable ignored) {
+                }
+                settingsListenerPrefs = prefs;
+            }
+            RamblerWaveformSettings.SettingsSnapshot fresh =
+                    RamblerWaveformSettings.snapshotFromPreferences(prefs);
+            cachedSettings = fresh;
+            settingsUpdatedMs = nowMs;
+            return fresh;
+        }
     }
 
     private static void computeEdgeInsetsDp(
@@ -331,7 +418,8 @@ public final class RamblerWaveformRuntime {
                 : (widthDp >= 220.0f ? 16.0f : defaultTrail);
     }
 
-    private static DrawableState readDrawableState(Drawable drawable, DrawableState state) {
+    private static DrawableState readDrawableState(Drawable drawable, Session session, float dt) {
+        DrawableState state = session.drawableState;
         state.reset();
         if (drawable instanceof RamblerLegacyWaveformDrawable) {
             // Android 12 and below: no Gboard shader exists; the legacy host carries the stage.
@@ -349,30 +437,32 @@ public final class RamblerWaveformRuntime {
             if (handles.stateHolderField != null) {
                 Object shader = handles.stateHolderField.get(drawable);
                 if (shader != null) {
-                    handles.ensureShaderFields(shader.getClass());
-                    if (handles.shaderProcessingField != null) {
-                        state.processing = handles.shaderProcessingField.getBoolean(shader);
+                    ShaderFields fields = handles.ensureShaderFields(shader.getClass());
+                    if (fields.processingField != null) {
+                        state.processing = fields.processingField.getBoolean(shader);
                     }
-                    if (handles.shaderCollapsingField != null) {
-                        state.collapsing = handles.shaderCollapsingField.getBoolean(shader);
+                    if (fields.collapsingField != null) {
+                        state.collapsing = fields.collapsingField.getBoolean(shader);
                     }
-                    // Gboard animates its own fade through globalAlpha. A Gboard build whose
-                    // shader fields do not line up can report ~0 here for a whole session; the
-                    // patcher then suppresses Gboard's bar for a frame we drew nothing in, which
-                    // leaves the light bar completely blank. Treat a near-zero read as "no
-                    // external fade" so the Hex animation stays visible; a genuine fade still
-                    // wins because it decays from 1 and only the last invisible frames are hit.
-                    if (handles.shaderGlobalAlphaField != null) {
-                        float alpha = handles.shaderGlobalAlphaField.getFloat(shader);
-                        state.externalOpacity = alpha > 0.002f
-                                ? HexDotScopeSimulation.clamp(alpha, 0.0f, 1.0f)
-                                : 1.0f;
-                    }
-                    if (handles.shaderCollapsingField == null
-                            || !handles.shaderCollapsingField.getBoolean(shader)) {
-                        // Still recording or processing: never carry a stale fade.
-                        if (state.externalOpacity <= 0.002f) {
-                            state.externalOpacity = 1.0f;
+                    // Gboard animates its own fade through globalAlpha. Avoid snapping
+                    // alpha <= 0.002f straight to 1.0f on frame 1 (which caused a 1-frame
+                    // full-bright flash on fade-in); instead ramp gently only if this session
+                    // has never seen a positive alpha and is not collapsing, so both normal
+                    // fade-in/out and broken-shader Gboard builds transition smoothly.
+                    if (fields.globalAlphaField != null) {
+                        float alpha = fields.globalAlphaField.getFloat(shader);
+                        if (alpha > 0.002f) {
+                            session.seenPositiveAlpha = true;
+                            session.zeroAlphaFallbackOpacity = 0.0f;
+                            state.externalOpacity = HexDotScopeSimulation.clamp(alpha, 0.0f, 1.0f);
+                        } else if (state.collapsing || session.seenPositiveAlpha) {
+                            session.zeroAlphaFallbackOpacity = 0.0f;
+                            state.externalOpacity = HexDotScopeSimulation.clamp(alpha, 0.0f, 1.0f);
+                        } else {
+                            float step = Math.max(0.05f, dt * 5.0f);
+                            session.zeroAlphaFallbackOpacity = Math.min(
+                                    1.0f, session.zeroAlphaFallbackOpacity + step);
+                            state.externalOpacity = session.zeroAlphaFallbackOpacity;
                         }
                     }
                 }
@@ -416,7 +506,7 @@ public final class RamblerWaveformRuntime {
     private static final Object CONTEXT_META_LOCK = new Object();
     private static volatile long contextMetaUpdatedMs = Long.MIN_VALUE;
     private static volatile boolean cachedReduceMotion;
-    private static volatile int cachedThemeAccent = Color.parseColor("#4285F4");
+    private static volatile int cachedThemeAccent = DEFAULT_THEME_ACCENT;
 
     private static void refreshContextMetaIfNeeded(Context context, long nowMs) {
         if (context == null) {
@@ -447,7 +537,7 @@ public final class RamblerWaveformRuntime {
 
     private static int resolveThemeAccentCached(Context context, long nowMs) {
         if (context == null) {
-            return Color.parseColor("#4285F4");
+            return DEFAULT_THEME_ACCENT;
         }
         refreshContextMetaIfNeeded(context, nowMs);
         return cachedThemeAccent;
@@ -467,7 +557,7 @@ public final class RamblerWaveformRuntime {
 
     private static int resolveThemeAccent(Context context) {
         if (context == null) {
-            return Color.parseColor("#4285F4");
+            return DEFAULT_THEME_ACCENT;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             try {
@@ -485,7 +575,7 @@ public final class RamblerWaveformRuntime {
         } catch (Throwable ignored) {
             // Fall back to default accent.
         }
-        return Color.parseColor("#4285F4");
+        return DEFAULT_THEME_ACCENT;
     }
 
     private static void logWarningSafely(String message, Throwable throwable) {
@@ -508,6 +598,8 @@ public final class RamblerWaveformRuntime {
         int speechLevel;
         long lastSpeechMs;
         long lastDrawNanos;
+        boolean seenPositiveAlpha;
+        float zeroAlphaFallbackOpacity;
     }
 
     private static final class DrawableState {
@@ -524,15 +616,29 @@ public final class RamblerWaveformRuntime {
         }
     }
 
+    private static final class ShaderFields {
+        final Class<?> shaderClass;
+        final Field processingField;
+        final Field collapsingField;
+        final Field globalAlphaField;
+
+        ShaderFields(
+                Class<?> shaderClass,
+                Field processingField,
+                Field collapsingField,
+                Field globalAlphaField) {
+            this.shaderClass = shaderClass;
+            this.processingField = processingField;
+            this.collapsingField = collapsingField;
+            this.globalAlphaField = globalAlphaField;
+        }
+    }
+
     private static final class ReflectionHandles {
         final Class<?> drawableClass;
         final Field stateHolderField;
         final Field cornerRadiusField;
-        volatile Class<?> shaderClass;
-        volatile Field shaderProcessingField;
-        volatile Field shaderCollapsingField;
-        volatile Field shaderExitFadeField;
-        volatile Field shaderGlobalAlphaField;
+        private volatile ShaderFields shaderFields;
 
         private ReflectionHandles(
                 Class<?> drawableClass, Field stateHolderField, Field cornerRadiusField) {
@@ -551,19 +657,24 @@ public final class RamblerWaveformRuntime {
             return new ReflectionHandles(cls, shaderField, radiusField);
         }
 
-        void ensureShaderFields(Class<?> cls) {
-            if (shaderClass == cls) {
-                return;
+        ShaderFields ensureShaderFields(Class<?> cls) {
+            ShaderFields current = shaderFields;
+            if (current != null && current.shaderClass == cls) {
+                return current;
             }
-            shaderProcessingField = findField(
-                    cls, RamblerDynamicConfig.SHADER_PROCESSING_FIELD, boolean.class);
-            shaderCollapsingField = findField(
-                    cls, RamblerDynamicConfig.SHADER_COLLAPSING_FIELD, boolean.class);
-            shaderExitFadeField = findField(
-                    cls, RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD, boolean.class);
-            shaderGlobalAlphaField = findField(
-                    cls, RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD, float.class);
-            shaderClass = cls;
+            synchronized (this) {
+                current = shaderFields;
+                if (current != null && current.shaderClass == cls) {
+                    return current;
+                }
+                ShaderFields next = new ShaderFields(
+                        cls,
+                        findField(cls, RamblerDynamicConfig.SHADER_PROCESSING_FIELD, boolean.class),
+                        findField(cls, RamblerDynamicConfig.SHADER_COLLAPSING_FIELD, boolean.class),
+                        findField(cls, RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD, float.class));
+                shaderFields = next;
+                return next;
+            }
         }
 
         private static Field findField(Class<?> cls, String name, Class<?> expectedType) {

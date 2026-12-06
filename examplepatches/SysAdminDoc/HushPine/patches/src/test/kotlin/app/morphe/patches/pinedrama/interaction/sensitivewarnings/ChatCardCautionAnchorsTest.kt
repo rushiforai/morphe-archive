@@ -35,7 +35,7 @@ private const val CONTROLS = "Lapp/morphe/extension/pinedrama/feed/SensitiveWarn
  * What hides the caution strip on a video shared into a chat (#258), held to each declared build:
  * one void method reads both labels from the card's extras, and after the patch each read goes
  * through chatCardLabel into the same register before anything else touches it. An APK without
- * PineDrama's DM code (48.0.3's APKMirror bundle) has no card, and only the writer names the key.
+ * PineDrama's DM code (48.0.4's APKMirror bundle) has no card, and only the writer names the key.
  */
 class ChatCardCautionAnchorsTest {
     @Test

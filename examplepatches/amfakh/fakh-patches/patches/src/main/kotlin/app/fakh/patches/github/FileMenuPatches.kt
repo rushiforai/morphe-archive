@@ -32,7 +32,7 @@ private const val MENU = "Landroid/view/Menu;"
  * Has the file screen hand its menu to the extension, with a context and the address of the file on the web. The
  * screen builds the address for its Share item; the three calls that lead to it are copied from there.
  */
-private val fileMenuPatch = bytecodePatch {
+internal val fileMenuPatch = bytecodePatch {
     dependsOn(apiTokenPatch)
     extendWith("extensions/extension.mpe")
 

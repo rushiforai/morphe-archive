@@ -98,7 +98,7 @@ public final class SyncSwitchActivity extends Activity {
         String chosen = BackendSelector.chosen();
         boolean dropbox = chosen == null || BackendSelector.DROPBOX.equals(chosen);
         if (changeFolder && (!dropbox || PlusEdition.TEST_ONLY)) {
-            new AlertDialog.Builder(this).setMessage(tr("Open a production Dropbox profile first.", "Najpierw otwórz produkcyjny profil Dropbox."))
+            new PlusTheme.Alert(this).setMessage(tr("Open a production Dropbox profile first.", "Najpierw otwórz produkcyjny profil Dropbox."))
                 .setPositiveButton("OK", (d, w) -> finish()).setOnCancelListener(d -> finish()).show();
             return;
         }
@@ -155,7 +155,7 @@ public final class SyncSwitchActivity extends Activity {
             return;
         }
         String destination = "/".equals(path) ? tr("the default Dropbox location", "domyślnego położenia Dropbox") : path;
-        new AlertDialog.Builder(this).setTitle(changeFolder ? tr("Change Dropbox folder?", "Zmienić folder Dropbox?") : tr("Change sync method?", "Zmienić synchronizację?"))
+        new PlusTheme.Alert(this).setTitle(changeFolder ? tr("Change Dropbox folder?", "Zmienić folder Dropbox?") : tr("Change sync method?", "Zmienić synchronizację?"))
             .setMessage(changeFolder ? tr("The app will restart and load the budgets from ", "Aplikacja uruchomi się ponownie i wczyta budżety z ") + destination
                 : tr("The local copy of the budget on this phone will be removed and the app restarts. Continue?", "Lokalna kopia budżetu na tym telefonie zostanie usunięta, a aplikacja uruchomi się ponownie. Kontynuować?"))
             .setPositiveButton(tr("Change", "Zmień"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {

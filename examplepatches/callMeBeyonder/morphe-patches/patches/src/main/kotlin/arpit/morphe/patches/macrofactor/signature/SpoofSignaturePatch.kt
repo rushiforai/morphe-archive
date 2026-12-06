@@ -17,8 +17,8 @@ private const val FALLBACK_CERT_HASH = "44 40 CF FB DA 84 8C 6C 8B 9E 02 84 79 5
 /**
  * Internal helper patch (not user-visible).
  *
- * Spoofs the signing-certificate hash read by GMS/Firebase by making
- * [GetSignatureHashFingerprint] return the SHA-1 of the ORIGINAL signing certificate.
+ * Spoofs the signing-certificate hash read by GMS/Firebase by making the method resolved by
+ * [gmsCertHashMethod] return the SHA-1 of the ORIGINAL signing certificate.
  *
  * This is what keeps Firebase App Check / Installations / Auth working when the
  * patched build is mounted over the genuine Play-signed install.
@@ -27,13 +27,14 @@ val signatureHashSpoofPatch = bytecodePatch(
     default = false
 ) {
     execute {
-        GetSignatureHashFingerprint.method.injectCertHashSpoof(inputCertSha1())
+        gmsCertHashMethod().injectCertHashSpoof(inputCertSha1())
     }
 }
 
 /**
  * Resolves GMS's certificate-hash method for any build: by shape first (works when R8 renamed
- * GMS, as in MacroFactor 5.8.13), then by the `AndroidUtilsLight` name (5.8.11 and older).
+ * GMS, as in MacroFactor 5.8.13 and MacroFactor Workouts 1.5.0), then by the
+ * `AndroidUtilsLight` name (5.8.11 and older).
  */
 internal fun BytecodePatchContext.gmsCertHashMethod(): MutableMethod =
     GetSignatureHashShapeFingerprint.matchOrNull()?.method

@@ -16,5 +16,6 @@ android {
 
 dependencies {
     compileOnly(project(":extensions:shared:library"))
-    compileOnly(libs.volley)
+    compileOnly(syncForRedditLibs.volley)
+    compileOnly(syncForRedditLibs.okhttp)
 }

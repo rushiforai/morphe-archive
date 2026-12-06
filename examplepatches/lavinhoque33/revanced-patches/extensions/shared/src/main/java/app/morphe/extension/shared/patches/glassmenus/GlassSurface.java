@@ -11,6 +11,7 @@
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -50,6 +51,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
+import app.morphe.extension.shared.patches.AppCheckPatch;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.ui.Dim;
@@ -66,6 +68,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             "ytRaisedBackground", "ytBaseBackground", "ytMenuBackground", "ytAdditiveBackground",
             "colorBackgroundFloating"
     };
+    /** The translucent fill that YouTube gives the rows of its menus over a video. */
+    private static final String OVERLAY_ATTRIBUTE = "ytOverlayBackgroundMedium";
     /** Debug lines per surface about its first frames: scan outcomes and fills reported while it first draws. */
     private static final int TRACE_LIMIT = 24;
     private static final ColorFilter CLEAR = new PorterDuffColorFilter(Color.TRANSPARENT, PorterDuff.Mode.SRC);
@@ -80,6 +84,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private final Shape shape;
     private final boolean windowBackground;
     private final int[] menuColors;
+    /** The translucent fill of a menu that is shown over a video, when it is a popup; transparent otherwise. */
+    private final int overlayColor;
     private final int[] viewLocation = new int[2];
     private final int[] hostLocation = new int[2];
     private final boolean translucentWindow;
@@ -98,6 +104,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private final ViewTreeObserver.OnWindowFocusChangeListener focusListener = this::onWindowFocusChanged;
     private final Runnable liveVideoRefresh = this::refreshLiveVideo;
     private final SnapshotHold snapshotHold;
+    private final ContentClip contentClip;
     private final BroadcastReceiver powerReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -120,7 +127,14 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private boolean layoutChanged = true;
     private boolean lithoChanged = true;
     private boolean installed;
-    private boolean nativeBlur;
+    @Nullable private GlassBackend backend;
+    /** What the tint drawable is installed for; null while the stock panel is shown. */
+    @Nullable private GlassBackend installedBackend;
+    @Nullable private Drawable liveBlur;
+    /** The platform's blur drawable could not be created for this panel, so a snapshot blurs it instead. */
+    private boolean liveFailed;
+    /** The panel is drawn in the window of the app, and the compositor cannot blur that from inside. */
+    private boolean inSourceWindow;
     private boolean regionChecked;
     private boolean failed;
     private boolean focusLost;
@@ -161,18 +175,52 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     @Nullable
     static View findPopupPanel(View content) {
-        int[] colors = themeColors(content.getContext());
-        if (content.getParent() instanceof View wrapper && isPopupFill(wrapper, colors)) return wrapper;
+        return findPopupPanel(content, true);
+    }
 
-        if (isPopupFill(content, colors)) return content;
+    /**
+     * The panel of the popup that a ListPopupWindow shows, around its list. The rows of the list are never
+     * candidates for the panel: a popup with a single row would take that row for it.
+     */
+    @Nullable
+    static View findListPopupPanel(View list) {
+        return findPopupPanel(list, false);
+    }
+
+    /**
+     * The panel of a popup that is a menu for certain, around its list. Its fill can be the popup color of the
+     * platform, which is none of the colors that the app gives to its menus, so the opaque fill of its wrapper or
+     * of its list is the panel before a recognized one. The rows of the list are never candidates.
+     */
+    @Nullable
+    static View findMenuPopupPanel(View list) {
+        if (list.getParent() instanceof View wrapper && isOpaqueFill(wrapper)) return wrapper;
+
+        if (isOpaqueFill(list)) return list;
+
+        return findListPopupPanel(list);
+    }
+
+    private static boolean isOpaqueFill(View candidate) {
+        return Color.alpha(SolidColors.colorOf(candidate.getBackground())) >= 0xF0;
+    }
+
+    @Nullable
+    private static View findPopupPanel(View content, boolean scanChildren) {
+        Context context = content.getContext();
+        int[] colors = themeColors(context);
+        int overlay = overlayColor(context);
+        if (content.getParent() instanceof View wrapper && isPopupFill(wrapper, colors, overlay)) return wrapper;
+
+        if (isPopupFill(content, colors, overlay)) return content;
 
         // Some contextual sheets set their panel inside a shadow or touch-dismiss wrapper.
         // Select one recognized panel; never replace the wrapper's shadow or full-window scrim.
-        if (content instanceof ViewGroup group) {
+        if (scanChildren && content instanceof ViewGroup group) {
             View panel = null;
             for (int index = 0; index < group.getChildCount(); index++) {
                 View child = group.getChildAt(index);
-                if (child.getVisibility() != View.VISIBLE || !isPopupFill(child, colors)) continue;
+                if (child.getVisibility() != View.VISIBLE || !isPopupFill(child, colors, overlay)) continue;
 
                 if (panel != null) return null;
                 panel = child;
@@ -182,8 +230,9 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         return SolidColors.isTransparent(content.getBackground()) ? content : null;
     }
 
-    private static boolean isPopupFill(View candidate, int[] colors) {
-        return matchesThemeColor(colors, SolidColors.colorOf(candidate.getBackground()));
+    private static boolean isPopupFill(View candidate, int[] colors, int overlay) {
+        int color = SolidColors.colorOf(candidate.getBackground());
+        return matchesThemeColor(colors, color) || isOverlayFill(color, overlay);
     }
 
     static boolean hasOpenMenus() {
@@ -200,7 +249,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         for (Object current = host; current instanceof View child; current = child.getParent()) {
             WeakReference<GlassSurface> reference = tracked.get(child);
             GlassSurface surface = reference == null ? null : reference.get();
-            if (surface == null || !surface.systemBlur || surface.powerSaver) continue;
+            if (surface == null || surface.observer == null) continue;
 
             surface.hideReportedFill(drawable, color, host);
             if (!surface.lithoChanged) {
@@ -232,7 +281,9 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 && window.getContext().getTheme().resolveAttribute(android.R.attr.windowIsTranslucent, value, true)
                 && value.data != 0;
         menuColors = themeColors(view.getContext());
+        overlayColor = overlayColor(view.getContext());
         snapshotHold = new SnapshotHold(view);
+        contentClip = new ContentClip(view);
     }
 
     private void prepareDimBeforeShow() {
@@ -242,17 +293,29 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         Drawable background = view.getBackground();
         if (!isKnownSolidPanel(SolidColors.colorOf(background))) return;
 
-        Window source = BlurRegion.sourceWindow(view, owner);
+        // This policy is decided before WindowManager sees the window. If the stock panel cannot be
+        // verified yet (e.g. the Quality fragment sets its background after show), keep its own dim.
+        if (!canRenderGlassBeforeShow()) return;
+
+        if (windowDim == null) windowDim = new WindowDim(window);
+        applyDim();
+    }
+
+    /** True when some backend is sure to render the glass of the window that is about to show. */
+    private boolean canRenderGlassBeforeShow() {
         Context context = view.getContext();
         WindowManager manager = context.getSystemService(WindowManager.class);
         PowerManager power = context.getSystemService(PowerManager.class);
-        if (source == null || !BlurRegion.canSample(source) || manager == null || power == null
-                || !manager.isCrossWindowBlurEnabled() || power.isPowerSaveMode()) return;
+        if (manager == null || power == null) return false;
 
-        // This policy is decided before WindowManager sees the window. If the stock panel cannot be
-        // verified yet (e.g. the Quality fragment sets its background after show), keep its own dim.
-        if (windowDim == null) windowDim = new WindowDim(window);
-        applyDim();
+        // The battery saver draws a flat tint, which needs nothing from the window behind.
+        if (power.isPowerSaveMode()) return true;
+
+        boolean compositorBlur = manager.isCrossWindowBlurEnabled() || LiveBlur.isSamsungWindowBlurSupported();
+        if (compositorBlur && LiveBlur.isAvailable()) return true;
+
+        Window source = BlurRegion.sourceWindow(view, owner);
+        return source != null && BlurRegion.canSample(source);
     }
 
     @Override
@@ -274,7 +337,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
             powerSaver = powerManager.isPowerSaveMode();
             systemBlur = windowManager.isCrossWindowBlurEnabled();
-            if (powerSaver || !systemBlur) deactivate();
+            // A blur that the system turned off is not a reason to give up: a snapshot blurs the picture instead.
             windowManager.addCrossWindowBlurEnabledListener(context.getMainExecutor(), blurListener);
             registeredBlur = true;
 
@@ -292,11 +355,13 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             observer.addOnGlobalLayoutListener(layoutListener);
             observer.addOnScrollChangedListener(scrollListener);
             observer.addOnWindowFocusChangeListener(focusListener);
+            Window source = BlurRegion.sourceWindow(view, owner);
+            View sourceDecor = source == null ? null : source.peekDecorView();
+            inSourceWindow = sourceDecor != null && sourceDecor == view.getRootView();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                Window source = BlurRegion.sourceWindow(view, owner);
-                View sourceDecor = source == null ? null : source.peekDecorView();
-                if (sourceDecor != null && sourceDecor != view.getRootView() && sourceDecor.isAttachedToWindow()) {
-                    removeSourceVisibilityListener = new WindowVisibilityListener(this, sourceDecor.getViewTreeObserver());
+                if (sourceDecor != null && !inSourceWindow && sourceDecor.isAttachedToWindow()) {
+                    removeSourceVisibilityListener =
+                            new WindowVisibilityListener(this, sourceDecor.getViewTreeObserver());
                 }
                 removeVisibilityListener = new WindowVisibilityListener(this, observer);
             }
@@ -313,6 +378,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         stopObserving();
         deactivate();
         failed = false;
+        liveFailed = false;
         focusLost = false;
         backdropDirty = false;
         snackbarShown = false;
@@ -485,13 +551,15 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             if (backdropDirty) {
                 backdropDirty = false;
                 // A PixelCopy snapshot keeps drawing until its replacement lands; dropping it would flash the
-                // stock opaque fill. Any other backdrop is cheap to rebuild within the same traversal.
-                if (region == null || !region.refreshSnapshot()) dropBackdrop();
+                // stock opaque fill. Any other backdrop is cheap to rebuild within the same traversal. The
+                // compositor's blur follows the screen by itself, and a tint that was sampled once stays as it was.
+                boolean snapshots = backend == null || backend == GlassBackend.SNAPSHOT;
+                if (snapshots && (region == null || !region.refreshSnapshot())) dropBackdrop();
                 if (windowManager != null) systemBlur = windowManager.isCrossWindowBlurEnabled();
                 if (powerManager != null) powerSaver = powerManager.isPowerSaveMode();
             }
 
-            if (systemBlur && !powerSaver && isShapeEnabled()) {
+            if (isShapeEnabled()) {
                 update();
             } else {
                 traceInactive();
@@ -572,13 +640,15 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
         int opacity = SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_OPACITY);
         int blurRadius = Dim.dp(SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_BLUR));
-        // A snack bar takes one copy of the window and keeps it; a later copy would hold the snack bar itself.
-        videoRate = shape == Shape.SNACKBAR
-                ? GlassVideoRate.STATIC : SharedYouTubeSettings.GLASS_MENUS_VIDEO_RATE.get();
         boolean roundBottom = hasRoundBottom();
-        boolean platform = canUseWindowBlur(roundBottom);
+        GlassBackend next = chooseBackend(canUseWindowBlur(roundBottom));
+        switchBackend(next);
+        // A snack bar takes one copy of the window and keeps it; a later copy would hold the snack bar itself. The
+        // compositor's blur follows the screen by itself, so a video tint over it is sampled once, as the menu opens.
+        videoRate = shape == Shape.SNACKBAR || next != GlassBackend.SNAPSHOT
+                ? GlassVideoRate.STATIC : SharedYouTubeSettings.GLASS_MENUS_VIDEO_RATE.get();
         boolean boundsChanged = !previousPanel.equals(panel);
-        boolean backdropReady = platform || prepareRegion(blurRadius, layout || boundsChanged);
+        boolean backdropReady = prepareBackdrop(next, blurRadius, layout || boundsChanged);
         // While the first snapshot is in flight, the unblurred glass tint stands in for the stock opaque fill.
         // A snack bar never falls back to its stock fill for want of a backdrop: it keeps a tint that carries its
         // text on its own.
@@ -594,7 +664,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         // The whole-host panel is a one-frame stand-in; it only counts once it is really on screen.
         if (guessedPanel) firstFillGuessed = true;
 
-        boolean changeRenderer = !installed || nativeBlur != platform;
+        boolean changeRenderer = !installed || installedBackend != next;
         if (changeRenderer) {
             restore();
             if (tint == null) {
@@ -603,15 +673,19 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             }
         }
 
-        BlurRegion backdrop = backdropReady && !platform ? region : null;
-        if (shape == Shape.SNACKBAR) {
-            if (backdrop != null && backdrop.isBlankSnapshot()) backdrop = null;
-            if (backdrop == null) opacity = GlassVideoTone.unbackedOpacity(opacity);
+        BlurRegion backdrop = next == GlassBackend.LIVE || (next == GlassBackend.SNAPSHOT && backdropReady)
+                ? region : null;
+        if (shape == Shape.SNACKBAR && backdrop != null && backdrop.isBlankSnapshot()) backdrop = null;
+
+        // Without a backdrop to frost, the tint alone must carry the text over live content.
+        if (next == GlassBackend.FLAT_TINT || (shape == Shape.SNACKBAR && backdrop == null)) {
+            opacity = GlassVideoTone.unbackedOpacity(opacity);
         }
+        tint.setLiveBlur(next == GlassBackend.LIVE ? liveBlur : null, blurRadius);
         boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, backdrop, tintMode(),
                 videoRate);
         if (changeRenderer) {
-            install(platform);
+            install(next);
             updateHiddenFills();
         } else if (newLitho || boundsChanged) {
             updateHiddenFills();
@@ -619,15 +693,17 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             hideMovedInFills(viewFills);
             hideMovedInFills(lithoFills);
         }
-        boolean held = updateSnapshotHold(backdropReady);
+        boolean held = next == GlassBackend.SNAPSHOT && updateSnapshotHold(backdropReady);
         traceOutcome((guessedPanel ? "installed on a provisional whole-sheet panel" : "installed")
                 + (held ? ", held for the first snapshot" : "")
                 + (shape == Shape.SNACKBAR && backdrop == null ? ", without a backdrop" : ""));
         scheduleLiveVideoRefresh();
+        contentClip.update(ContentClip.isWanted(shape, panel, view.getWidth(), view.getHeight(), cornerRadius,
+                roundBottom));
         if (outlineChanged) {
             view.invalidateOutline();
         }
-        if (platform && window != null && appliedRadius != blurRadius) {
+        if (next == GlassBackend.WINDOW && window != null && appliedRadius != blurRadius) {
             window.setBackgroundBlurRadius(blurRadius);
             appliedRadius = blurRadius;
         }
@@ -665,6 +741,81 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         // A copy that has landed on a changing video is followed by the next one, unless the window lost focus.
         if (videoRate.followsEveryFrame() && !focusLost) region.followVideo();
         return region.prepare(panel, blurRadius, layout, videoRate);
+    }
+
+    /**
+     * Picks what blurs the picture behind the panel. A compositor blur that cannot be created for the window of
+     * this panel is given up for as long as the panel is attached, and a snapshot blurs it instead.
+     */
+    private GlassBackend chooseBackend(boolean windowBlurFits) {
+        GlassBackend choice = selectBackend(windowBlurFits);
+        if (choice == GlassBackend.LIVE && !prepareLiveBlur()) choice = selectBackend(windowBlurFits);
+        return choice;
+    }
+
+    private GlassBackend selectBackend(boolean windowBlurFits) {
+        boolean liveReady = !liveFailed && LiveBlur.isAvailable();
+        return GlassBackend.select(powerSaver, systemBlur, LiveBlur.isSamsungWindowBlurSupported(),
+                windowBlurFits, liveReady, inSourceWindow);
+    }
+
+    private boolean prepareLiveBlur() {
+        if (liveBlur == null) liveBlur = LiveBlur.create(view);
+
+        liveFailed = liveBlur == null;
+        return !liveFailed;
+    }
+
+    /** A backdrop of one backend is of no use to the next, so it is dropped when the backend changes. */
+    private void switchBackend(GlassBackend next) {
+        if (backend == next) return;
+
+        if (backend != null) dropBackdrop();
+        backend = next;
+        Logger.printDebug(() -> "Glass backend: " + shape + " " + next + " (systemBlur=" + systemBlur
+                + ", samsungWindowBlur=" + LiveBlur.isSamsungWindowBlurSupported() + ", powerSaver=" + powerSaver
+                + ", liveBlur=" + (liveBlur != null) + ", inSourceWindow=" + inSourceWindow
+                + ", tint=" + tintMode() + ")");
+    }
+
+    /** True when the backend has a backdrop ready for the panel; only a snapshot has to be waited for. */
+    private boolean prepareBackdrop(GlassBackend next, int blurRadius, boolean layout) {
+        return switch (next) {
+            case SNAPSHOT -> prepareRegion(blurRadius, layout);
+            case LIVE -> {
+                prepareTintSampler(blurRadius, layout);
+                yield true;
+            }
+            case WINDOW, FLAT_TINT -> true;
+        };
+    }
+
+    /**
+     * The compositor blurs the video behind the panel by itself, so a copy of the window is only taken to tint the
+     * glass with the video, once, as the menu opens. A fill that followed the video moment by moment would flicker
+     * over a blur that is always current. No video, no copy.
+     */
+    private void prepareTintSampler(int blurRadius, boolean layout) {
+        if (!regionChecked) {
+            regionChecked = true;
+            if (wantsVideoTint(blurRadius)) {
+                region = BlurRegion.create(view, foreground, owner, BaseThemeUtils.getAppBackgroundColor(), false);
+            }
+            Logger.printDebug(() -> "Glass tint sample: " + shape + " "
+                    + (region != null ? "once, as the menu opened" : "none"));
+        }
+        if (region != null) region.prepare(panel, blurRadius, layout, GlassVideoRate.STATIC);
+    }
+
+    private boolean wantsVideoTint(int blurRadius) {
+        return AppCheckPatch.IS_YOUTUBE && shape != Shape.SNACKBAR && blurRadius > 0
+                && tintMode() == GlassPanelDrawable.Tint.VIDEO && isPlayerVideoShown();
+    }
+
+    private boolean isPlayerVideoShown() {
+        Window source = BlurRegion.sourceWindow(view, owner);
+        View decor = source == null ? null : source.peekDecorView();
+        return decor != null && PlayerVideo.isShown(decor);
     }
 
     private boolean canUseWindowBlur(boolean roundBottom) {
@@ -901,7 +1052,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 + ", hidden=" + hidden.size() + ", panel=" + panel.toShortString()
                 + ", view=" + view.getWidth() + "x" + view.getHeight()
                 + ", content=" + hasLaidOutContent(view) + ", guessed=" + firstFillGuessed
-                + ", nativeBlur=" + nativeBlur
+                + ", backend=" + backend
                 + ", region=" + (region == null ? "none" : "v" + region.renderVersion()));
     }
 
@@ -982,9 +1133,9 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         }
     }
 
-    private void install(boolean platform) {
+    private void install(GlassBackend next) {
         installed = true;
-        nativeBlur = platform;
+        installedBackend = next;
         setBackground(tint);
         if (stock != null) stock.setCallback(tint);
     }
@@ -999,6 +1150,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         restore();
         if (windowDim != null) windowDim.restore();
         tint = null;
+        liveBlur = null;
+        backend = null;
         dropBackdrop();
     }
 
@@ -1012,6 +1165,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     private void restore() {
         snapshotHold.release();
+        contentClip.release();
 
         if (!installed) return;
 
@@ -1026,10 +1180,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
         if (stock != null && stock.getCallback() == tint) stock.setCallback(null);
         if (view.getBackground() == tint) setBackground(stock);
-        if (window != null) {
-            if (nativeBlur) window.setBackgroundBlurRadius(0);
-        }
-        nativeBlur = false;
+        if (window != null && installedBackend == GlassBackend.WINDOW) window.setBackgroundBlurRadius(0);
+        installedBackend = null;
         appliedRadius = 0;
     }
 
@@ -1060,12 +1212,22 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private boolean isMenuColor(int color) {
         if (shape == Shape.SNACKBAR) return Color.alpha(color) >= 0xF0;
 
-        return similarOpaque(color, stockColor) || matchesThemeColor(menuColors, color);
+        return similarOpaque(color, stockColor) || matchesThemeColor(menuColors, color) || isOverlayPanel(color);
     }
 
     private boolean isKnownSolidPanel(int color) {
-        return Color.alpha(color) >= 0xF0 && (shape == Shape.ROUNDED || shape == Shape.LANDSCAPE_PLAYER
-                || shape == Shape.SNACKBAR || matchesThemeColor(menuColors, color));
+        return isOverlayPanel(color) || Color.alpha(color) >= 0xF0 && (shape == Shape.ROUNDED
+                || shape == Shape.LANDSCAPE_PLAYER || shape == Shape.SNACKBAR || matchesThemeColor(menuColors, color));
+    }
+
+    /** A popup over a video is filled with the translucent overlay color of the app: the one menu fill not opaque. */
+    private boolean isOverlayPanel(int color) {
+        return shape == Shape.POPUP && isOverlayFill(color, overlayColor);
+    }
+
+    /** The overlay fill is recognized by its exact color; any other translucent fill is not a menu's. */
+    static boolean isOverlayFill(int color, int overlay) {
+        return overlay != 0 && color == overlay;
     }
 
     static boolean isThemeMenuColor(Context context, int color) {
@@ -1090,23 +1252,33 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         int[] colors = new int[MENU_ATTRIBUTES.length + 2];
         colors[0] = BaseThemeUtils.getAppBackgroundColor();
         colors[1] = BaseThemeUtils.getDialogBackgroundColor();
-        TypedValue value = new TypedValue();
-        Resources resources = context.getResources();
         for (int index = 0; index < MENU_ATTRIBUTES.length; index++) {
-            int id = resources.getIdentifier(MENU_ATTRIBUTES[index], "attr", context.getPackageName());
-            if (id == 0 || !context.getTheme().resolveAttribute(id, value, true)) continue;
-
-            if (value.type >= TypedValue.TYPE_FIRST_COLOR_INT && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
-                colors[index + 2] = value.data;
-            } else if (value.resourceId != 0) {
-                try {
-                    colors[index + 2] = context.getColor(value.resourceId);
-                } catch (Resources.NotFoundException ignored) {
-                    // Non-color theme entries cannot describe a solid menu fill.
-                }
-            }
+            colors[index + 2] = themeColor(context, MENU_ATTRIBUTES[index]);
         }
         return colors;
+    }
+
+    private static int overlayColor(Context context) {
+        return themeColor(context, OVERLAY_ATTRIBUTE);
+    }
+
+    /** The color a theme attribute resolves to, or transparent when the app has none of that name or color. */
+    private static int themeColor(Context context, String attribute) {
+        int id = context.getResources().getIdentifier(attribute, "attr", context.getPackageName());
+        TypedValue value = new TypedValue();
+        if (id == 0 || !context.getTheme().resolveAttribute(id, value, true)) return Color.TRANSPARENT;
+
+        if (value.type >= TypedValue.TYPE_FIRST_COLOR_INT && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+            return value.data;
+        }
+        if (value.resourceId != 0) {
+            try {
+                return context.getColor(value.resourceId);
+            } catch (Resources.NotFoundException ignored) {
+                // Non-color theme entries cannot describe a solid menu fill.
+            }
+        }
+        return Color.TRANSPARENT;
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

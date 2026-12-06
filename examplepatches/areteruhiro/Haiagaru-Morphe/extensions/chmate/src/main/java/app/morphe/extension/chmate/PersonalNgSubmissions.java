@@ -103,6 +103,7 @@ public final class PersonalNgSubmissions {
         String key=deviceKey();if(!key.isEmpty())request.put("deviceKey",key);return request;
     }
     static JSONObject condition(String category,NativeNgStore.Entry entry)throws Exception{
+        if ("ID".equals(category) && TemporaryIdNg.isTemporary(context, entry)) return null;
         String board=SharedNgBoardCatalog.resolve(context,entry.board);
         // A missing/ambiguous board is not a request for a global NG. The old snapshot
         // comparison removes a previous "other/all boards" condition after refresh.

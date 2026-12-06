@@ -67,9 +67,12 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
 public class SettingsL10nTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    /** Text that stays as it is in every language: the product's name and its source's address. */
+    /**
+     * Text that stays as it is in every language: the product's name, its source's address and
+     * the address of Meta's appeal help, which the suspension help row shows under its name.
+     */
     private static final Set<String> AS_IS = new LinkedHashSet<>(Arrays.asList(
-            "HushThreads", "github.com/SysAdminDoc/HushThreads"));
+            "HushThreads", "github.com/SysAdminDoc/HushThreads", "help.instagram.com/494292066734215"));
 
     @Before
     public void everyPatchIn() {
@@ -210,7 +213,7 @@ public class SettingsL10nTest {
      */
     @Test
     public void inEveryShippedLanguageNothingOnTheScreenStaysEnglish() throws Exception {
-        String[][] languages = {{"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"ko", "ko"},
+        String[][] languages = {{"ar", "ar"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"ko", "ko"},
                 {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}, {"zh-rTW", "zh-rtw"}};
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
@@ -294,7 +297,7 @@ public class SettingsL10nTest {
                 + "again and leave out that patch.";
         String other = "%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, "
                 + "patch again and leave out the patch in brackets after it.";
-        String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"},
+        String[][] languages = {{"en", null}, {"ar", "ar"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"},
                 {"ko", "ko"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}, {"zh-rTW", "zh-rtw"}};
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
@@ -345,7 +348,7 @@ public class SettingsL10nTest {
                 + ").", "Remove the advertising ID"));
 
         List<String> repeats = new ArrayList<>();
-        for (String language : new String[]{"en", "de", "es", "in-rID", "it", "ko", "pt-rBR", "ru", "tr", "zh-rTW"}) {
+        for (String language : new String[]{"en", "ar", "de", "es", "in-rID", "it", "ko", "pt-rBR", "ru", "tr", "zh-rTW"}) {
             RuntimeEnvironment.setQualifiers("+" + language);
             for (PatchFamily family : PatchFamily.values()) {
                 if (family.staysWhilePaused == null) continue;
@@ -393,14 +396,15 @@ public class SettingsL10nTest {
             collect(page.getPreferenceScreen(), rows, shown);
             shown.add(String.valueOf(backOf(dialog).getContentDescription()));
 
-            // The restart row, which only the screen's list holds, with one change waiting and two.
+            // Tap to apply changes under the page, and the count a screen reader hears, with one
+            // change waiting and two.
             Set<String> waiting = app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending;
             waiting.add(Settings.PURE_BLACK.key);
             page.navigation.restartChanged();
-            addRestartRow(dialog, shown);
+            addRestartBar(dialog, shown);
             waiting.add(Settings.HIDE_INSTAGRAM_BUTTON.key);
             page.navigation.restartChanged();
-            addRestartRow(dialog, shown);
+            addRestartBar(dialog, shown);
             waiting.clear();
             page.navigation.restartChanged();
 
@@ -420,63 +424,100 @@ public class SettingsL10nTest {
             shown.add(cancel);
             choices.dismiss();
 
-            // The rows only the main list draws: Quick setups, the section headers, and Support with
-            // its headings, Report a problem, Restart Threads and the Ko-fi row folded open, then the
-            // build line. The same list as one long list adds its headings.
-            page.navigation.navigate(SettingsNavigation.SUPPORT);
+            // The rows only the main list draws: the group names over their categories, Report a
+            // problem, Show all settings as a list, If your account gets suspended opened on its
+            // steps and help page, Support and the build line, as the list holds them and as they're
+            // drawn. The same list as one long list adds its headings and, under the search, the row
+            // that brings the categories back. As a grid it draws the tiles and Show categories as rows.
+            page.navigation.setSuspendedOpen(true);
             android.widget.ListView home = dialog.getView().findViewById(android.R.id.list);
             int homeRows = 0;
             for (int i = 0; i < home.getCount(); i++) {
                 Preference row = (Preference) home.getItemAtPosition(i);
-                if (SettingsNavigation.QUICK_SETUPS.equals(row.getKey()) || SettingsNavigation.REPORT.equals(row.getKey())) homeRows++;
+                if (SettingsNavigation.REPORT.equals(row.getKey()) || SettingsNavigation.SUSPENDED_HELP.equals(row.getKey())) homeRows++;
             }
-            assertEquals("Quick setups or Report a problem is missing from the main list", 2, homeRows);
+            assertEquals("Report a problem or the suspension help page is missing from the main list", 2, homeRows);
             addListed(dialog, shown);
+            addBound(dialog, shown);
+            page.navigation.setSuspendedOpen(false);
             page.navigation.showAsList(true);
             addListed(dialog, shown);
-            page.navigation.showAsList(false);
-            page.navigation.navigate("");
-            // The toolbar: Pause, the view toggle and the search field.
             android.view.View bar = dialog.getView();
-            shown.add(String.valueOf(((android.widget.TextView) bar.findViewWithTag(SettingsDialog.PAUSE_ACTION)).getText()));
             android.view.View toggle = bar.findViewWithTag(SettingsDialog.VIEW_TOGGLE);
             assertNotNull("the view toggle is missing", toggle);
-            shown.add(String.valueOf(toggle.getContentDescription()));
-            if (toggle instanceof android.widget.TextView) shown.add(String.valueOf(((android.widget.TextView) toggle).getText()));
+            assertEquals("the long list has no way back to the categories", android.view.View.VISIBLE, toggle.getVisibility());
+            addTexts(toggle, shown);
+            page.navigation.showAsList(false);
+            page.navigation.showAsGrid(true);
+            addListed(dialog, shown);
+            addBound(dialog, shown);
+            page.navigation.showAsGrid(false);
+            // The toolbar's Pause, the search field's hint, and About your account with its Got it.
+            shown.add(String.valueOf(((android.widget.TextView) bar.findViewWithTag(SettingsDialog.PAUSE_ACTION)).getText()));
             android.widget.EditText search = findSearch(bar);
             assertNotNull("the search field is missing", search);
             shown.add(String.valueOf(search.getHint()));
+            android.view.View notice = bar.findViewWithTag(SettingsDialog.RISK_NOTICE);
+            assertNotNull("About your account is missing", notice);
+            assertEquals("About your account isn't on the main page", android.view.View.VISIBLE, notice.getVisibility());
+            addTexts(notice, shown);
 
-            // Quick setups: each choice is its name and, on the next line, what it does. Then the
-            // toast after a choice, for one change and for none.
-            page.showQuickSetups();
+            // Each category's own page as it's drawn: its name and tile, its rows with the red line
+            // under the switches Meta can see and Show description for a screen reader, and Reset
+            // to defaults.
+            for (Preference section : page.sections()) {
+                page.navigation.navigate(page.navigation.sectionId(section));
+                addBound(dialog, shown);
+            }
+
+            // Reset to defaults with a change on the page: Undo under it, the toast Undo ends with,
+            // and the toast on a page that's already at its defaults.
+            android.preference.TwoStatePreference ads =
+                    (android.preference.TwoStatePreference) page.findPreference(Settings.HIDE_ADS.key);
+            assertNotNull("no Hide ads row", ads);
+            assertTrue(page.navigation.open(ads));
+            ads.setChecked(!page.defaultOf(ads));
+            page.navigation.resetPage();
             ShadowLooper.idleMainLooper();
-            AlertDialog setups = (AlertDialog) ShadowAlertDialog.getLatestDialog();
-            assertNotNull("Quick setups opened no dialog", setups);
-            shown.add(String.valueOf(org.robolectric.Shadows.shadowOf(setups).getTitle()));
-            android.widget.ListAdapter cards = setups.getListView().getAdapter();
-            for (int i = 0; i < cards.getCount(); i++) shown.addAll(Arrays.asList(String.valueOf(cards.getItem(i)).split("\n")));
-            String setupsCancel = String.valueOf(setups.getButton(AlertDialog.BUTTON_NEGATIVE).getText());
-            assertEquals(L10n.t("Cancel"), setupsCancel);
-            shown.add(setupsCancel);
-            setups.dismiss();
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_SUGGESTED_USERS,
-                    !Settings.HIDE_SUGGESTED_USERS.savedValue()));
+            android.view.View undo = bar.findViewWithTag(SettingsDialog.UNDO_BAR);
+            assertNotNull("Undo is missing", undo);
+            assertEquals("Reset to defaults left no Undo", android.view.View.VISIBLE, undo.getVisibility());
+            addTexts(undo, shown);
+            ShadowToast.reset();
+            bar.findViewWithTag(SettingsDialog.UNDO_ACTION).performClick();
+            drainMainTasks();
             addToast(shown);
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_SUGGESTED_USERS,
-                    Settings.HIDE_SUGGESTED_USERS.defaultValue));
-            page.applyQuickSetup(java.util.Collections.emptyMap());
+            page.navigation.resetPage();
+            page.navigation.resetPage();
+            drainMainTasks();
             addToast(shown);
+            dialog.hideUndo();
+
+            // A switch's description sheet with its picture, Off and On, and Got it.
+            DescriptionInfo.open(activity, ads);
+            ShadowLooper.idleMainLooper();
+            AlertDialog sheet = (AlertDialog) ShadowAlertDialog.getLatestDialog();
+            assertNotNull("the ? opened no sheet", sheet);
+            for (android.widget.TextView part : new android.widget.TextView[]{
+                    HelpSheet.title(sheet), HelpSheet.text(sheet), HelpSheet.gotIt(sheet)}) {
+                assertNotNull("the sheet is missing a part", part);
+                shown.add(String.valueOf(part.getText()));
+            }
+            android.view.View picture = HelpSheet.picture(sheet);
+            assertNotNull("Hide ads has a sketch, and its sheet showed none", picture);
+            shown.add(String.valueOf(picture.getContentDescription()));
+            sheet.dismiss();
+            page.navigation.navigate("");
 
             // The licences dialog's title; the notice under it stays English, as the licences do.
             Preference licenses = rows.get(rows.size() - 1);
             licenses.getOnPreferenceClickListener().onPreferenceClick(licenses);
             drainMainTasks();
-            AlertDialog notice = (AlertDialog) ShadowAlertDialog.getLatestDialog();
-            assertNotNull("the licences row opened no dialog", notice);
-            shown.add(String.valueOf(org.robolectric.Shadows.shadowOf(notice).getTitle()));
-            shown.add(String.valueOf(notice.getButton(AlertDialog.BUTTON_POSITIVE).getText()));
-            notice.dismiss();
+            AlertDialog licencesDialog = (AlertDialog) ShadowAlertDialog.getLatestDialog();
+            assertNotNull("the licences row opened no dialog", licencesDialog);
+            shown.add(String.valueOf(org.robolectric.Shadows.shadowOf(licencesDialog).getTitle()));
+            shown.add(String.valueOf(licencesDialog.getButton(AlertDialog.BUTTON_POSITIVE).getText()));
+            licencesDialog.dismiss();
 
             addSettingsFileText(activity, rows, shown);
             addReleaseCheckText(shown);
@@ -657,17 +698,48 @@ public class SettingsL10nTest {
         ShadowToast.reset();
     }
 
-    /** The restart row's title and summary, as the list shows them while a change waits for a restart. */
-    private static void addRestartRow(SettingsDialog dialog, Set<String> shown) {
+    /** Tap to apply changes and the screen's live status, as they read while a change waits for a restart. */
+    private static void addRestartBar(SettingsDialog dialog, Set<String> shown) {
+        ShadowLooper.idleMainLooper();
+        android.widget.TextView bar = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        assertNotNull("Tap to apply changes is missing", bar);
+        assertEquals("Tap to apply changes didn't come with a change waiting",
+                android.view.View.VISIBLE, bar.getVisibility());
+        shown.add(String.valueOf(bar.getText()));
+        android.widget.TextView status = dialog.getView().findViewWithTag(SettingsDialog.RESTART_STATUS);
+        assertNotNull("the restart status line is missing", status);
+        assertFalse("the restart status line is empty with a change waiting", status.getText().length() == 0);
+        shown.add(String.valueOf(status.getText()));
+    }
+
+    /**
+     * Every row the list holds right now as it's drawn: each line of text in it, its state, and
+     * the names of the actions it offers a screen reader.
+     */
+    private static void addBound(SettingsDialog dialog, Set<String> shown) {
         android.widget.ListView list = dialog.getView().findViewById(android.R.id.list);
-        for (int i = 0; i < list.getCount(); i++) {
-            Preference row = (Preference) list.getItemAtPosition(i);
-            if (!SettingsNavigation.RESTART.equals(row.getKey())) continue;
-            shown.add(String.valueOf(row.getTitle()));
-            shown.add(String.valueOf(row.getSummary()));
-            return;
+        android.widget.ListAdapter rows = list.getAdapter();
+        for (int i = 0; i < rows.getCount(); i++) {
+            android.view.View row = rows.getView(i, null, list);
+            addTexts(row, shown);
+            if (row.getStateDescription() != null) shown.add(String.valueOf(row.getStateDescription()));
+            android.view.accessibility.AccessibilityNodeInfo info = row.createAccessibilityNodeInfo();
+            for (android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction action : info.getActionList()) {
+                if (action.getLabel() != null) shown.add(String.valueOf(action.getLabel()));
+            }
         }
-        throw new AssertionError("no restart row with a change waiting");
+    }
+
+    /** Each line of text in [view] and the views inside it. */
+    private static void addTexts(android.view.View view, Set<String> shown) {
+        if (view instanceof android.widget.TextView) {
+            CharSequence text = ((android.widget.TextView) view).getText();
+            if (text != null && text.length() > 0) shown.addAll(Arrays.asList(String.valueOf(text).split("\n")));
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) addTexts(group.getChildAt(i), shown);
+        }
     }
 
     /** Every row the main list holds right now, title and summary. */
@@ -717,11 +789,16 @@ public class SettingsL10nTest {
         return (HushThreadsPreferenceFragment) page;
     }
 
-    /** The back arrow: the first view in the dialog's title bar. */
+    /** The back arrow: the first view in the dialog's title bar, at the top of the scrolling column. */
     static android.widget.ImageButton backOf(SettingsDialog dialog) {
-        android.view.ViewGroup root = (android.view.ViewGroup) dialog.getView();
+        android.view.ViewGroup root = columnOf(dialog);
         android.view.ViewGroup bar = (android.view.ViewGroup) root.getChildAt(0);
         return (android.widget.ImageButton) bar.getChildAt(0);
+    }
+
+    /** The column that scrolls: the dialog's first view, with Tap to apply changes and Undo under it. */
+    static HeaderColumn columnOf(SettingsDialog dialog) {
+        return (HeaderColumn) ((android.view.ViewGroup) dialog.getView()).getChildAt(0);
     }
 
     private static void collect(PreferenceGroup group, List<Preference> rows, Set<String> shown) {

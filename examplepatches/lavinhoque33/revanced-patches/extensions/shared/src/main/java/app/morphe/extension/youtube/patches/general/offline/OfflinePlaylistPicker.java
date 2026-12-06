@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-11-11.
  * Written by lavinhoque33, 2026-11-05.
  */
@@ -116,7 +117,10 @@ final class OfflinePlaylistPicker {
         changed();
     }
 
-    /** RVX dialog pills with wrapping labels and full-height touch targets, only for the playlist picker. */
+    /**
+     * RVX dialog pills with wrapping labels and full-height touch targets, for the playlist picker and the
+     * confirm button of the downloader's choice sheet.
+     */
     static Button actionButton(Context context, CharSequence label, boolean primary) {
         Button button = CustomDialog.createButton(context, null, label, null, primary, false);
         button.setSingleLine(false);

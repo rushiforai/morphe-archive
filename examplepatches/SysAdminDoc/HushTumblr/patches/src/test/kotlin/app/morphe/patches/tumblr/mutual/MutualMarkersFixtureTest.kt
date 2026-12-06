@@ -32,7 +32,7 @@ import org.junit.experimental.categories.Category
 class MutualMarkersFixtureTest {
     private val types = setOf(MUTUAL_HEADER, MUTUAL_USER, MUTUAL_PRIMARY, MUTUAL_SHORT, "Lcom/tumblr/rumblr/model/blog/BlogInfo;",
         MUTUAL_BLOG, MUTUAL_FOLLOWER, MUTUAL_PAGE, MUTUAL_PAGINATION, MUTUAL_LINK, MUTUAL_RESPONSE, MUTUAL_METADATA,
-        MUTUAL_SERVICE, "Lcom/tumblr/ui/fragment/FollowerFragment;", "Lcom/tumblr/CoreApp;", "Lretrofit2/Call;", "Lretrofit2/Response;", "Li1m;") +
+        MUTUAL_SERVICE, "Lcom/tumblr/ui/fragment/FollowerFragment;", "Lcom/tumblr/CoreApp;", "Lretrofit2/Call;", "Lretrofit2/Response;", "Lhbm;") +
         listOf(MUTUAL_PRIMARY, MUTUAL_SHORT, MUTUAL_FOLLOWER, MUTUAL_PAGE, MUTUAL_PAGINATION).map { it.removeSuffix(";") + "JsonAdapter;" }
 
     @Test fun `native name badges follow actions and accessibility remain intact around three hooks`() {
@@ -74,7 +74,7 @@ class MutualMarkersFixtureTest {
             }
             val execute = source.methods.single { it.name == "execute" }; val body = execute.instructionList()
             assertEquals(8, execute.implementation!!.registerCount); assertEquals(16, body.size)
-            assertEquals("Li1m;->timeout(JLjava/util/concurrent/TimeUnit;)Li1m;", body[5].methodRef().toString())
+            assertEquals("Lhbm;->timeout(JLjava/util/concurrent/TimeUnit;)Lhbm;", body[5].methodRef().toString())
             assertEquals(listOf(1, 6, 7, 2), body[5].namedRegisters())
             assertEquals("Lretrofit2/Call;->execute()Lretrofit2/Response;", body[6].methodRef().toString())
             assertEquals(14, target(body, 10))
@@ -93,7 +93,7 @@ class MutualMarkersFixtureTest {
                 { c -> c.mutableClassDefBy(MUTUAL_HEADER).methods.single { it.name == "t2" }.replaceInstruction(104,
                     "iget-object v0, v15, $MUTUAL_HEADER->H:Landroid/widget/TextView;") },
                 { c -> c.mutableClassDefBy(MUTUAL_USER).methods.single { it.name == "<init>" && it.parameterTypes == listOf("Lcom/tumblr/rumblr/response/UserInfoResponse;") }
-                    .replaceInstruction(41, "iput-object v0, p0, $MUTUAL_USER->j:Ljava/util/List;") },
+                    .replaceInstruction(44, "iput-object v0, p0, $MUTUAL_USER->k:Ljava/util/List;") },
                 { c -> c.mutableClassDefBy(MUTUAL_PRIMARY).methods.single { it.name == "<init>" && AccessFlags.SYNTHETIC.isSet(it.accessFlags) }
                     .replaceInstruction(201, "move/from16 v49, v2") },
                 { c -> val method = c.mutableClassDefBy(MUTUAL_PRIMARY).methods.single { it.name == "<init>" && AccessFlags.SYNTHETIC.isSet(it.accessFlags) }
@@ -109,7 +109,7 @@ class MutualMarkersFixtureTest {
                 { c -> c.mutableClassDefBy(MUTUAL_BLOG).methods.single { it.name == "W0" }.replaceInstruction(39,
                     "invoke-virtual { p0 }, $MUTUAL_SHORT->l()Ljava/lang/String;") },
                 { c -> c.mutableClassDefBy(MUTUAL_SERVICE).methods.removeAll { it.name == "followersPagination" } },
-                { c -> c.mutableClassDefBy("Li1m;").methods.removeAll { it.name == "timeout" } },
+                { c -> c.mutableClassDefBy("Lhbm;").methods.removeAll { it.name == "timeout" } },
             )
             for (fault in faults) {
                 val context = PatchContexts.of(ExtensionDex.classes() + classes.values); fault(context)

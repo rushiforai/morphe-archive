@@ -222,6 +222,51 @@ public class PinViewerTest {
         assertEquals(zoomed, view.shown().width(), 0.5f);
     }
 
+    /**
+     * A pinch hands the viewer the place Pinterest's zoomed copy had on the screen (#48): the
+     * picture starts there, at that zoom, and the full-size one that lands later keeps it.
+     */
+    @Test public void aPictureStartsWherePinterestShowedItAndTheFullOneKeepsThatPlace() {
+        PinViewer.ZoomView view = new PinViewer.ZoomView(activity);
+        view.setPicture(Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888), new RectF(-200, 0, 1000, 900));
+        view.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, 400, 800);
+        assertEquals("three times fitted, where it was", new RectF(-200, 0, 1000, 900), view.shown());
+        assertTrue(view.zoomed());
+
+        view.replacePicture(Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888));
+        assertEquals(80, view.bitmap().getWidth());
+        RectF sharper = view.shown();
+        assertEquals("the sharper picture sits where the first one was", -200f, sharper.left, 0.5f);
+        assertEquals(1000f, sharper.right, 0.5f);
+        assertEquals(0f, sharper.top, 0.5f);
+        assertEquals(900f, sharper.bottom, 0.5f);
+
+        view.setPicture(Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888), new RectF(150, 350, 250, 425));
+        assertEquals("never smaller than fitted", 400f, view.shown().width(), 0.5f);
+        assertFalse(view.zoomed());
+        view.replacePicture(Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888));
+        assertEquals("a fitted picture stays fitted", 400f, view.shown().width(), 0.5f);
+        assertEquals(800f - view.shown().bottom, view.shown().top, 0.5f);
+    }
+
+    /** A sideways swipe moves the way the finger went, and a swipe too short or too slanted does nothing. */
+    @Test public void swipesReadTheWayTheFingerWent() {
+        List<String> asked = new java.util.ArrayList<>();
+        PinViewer.ZoomView view = new PinViewer.ZoomView(activity);
+        view.setMoves(new PinViewer.ZoomView.Moves() {
+            @Override public void step(int direction) { asked.add(direction > 0 ? "next" : "previous"); }
+            @Override public void close() { asked.add("close"); }
+        });
+        assertTrue(view.swiped(-400, 0, -3000, 0));
+        assertTrue(view.swiped(400, 0, 3000, 0));
+        assertTrue(view.swiped(0, 400, 0, 3000));
+        assertFalse("too short", view.swiped(-10, 0, -3000, 0));
+        assertFalse("too slanted", view.swiped(-300, 280, -3000, 2800));
+        assertEquals(List.of("next", "previous", "close"), asked);
+    }
+
     private PinViewer.Screen screen() {
         Dialog latest = ShadowDialog.getLatestDialog();
         assertTrue("the viewer's screen", latest instanceof PinViewer.Screen);

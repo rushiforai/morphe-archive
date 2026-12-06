@@ -18,6 +18,7 @@ on:
       - '.github/dependabot.yml'
       - '.github/ktlint-baseline.xml'
       - '.github/workflows/ci.yml'
+      - '.github/workflows/commits.yml'
       - '.github/workflows/lint.yml'
       - '.github/workflows/open_pull_request.yml'
 

@@ -3,7 +3,6 @@ package dev.jason.gboardpatches.extension.keyboard;
 import android.content.Context;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -13,11 +12,14 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 /**
- * Patches → Keyboard: SwiftKey-style personalized @mention & email suggestion strip
+ * Patches → Keyboard: canonical home for Personalized Strip 2.0
+ * (@mentions, /commands, #hashtags, /snippets, emails &amp; numbers)
  * plus optional native fixed-list email provider completion.
  */
 public final class GboardAtMentionSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
+    public static final String SECTION_PERSONALIZED_STRIP = "personalized_strip";
+
     private final Context textContext;
 
     public GboardAtMentionSettingsFeature(Context context) {
@@ -64,6 +66,8 @@ public final class GboardAtMentionSettingsFeature
             GboardPatchesSettingsContract.FeatureHost host) {
         Context ctx = host == null ? textContext : host.getContext();
         boolean enabled = GboardRamblerKeyboardPrefs.readAtMentionsEnabled(ctx);
+        boolean hashtagsEnabled = GboardRamblerKeyboardPrefs.readHashtagsEnabled(ctx);
+        boolean stripMacrosEnabled = GboardRamblerKeyboardPrefs.readStripMacrosEnabled(ctx);
         int learnedCount = GboardRamblerKeyboardPrefs.readAtMentionCount(ctx);
         String preview = GboardRamblerKeyboardPrefs.readAtMentionPreview(ctx, 6);
 
@@ -81,6 +85,36 @@ public final class GboardAtMentionSettingsFeature
                 value -> {
                     GboardRamblerKeyboardPrefs.writeAtMentionsEnabled(ctx, value);
                     GboardPatchesSettingsContract.refresh(host);
+                }).setMasterToggle(true));
+        stripRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_at_mention_hashtags_title),
+                text(R.string.gboard_patches_at_mention_hashtags_summary),
+                enabled,
+                hashtagsEnabled,
+                value -> {
+                    GboardRamblerKeyboardPrefs.writeHashtagsEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        stripRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_at_mention_macros_title),
+                text(R.string.gboard_patches_at_mention_macros_summary),
+                enabled,
+                stripMacrosEnabled,
+                value -> {
+                    GboardRamblerKeyboardPrefs.writeStripMacrosEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+        stripRows.add(new GboardPatchesSettingsContract.CommandRow(
+                text(R.string.gboard_patches_at_mention_manage_title),
+                text(R.string.gboard_patches_at_mention_manage_summary),
+                true,
+                () -> {
+                    if (!GboardRamblerKeyboardPrefs.openRamblerSection(
+                            ctx, SECTION_PERSONALIZED_STRIP, true)) {
+                        GboardPatchesSettingsContract.showMessage(
+                                host,
+                                text(R.string.gboard_patches_rambler_hub_unavailable_toast));
+                    }
                 }));
         stripRows.add(new GboardPatchesSettingsContract.CommandRow(
                 text(R.string.gboard_patches_at_mention_add_title),

@@ -22,10 +22,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -57,6 +56,7 @@ val gboardAmoledDarkKeyboardPatch = bytecodePatch(
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
+        gboardAmoledDarkKeyboardResourcePatch,
     )
 
     execute {
@@ -81,6 +81,7 @@ val gboardClipboardReorderPatch = bytecodePatch(
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
+        gboardClipboardReorderResourcePatch,
     )
 
     execute {
@@ -102,6 +103,7 @@ val ramblerToolbarExtrasPatch = bytecodePatch(
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
+        ramblerToolbarExtrasResourcePatch,
     )
 
     execute {
@@ -123,6 +125,7 @@ val gboardHiddenFlagsOverridePatch = bytecodePatch(
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
+        gboardHiddenFlagsOverrideResourcePatch,
     )
 
     execute {
@@ -145,6 +148,7 @@ val ramblerAtMentionSuggestionsPatch = bytecodePatch(
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
+        ramblerAtMentionSuggestionsResourcePatch,
     )
 
     execute {
@@ -239,8 +243,11 @@ internal fun MutableMethod.applyAmoledDarkPalette(
     val impl = implementation ?: throw PatchException("No instructions in $definingClass->$name")
     val instructions = impl.instructions.toList()
     val alreadyPatched = instructions.any { insn ->
-        insn.opcode == Opcode.CONST_HIGH16 &&
-            (insn as NarrowLiteralInstruction).narrowLiteral == AMOLED_DARK_COLOR
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            ref != null &&
+            ref.definingClass == SETTINGS_CLASS_TYPE &&
+            ref.name == "isAmoledDarkKeyboardEnabled"
     }
     if (alreadyPatched) return
 
@@ -384,31 +391,12 @@ internal fun resolveClipboardTouchCallbackTargets(
     val holderType = onChildDrawDef.parameterTypes[2].toString()
 
     // Walk up ItemTouchHelper.Callback hierarchy (fqi -> ma -> lw) to resolve clearView & onSelectedChanged.
-    var baseDef: ClassDef? = classesByType[superType]
-    var clearViewName: String? = null
-    var onSelectedName: String? = null
-    while (baseDef != null && baseDef.type != "Ljava/lang/Object;") {
-        if (clearViewName == null) {
-            clearViewName = baseDef.methods.singleOrNull { m ->
-                m.returnType == "V" &&
-                    m.parameterTypes.map { it.toString() } == listOf(recyclerType, holderType)
-            }?.name
-        }
-        if (onSelectedName == null) {
-            onSelectedName = baseDef.methods.singleOrNull { m ->
-                m.returnType == "V" &&
-                    m.parameterTypes.map { it.toString() } == listOf(holderType, "I")
-            }?.name
-        }
-        if (clearViewName != null && onSelectedName != null) break
-        baseDef = baseDef.superclass?.let { classesByType[it] }
-    }
-    if (clearViewName == null || onSelectedName == null) {
-        throw PatchException(
-            "FAIL-CLOSED: Could not resolve ItemTouchHelper.Callback clearView ($clearViewName) / " +
-                "onSelectedChanged ($onSelectedName) above $superType",
-        )
-    }
+    val (clearViewName, onSelectedName) = resolveItemTouchCallbackBaseMethods(
+        superType = superType,
+        recyclerType = recyclerType,
+        holderType = holderType,
+        classesByType = classesByType,
+    )
 
     val mutableCallback = context.mutableClassDefBy(callbackDef.type)
     val getMovementFlags = mutableCallback.methods.singleOrNull { m ->
@@ -439,6 +427,71 @@ internal fun resolveClipboardTouchCallbackTargets(
         clearViewMethodName = clearViewName,
         onSelectedChangedMethodName = onSelectedName,
     )
+}
+
+internal fun resolveItemTouchCallbackBaseMethods(
+    superType: String,
+    recyclerType: String,
+    holderType: String,
+    classesByType: Map<String, ClassDef>,
+): Pair<String, String> {
+    val superChain = mutableListOf<ClassDef>()
+    var cursor: ClassDef? = classesByType[superType]
+    while (cursor != null && cursor.type != "Ljava/lang/Object;") {
+        superChain.add(cursor)
+        cursor = cursor.superclass?.let { classesByType[it] }
+    }
+    // ItemTouchHelper.Callback declares onSwiped(ViewHolder, int)V as abstract, whereas
+    // onSelectedChanged(ViewHolder, int)V is a concrete virtual method with the same signature.
+    // Collecting all abstract (ViewHolder, int)V names across the full superclass chain first
+    // guarantees we never collide with onSwiped even if an intermediate subclass implements it.
+    val abstractVhIntNames = superChain
+        .flatMap { it.methods }
+        .filter { m ->
+            (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                (m.accessFlags and AccessFlags.ABSTRACT.value) != 0 &&
+                m.returnType == "V" &&
+                m.parameterTypes.map { it.toString() } == listOf(holderType, "I")
+        }
+        .map { it.name }
+        .toSet()
+
+    var clearViewName: String? = null
+    var onSelectedName: String? = null
+    for (baseDef in superChain) {
+        if (clearViewName == null) {
+            clearViewName = baseDef.methods.singleOrNull { m ->
+                (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    (m.accessFlags and AccessFlags.ABSTRACT.value) == 0 &&
+                    m.returnType == "V" &&
+                    m.parameterTypes.map { it.toString() } == listOf(recyclerType, holderType)
+            }?.name
+        }
+        if (onSelectedName == null) {
+            val concreteVhIntCandidates = baseDef.methods.filter { m ->
+                (m.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                    (m.accessFlags and AccessFlags.ABSTRACT.value) == 0 &&
+                    m.returnType == "V" &&
+                    m.parameterTypes.map { it.toString() } == listOf(holderType, "I") &&
+                    m.name !in abstractVhIntNames
+            }
+            if (concreteVhIntCandidates.size > 1) {
+                throw PatchException(
+                    "FAIL-CLOSED: Ambiguous concrete ($holderType, I)V methods on ${baseDef.type}: " +
+                        "${concreteVhIntCandidates.map { it.name }}",
+                )
+            }
+            onSelectedName = concreteVhIntCandidates.singleOrNull()?.name
+        }
+        if (clearViewName != null && onSelectedName != null) break
+    }
+    if (clearViewName == null || onSelectedName == null) {
+        throw PatchException(
+            "FAIL-CLOSED: Could not resolve ItemTouchHelper.Callback clearView ($clearViewName) / " +
+                "onSelectedChanged ($onSelectedName) above $superType",
+        )
+    }
+    return clearViewName to onSelectedName
 }
 
 internal fun applyClipboardDragReorder(targets: ClipboardTouchCallbackTargets) {
@@ -598,11 +651,35 @@ internal fun applyClipboardDragReorder(targets: ClipboardTouchCallbackTargets) {
     )
     owner.methods.add(wrappedDraw)
 
-    // 5. Override onSelectedChanged(ViewHolder, I)V
-    owner.methods.removeAll {
+    // 5. Override or wrap onSelectedChanged(ViewHolder, I)V (preserving any stock override on owner)
+    val stockOnSelectedHelper = "ramblerStockOnSelectedChanged"
+    val existingOnSelected = owner.methods.singleOrNull {
         it.name == targets.onSelectedChangedMethodName &&
             it.parameterTypes.map { p -> p.toString() } == listOf(vh, "I") &&
             it.returnType == "V"
+    }
+    val onSelectedDelegateInsn = if (existingOnSelected != null && existingOnSelected.implementation != null) {
+        owner.methods.add(
+            ImmutableMethod(
+                owner.type,
+                stockOnSelectedHelper,
+                existingOnSelected.parameters,
+                existingOnSelected.returnType,
+                privateFinal,
+                existingOnSelected.annotations,
+                existingOnSelected.hiddenApiRestrictions,
+                existingOnSelected.implementation,
+            ).toMutable(),
+        )
+        owner.methods.remove(existingOnSelected)
+        "invoke-direct {p0, p1, p2}, ${owner.type}->$stockOnSelectedHelper(${vh}I)V"
+    } else {
+        owner.methods.removeAll {
+            it.name == targets.onSelectedChangedMethodName &&
+                it.parameterTypes.map { p -> p.toString() } == listOf(vh, "I") &&
+                it.returnType == "V"
+        }
+        "invoke-super {p0, p1, p2}, $superCls->${targets.onSelectedChangedMethodName}(${vh}I)V"
     }
     val onSelected = ImmutableMethod(
         owner.type,
@@ -620,7 +697,7 @@ internal fun applyClipboardDragReorder(targets: ClipboardTouchCallbackTargets) {
     onSelected.addInstructionsWithLabels(
         0,
         """
-        invoke-super {p0, p1, p2}, $superCls->${targets.onSelectedChangedMethodName}(${vh}I)V
+        $onSelectedDelegateInsn
         iget-object v0, p0, $adapterField
         invoke-static {v0, p1, p2}, $CLIPBOARD_REORDER_RUNTIME_TYPE->onSelectedChanged(Ljava/lang/Object;Ljava/lang/Object;I)V
         return-void
@@ -628,11 +705,35 @@ internal fun applyClipboardDragReorder(targets: ClipboardTouchCallbackTargets) {
     )
     owner.methods.add(onSelected)
 
-    // 6. Override clearView(RecyclerView, ViewHolder)V
-    owner.methods.removeAll {
+    // 6. Override or wrap clearView(RecyclerView, ViewHolder)V (preserving any stock override on owner)
+    val stockClearViewHelper = "ramblerStockClearView"
+    val existingClearView = owner.methods.singleOrNull {
         it.name == targets.clearViewMethodName &&
             it.parameterTypes.map { p -> p.toString() } == listOf(rv, vh) &&
             it.returnType == "V"
+    }
+    val clearViewDelegateInsn = if (existingClearView != null && existingClearView.implementation != null) {
+        owner.methods.add(
+            ImmutableMethod(
+                owner.type,
+                stockClearViewHelper,
+                existingClearView.parameters,
+                existingClearView.returnType,
+                privateFinal,
+                existingClearView.annotations,
+                existingClearView.hiddenApiRestrictions,
+                existingClearView.implementation,
+            ).toMutable(),
+        )
+        owner.methods.remove(existingClearView)
+        "invoke-direct {p0, p1, p2}, ${owner.type}->$stockClearViewHelper($rv$vh)V"
+    } else {
+        owner.methods.removeAll {
+            it.name == targets.clearViewMethodName &&
+                it.parameterTypes.map { p -> p.toString() } == listOf(rv, vh) &&
+                it.returnType == "V"
+        }
+        "invoke-super {p0, p1, p2}, $superCls->${targets.clearViewMethodName}($rv$vh)V"
     }
     val clearView = ImmutableMethod(
         owner.type,
@@ -650,7 +751,7 @@ internal fun applyClipboardDragReorder(targets: ClipboardTouchCallbackTargets) {
     clearView.addInstructionsWithLabels(
         0,
         """
-        invoke-super {p0, p1, p2}, $superCls->${targets.clearViewMethodName}($rv$vh)V
+        $clearViewDelegateInsn
         iget-object v0, p0, $adapterField
         invoke-static {v0, p1, p2}, $CLIPBOARD_REORDER_RUNTIME_TYPE->onClearView(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
         return-void

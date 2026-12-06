@@ -80,7 +80,7 @@ val watchHistoryPatch = bytecodePatch(
     name = "Stop recording watch history",
     description = "Stops PineDrama adding the videos you watch to your Watch history. The catch: " +
         "your views stop counting, and your feed learns less about what you like. Starts off. Turn " +
-        "it on in HushPine settings > Privacy.",
+        "it on in HushPine settings > Privacy. TikTok, which makes PineDrama, can see this one.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, sharedExtensionPatch)

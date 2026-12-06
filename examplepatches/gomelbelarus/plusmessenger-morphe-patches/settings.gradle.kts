@@ -1,7 +1,5 @@
 rootProject.name = "plusmessenger-morphe-patches"
 
-include(":patches")
-
 pluginManagement {
     repositories {
         gradlePluginPortal()

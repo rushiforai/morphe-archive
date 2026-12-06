@@ -1,6 +1,6 @@
 /*
- * Fork addition: the "Cards with like, dislike and save to Watch later buttons" layout of the
- * "Feed card layout" setting. The card model itself is built in FeedCardLayoutPatch.
+ * Fork addition: the "Cards with like and dislike counts and the comment and save to Watch later buttons"
+ * layout of the "Feed card layout" setting. The card model itself is built in FeedCardLayoutPatch.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -23,9 +23,6 @@ import app.morphe.extension.youtube.settings.Settings;
 @SuppressWarnings("unused")
 final class FeedCardWatchLaterLayout {
 
-    /** Status of the like endpoint: like is 0 and no rating is 2. */
-    static final int LIKE_STATUS_DISLIKE = 1;
-
     /**
      * If the three dot button is removed from the cards, which gives the channel, the views and the date
      * the room of the button. The long press menu of the "Feed video actions" patch then runs the command
@@ -34,10 +31,16 @@ final class FeedCardWatchLaterLayout {
     static final boolean MENU_BUTTON_HIDDEN = true;
 
     /**
-     * If the like and dislike counts are shown next to the buttons. Set to false if the buttons still crop
-     * the texts of the card, which leaves the icons alone.
+     * If the like and dislike counts are shown (they need Return YouTube Dislike). The layout has no like and
+     * dislike buttons: the counts are plain texts in the row of the comment and save buttons.
      */
     static final boolean SHOW_COUNTS = true;
+
+    /**
+     * Set to true to put a thumb symbol before each count, to tell the like count from the dislike count.
+     * With false (the default) the row shows only the two numbers, the like count first.
+     */
+    static final boolean COUNT_SYMBOLS = false;
 
     /** Commands of the menus of the videos of the cards, whose menu button was removed. */
     private static final int MAX_MENUS = 500;
@@ -98,7 +101,7 @@ final class FeedCardWatchLaterLayout {
     }
 
     /**
-     * @return Icons of the like, liked, comment, save and saved buttons,
+     * @return Icons of the like, liked (not used by this layout), comment, save and saved buttons,
      * or null to keep the icons of the other layouts.
      */
     @Nullable
@@ -122,9 +125,20 @@ final class FeedCardWatchLaterLayout {
         return new String[]{like, liked, comment, "yt_outline_clock_black_24", "yt_outline_check_black_24"};
     }
 
-    static String getDislikeIcon() {
-        return hasDrawable("yt_delhi_thumbs_down_not_filled_24dp")
-                ? "yt_delhi_thumbs_down_not_filled_24dp" : "yt_outline_thumb_down_black_24";
+    /**
+     * @return The text of the like count of a card, or null if there is no count.
+     */
+    @Nullable
+    static String likeLabel(@Nullable String count) {
+        return count == null ? null : (COUNT_SYMBOLS ? "\uD83D\uDC4D " : "") + count;
+    }
+
+    /**
+     * @return The text of the dislike count of a card, or null if there is no count.
+     */
+    @Nullable
+    static String dislikeLabel(@Nullable String count) {
+        return count == null ? null : (COUNT_SYMBOLS ? "\uD83D\uDC4E " : "") + count;
     }
 
     private static boolean hasDrawable(String name) {
@@ -132,7 +146,7 @@ final class FeedCardWatchLaterLayout {
     }
 
     /**
-     * Counts of the like and dislike buttons, from Return YouTube Dislike with the cache of the player.
+     * Like and dislike counts, from Return YouTube Dislike with the cache of the player.
      * A video that is not fetched yet is fetched in the background, without the counts of this card.
      */
     static Counts getCounts(String videoId) {

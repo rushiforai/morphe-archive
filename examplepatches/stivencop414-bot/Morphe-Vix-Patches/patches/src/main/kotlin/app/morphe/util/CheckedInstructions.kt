@@ -3,6 +3,7 @@ package app.morphe.util
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction as patcherAddInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions as patcherAddInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels as patcherAddInstructionsWithLabels
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel as patcherAddInstructionsAtControlFlowLabel
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -25,6 +26,16 @@ fun MutableMethod.addInstructionsWithLabels(
     smali: String,
     vararg externalLabels: ExternalLabel,
 ) = keepsEvery(smali) { patcherAddInstructionsWithLabels(index, smali, *externalLabels) }
+
+/**
+ * Adds code before the instruction at [index] so that branches to that instruction also run it.
+ * [addInstructions] adds the code after the label of the instruction, which branches then skip.
+ */
+fun MutableMethod.addInstructionsAtControlFlowLabel(
+    index: Int,
+    smali: String,
+    vararg externalLabels: ExternalLabel,
+) = keepsEvery(smali) { patcherAddInstructionsAtControlFlowLabel(index, smali, *externalLabels) }
 
 /**
  * Registers a catch-all try block over `[startIndex, endExclusive)` targeting the first `move-exception`.

@@ -9,6 +9,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-17
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -45,6 +46,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.ui.Dim;
+import app.morphe.extension.shared.patches.VideoEffectsPatch;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
@@ -58,6 +60,7 @@ import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
 import app.morphe.extension.youtube.videoplayer.PictureinPictureButton;
 import app.morphe.extension.youtube.patches.VideoDelayPatch;
 import app.morphe.extension.youtube.videoplayer.VideoDelayDialogButton;
+import app.morphe.extension.youtube.videoplayer.VideoEffectFlyoutButton;
 import app.morphe.extension.youtube.patches.components.PlayerFlyoutMenuFilter;
 import app.morphe.extension.youtube.patches.general.DownloadActionsPatch;
 import app.morphe.extension.youtube.patches.ghostplay.GhostPlayPatch;
@@ -320,6 +323,14 @@ public final class FlyoutUtils {
 
         if (VideoDelayPatch.isPatchIncluded()) {
             nextButtonIndex = VideoDelayDialogButton.addFlyoutButton(
+                    flyoutPanel,
+                    nextButtonIndex,
+                    PlayerFlyoutMenuFilter.getTopFlyoutMenuVisible()
+            );
+        }
+
+        if (VideoEffectsPatch.isPatchIncluded()) {
+            nextButtonIndex = VideoEffectFlyoutButton.addFlyoutButton(
                     flyoutPanel,
                     nextButtonIndex,
                     PlayerFlyoutMenuFilter.getTopFlyoutMenuVisible()

@@ -16,8 +16,12 @@ below are reproduced from those projects. Morphe requires its text to be carried
 in derivative works and shown to the person using the software, so it is also
 reachable in the app itself, under Settings, About, Licenses.
 
+The settings screen's look, its cards, pages and help pictures, came from
+HushGram, a sister project under the same licence.
+
   HushPine                https://github.com/SysAdminDoc/HushPine
   Hushfeed                https://github.com/SysAdminDoc/hushfeed
+  HushGram                https://github.com/SysAdminDoc/HushGram
   tiktok-patches-for-morphe  https://github.com/icysymmetra/tiktok-patches-for-morphe
   De-Vanced               https://github.com/RookieEnough/De-Vanced
   morphe-patches          https://github.com/MorpheApp/morphe-patches

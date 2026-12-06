@@ -9,14 +9,14 @@ package app.morphe.patches.portdroid.tamper
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.all.shared.forceBooleanOnce
 
 private const val TAMPER_CHECK = "Lcom/stealthcopter/portdroid/core/utils/TamperCheck;"
 
 @Suppress("unused")
-val bypassTamperCheckPatch = bytecodePatch(
+val bypassTamperCheckPatch = patch(
     name = "Bypass signature check",
     description = "Bypasses PortDroid's signature check so the re-signed app passes validation.",
 ) {

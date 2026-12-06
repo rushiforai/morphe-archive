@@ -19,8 +19,12 @@ jobs:
     outputs:
       updated: ${{ steps.prepare.outputs.updated }}
       version: ${{ steps.prepare.outputs.version }}
+      deferred: ${{ steps.prepare.outputs.deferred }}
+      controller-sha: ${{ steps.controller.outputs.commit }}
+      artifact-id: ${{ steps.candidate.outputs.artifact-id }}
     steps:
       - name: Checkout automation controller
+        id: controller
         uses: actions/checkout@v7
         with:
           # Automation must always run from main. The script checks out the
@@ -53,10 +57,11 @@ jobs:
           --output-dir "$RUNNER_TEMP/upstream-candidate"
 
       - name: Upload validated candidate
+        id: candidate
         if: steps.prepare.outputs.updated == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: upstream-${{ inputs.channel }}-${{ github.run_id }}
+          name: upstream-${{ inputs.channel }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/upstream-candidate
           if-no-files-found: error
           retention-days: 3
@@ -65,6 +70,9 @@ jobs:
     name: Publish ${{ inputs.channel }} update
     needs: prepare
     if: needs.prepare.outputs.updated == 'true'
+    concurrency:
+      group: dual-vot-upstream-publish-${{ inputs.channel }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -73,8 +81,8 @@ jobs:
       - name: Checkout automation controller
         uses: actions/checkout@v7
         with:
-          # In particular, do not execute an outdated publisher from dev.
-          ref: main
+          # Use the same trusted main commit that created the plan.
+          ref: ${{ needs.prepare.outputs.controller-sha }}
           fetch-depth: 0
           # An upstream candidate can modify workflow files. GitHub's default
           # Actions token cannot push a ref containing such changes.
@@ -88,7 +96,7 @@ jobs:
       - name: Download validated candidate
         uses: actions/download-artifact@v8
         with:
-          name: upstream-${{ inputs.channel }}-${{ github.run_id }}
+          artifact-ids: ${{ needs.prepare.outputs.artifact-id }}
           path: ${{ runner.temp }}/upstream-candidate
 
       - name: Publish branch and release
@@ -142,6 +150,7 @@ jobs:
       - name: Close an earlier failure after recovery
         if: >-
           needs.prepare.result == 'success' &&
+          needs.prepare.outputs.deferred != 'true' &&
           (needs.publish.result == 'success' || needs.publish.result == 'skipped')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

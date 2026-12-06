@@ -20,6 +20,11 @@ public final class StringSetting extends Setting {
         return value == null ? "" : value;
     }
 
+    @Override
+    boolean storedMatchesDefault() {
+        return get().isEmpty();
+    }
+
     public void set(String value) {
         Settings.preferences().edit().putString(key, value == null ? "" : value).apply();
     }

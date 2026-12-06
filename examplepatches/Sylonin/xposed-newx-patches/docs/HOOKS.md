@@ -1,4 +1,4 @@
-# Hook map (NewX, X 12.40 to 12.46)
+# Hook map (NewX, X 12.40 to 12.48)
 
 NewX is the Jetpack Compose rewrite of X. R8 renames almost every class and member, and the
 names change between releases. The patch therefore never names an obfuscated member. It finds

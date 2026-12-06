@@ -1,5 +1,5 @@
 {
-  "version": "v1.59.0",
+  "version": "v1.61.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -3778,6 +3778,42 @@
       "options": []
     },
     {
+      "name": "Settings sections",
+      "description": "Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout.",
+      "use": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.40.51",
+          "9.45.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Settings sections",
+      "description": "Organizes RVX settings into sections, with dedicated screens and a search bar. Exclude to keep the classic layout.",
+      "use": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.39.525",
+          "21.45.90",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Settings shortcut",
       "description": "Adds an optional toolbar settings button. Tap for YouTube Music settings; hold for RVX settings.",
       "use": true,
@@ -3805,6 +3841,8 @@
         "ResourcePatch",
         "BytecodePatch",
         "ResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
@@ -4170,7 +4208,9 @@
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
+        "BytecodePatch",
         "ResourcePatch",
+        "BytecodePatch",
         "ResourcePatch",
         "BytecodePatch",
         "ResourcePatch"
@@ -4554,6 +4594,52 @@
         "BytecodePatch",
         "ResourcePatch",
         "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.39.525",
+          "21.45.90",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Video effects",
+      "description": "Adds an option to change the colors of videos or add visual effects, such as black and white. This patch works with YouTube Music 9.15 and newer.",
+      "use": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.40.51",
+          "9.45.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Video effects",
+      "description": "Adds an option to change the colors of videos or add visual effects, such as black and white. This patch works with YouTube 20.51 and newer.",
+      "use": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch",
         "BytecodePatch",
         "BytecodePatch"
       ],

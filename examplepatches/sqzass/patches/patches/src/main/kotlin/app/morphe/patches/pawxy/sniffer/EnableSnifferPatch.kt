@@ -11,8 +11,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -23,7 +23,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 private const val TOOL_ACTION_CLASS = "Lcom/pawxy/browser/ui/element/options/Tool\$Action;"
 
 @Suppress("unused")
-val enableMediaSnifferPatch = bytecodePatch(
+val enableMediaSnifferPatch = patch(
     name = "Enable media sniffer",
     description = "Restores Pawxy's hidden media sniffer to the toolbar.",
 ) {

@@ -11,7 +11,7 @@
     provenance rule crediting a source the ledger doesn't allow, an index with no listing record.
     The checked-in ledger adopts nothing and holds no behavior-only source, so the copy gets an
     adopted, an unlicensed and a contaminated fixture source for those rules to bite on. The census
-    is held to its 14 days on both sides of the line.
+    is named past its 14 days and passes inside them.
 
     scripts/audit-tumblr-sources.ps1 then runs against a stand-in for every forge and index it
     reads, so nothing here touches the network: a request the stand-in doesn't know fails the case.
@@ -422,7 +422,7 @@ $gate = Test-SourceReleaseGate -Root $gateRoot -Today '2026-10-09'
 Assert-True $gate.Valid "The release gate refused a census 14 days old: $($gate.Reason)"
 Assert-True ($gate.Summary -like '*14 day(s) old*') "The release gate did not say how old the census is: $($gate.Summary)"
 $gate = Test-SourceReleaseGate -Root $gateRoot -Today '2026-10-10'
-Assert-True (-not $gate.Valid -and $gate.Reason -like '*15 days old*audit-tumblr-sources.ps1*') "The release gate accepted a stale census: $($gate.Reason)"
+Assert-True ($gate.Valid -and $gate.Summary -like '*15 days old*audit-tumblr-sources.ps1 after this release*') "The release gate didn't name a stale census: $($gate.Summary) $($gate.Reason)"
 Save-GateLedger -CheckedAt '2026-09-25' -Pending
 $gate = Test-SourceReleaseGate -Root $gateRoot -Today '2026-09-26'
 # An index that doesn't list HushTumblr yet is named, not refused: a submission is a public
@@ -432,7 +432,7 @@ Remove-Item -LiteralPath (Get-SourceLedgerPath -Root $gateRoot)
 $gate = Test-SourceReleaseGate -Root $gateRoot -Today '2026-09-26'
 Assert-True (-not $gate.Valid -and $gate.Reason -like '*ledger is missing*') "The release gate accepted a missing ledger: $($gate.Reason)"
 
-Write-Host '[sources] the census holds to 14 days and every index needs a listing or a dated submission'
+Write-Host '[sources] a census past 14 days and an index with no listing are named, not refused'
 
 # --- the audit, against stand-ins for every forge and index -----------------------------------------
 

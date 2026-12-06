@@ -212,8 +212,8 @@ public final class ConflictReviewActivity extends Activity {
             && card.group.entries.get(0).root.deleted(true) ? tr("Keep the deletion", "Zachowaj usunięcie")
             : tr("Use the other device's version", "Użyj wersji z drugiego urządzenia");
         FieldChoices choice = addChoices(fields, tr("Version", "Wersja"), local, other, "version");
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(groupTitle(card.group.kind)).setView(fields)
-            .setNegativeButton(android.R.string.cancel, null)
+        AlertDialog dialog = new PlusTheme.Alert(this).setTitle(groupTitle(card.group.kind)).setView(fields)
+            .setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Save result", "Zapisz wynik"), (ignored, which) ->
                 runRepair(() -> GroupedConflictResolution.resolve(getApplicationContext(), id, card.key,
                     card.group.revision(), remote(choice)),
@@ -224,11 +224,11 @@ public final class ConflictReviewActivity extends Activity {
     }
 
     private void confirmNote(String id, Card card, String memo, boolean edit) {
-        AlertDialog.Builder confirmation = new AlertDialog.Builder(this)
+        AlertDialog.Builder confirmation = new PlusTheme.Alert(this)
             .setTitle(tr("Resolve note conflict", "Rozwiąż konflikt notatki"))
             .setMessage(tr("This saves one new version of the same transaction. Plus will recheck the saved versions first.",
                 "Powstanie jedna nowa wersja tej samej transakcji. Plus najpierw ponownie sprawdzi zachowane wersje."))
-            .setNegativeButton(android.R.string.cancel, null);
+            .setNegativeButton(tr("Cancel", "Anuluj"), null);
         EditText input = new EditText(this);
         if (edit) {
             input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4000)});
@@ -258,12 +258,12 @@ public final class ConflictReviewActivity extends Activity {
             shownNote(localMemo), shownNote(incomingMemo), "note") : null;
         ScrollView scroll = new ScrollView(this);
         scroll.addView(fields);
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new PlusTheme.Alert(this)
             .setTitle(tr("Resolve transaction conflict", "Rozwiąż konflikt transakcji"))
             .setMessage(tr("Choose a value for each difference. Plus will save one new version of this transaction.",
                 "Wybierz wartość dla każdej różnicy. Plus zapisze jedną nową wersję tej transakcji."))
             .setView(scroll)
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Save result", "Zapisz wynik"), (ignored, which) -> {
                 String memo = remote(notes) ? incomingMemo : localMemo;
                 runRepair(() -> ConflictResolution.resolve(getApplicationContext(), id, card.key, card.hash, memo,
@@ -312,10 +312,10 @@ public final class ConflictReviewActivity extends Activity {
     }
 
     private void confirmFile(String id, FolderConflictReview.Entry entry) {
-        new AlertDialog.Builder(this).setTitle(tr("Archive identical copy?", "Zarchiwizować identyczną kopię?"))
+        new PlusTheme.Alert(this).setTitle(tr("Archive identical copy?", "Zarchiwizować identyczną kopię?"))
             .setMessage(tr("Plus will verify both files again. The original stays in place. The copy gets a backup name in its folder.",
                 "Plus ponownie porówna oba pliki. Oryginał zostanie na miejscu. Kopia dostanie nazwę zapasową w swoim folderze."))
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(tr("Cancel", "Anuluj"), null)
             .setPositiveButton(tr("Archive", "Archiwizuj"), (dialog, which) -> runRepair(() -> {
                 FolderConflictReview.archiveDuplicate(getApplicationContext(), id, entry);
                 SyncHealth.retry(getApplicationContext(), id);

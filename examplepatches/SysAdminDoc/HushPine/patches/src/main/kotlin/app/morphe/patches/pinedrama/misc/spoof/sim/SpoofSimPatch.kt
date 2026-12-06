@@ -52,7 +52,8 @@ val simSpoofPatch = bytecodePatch(
     name = "SIM spoof",
     description = "Makes PineDrama see the SIM country and carrier you choose. It may not change " +
         "your region, since PineDrama also goes by your internet connection and account. Starts off. " +
-        "Turn it on in HushPine settings > Region.",
+        "Turn it on in HushPine settings > Region. TikTok, which makes PineDrama, can see this " +
+        "one.",
     default = true,
 ) {
     category("Settings")

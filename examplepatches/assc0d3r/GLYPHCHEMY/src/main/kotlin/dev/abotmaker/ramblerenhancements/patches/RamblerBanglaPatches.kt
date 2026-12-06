@@ -51,7 +51,7 @@ val ramblerBanglaLiteScriptPatch = bytecodePatch(
         "Gboard Rambler / Jetson Lite cleanup. Replaces the unconditional Hinglish/Banglish " +
         "Romanization override with native-script preservation for bn-BD, bn-IN, and bn-Beng " +
         "while preserving explicit bn-Latn Romanization. Verified on Gboard 18.5.4.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -76,7 +76,7 @@ val ramblerBanglaPhoneticEnginePatch = bytecodePatch(
         "(e.g. company -> কোম্পানি), protected spans (#hashtags, @handles, URLs, emails, times), " +
         "Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. " +
         "Verified on Gboard 18.5.4.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -324,3 +324,4 @@ internal fun installBanglaLiteScriptHooks(targets: BanglaLiteTargets) {
         throw PatchException("FAIL-CLOSED: Overlapping Hinglish override and {ENABLED_LANGUAGES} anchor indices")
     }
 }
+

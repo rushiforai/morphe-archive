@@ -30,6 +30,7 @@ public final class BudgetActivity extends Activity {
     BudgetStore store; String month; LinearLayout root; List<BudgetStore.Row> rows = new ArrayList<BudgetStore.Row>();
     private BudgetGoals goals;
     private BudgetCellActions cellActions;
+    private Locale amountLocale = Locale.getDefault();
     static final int TEXT = Color.rgb(33, 33, 33), MUTED = Color.rgb(110, 110, 110), SPEND = Color.rgb(196, 64, 48);
 
     static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
@@ -53,6 +54,11 @@ public final class BudgetActivity extends Activity {
         page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(page);
         try { store = BudgetStore.open(this); } catch (Exception e) { message(e.getMessage()); return; }
+        String currencyLanguage = store.value("curLocaleLang");
+        String currencyCountry = store.value("curLocaleCountry");
+        if (currencyLanguage != null && !currencyLanguage.isEmpty()) {
+            amountLocale = new Locale(currencyLanguage, currencyCountry == null ? "" : currencyCountry);
+        }
         goals = new BudgetGoals(this);
         cellActions = new BudgetCellActions(this, goals);
         render();
@@ -105,7 +111,8 @@ public final class BudgetActivity extends Activity {
         }
         if (running && waitingForManualResult) {
             if (indexDialog == null) {
-                indexDialog = new ProgressDialog(this);
+                indexDialog = new ProgressDialog(this, PlusTheme.alertTheme(this));
+                PlusTheme.prepareDialog(indexDialog.getWindow(), this);
                 indexDialog.setCancelable(false);
                 indexDialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
                 indexDialog.setButton(ProgressDialog.BUTTON_NEGATIVE, tr("Stop", "Przerwij"), (d, w) -> BudgetIndexService.stop(this));
@@ -135,7 +142,7 @@ public final class BudgetActivity extends Activity {
             }
             getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             render();
-            new AlertDialog.Builder(this).setMessage(BudgetIndexService.result).setPositiveButton("OK", null).show();
+            new PlusTheme.Alert(this).setMessage(BudgetIndexService.result).setPositiveButton("OK", null).show();
         }
     }
 
@@ -202,8 +209,8 @@ public final class BudgetActivity extends Activity {
     /** Amount as shown on the budget screen: "•••" while hidden. */
     String shown(long cents) { return hideAmounts ? "•••" : cash(cents); }
 
-    static String cash(long cents) {
-        NumberFormat f = NumberFormat.getNumberInstance(Locale.getDefault());
+    private String cash(long cents) {
+        NumberFormat f = NumberFormat.getNumberInstance(amountLocale);
         f.setMinimumFractionDigits(2); f.setMaximumFractionDigits(2);
         return f.format(BigDecimal.valueOf(cents, 2));
     }
@@ -211,7 +218,7 @@ public final class BudgetActivity extends Activity {
     String monthLabel(String key) {
         Calendar c = Calendar.getInstance();
         c.set(Integer.parseInt(key.substring(0, 4)), Integer.parseInt(key.substring(5, 7)) - 1, 1);
-        return new java.text.SimpleDateFormat("LLLL yyyy", Locale.getDefault()).format(c.getTime());
+        return new java.text.SimpleDateFormat("LLLL yyyy", PlusLang.textLocale()).format(c.getTime());
     }
 
     static final int LINE = Color.rgb(224, 228, 231), GROUP_BG = Color.rgb(242, 245, 247), CELL_BG = Color.rgb(238, 243, 246);
@@ -283,7 +290,7 @@ public final class BudgetActivity extends Activity {
     String monthShort(String key) {
         Calendar c = Calendar.getInstance();
         c.set(Integer.parseInt(key.substring(0, 4)), Integer.parseInt(key.substring(5, 7)) - 1, 1);
-        return new java.text.SimpleDateFormat("LLL", Locale.getDefault()).format(c.getTime());
+        return new java.text.SimpleDateFormat("LLL", PlusLang.textLocale()).format(c.getTime());
     }
 
     void render() {
@@ -455,9 +462,9 @@ public final class BudgetActivity extends Activity {
 
     void edit(final BudgetStore.Row r, long amount) {
         String why = store.blocked(month, r);
-        if (why != null) { new AlertDialog.Builder(this).setTitle(r.name).setMessage(why).setPositiveButton("OK", null).show(); return; }
+        if (why != null) { new PlusTheme.Alert(this).setTitle(r.name).setMessage(why).setPositiveButton("OK", null).show(); return; }
         EditText input = BudgetCellActions.amount(this, "budget-input", amount);
-        new AlertDialog.Builder(this).setTitle(r.name + " · " + monthLabel(month))
+        new PlusTheme.Alert(this).setTitle(r.name + " · " + monthLabel(month))
             .setMessage(tr("Activity this month: ", "Wydatki w tym miesiącu: ") + cash(r.activity))
             .setView(input)
             .setPositiveButton(tr("Save", "Zapisz"), (d, w) -> {
@@ -474,9 +481,14 @@ public final class BudgetActivity extends Activity {
 
     void quick() {
         String[] names = {tr("Budgeted last month", "Budżet z poprzedniego miesiąca"), tr("Spent last month", "Wydatki z poprzedniego miesiąca"),
-            tr("Average budgeted (3 months)", "Średni budżet (3 miesiące)"), tr("Average spent (3 months)", "Średnie wydatki (3 miesiące)")};
-        new AlertDialog.Builder(this).setTitle(tr("Fill empty budget cells", "Uzupełnij puste kwoty budżetu"))
-            .setItems(names, (d, which) -> confirm(which)).show();
+            tr("Average budgeted (3 months)", "Średni budżet (3 miesiące)"), tr("Average spent (up to 3 months)", "Średnie wydatki (do 3 miesięcy)"),
+            tr("Average spent (up to 12 months)", "Średnie wydatki (do 12 miesięcy)"),
+            tr("Scheduled outflows this month", "Zaplanowane wypływy w tym miesiącu"),
+            tr("Balance to zero for empty cells", "Saldo do zera w pustych komórkach")};
+        int[] modes = {BudgetStore.BUDGETED_LAST_MONTH, BudgetStore.SPENT_LAST_MONTH, BudgetStore.AVERAGE_BUDGETED,
+            BudgetStore.AVERAGE_SPENT, BudgetStore.AVERAGE_SPENT_YEAR, BudgetStore.SCHEDULED_OUTFLOWS, BudgetStore.EMPTY_BALANCE_ZERO};
+        new PlusTheme.Alert(this).setTitle(tr("Fill empty budget cells", "Uzupełnij puste kwoty budżetu"))
+            .setItems(names, (d, which) -> confirm(modes[which])).show();
     }
 
     String exclusionKey(int mode) {
@@ -503,7 +515,7 @@ public final class BudgetActivity extends Activity {
             ? tr("Keep these category balances", "Pozostaw salda tych kategorii")
             : mode == BudgetStore.ZERO ? tr("Keep these categories when zeroing", "Pomijaj te kategorie przy zerowaniu")
             : tr("Skip these categories in Quick budget", "Pomijaj te kategorie w Szybkim budżecie");
-        new AlertDialog.Builder(this).setTitle(title)
+        new PlusTheme.Alert(this).setTitle(title)
             .setMultiChoiceItems(labels, checked, (dialog, which, selected) -> {
                 String guid = rows.get(which).categoryGuid;
                 if (selected) excluded.add(guid);
@@ -547,7 +559,7 @@ public final class BudgetActivity extends Activity {
                 "Uzupełni tylko zerowe kwoty Budżet. Wpisane kwoty dodatnie i ujemne pozostaną.");
         }
         text += "\n\n" + tr("Changes are written in one step and sent to the desktop.", "Zmiany zostaną zapisane naraz i wysłane do komputera.");
-        AlertDialog.Builder builder = new AlertDialog.Builder(this).setMessage(text)
+        AlertDialog.Builder builder = new PlusTheme.Alert(this).setMessage(text)
             .setPositiveButton(tr("Apply", "Zastosuj"), (d, w) -> save(changes))
             .setNegativeButton(tr("Cancel", "Anuluj"), null);
         builder.setNeutralButton(tr("Keep categories…", "Pomijaj kategorie…"), (d, w) -> chooseExceptions(mode));
@@ -563,7 +575,7 @@ public final class BudgetActivity extends Activity {
             Toast.makeText(this, tr("Saved: ", "Zapisano: ") + n + (n == 0 ? "" : syncing
                 ? tr(". Sending now.", ". Wysyłam.") : tr(". Sent with the next sync.", ". Wyślę przy synchronizacji.")), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            new AlertDialog.Builder(this).setMessage(e.getMessage()).setPositiveButton("OK", null).show();
+            new PlusTheme.Alert(this).setMessage(e.getMessage()).setPositiveButton("OK", null).show();
         }
         render();
     }
@@ -572,7 +584,7 @@ public final class BudgetActivity extends Activity {
     void syncInfo() {
         int unsent;
         try { unsent = store.unsent(); } catch (IllegalStateException closed) { return; }
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setMessage(unsent == 0
+        AlertDialog.Builder b = new PlusTheme.Alert(this).setMessage(unsent == 0
             ? tr("All budget changes made on this phone have been sent. The desktop applies them when it syncs.",
                 "Wszystkie zmiany budżetu z tego telefonu są wysłane. Komputer przyjmie je przy swojej synchronizacji.")
             : tr("Budget changes leave the phone with a sync, like transactions. Sending starts by itself after saving; without internet they wait and go with the next sync.",
@@ -588,7 +600,7 @@ public final class BudgetActivity extends Activity {
 
     /** What the note index is for, and the rarely needed manual refresh. */
     void indexInfo() {
-        AlertDialog d = new AlertDialog.Builder(this).setTitle(tr("Budget notes", "Notatki budżetu"))
+        AlertDialog d = new PlusTheme.Alert(this).setTitle(tr("Budget notes", "Notatki budżetu"))
             .setMessage(tr("A budget cell can carry a note. When the phone sends a new amount, the desktop replaces the whole cell, so the phone must know the note or the desktop would erase it. The original app does not keep notes, so Plus reads them from the budget files: everything once, afterwards only new files, by itself with each sync.\n\nRefresh by hand only when the app says a note is unknown. Files already read are skipped.",
                 "Komórka budżetu może mieć notatkę. Gdy telefon wysyła nową kwotę, komputer zastępuje całą komórkę, więc telefon musi znać notatkę, inaczej komputer by ją skasował. Oryginalna aplikacja notatek nie przechowuje, dlatego Plus czyta je z plików budżetu: raz wszystko, potem tylko nowe pliki, samoczynnie przy każdej synchronizacji.\n\nOdświeżaj ręcznie tylko wtedy, gdy aplikacja powie, że nie zna notatki. Pliki już przeczytane są pomijane."))
             .setPositiveButton("OK", null)

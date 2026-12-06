@@ -1,7 +1,7 @@
 package io.github.forsigh.waze
 
 import app.morphe.patcher.patch.bytecodePatch
-import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
+import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE_528
 
 /**
  * Alerts as car notifications (opt-in, default off).
@@ -17,7 +17,7 @@ val carAlertsNotificationPatch = bytecodePatch(
     description = "Shows car alerts as notifications.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_WAZE)
+    compatibleWith(COMPATIBILITY_WAZE_528)
     category("Android Auto")
 
     dependsOn(configOverridesPatch)

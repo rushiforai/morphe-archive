@@ -12,6 +12,7 @@ import org.json.*;
 
 /** Preserves both transaction versions before the native importer skips a conflict. */
 public final class ConflictStore {
+    private static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
  static final int MAX_RECORDS=32,MAX_RECORD_BYTES=128*1024,MAX_BYTES=2*1024*1024,MENU=0x43424c;
  static WeakReference<Activity> foreground=new WeakReference<Activity>(null);
  static final WeakHashMap<Activity,String> shown=new WeakHashMap<Activity,String>();
@@ -37,8 +38,8 @@ public final class ConflictStore {
   }return result;
  }
  static String name(SQLiteDatabase db,String table,String column,String id){
-  if(id==null||id.equals("null"))return "(brak danych)";
-  try(Cursor c=db.query(table,new String[]{"name"},column+"=?",new String[]{id},null,null,null)){return c.moveToFirst()&&!c.isNull(0)?c.getString(0):"(brak danych)";}
+  if(id==null||id.equals("null"))return tr("(no data)", "(brak danych)");
+  try(Cursor c=db.query(table,new String[]{"name"},column+"=?",new String[]{id},null,null,null)){return c.moveToFirst()&&!c.isNull(0)?c.getString(0):tr("(no data)", "(brak danych)");}
  }
  static JSONObject display(SQLiteDatabase db,JSONObject local,JSONObject incoming)throws Exception {
   JSONObject result=new JSONObject();
@@ -142,10 +143,10 @@ public final class ConflictStore {
     JSONObject records=id==null?load(activity).getJSONObject("records"):active(activity,id);if(records.length()==0)return;
     ArrayList<String> keys=new ArrayList<String>();for(Iterator<String> it=records.keys();it.hasNext();)keys.add(it.next());Collections.sort(keys);String digest=keys.toString();
     if(digest.equals(shown.get(activity)))return;shown.put(activity,digest);
-    new AlertDialog.Builder(activity).setTitle("Konflikt synchronizacji").setMessage("Zachowano różne wersje transakcji. Otwórz podgląd i sprawdź różnice.")
-     .setPositiveButton("Zobacz wersje",new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){activity.startActivity(new Intent(activity,ConflictReviewActivity.class));}})
-     .setNegativeButton("Później",null).show();
-   }catch(Exception e){try{new AlertDialog.Builder(activity).setTitle("Zapis konfliktów wymaga sprawdzenia").setMessage("Nie można odczytać zachowanych wersji. Dane pozostawiono do sprawdzenia.").setPositiveButton("Zamknij",null).show();}catch(RuntimeException gone){/* Activity can disappear between lifecycle check and show. */}}
+    new PlusTheme.Alert(activity).setTitle(tr("Sync conflict", "Konflikt synchronizacji")).setMessage(tr("Different versions of transactions were kept. Open the preview and check the differences.", "Zachowano różne wersje transakcji. Otwórz podgląd i sprawdź różnice."))
+     .setPositiveButton(tr("View versions", "Zobacz wersje"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){activity.startActivity(new Intent(activity,ConflictReviewActivity.class));}})
+     .setNegativeButton(tr("Later", "Później"),null).show();
+   }catch(Exception e){try{new PlusTheme.Alert(activity).setTitle(tr("Conflict record needs checking", "Zapis konfliktów wymaga sprawdzenia")).setMessage(tr("Cannot read the kept versions. The data was left for checking.", "Nie można odczytać zachowanych wersji. Dane pozostawiono do sprawdzenia.")).setPositiveButton(tr("Close", "Zamknij"),null).show();}catch(RuntimeException gone){/* Activity can disappear between lifecycle check and show. */}}
   }});
  }
  public static void menu(Activity activity,Menu menu){if(menu.findItem(MENU)==null)menu.add(0,MENU,1000,"Konflikty").setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);}

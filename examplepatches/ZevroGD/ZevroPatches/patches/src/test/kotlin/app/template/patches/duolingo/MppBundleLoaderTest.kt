@@ -31,6 +31,7 @@ class MppBundleLoaderTest {
         val expectedPatchNames = setOf(
             "Linear lesson progress",
             "Constant speed lesson progress",
+            "Instant lesson end buttons",
             "Disable Rive lesson progress bar",
             "Remove leagues",
             "Block leagues notifications",

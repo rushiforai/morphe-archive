@@ -7,6 +7,7 @@
  * Modified by lavinhoque33, 2026-11-23.
  * Modified by lavinhoque33, 2026-11-24
  * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavinhoque33, 2026-12-05
  */
 
 package app.morphe.extension.youtube.patches;
@@ -14,6 +15,7 @@ package app.morphe.extension.youtube.patches;
 import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.app.Activity;
+import android.os.Parcelable;
 import android.view.View;
 
 import androidx.annotation.GuardedBy;
@@ -30,6 +32,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 import app.morphe.extension.shared.requests.Requester;
@@ -65,6 +68,15 @@ public final class LocalQueuePatch {
         boolean patch_isSetToEndOfVideo();
     }
 
+    /**
+     * Interface added to the playback sequencer of YouTube during patching. The sequencer plays a video without
+     * the main activity, which is not started while the app is in the background.
+     */
+    public interface SequencerInterface {
+        // Method is added during patching.
+        void patch_playQueuedVideo(Parcelable watchRequest);
+    }
+
     private static final int MAX_ITEMS = 200;
 
     /**
@@ -95,6 +107,21 @@ public final class LocalQueuePatch {
 
     private static WeakReference<SleepTimerController> sleepTimerControllerRef = new WeakReference<>(null);
 
+    /**
+     * The playback sequencer of YouTube, the last one that was created.
+     */
+    private static WeakReference<SequencerInterface> sequencerRef = new WeakReference<>(null);
+
+    /**
+     * Queued videos started in the background, until the player is seen to load them.
+     */
+    private static final List<QueuedStartCheck> pendingStartChecks = new CopyOnWriteArrayList<>();
+
+    /**
+     * Set when the player did not load a video started in the background, see {@link #checkBackgroundStart}.
+     */
+    private static volatile boolean backgroundStartFailed;
+
     public static boolean isPatchIncluded() {
         return false; // Modified during patching.
     }
@@ -108,6 +135,13 @@ public final class LocalQueuePatch {
      */
     public static void setSleepTimerController(SleepTimerController controller) {
         sleepTimerControllerRef = new WeakReference<>(controller);
+    }
+
+    /**
+     * Injection point, the constructor of the playback sequencer of YouTube.
+     */
+    public static void setSequencer(SequencerInterface sequencer) {
+        sequencerRef = new WeakReference<>(sequencer);
     }
 
     private static boolean isSleepTimerEndingVideo() {
@@ -363,7 +397,10 @@ public final class LocalQueuePatch {
                 return false;
             }
 
-            if (!canStartPlayback() && !canDeliverInProcess()) {
+            // In the background the activity is not started, and a video opened in it never plays. The video is then
+            // started in the playback sequencer, if the patch reached it. Otherwise YouTube's own Next and autoplay
+            // play the next video there and the queue keeps its videos.
+            if (!canStartPlayback() && !canStartInBackground()) {
                 return false;
             }
 
@@ -382,46 +419,141 @@ public final class LocalQueuePatch {
     }
 
     private static boolean startNext(Item next) {
-        final boolean started = startPlayback(next.videoId);
+        final boolean inBackground = !canStartPlayback();
+        final QueuedStartCheck check = inBackground ? armBackgroundStartCheck(next) : null;
+        final boolean started = inBackground ? startBackgroundPlayback(next.videoId) : startPlayback(next.videoId);
         if (!started) {
-            synchronized (LOCK) {
-                items.add(0, next);
-                save();
+            if (check != null) {
+                pendingStartChecks.remove(check);
             }
+            restoreAtHead(next);
             lastAdvanceTime = 0;
+        } else if (check != null) {
+            finishBackgroundStartCheckLater(check);
         }
+
         notifyChanged();
         return started;
     }
 
+    /**
+     * Puts a video back at the start of the queue, unless the user queued it again meanwhile.
+     */
+    private static void restoreAtHead(Item item) {
+        synchronized (LOCK) {
+            load();
+            if (putBackAtHead(items, item)) {
+                save();
+            }
+        }
+    }
+
+    /**
+     * @return If the video was put at the start of the queue, which does not hold it already.
+     */
+    static boolean putBackAtHead(List<Item> queue, Item item) {
+        for (Item queued : queue) {
+            if (queued.videoId.equals(item.videoId)) {
+                return false;
+            }
+        }
+
+        queue.add(0, item);
+        return true;
+    }
+
+    /**
+     * Starts listening for the video to load. The player can answer before the start call returns, so a check that
+     * is armed afterwards misses the answer and puts a video that is playing back in the queue.
+     */
+    private static QueuedStartCheck armBackgroundStartCheck(Item item) {
+        final QueuedStartCheck check = new QueuedStartCheck(item.videoId, () -> {
+            Logger.printDebug(() -> "The player did not load the queued video, back in the queue: " + item.videoId);
+            backgroundStartFailed = true;
+            restoreAtHead(item);
+            lastAdvanceTime = 0;
+            notifyChanged();
+        });
+        pendingStartChecks.add(check);
+
+        return check;
+    }
+
+    /**
+     * A video the player does not load goes back to the queue instead of being lost. The player not loading it shows
+     * that the playback sequencer is not the one that runs the player, so the queue then leaves Next and the end of
+     * a video in the background to YouTube.
+     */
+    private static void finishBackgroundStartCheckLater(QueuedStartCheck check) {
+        Utils.runOnMainThreadDelayed(() -> {
+            pendingStartChecks.remove(check);
+            check.finish(VideoInformation.getVideoId());
+        }, QueuedStartCheck.TIMEOUT_MILLISECONDS);
+    }
+
+    /**
+     * Injection point, called off the main thread for every player response.
+     */
+    public static void onPlayerResponseVideoId(String videoId, boolean isShortAndOpeningOrPlaying) {
+        onVideoLoaded(videoId);
+    }
+
+    /**
+     * Injection point, called on the main thread when the player starts a video, from
+     * {@code VideoInformation.setVideoInformation}. It confirms the load besides the player response.
+     */
+    public static void onVideoStarted(String videoId) {
+        onVideoLoaded(videoId);
+    }
+
+    private static void onVideoLoaded(String videoId) {
+        for (QueuedStartCheck check : pendingStartChecks) {
+            if (check.onVideoLoaded(videoId)) {
+                pendingStartChecks.remove(check);
+                Logger.printDebug(() -> "The player loaded the queued video in the background: " + videoId);
+            }
+        }
+    }
+
     private static boolean canStartPlayback() {
         Activity activity = Utils.getActivity();
-        // Android blocks starting an activity from the background, so a video can only be started
-        // while the app is on screen.
+        // A video is opened in the activity, which plays it only while it is started and the app is on screen.
         return activity != null && !activity.isFinishing() && !activity.isDestroyed()
                 && activity.getWindow().getDecorView().getWindowVisibility() == View.VISIBLE
                 && LoadVideoPatch.isPlayerInterfaceAvailable();
     }
 
+    private static boolean canStartInBackground() {
+        return !backgroundStartFailed && sequencerRef.get() != null && LoadVideoPatch.isPlayerInterfaceAvailable();
+    }
+
     /**
-     * Android blocks starting an activity from the background, but the running activity can still be handed the intent.
+     * Starts the video in the playback sequencer of YouTube, which plays it without a started activity, like the
+     * video that YouTube resumes while the app is in the background.
      */
-    private static boolean canDeliverInProcess() {
-        Activity activity = Utils.getActivity();
-        return activity != null && !activity.isFinishing() && !activity.isDestroyed()
-                && LoadVideoPatch.isPlayerInterfaceAvailable();
+    private static boolean startBackgroundPlayback(String videoId) {
+        try {
+            final SequencerInterface sequencer = sequencerRef.get();
+            final Parcelable watchRequest = canStartInBackground() ? LoadVideoPatch.createWatchRequest(videoId) : null;
+            if (sequencer == null || watchRequest == null) {
+                Logger.printDebug(() -> "Cannot start queued video in the background");
+                return false;
+            }
+
+            Logger.printDebug(() -> "Starting queued video in the background: " + videoId);
+            sequencer.patch_playQueuedVideo(watchRequest);
+            return true;
+        } catch (Exception ex) {
+            Logger.printException(() -> "startBackgroundPlayback failure", ex);
+            return false;
+        }
     }
 
     private static boolean startPlayback(String videoId) {
         try {
             if (!canStartPlayback()) {
-                if (!canDeliverInProcess()) {
-                    Logger.printDebug(() -> "Cannot start queued video, no active player interface");
-                    return false;
-                }
-
-                Logger.printDebug(() -> "Starting queued video in the background: " + videoId);
-                return LoadVideoPatch.deliverVideoIntentInProcess(videoId);
+                Logger.printDebug(() -> "Cannot start queued video, no active player interface");
+                return false;
             }
 
             Logger.printDebug(() -> "Starting queued video: " + videoId);

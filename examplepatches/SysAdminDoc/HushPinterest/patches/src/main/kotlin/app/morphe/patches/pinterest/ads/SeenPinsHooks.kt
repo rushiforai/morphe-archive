@@ -9,6 +9,7 @@ package app.morphe.patches.pinterest.ads
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.pinterest.misc.extension.isAppClass
 import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.requireStub
 import app.morphe.patches.pinterest.misc.extension.writeStub
@@ -20,7 +21,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 
 private const val SEEN_PINS = "$EXTENSION_PACKAGE/ads/SeenPins;"
 internal const val SEEN_PINS_HOOK = "$SEEN_PINS->shown(Ljava/lang/Object;)V"
-private const val PIN_MODELS = "Lcom/pinterest/api/model/"
 
 /**
  * The pin grid cells (#52): each one's impression start, which Pinterest runs when the cell comes on
@@ -29,16 +29,17 @@ private const val PIN_MODELS = "Lcom/pinterest/api/model/"
 internal class SeenCells(val starts: List<Method>, val pins: List<Method>)
 
 /**
- * A pin grid cell is a class that declares both `getPin()`, answering a pin model, and its own
- * `markImpressionStart()`, the one that isn't the `Object` bridge. Both names are kept, being an
- * interface's. In 14.45.0 that's `d02/k`, the cell, and `d02/p`, a wrapper that starts its cell's
- * impression; a pin seen through both is noted once. Null when the build has none.
+ * A pin grid cell is a class that declares both `getPin()`, answering a pin model (an app class,
+ * since R8 moves the model between packages), and its own `markImpressionStart()`, the one that
+ * isn't the `Object` bridge. Both names are kept, being an interface's. In 14.46.0 that's `d2y`, the
+ * cell, and `h4y`, a wrapper that starts its cell's impression (14.45.0: `d02/k` and `d02/p`); a pin
+ * seen through both is noted once. Null when the build has none.
  */
 internal fun BytecodePatchContext.seenCellsOrNull(what: String): SeenCells? {
     val cells = mutableListOf<Pair<Method, Method>>()
     classDefForEach { owner ->
         if (owner.type.startsWith("Lapp/hushpinterest/") || AccessFlags.INTERFACE.isSet(owner.accessFlags)) return@classDefForEach
-        val pin = owner.methods.singleOrNull { it.isOwn() && it.name == "getPin" && it.returnType.startsWith(PIN_MODELS) }
+        val pin = owner.methods.singleOrNull { it.isOwn() && it.name == "getPin" && isAppClass(it.returnType) }
         val start = owner.methods.singleOrNull { it.isOwn() && it.name == "markImpressionStart" && it.returnType != "Ljava/lang/Object;" }
         if (pin == null || start == null) return@classDefForEach
         // The stub casts to the class and calls its getter from the extension's own package.

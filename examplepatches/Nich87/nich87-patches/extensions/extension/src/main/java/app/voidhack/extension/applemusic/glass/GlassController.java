@@ -15,7 +15,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 final class GlassController implements View.OnAttachStateChangeListener,
-        ViewTreeObserver.OnPreDrawListener, Choreographer.FrameCallback {
+        ViewTreeObserver.OnPreDrawListener, Choreographer.FrameCallback, GlassLensDrawable.Host {
     final ViewGroup navigation;
     final GlassDrawable material;
     final GlassLensDrawable lens;
@@ -44,6 +44,10 @@ final class GlassController implements View.OnAttachStateChangeListener,
         touch = new GlassTouch(this);
         navigation.setOnTouchListener(touch);
     }
+
+    @Override public View surface() { return navigation; }
+    @Override public GlassDrawable material() { return material; }
+    @Override public ViewGroup inkView() { return menu; }
 
     void attach() {
         if (observer != null) return;

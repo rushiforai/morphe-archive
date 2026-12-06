@@ -592,7 +592,6 @@ Loaded-value file export failed,Ekspor berkas nilai yang dimuat gagal
 Loading gates…,Memuat gate…
 Creators hidden on this phone,Kreator yang disembunyikan di ponsel ini
 Lock today's budget,Kunci anggaran hari ini
-"Logging, hook status and reports","Log, status hook, dan laporan"
 Long press,Tekan lama
 Lowest,Terendah
 Manager,Manajer
@@ -1666,7 +1665,6 @@ Unknown resolution,Resolusi tidak diketahui
 Your settings,Pengaturanmu
 Report a problem,Laporkan masalah
 Opens a GitHub report with your versions and settings filled in. Add what happened.,Membuka laporan GitHub dengan versi dan pengaturanmu yang sudah terisi. Tambahkan apa yang terjadi.
-Support HushPine,Dukung HushPine
 No app on this phone opens web links,Tidak ada aplikasi di ponsel ini yang membuka tautan web
 HushPine,HushPine
 Open HushPine settings,Buka pengaturan HushPine
@@ -1825,6 +1823,8 @@ Force dub,Paksa sulih suara
 "Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.","Selalu pakai sulih suara pertama di daftar Anda yang dimiliki video, meski sulih suara nonaktif. Video tanpa sulih suara itu diputar seperti biasa."
 Force original dub,Paksa audio asli
 "Always play the video's own audio, never an AI dub.","Selalu putar audio asli video, bukan sulih suara AI."
+Original voices on dubbed copies,Suara asli pada salinan sulih suara
+"With Force original dub on, a drama whose copy has the dub mixed into its sound plays the original voices from a second copy of the video. Uses more data, and can stutter on a slow connection.","Saat Paksa audio asli aktif, drama yang salinannya berisi sulih suara yang tercampur di audionya akan memutar suara asli dari salinan kedua video. Memakai lebih banyak data, dan bisa tersendat di koneksi lambat."
 Hide videos without a preferred subtitle,Sembunyikan video tanpa subtitel pilihan
 "Hides videos with no subtitle from Subtitle priority in Playback, and that includes videos with no subtitles at all. If a whole page would be hidden, one video stays so the feed keeps loading. Does nothing while the list is empty.","Menyembunyikan video tanpa subtitel dari Prioritas subtitel di Pemutaran, termasuk video tanpa subtitel sama sekali. Jika seluruh halaman akan tersembunyi, satu video tetap ada agar feed terus dimuat. Tidak berpengaruh selama daftar kosong."
 Hide videos without a preferred dub,Sembunyikan video tanpa sulih suara pilihan
@@ -1839,3 +1839,28 @@ Tap the tab you're on to go back to the top,Ketuk tab yang sedang dibuka untuk k
 Tapping the tab you're already on in History or Favorites takes that list back to its first row.,Mengetuk tab yang sedang Anda buka di Riwayat atau Favorit membawa daftar itu kembali ke baris pertama.
 Search History and Favorites,Cari di Riwayat dan Favorit
 "Puts a search bar above these lists. It looks through the whole list, loading the rest as it goes, and tapping a result opens it.","Menaruh bilah pencarian di atas daftar ini. Pencarian memeriksa seluruh daftar sambil memuat sisanya, dan mengetuk hasil akan membukanya."
+About your PineDrama account,Tentang akun PineDrama-mu
+Content,Konten
+Media and storage,Media dan penyimpanan
+Look,Tampilan
+Pause and diagnostics,Jeda dan diagnostik
+"Pause HushPine, logging, hook status and reports","Jeda HushPine, log, status hook, dan laporan"
+Export settings,Ekspor setelan
+Import settings,Impor setelan
+Support,Dukungan
+Show all settings as a list,Tampilkan semua setelan sebagai daftar
+Show categories as a grid,Tampilkan kategori sebagai kisi
+Read the warning from the top of these settings again,Baca lagi peringatan di bagian atas pengaturan ini
+Reset to defaults,Kembalikan ke default
+Page reset to defaults,Halaman dikembalikan ke default
+This page is already at its defaults,Halaman ini sudah memakai default
+Tap to apply changes,Ketuk untuk menerapkan perubahan
+TikTok can see this.,TikTok bisa melihat ini.
+If your account gets suspended,Jika akunmu ditangguhkan
+What to do,Yang harus dilakukan
+TikTok's help page for banned accounts,Halaman bantuan TikTok untuk akun yang diblokir
+On,Hidup
+"Picture: %1$s, %2$s, then %3$s","Gambar: %1$s, %2$s, lalu %3$s"
+"TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.","TikTok, perusahaan di balik PineDrama, tidak mengizinkan versi aplikasinya yang diubah seperti ini. Sejauh ini kami belum melihat laporan akun PineDrama diblokir karena memakai HushPine. Sakelar bertanda ! merah mengubah apa yang dikirim aplikasi ke TikTok, jadi TikTok bisa melihat saat sakelar itu aktif. Biarkan mati kalau kamu ingin main aman."
+"Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.","Buka pemberitahuan blokir di PineDrama lalu ketuk Ajukan banding jika tersedia. PineDrama dibuat oleh TikTok, dan halaman bantuannya di bawah menjelaskan cara kerja peninjauan. Jeda HushPine selama menunggu."
+"%1$s, new","%1$s, baru"

@@ -35,6 +35,26 @@ app's own key store** — nothing is sent anywhere, and no root is required.
   inside the app you already use, reads the key the app already holds for *your* device, and shows
   it to you.
 
+## Which devices show a key?
+
+This patch reads a device's **OCF `OwnerPSK`** — the credential Samsung's app stores locally for
+devices that use **OCF/CoAP** local control. Not every Samsung appliance uses that protocol, so
+not every device can show a key:
+
+- **OCF devices** (most soundbars, TVs, ovens, fridges, washers, robot vacuums) — a key is stored
+  locally once the device is onboarded from this phone, and the patch can show it. ✅ For **TVs and
+  soundbars**, whose cloud device id differs from their internal OCF id, the patch resolves the two
+  from the app's own device data, so their key is matched automatically.
+- **Non-OCF (STDK/MQTT) devices** — notably **cooktops** (e.g. the Samsung NZ-series) — never store
+  an OCF `OwnerPSK`, so there is nothing for this patch to read. ❌ For these, see
+  **[thingslocal-bridge](https://github.com/jmguzik/thingslocal-bridge)**, a separate project for
+  STDK-MQTT appliances.
+- **Cloud-only devices** — never onboarded for local control — have no local key at all. ❌
+
+> **"It shows keys for my other devices, but not this one."** That almost always means this device
+> is non-OCF (a cooktop is the usual case). It's a device-type limitation, not a bug: the patch can
+> only surface an OCF key that already exists.
+
 ## Install & use (step by step)
 
 **You need:** an Android phone, the **Morphe Manager** app, and a **SmartThings** APK. The
@@ -119,11 +139,11 @@ A few things reported by other users:
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.5.0](https://github.com/neoKushan/smortthings/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.7.1](https://github.com/neoKushan/smortthings/releases/tag/v1.7.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**SmartThings**](PATCHES.md#smartthings-comsamsungandroidoneconnect) | 4 | `1.8.54.23`, `1.8.52.23` | [`com.samsung.android.oneconnect`](https://play.google.com/store/apps/details?id=com.samsung.android.oneconnect) |
+| 1 | [**SmartThings**](PATCHES.md#smartthings-comsamsungandroidoneconnect) | 5 | `1.8.54.23`, `1.8.52.23` | [`com.samsung.android.oneconnect`](https://play.google.com/store/apps/details?id=com.samsung.android.oneconnect) |
 <!-- PATCHES_END -->
 
 ## How it works

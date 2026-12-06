@@ -3,25 +3,34 @@ package app.rimixyz.patches.notisave
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.returnEarly
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NOTISAVE
+import app.rimixyz.patches.shared.FACEBOOK_ADVERTISER_ID_KEY
+import app.rimixyz.patches.shared.FACEBOOK_AUTO_LOG_KEY
+import app.rimixyz.patches.shared.FIREBASE_ANALYTICS_DEACTIVATED_KEY
+import app.rimixyz.patches.shared.FIREBASE_CRASHLYTICS_ENABLED_KEY
+import app.rimixyz.patches.shared.PERM_ADSERVICES_AD_ID
+import app.rimixyz.patches.shared.PERM_ADSERVICES_ATTRIBUTION
+import app.rimixyz.patches.shared.PERM_ADSERVICES_TOPICS
+import app.rimixyz.patches.shared.PERM_GMS_AD_ID
+import app.rimixyz.patches.shared.PERM_INSTALL_REFERRER
+import app.rimixyz.patches.shared.hardenManifestPrivacy
+import app.rimixyz.patches.shared.noOpVoid
+import app.rimixyz.patches.shared.verifyTarget
 
-private const val ATTR_NAME = "android:name"
-private const val ATTR_VALUE = "android:value"
-
-private const val RETURN_VOID = "return-void"
 // O R8 deste APK substitui kotlin.Unit por Za.C (confirmado: Lkotlin/Unit; não existe no DEX,
 // enquanto LZa/C; existe e é o valor devolvido pelas funções suspend descompiladas).
 private const val RETURN_UNIT = """
     sget-object v0, LZa/C;->INSTANCE:LZa/C;
     return-object v0
 """
+
 /** sendAnalytics devolve true no ramo em que a config desativa a telemetria — same semantics. */
 private const val RETURN_TRUE = """
     const/4 v0, 0x1
     return v0
 """
+
 private const val RETURN_UNAVAILABLE_ADVERTISING_ID = """
     new-instance v0, Lcom/google/android/gms/ads/identifier/AdvertisingIdClient${'$'}Info;
     const-string v1, "00000000-0000-0000-0000-000000000000"
@@ -29,6 +38,7 @@ private const val RETURN_UNAVAILABLE_ADVERTISING_ID = """
     invoke-direct {v0, v1, v2}, Lcom/google/android/gms/ads/identifier/AdvertisingIdClient${'$'}Info;-><init>(Ljava/lang/String;Z)V
     return-object v0
 """
+
 // getInfo() tem apenas um registrador local. Na versão modificada, o método estático ignora Context.
 private const val RETURN_ADVERTISING_ID_FROM_STATIC_METHOD = """
     const/4 v0, 0x0
@@ -36,6 +46,7 @@ private const val RETURN_ADVERTISING_ID_FROM_STATIC_METHOD = """
     move-result-object v0
     return-object v0
 """
+
 /** Componentes de auto-init de ad tracking removidos do manifesto (FCM é preservado). */
 private val AUTO_INIT_COMPONENTS = setOf(
     "io.appmetrica.analytics.internal.PreloadInfoContentProvider",
@@ -48,24 +59,20 @@ private val AUTO_INIT_COMPONENTS = setOf(
 
 /** Metadados de privacidade: desligam Analytics/Crashlytics sem tocar no Firebase Messaging. */
 private val PRIVACY_META_DATA = mapOf(
-    "firebase_analytics_collection_deactivated" to "true",
-    "firebase_crashlytics_collection_enabled" to "false",
-    "com.facebook.sdk.AutoLogAppEventsEnabled" to "false",
-    "com.facebook.sdk.AdvertiserIDCollectionEnabled" to "false",
+    FIREBASE_ANALYTICS_DEACTIVATED_KEY to "true",
+    FIREBASE_CRASHLYTICS_ENABLED_KEY to "false",
+    FACEBOOK_AUTO_LOG_KEY to "false",
+    FACEBOOK_ADVERTISER_ID_KEY to "false",
 )
 
 /** IDs publicitários e sinais de atribuição usados por MAX, Facebook e Singular. */
 private val ADVERTISING_PERMISSIONS = setOf(
-    "com.google.android.gms.permission.AD_ID",
-    "android.permission.ACCESS_ADSERVICES_AD_ID",
-    "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
-    "android.permission.ACCESS_ADSERVICES_TOPICS",
-    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+    PERM_GMS_AD_ID,
+    PERM_ADSERVICES_AD_ID,
+    PERM_ADSERVICES_ATTRIBUTION,
+    PERM_ADSERVICES_TOPICS,
+    PERM_INSTALL_REFERRER,
 )
-
-private fun Fingerprint.noOpVoid() {
-    method.addInstructions(0, RETURN_VOID)
-}
 
 private fun Fingerprint.noOpSuspend() {
     method.addInstructions(0, RETURN_UNIT.trimIndent())
@@ -108,7 +115,7 @@ val disableAdsAndTrackingInNotisavePatch = patch(
     compatibleWith(COMPATIBILITY_NOTISAVE)
 
     execute {
-        verifyNotisaveTarget()
+        verifyTarget(COMPATIBILITY_NOTISAVE)
 
         // --- anúncios -------------------------------------------------------
         // A init da AppLovin é preservada: access$initAppLovin completa um Deferred que o
@@ -141,37 +148,12 @@ val disableAdsAndTrackingInNotisavePatch = patch(
         appAnalyticsFingerprints.forEach { it.noOpVoid() }
         BlyticsSessionFingerprint.method.addInstructions(0, RETURN_TRUE.trimIndent())
 
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            val applications = manifest.elements("application").toList()
-            check(applications.size == 1) {
-                "Disable ads and tracking: esperado 1 elemento application, encontrado ${applications.size}"
-            }
-            val application = applications.single()
-
-            for ((key, value) in PRIVACY_META_DATA) {
-                val existing = application.children("meta-data")
-                    .filter { it.attribute(ATTR_NAME) == key }
-                check(existing.size <= 1) {
-                    "Disable ads and tracking: ${existing.size} metadados '$key' conflitantes"
-                }
-                if (existing.isEmpty()) {
-                    application.appendChild("meta-data") {
-                        setAttribute(ATTR_NAME, key)
-                        setAttribute(ATTR_VALUE, value)
-                    }
-                } else {
-                    existing.single().setAttribute(ATTR_VALUE, value)
-                }
-            }
-
-            manifest.root.children("uses-permission")
-                .filter { it.attribute(ATTR_NAME) in ADVERTISING_PERMISSIONS }
-                .forEach { it.remove() }
-
-            // Impede o auto-init de SDKs de anúncio e da AppMetrica no processo principal.
-            (application.children("provider") + application.children("service"))
-                .filter { it.attribute(ATTR_NAME) in AUTO_INIT_COMPONENTS }
-                .forEach { it.remove() }
-        }
+        // Impede coleta de analytics/crashlytics, permissões de ID publicitário e auto-init de SDKs.
+        hardenManifestPrivacy(
+            patchLabel = "Disable ads and tracking",
+            metaData = PRIVACY_META_DATA,
+            removePermissions = ADVERTISING_PERMISSIONS,
+            removeComponents = AUTO_INIT_COMPONENTS,
+        )
     }
 }

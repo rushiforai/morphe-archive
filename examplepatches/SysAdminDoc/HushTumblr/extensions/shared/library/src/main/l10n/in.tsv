@@ -547,6 +547,9 @@ About a screen	Sekitar satu layar
 About two screens	Sekitar dua layar
 %1$s. Tap to change.	%1$s. Ketuk untuk mengubah.
 Couldn't save the length. Try again.	Panjang tidak bisa disimpan. Coba lagi.
+# context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
+Unfold long text	Buka teks panjang
+Shows whole posts instead of Keep reading or View post, and the full text of blog descriptions, Tumblr TV captions and reply previews.	Menampilkan postingan utuh, bukan Lanjutkan membaca atau Lihat postingan, serta teks lengkap deskripsi blog, keterangan Tumblr TV, dan pratinjau balasan.
 # context: the menu a long press on a video in a post opens, its clipboard label and the notes after a pick
 Share video link	Bagikan tautan video ini
 Copy video link	Salin tautan video
@@ -582,3 +585,19 @@ The word filter would keep this post. None of the words to hide are in the selec
 Other filters can still hide it.	Filter lain masih bisa menyembunyikannya.
 Hide posts with these words is off, so the word filter hides nothing yet.	“Sembunyikan postingan dengan kata ini” nonaktif, jadi filter kata belum menyembunyikan apa pun.
 HushTumblr is paused, so the word filter hides nothing right now.	HushTumblr dijeda, jadi filter kata tidak menyembunyikan apa pun untuk saat ini.
+Hide the side menu	Sembunyikan menu samping
+the side menu's rows	baris menu samping
+Keeps the dashboard's classic header in place of the new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden.	Mempertahankan header klasik dasbor, bukan header baru dengan tombol menu. Selama menu masih ada, tab dan TumblrMart yang kamu sembunyikan tidak ditampilkan di dalamnya.
+# context: two options under Hide suggested communities on the Feed page, and their summaries. Both act on the dashboard only. Hide community posts in the second summary is the first option's title.
+Hide community posts	Sembunyikan postingan komunitas
+Takes every post shared to a community out of your dashboard. Communities still show their own posts.	Menghapus semua postingan yang dibagikan ke komunitas dari dasbor. Komunitas tetap menampilkan postingannya sendiri.
+Hide posts from communities you haven't joined	Sembunyikan postingan dari komunitas yang belum kamu masuki
+Takes posts from communities you aren't in out of your dashboard and keeps the ones you joined. Adds nothing while Hide community posts is on.	Menghapus postingan dari komunitas yang belum kamu masuki dari dasbor, dan mempertahankan postingan dari komunitas tempat kamu bergabung. Tidak menambah apa pun selama Sembunyikan postingan komunitas aktif.
+# context: two options under Hide text posts on the Feed page, and their summaries. Both act on the dashboard only. Hide text posts in the first summary is that switch's title.
+Text posts only from blogs you follow	Postingan teks hanya dari blog yang kamu ikuti
+Keeps text posts on your dashboard only from blogs you follow, your own blogs and communities you're in. Works without Hide text posts.	Mempertahankan postingan teks di dasbor hanya dari blog yang kamu ikuti, blogmu sendiri, dan komunitas tempat kamu bergabung. Berfungsi tanpa Sembunyikan postingan teks.
+Hide text posts in communities	Sembunyikan postingan teks di komunitas
+Takes text posts shared to a community out of your dashboard and keeps the community's photo and video posts.	Menghapus postingan teks yang dibagikan ke komunitas dari dasbor, dan mempertahankan postingan foto dan video komunitas itu.
+# context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
+Hide Join buttons	Sembunyikan tombol Gabung
+Takes the Join button out of the header of community posts in your feeds.	Menghapus tombol Gabung dari bagian atas postingan komunitas di feed kamu.

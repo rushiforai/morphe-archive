@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Fonts" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_fonts_add" android:persistent="false" android:title="Add font" android:summary="Pick a TTF or OTF file" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_fonts_manage" android:persistent="false" android:title="Added fonts" android:summary="None" />
+    </PreferenceCategory>
+</PreferenceScreen>

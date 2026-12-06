@@ -70,7 +70,7 @@ val gboardCustomBrandingPatch = resourcePatch(
     name = "Custom branding",
     description = "Changes Gboard's app name and launcher icon. Choose the Parakeet icon (default), Gboard's original icon " +
         "or one of five other designs. The name also appears in Android's keyboard list.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboard)
     dependsOn(originalInput, gboardParakeetIconPatch)
@@ -112,3 +112,4 @@ val gboardCustomBrandingPatch = resourcePatch(
         }
     }
 }
+

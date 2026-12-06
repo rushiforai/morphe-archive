@@ -40,4 +40,11 @@ internal object Overrides {
 
     /** `CONFIG_VALUE_*` String keys written into the native config store. */
     val nativeStrings = LinkedHashMap<String, String>()
+
+    /**
+     * Which row asked for which keys, so the emitter can say per row what actually reached the
+     * build. Without it every row prints "forced on" while a key this Waze build dropped is
+     * skipped centrally and the message stays a claim.
+     */
+    val owners = LinkedHashMap<String, MutableSet<String>>()
 }

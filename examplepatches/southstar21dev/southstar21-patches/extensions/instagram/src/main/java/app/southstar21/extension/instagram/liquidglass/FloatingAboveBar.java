@@ -18,12 +18,15 @@ final class FloatingAboveBar {
     /** Passed as the limit when there is no bar to keep clear of. */
     static final int NO_LIMIT = Integer.MIN_VALUE;
     private static final long LOOKUP_MS = 500;
+    /** How long after a tab switch it's looked for on every frame. */
+    private static final long EAGER_LOOKUP_MS = 1500;
 
     private final View root;
     private final int id;
     private final int[] location = new int[2];
     private WeakReference<View> found;
     private long lookedUpAt;
+    private long eagerUntil;
     /** The margin Instagram gave the wrapper, and the one we last set. */
     private int baseMargin;
     private int appliedMargin = Integer.MIN_VALUE;
@@ -63,12 +66,21 @@ final class FloatingAboveBar {
         return true;
     }
 
+    /**
+     * A new page is coming in: look for the pinned view on every frame for a while. Found up to
+     * a lookup interval late, a page's new Instants stack showed under the bar for a moment
+     * before jumping up above it.
+     */
+    void lookSoon() {
+        eagerUntil = SystemClock.uptimeMillis() + EAGER_LOOKUP_MS;
+    }
+
     /** The pinned view's wrapper, when it is a bottom aligned child of a FrameLayout page. */
     private View wrapper() {
         View view = found != null ? found.get() : null;
         if (view == null || !view.isAttachedToWindow()) {
             long now = SystemClock.uptimeMillis();
-            if (id == 0 || now - lookedUpAt < LOOKUP_MS) return null;
+            if (id == 0 || (now - lookedUpAt < LOOKUP_MS && now > eagerUntil)) return null;
             lookedUpAt = now;
             view = root.findViewById(id);
             found = view != null ? new WeakReference<>(view) : null;

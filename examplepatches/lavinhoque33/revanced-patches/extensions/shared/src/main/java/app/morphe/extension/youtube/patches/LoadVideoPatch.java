@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
  * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-05
  */
 
 package app.morphe.extension.youtube.patches;
@@ -22,7 +23,6 @@ import androidx.annotation.Nullable;
 import java.lang.ref.WeakReference;
 import java.util.Objects;
 
-import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
 /**
@@ -37,14 +37,6 @@ public final class LoadVideoPatch {
     public interface PlayerInterface {
         // Method is added during patching.
         Parcelable patch_getIntentParcelable(Intent intent);
-    }
-
-    /**
-     * Interface to deliver intents to the main activity, as {@link Activity#onNewIntent(Intent)} is protected.
-     */
-    public interface MainActivityInterface {
-        // Method is added during patching.
-        void patch_onNewIntent(Intent intent);
     }
 
     private static final String INTERNAL_MAIN_ACTIVITY =
@@ -79,23 +71,21 @@ public final class LoadVideoPatch {
     }
 
     /**
-     * Starts a video by handing the watch intent to the running activity,
-     * which does not need the app to be on screen.
+     * Creates the watch request of a video, which the player plays when it is handed to it. It needs no activity.
+     *
+     * @return The request, or null if the player interface is not available or the video is not valid.
      */
-    public static boolean deliverVideoIntentInProcess(String videoId) {
-        try {
-            PlayerInterface playerInterface = playerInterfaceRef.get();
-            Activity activity = Utils.getActivity();
-            if (playerInterface == null || !(activity instanceof MainActivityInterface mainActivity)) {
-                return false;
-            }
-
-            mainActivity.patch_onNewIntent(createWatchIntent(activity, playerInterface, videoId));
-            return true;
-        } catch (Exception ex) {
-            Logger.printException(() -> "deliverVideoIntentInProcess failure", ex);
-            return false;
+    @Nullable
+    public static Parcelable createWatchRequest(String videoIdWithParams) {
+        PlayerInterface playerInterface = playerInterfaceRef.get();
+        if (playerInterface == null) {
+            return null;
         }
+
+        Intent intent = new Intent();
+        putInventoryIdentifier(intent, videoIdWithParams);
+
+        return playerInterface.patch_getIntentParcelable(intent);
     }
 
     private static Intent createWatchIntent(@Nullable Activity activity,
@@ -108,15 +98,19 @@ public final class LoadVideoPatch {
         intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         // Always put 'inventory_identifier' before 'watch', to ensure the patch works correctly.
-        intent.putExtra(
-                "android.intent.extra.inventory_identifier",
-                new String[]{"vnd.youtube://" + videoIdWithParams}
-        );
+        putInventoryIdentifier(intent, videoIdWithParams);
 
         // Get the needed Parcelable object from a static method,
         // which reads inventory_identifier inside the currently built Intent.
         intent.putExtra("watch", playerInterface.patch_getIntentParcelable(intent));
 
         return intent;
+    }
+
+    private static void putInventoryIdentifier(Intent intent, String videoIdWithParams) {
+        intent.putExtra(
+                "android.intent.extra.inventory_identifier",
+                new String[]{"vnd.youtube://" + videoIdWithParams}
+        );
     }
 }

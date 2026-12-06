@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.patches.youtube.utils.sponsorblock
@@ -27,6 +28,8 @@ import app.morphe.patches.youtube.utils.playercontrols.injectControl
 import app.morphe.patches.youtube.utils.playercontrols.playerControlsPatch
 import app.morphe.patches.youtube.utils.resourceid.insetOverlayViewLayout
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
+import app.morphe.patches.youtube.utils.seekbar.shortsSeekbarHooked
+import app.morphe.patches.youtube.utils.seekbar.shortsSeekbarPatch
 import app.morphe.patches.youtube.utils.seekbarFingerprint
 import app.morphe.patches.youtube.utils.seekbarOnDrawFingerprint
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
@@ -75,10 +78,13 @@ val sponsorBlockBytecodePatch = bytecodePatch(
 ) {
     dependsOn(
         sharedResourceIdPatch,
+        shortsSeekbarPatch,
         videoInformationPatch,
     )
 
     execute {
+        if (!shortsSeekbarHooked) throw PatchException("Could not find Shorts seekbar scrub completion")
+
         // Hook the video time method
         videoTimeHook(
             EXTENSION_SEGMENT_PLAYBACK_CONTROLLER_CLASS_DESCRIPTOR,
@@ -92,38 +98,6 @@ val sponsorBlockBytecodePatch = bytecodePatch(
 
         val seekbarClass = seekbarFingerprint.second.classDef
         val shortsController = "$EXTENSION_SPONSOR_BLOCK_PATH/ShortsSponsorBlockController;"
-        val shortsSeekbarInterface = "$EXTENSION_SPONSOR_BLOCK_PATH/ShortsSponsorBlockController\$Seekbar;"
-
-        // Resolve the inherited scrub-completion callback without depending on obfuscated names.
-        val seekbarParents = generateSequence(seekbarClass.superclass) { type ->
-            if (type == "Landroid/view/View;") null else classDefBy(type).superclass
-        }.takeWhile { it != "Landroid/view/View;" }.map { classDefBy(it) }.toList()
-        val seekComplete = seekbarParents.firstNotNullOfOrNull {
-            shortsSeekCompleteFingerprint.matchOrNull(it)?.method
-        } ?: throw PatchException("Could not find Shorts seekbar scrub completion")
-        val isScrubbing = shortsIsScrubbingFingerprint.match(classDefBy(seekComplete.definingClass)).method
-        seekbarClass.interfaces.add(shortsSeekbarInterface)
-        listOf(
-            Triple("patch_seekTo", listOf(ImmutableMethodParameter("J", null, null)), "V"),
-            Triple("patch_isScrubbing", emptyList(), "Z"),
-        ).forEach { (name, parameters, returnType) ->
-            seekbarClass.methods.add(
-                ImmutableMethod(
-                    seekbarClass.type, name, parameters, returnType,
-                    AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
-                    MutableMethodImplementation(3),
-                ).toMutable().apply {
-                    addInstructions(0, if (returnType == "V") """
-                        invoke-virtual {p0, p1, p2}, $seekComplete
-                        return-void
-                    """ else """
-                        invoke-virtual {p0}, $isScrubbing
-                        move-result v0
-                        return v0
-                    """)
-                }
-            )
-        }
 
         seekbarOnDrawFingerprint.methodOrThrow(seekbarFingerprint).apply {
             addInstruction(0, "invoke-static/range {p0 .. p0}, $shortsController->setSeekbar(Landroid/view/View;)V")

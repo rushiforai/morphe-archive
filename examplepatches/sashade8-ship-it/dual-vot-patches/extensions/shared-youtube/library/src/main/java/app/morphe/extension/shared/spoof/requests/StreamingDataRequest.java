@@ -82,27 +82,9 @@ public class StreamingDataRequest {
      */
     public record StreamData(byte[] streamingData, @Nullable byte[] playerConfig, boolean hasAndroidMedia,
                              ClientType client, boolean signedIn) {
-        public boolean usesSabr() {
-            return client.requireSABR;
-        }
-
-        public String clientUserAgent() {
-            return client.userAgent;
-        }
     }
 
     private static volatile ClientType[] clientOrderToUse = ClientType.values();
-
-    /**
-     * Non-SABR clients used by features that need a byte-addressable media URL rather than
-     * replacement streams for the YouTube player. Keep this independent from the user's spoof
-     * preference and from {@link #clientOrderToUse}.
-     */
-    private static final ClientType[] DIRECT_STREAM_CLIENT_ORDER = {
-            ClientType.TV_SIMPLY,
-            ClientType.TV_DASH,
-            ClientType.VISIONOS_1_03
-    };
 
     public static void setClientOrderToUse(List<ClientType> availableClients, ClientType preferredClient) {
         List<ClientType> orderToUse = buildClientOrder(availableClients, preferredClient);
@@ -520,7 +502,7 @@ public class StreamingDataRequest {
             Map<String, String> fetchHeaders
     ) {
         return new StreamingDataRequest(videoId, fetchHeaders, false,
-                DIRECT_STREAM_CLIENT_ORDER, false, true);
+                DirectStreamClients.ORDER, false, true);
     }
 
     /**

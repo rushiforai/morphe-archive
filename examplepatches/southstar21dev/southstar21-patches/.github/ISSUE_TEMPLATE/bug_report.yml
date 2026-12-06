@@ -11,6 +11,7 @@ body:
         - Search [open and closed issues](https://github.com/southstar21dev/southstar21-patches/issues?q=is%3Aissue) first. Duplicates get closed.
         - One bug per issue.
         - Only the app versions listed in the [README](https://github.com/southstar21dev/southstar21-patches#patches) are supported. Update before reporting.
+        - On Instagram, with the Community patch included, you can also report a bug from the app: **Report a bug** in the southstar21 Patches menu, no GitHub account needed.
   - type: dropdown
     id: app
     attributes:
@@ -18,7 +19,6 @@ body:
       options:
         - Instagram
         - YouTube Music
-        - Spotify
     validations:
       required: true
   - type: dropdown
@@ -29,6 +29,8 @@ body:
       multiple: true
       options:
         - Liquid Glass navigation bar
+        - Community
+        - Mascot
         - Conscious gate
         - Disable Reels
         - Hide ads
@@ -36,6 +38,12 @@ body:
         - Hide navigation buttons
         - Hide Ask Music button
         - Disable dynamic player color
+        - Player tweaks
+        - Notification tweaks
+        - Hide Home background
+        - Hide Home shelves
+        - List cover size
+        - Library tweaks
         - Settings menu
         - Not sure
     validations:

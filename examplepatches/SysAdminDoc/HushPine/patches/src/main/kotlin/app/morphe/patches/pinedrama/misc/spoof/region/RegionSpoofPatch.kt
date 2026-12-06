@@ -395,7 +395,7 @@ val regionSpoofPatch = bytecodePatch(
     description = "Makes PineDrama's region and time zone match the country you set for SIM " +
         "spoof. It changes every region check, sign-in included, and its store region switch is " +
         "experimental, so it isn't picked for you. Starts off. Turn it on in HushPine settings > " +
-        "Region.",
+        "Region. TikTok, which makes PineDrama, can see all of its switches.",
     default = false,
 ) {
     category("Settings")

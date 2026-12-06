@@ -35,10 +35,10 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val PATCH = "Verified account identity"
 internal const val ACCOUNT_USER_INFO = "Lcom/tumblr/UserInfo;"
-internal const val ACCOUNT_REQUEST = "Lnw5;"
-internal const val ACCOUNT_SERVICE = "Lgw5;"
-internal const val ACCOUNT_CREDENTIALS = "Ljy0;"
-internal const val ACCOUNT_LOGOUT = "Lu7c;"
+internal const val ACCOUNT_REQUEST = "Li06;"
+internal const val ACCOUNT_SERVICE = "Lb06;"
+internal const val ACCOUNT_CREDENTIALS = "Lky0;"
+internal const val ACCOUNT_LOGOUT = "Lgfc;"
 internal const val ACCOUNT_RESPONSE = "Lcom/tumblr/rumblr/response/UserInfoResponse;"
 internal const val HUSH_ACCOUNT = "$EXTENSION_PACKAGE/rootmute/HushAccountIdentity;"
 internal const val ROOT_MUTES = "$EXTENSION_PACKAGE/rootmute/RootPostMutes;"
@@ -70,18 +70,18 @@ internal fun BytecodePatchContext.resolveAccountIdentity(): AccountIdentityPlan 
     val owner = classDefByOrNull(ACCOUNT_USER_INFO)
     requireShape(PATCH, owner != null && HUSH_ACCOUNT !in owner.interfaces
         && owner.methods.none { it.name == "hushAccountId" }, "the native UUID bridge already exists or its owner is missing")
-    val persist = accountMethod(ACCOUNT_USER_INFO, "M", emptyList(), "V")
+    val persist = accountMethod(ACCOUNT_USER_INFO, "N", emptyList(), "V")
     val body = persist.instructionList()
-    requireShape(PATCH, persist.implementation!!.registerCount == 2 && body.size == 73
+    requireShape(PATCH, persist.implementation!!.registerCount == 2 && body.size == 75
         && body.last().opcode == Opcode.RETURN_VOID && body.count { it.opcode == Opcode.RETURN_VOID } == 1
         && body.none { it is OffsetInstruction } && persist.implementation!!.tryBlocks.isEmpty()
         && !persist.isStatic() && AccessFlags.PUBLIC.isSet(persist.accessFlags), "the native UserInfo persistence path changed")
-    val uuid = body[50].fieldRef()
-    requireShape(PATCH, body[50].opcode == Opcode.IGET_OBJECT && uuid != null && uuid.definingClass == ACCOUNT_USER_INFO
-        && uuid.type == STRING && (body[50] as TwoRegisterInstruction).let { it.registerA == 0 && it.registerB == 1 }
-        && body[51].opcode == Opcode.INVOKE_STATIC
-        && body[51].methodRef()?.toString() == "$ACCOUNT_USER_INFO->y0($STRING)V"
-        && (body[51] as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == 0 },
+    val uuid = body[52].fieldRef()
+    requireShape(PATCH, body[52].opcode == Opcode.IGET_OBJECT && uuid != null && uuid.definingClass == ACCOUNT_USER_INFO
+        && uuid.type == STRING && (body[52] as TwoRegisterInstruction).let { it.registerA == 0 && it.registerB == 1 }
+        && body[53].opcode == Opcode.INVOKE_STATIC
+        && body[53].methodRef()?.toString() == "$ACCOUNT_USER_INFO->A0($STRING)V"
+        && (body[53] as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == 0 },
         "the persisted UUID no longer comes from the fresh account field")
     requireShape(PATCH, owner!!.fields.any { it.name == uuid!!.name && it.type == STRING
         && AccessFlags.PRIVATE.isSet(it.accessFlags) && AccessFlags.FINAL.isSet(it.accessFlags) }, "the fresh UUID field is not immutable")
@@ -94,7 +94,7 @@ internal fun BytecodePatchContext.resolveAccountIdentity(): AccountIdentityPlan 
             && triple[2].fieldRef()?.toString() == uuid.toString()
             && (triple[1] as OneRegisterInstruction).registerA == (triple[2] as TwoRegisterInstruction).registerA
     } == 1, "the native account constructor no longer binds user_uuid")
-    val writeUuid = accountMethod(ACCOUNT_USER_INFO, "y0", listOf(STRING), "V")
+    val writeUuid = accountMethod(ACCOUNT_USER_INFO, "A0", listOf(STRING), "V")
     requireShape(PATCH, writeUuid.isStatic() && writeUuid.instructionList().any { it.stringRef() == "user_uuid" }
         && writeUuid.instructionList().any { it.methodRef()?.toString() == "$REMEMBER->o($STRING$STRING)$REMEMBER" },
         "the native UUID writer changed")
@@ -127,13 +127,13 @@ internal fun BytecodePatchContext.resolveAccountIdentity(): AccountIdentityPlan 
     requireShape(PATCH, parser.instructionList().windowed(3).any { triple ->
         triple[0].opcode == Opcode.NEW_INSTANCE && triple[1].methodRef()?.toString() ==
             "$ACCOUNT_USER_INFO-><init>($ACCOUNT_RESPONSE)V"
-            && triple[2].methodRef()?.toString() == "$ACCOUNT_USER_INFO->M()V"
+            && triple[2].methodRef()?.toString() == "$ACCOUNT_USER_INFO->N()V"
             && (triple[1] as FiveRegisterInstruction).registerC == (triple[2] as FiveRegisterInstruction).registerC
     }, "the authenticated parser no longer persists its new account object")
-    val fetch = accountMethod(ACCOUNT_SERVICE, "f", emptyList(), "Lao4;").instructionList()
+    val fetch = accountMethod(ACCOUNT_SERVICE, "f", emptyList(), "Ler4;").instructionList()
     val createdAt = fetch.indexOfFirst { it.methodRef()?.toString() == "$ACCOUNT_REQUEST-><init>($ACCOUNT_SERVICE)V" }
     requireShape(PATCH, createdAt >= 0 && fetch.drop(createdAt + 1).any {
-        it.methodRef()?.toString() == "Lbxj;->t()Lao4;"
+        it.methodRef()?.toString() == "Ln6k;->t()Ler4;"
     }, "the request callback is no longer constructed before subscription")
 
     val replace = accountMethod(ACCOUNT_CREDENTIALS, "r", listOf(STRING, STRING), "V")
@@ -144,11 +144,11 @@ internal fun BytecodePatchContext.resolveAccountIdentity(): AccountIdentityPlan 
         && replacement.any { it.stringRef() == "AuthToken2" } && replacement.any { it.stringRef() == "AuthTokenSecret2" }
         && replacement.count { it.methodRef()?.toString() == "$REMEMBER->o($STRING$STRING)$REMEMBER" } == 2,
         "the credential replacement transaction changed")
-    val reset = accountMethod(ACCOUNT_CREDENTIALS, "p", listOf("Lt0n;"), "V")
+    val reset = accountMethod(ACCOUNT_CREDENTIALS, "p", listOf("Lran;"), "V")
     requireShape(PATCH, reset.instructionList().first().opcode == Opcode.MONITOR_ENTER
         && reset.instructionList().any { it.methodRef()?.toString() == "$ACCOUNT_CREDENTIALS->a()V" },
         "the synchronous credential reset changed")
-    val logout = accountMethod(ACCOUNT_LOGOUT, "m", listOf("Landroid/content/Context;", "Z", "Lhz5;"), "Ljava/lang/Object;")
+    val logout = accountMethod(ACCOUNT_LOGOUT, "m", listOf("Landroid/content/Context;", "Z", "Lc36;"), "Ljava/lang/Object;")
     requireShape(PATCH, logout.instructionList().count { it.methodRef()?.toString() == "$REMEMBER->b()V" } == 1,
         "the native logout no longer clears Remember")
     return AccountIdentityPlan(persist, replace, reset, logout, requestConstructor, accept, uuid.toString(), end - 1)

@@ -6,13 +6,11 @@
 package app.morphe.patches.protonvpn.luxu
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patches.protonvpn.accelerator.unlockVpnAccelerator
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.protonvpn.connectionpreferences.unlockConnectionPreferences
 import app.morphe.patches.protonvpn.customdns.unlockCustomDns
 import app.morphe.patches.protonvpn.excluded.filterExcludedLocations
 import app.morphe.patches.protonvpn.lan.unlockLanConnections
-import app.morphe.patches.protonvpn.nat.unlockNatType
 import app.morphe.patches.protonvpn.netshield.unlockNetShield
 import app.morphe.patches.protonvpn.profiles.unlockProfiles
 import app.morphe.patches.protonvpn.shared.PROTON_VPN
@@ -21,7 +19,7 @@ import app.morphe.patches.protonvpn.shared.anchors.resourceFieldsPatch
 import app.morphe.patches.protonvpn.splittunneling.unlockSplitTunneling
 
 @Suppress("unused")
-val unlockFeaturesPatch = bytecodePatch(
+val unlockFeaturesPatch = patch(
     name = "Lustx Unlocks",
     description = "Unlocks premium features on free plans. Each feature can be toggled individually.",
 ) {
@@ -65,21 +63,6 @@ val unlockFeaturesPatch = bytecodePatch(
         description = "Unlocks profiles on free plans and limits them to free locations.",
     )
 
-    val vpnAcceleratorOption = booleanOption(
-        key = "unlockVpnAccelerator",
-        default = true,
-        title = "Unlock VPN Accelerator",
-        description = "Unlocks VPN Accelerator on free plans (enables the split-tcp connection feature). " +
-            "Actual speed gain depends on the server honoring it.",
-    )
-
-    val natOption = booleanOption(
-        key = "unlockNat",
-        default = true,
-        title = "Unlock NAT type",
-        description = "Unlocks NAT type selection on free plans (randomized NAT feature).",
-    )
-
     val excludedLocationsOption = booleanOption(
         key = "filterExcludedLocations",
         default = true,
@@ -94,8 +77,6 @@ val unlockFeaturesPatch = bytecodePatch(
         if (splitTunnelingOption.value == true) unlockSplitTunneling()
         if (connectionPreferencesOption.value == true) unlockConnectionPreferences()
         if (profilesOption.value == true) unlockProfiles()
-        if (vpnAcceleratorOption.value == true) unlockVpnAccelerator()
-        if (natOption.value == true) unlockNatType()
         if (excludedLocationsOption.value == true) filterExcludedLocations()
     }
 }

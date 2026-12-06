@@ -18,7 +18,7 @@ import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
- * Process-wide 1-1 call recorder. State lives here (not in the Activity) so recording survives the
+ * Process-wide 1-1 call recorder (group calls: {@link GroupCallRecorder}). State lives here (not in the Activity) so recording survives the
  * in-call screen being minimised or recreated. The audio itself is captured by Zalo's own native
  * recorder (PeerJNI.zrtc_peer_start_record_audio); this class only drives it and hands the
  * resulting WAV to {@link RecordingSaver}.
@@ -151,10 +151,15 @@ public final class CallRecorder {
         }
     }
 
-    /** Safety net from CallService.onDestroy. */
+    /** Safety net from CallService.onDestroy; also ends a group recording. */
     public static void onCallEnded() {
         stop();
         resetAuto();
+        try {
+            GroupCallRecorder.onCallEnded();
+        } catch (Throwable failure) {
+            NezumiLog.e(Patch.CALL_RECORDING, TAG, "group recorder stop failed", failure);
+        }
         RecordingProgressUi.onCallEnded();
     }
 
@@ -180,6 +185,9 @@ public final class CallRecorder {
             }
             Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
             if (!NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_AUTO, false)) return;
+            // During a group call the 1-1 peer handle and call model still hold the last 1-1 call: never
+            // start the native 1-1 recorder then (GroupCallRecorder handles group calls).
+            if (GroupCallRecorder.inGroupCall()) return;
             if (!connectedStrict() || peerHandle() == null) return;
             if (!autoRecordsThisCallType(context)) return;
             synchronized (CallRecorder.class) {

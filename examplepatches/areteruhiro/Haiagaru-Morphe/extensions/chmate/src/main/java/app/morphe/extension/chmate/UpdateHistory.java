@@ -121,6 +121,7 @@ final class UpdateHistory {
         new LiveSettings(SettingsProfiles.prefs(activity),GifAutoFetch::changed).choice(gifFetch,GifAutoFetchPolicy.KEY);
         BoardUrlPicker.addSettings(body,activity);
         StorageUsage.addButton(body,activity);
+        MediaCacheMaintenance.addSettings(body,activity);
         AppTrafficUsage.addSettings(body,activity);
         toggle(body,activity,SettingsProfiles.prefs(activity),"リンクカードの長押しで操作メニューを表示",SiteCards.LONG_PRESS,true,SiteCards::changed);
         toggle(body,activity,SettingsProfiles.prefs(activity),"ドメインのみの文章からリンクカードを作らない",SiteCards.EXPLICIT_ONLY,true,SiteCards::changed);
@@ -312,7 +313,7 @@ final class UpdateHistory {
             case ANIMAN: addSite(content, activity, "animanch"); break;
             case REPORTER_SEARCH:
                 toggle(content, activity, FeatureSwitches.prefs(activity), "記者ID・スレ名の期間指定検索",
-                        "reporterSearchEnabled", true, null); break;
+                        ReporterSearchUi.ENABLED, true, null); break;
             case REPORTER_MENU:
                 toggle(content, activity, FeatureSwitches.prefs(activity), "エッヂ・オルグ板の記者IDをレスメニューに表示",
                         EdgeReporterOptions.MENU, true, null); break;
@@ -524,6 +525,35 @@ final class UpdateHistory {
                 images.setOnClickListener(view -> activity.startActivity(
                         new Intent(activity, RegisteredImageNgSettingsActivity.class)));
                 content.addView(images); break;
+            case NOTE_LINK_PREVIEWS:
+                toggle(content,activity,main,"メモに画像を表示","notesShowImages",true,null);
+                toggle(content,activity,main,"メモに動画を表示","notesShowVideos",true,null);
+                toggle(content,activity,main,"メモにGIFを表示","notesShowGifs",true,null);
+                toggle(content,activity,main,"メモにリンクカードを表示","notesShowLinkCards",true,null);
+                toggle(content,activity,main,"メモのリンクをChMate内で開く","notesOpenLinksInChMate",true,null);
+                break;
+            case DEVICE_INFO_ONLY_WARNING:
+                if ("0.8.10.242 dev".equals(RuntimeVersion.get(activity))) {
+                    toggle(content,activity,SettingsProfiles.prefs(activity),Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING_LABEL,
+                            Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING,true,null);
+                }
+                break;
+            case FIVE_CH_POSTING_HELP:
+                toggle(content, activity, SettingsProfiles.prefs(activity), FiveChPostingHelp.LABEL,
+                        FiveChPostingHelp.ENABLED, false, null);
+                break;
+            case MEDIA_CACHE_BUDGET:
+                MediaCacheMaintenance.addSettings(content, activity);
+                break;
+            case TEMPORARY_ID_NG:
+                LiveSettings.Toggle oneDayId = new LiveSettings.Toggle(activity);
+                oneDayId.setText(TemporaryIdNg.OPTION_TITLE);
+                oneDayId.setChecked(TemporaryIdNg.showOption(activity));
+                oneDayId.setTag(SettingLinkEntry.KEY_TAG, TemporaryIdNg.SHOW_OPTION);
+                oneDayId.setOnCheckedChangeListener((button, on) ->
+                        FeatureSwitches.prefs(activity).edit().putBoolean(TemporaryIdNg.SHOW_OPTION, on).apply());
+                content.addView(oneDayId);
+                break;
             case THREAD_SCOPED_NG:
                 Switch threadScopeToggle=new LiveSettings.Toggle(activity);
                 threadScopeToggle.setText("NG登録時に「このスレのみを対象にする」を表示");

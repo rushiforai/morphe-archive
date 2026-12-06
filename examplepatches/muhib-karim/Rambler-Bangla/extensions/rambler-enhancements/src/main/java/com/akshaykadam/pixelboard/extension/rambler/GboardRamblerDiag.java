@@ -14,6 +14,9 @@ public final class GboardRamblerDiag {
     }
 
     public static void bump(String key) {
+        if (GboardRamblerScriptFixSettings.isSuppressingSideEffects()) {
+            return;
+        }
         try {
             Context app = GboardRamblerScriptFixSettings.currentApplication();
             SharedPreferences prefs = GboardRamblerScriptFixSettings.prefsOrNull(app);
@@ -26,6 +29,9 @@ public final class GboardRamblerDiag {
     }
 
     public static void note(String key, String value) {
+        if (GboardRamblerScriptFixSettings.isSuppressingSideEffects()) {
+            return;
+        }
         try {
             Context app = GboardRamblerScriptFixSettings.currentApplication();
             SharedPreferences prefs = GboardRamblerScriptFixSettings.prefsOrNull(app);
@@ -38,6 +44,9 @@ public final class GboardRamblerDiag {
     }
 
     public static void appendGate(String entry) {
+        if (GboardRamblerScriptFixSettings.isSuppressingSideEffects()) {
+            return;
+        }
         try {
             Context app = GboardRamblerScriptFixSettings.currentApplication();
             SharedPreferences prefs = GboardRamblerScriptFixSettings.prefsOrNull(app);

@@ -20,6 +20,9 @@ final class KyodemoArchive {
     private static final Pattern NEXT = Pattern.compile("(?is)<a\\b[^>]*class=[\"'][^\"']*pagination-next[^\"']*[\"'][^>]*>");
     private static final Pattern SPAN = Pattern.compile("(?is)<span\\b[^>]*>(.*?)</span>");
 
+    private static final Pattern REPLIES = Pattern.compile(
+            "(?is)\\bfa-comment\\b[^>]*>\\s*</i>\\s*<b\\b[^>]*>\\s*([0-9,]+)\\s*</b>");
+
     static boolean accepts(String url) {
         try {
             URI uri = URI.create(url);
@@ -64,7 +67,10 @@ final class KyodemoArchive {
 
     static final class Row {
         final String titleHtml, dateHtml, url, kyodemoUrl;
-        Row(String title, String date, String url, String kyodemoUrl) {
+        final int replies;
+        final long threadId;
+        Row(String title, String date, String url, String kyodemoUrl, int replies, long threadId) {
+            this.replies = replies; this.threadId = threadId;
             this.titleHtml = title; this.dateHtml = date; this.url = url; this.kyodemoUrl = kyodemoUrl;
         }
     }
@@ -92,9 +98,11 @@ final class KyodemoArchive {
                 while (spans.find()) values.add(spans.group(1));
                 if (!values.isEmpty()) dateHtml = String.join(" / ", values);
             }
+            Matcher replies = REPLIES.matcher(articles.group(1));
+            int count = replies.find() ? parseCount(replies.group(1)) : -1;
             rows.add(new Row(title.group(1).replaceFirst("^\\s*[0-9]+[:：]\\s*", ""),
                     dateHtml, "https://bbs.eddibb.cc/test/read.cgi/liveedge/" + link.group(2) + "/",
-                    "https://www.kyodemo.net" + link.group(1)));
+                    "https://www.kyodemo.net" + link.group(1), count, Long.parseLong(link.group(2))));
         }
         boolean next = false;
         Matcher navigation = NEXT.matcher(html);
@@ -104,5 +112,24 @@ final class KyodemoArchive {
             if (href.find() && (href.group(1).equals(expected) || href.group(1).startsWith(expected + "?"))) next = true;
         }
         return new Page(rows, next);
+    }
+    static int parseCount(String value) {
+        if (value == null) return -1;
+        try { return Integer.parseInt(value.trim().replace(",", "")); }
+        catch (NumberFormatException invalid) { return -1; }
+    }
+
+    static void applyPageOptions(List<Row> rows, String order, int minimum) {
+        if (minimum > 0) rows.removeIf(row -> row.replies < minimum);
+        java.util.Comparator<Row> byDate = java.util.Comparator.comparingLong(row -> row.threadId);
+        java.util.Comparator<Row> byReplies = java.util.Comparator.comparingInt(row -> row.replies);
+        java.util.Comparator<Row> knownFirst = java.util.Comparator.comparing(row -> row.replies < 0);
+        switch (order) {
+            case "new": rows.sort(byDate.reversed()); break;
+            case "old": rows.sort(byDate); break;
+            case "resDes": rows.sort(knownFirst.thenComparing(byReplies.reversed())); break;
+            case "resAs": rows.sort(knownFirst.thenComparing(byReplies)); break;
+            default: break;
+        }
     }
 }

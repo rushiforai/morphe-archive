@@ -69,7 +69,7 @@ final class FoldLayout {
                     switching = false;
                     Uri thread = pendingThread; pendingThread = null;
                     Uri board = pendingBoard; pendingBoard = null;
-                    if ((thread != null || board != null) && enabled()) MAIN.post(() -> {
+                    if (thread != null || board != null) MAIN.post(() -> {
                         if (!a.isFinishing() && !a.isDestroyed()) a.startActivity(new Intent(Intent.ACTION_VIEW, thread)
                                 .setData(thread != null ? thread : board)
                                 .setClassName(a.getPackageName(), thread != null ? THREAD : BOARD));
@@ -102,11 +102,53 @@ final class FoldLayout {
         schedule();
     }
 
+    static boolean manualToggle(View view) {
+        Activity a=NativeToolTabs.activity(view.getContext());
+        if(a==null||!browser(a)||switching||a.isFinishing()||a.isDestroyed())return false;
+        if(!a.hasWindowFocus()||a.getCurrentFocus() instanceof android.widget.EditText){android.widget.Toast.makeText(a,"入力を閉じてから表示モードを切り替えてください",android.widget.Toast.LENGTH_SHORT).show();return true;}
+        FeatureSwitches.prefs(a).edit().putBoolean(KEY,false).apply();
+        FoldWindowTracker.stopAll();
+        change(a,!nativePrefs(a).getBoolean(MODE,false));return true;
+    }
     private static void evaluate(Activity a) {
         if (!enabled() || switching || a == null || !browser(a) || a.isFinishing() || a.isDestroyed()) return;
         Boolean posture = FoldWindowTracker.tablet(a);
         if (posture == null) return;
-        boolean desired = posture;
+        change(a,posture);
+    }
+    private static Uri visibleTabletTarget(Activity a){
+        try{
+            Object manager=a.getClass().getMethod("getSupportFragmentManager").invoke(a);
+            java.util.List<?> fragments=(java.util.List<?>)manager.getClass().getMethod("getFragments").invoke(manager);
+            String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
+            Uri board=null;
+            for(Object f:fragments){
+                if(f==null)continue;
+                View root=(View)f.getClass().getMethod("getView").invoke(f);
+                if(root==null||!root.isShown()||!Boolean.TRUE.equals(f.getClass().getMethod("isResumed").invoke(f)))continue;
+                String name=f.getClass().getName();
+                if(name.equals("o.pa")||name.equals("jp.syoboi.a2chMate.ui.reslist.ResListFragment")){
+                    String url=NativeThreadContext.url(NativeThreadContext.board(f,version),version,1);
+                    if(url!=null)return Uri.parse(url);
+                }
+                // Native board models are Parcelable BBSUrlInfo values. Read their
+                // explicit URL, not an arbitrary last-opened board from the Activity.
+                for(java.lang.reflect.Field field:NativeFields.all(f.getClass())){
+                    if(!field.getType().getName().equals("jp.syoboi.a2chMate.client.BBSUrlInfo"))continue;
+                    field.setAccessible(true);Object info=field.get(f);if(info==null)continue;
+                    String text=info.toString();
+                    if(text.matches("https?://[^/]+/[A-Za-z0-9_-]+/?"))board=Uri.parse(text);
+                }
+                android.os.Bundle args=(android.os.Bundle)f.getClass().getMethod("getArguments").invoke(f);
+                if(args!=null&&(name.contains("ThreadList")||name.contains("Board")))for(String key:args.keySet()){
+                    Object value=args.get(key);String text=value instanceof Uri||value instanceof String||value!=null&&value.getClass().getName().equals("jp.syoboi.a2chMate.client.BBSUrlInfo")?value.toString():null;
+                    if(text!=null&&text.matches("https?://[^/]+/[A-Za-z0-9_-]+/?"))board=Uri.parse(text);
+                }
+            }
+            return board;
+        }catch(Exception error){android.util.Log.w("HaiagaruFold","Cannot resolve selected tablet page",error);return null;}
+    }
+    private static void change(Activity a,boolean desired) {
         boolean previous = nativePrefs(a).getBoolean(MODE, false);
         boolean tabletScreen = TABLET.equals(a.getClass().getName());
         boolean homeScreen = HOME.equals(a.getClass().getName());
@@ -121,6 +163,10 @@ final class FoldLayout {
         Intent destination = new Intent().setClassName(a.getPackageName(), HOME);
         // Retain the active board when it is a standalone board list.
         Uri board = BOARD.equals(a.getClass().getName()) ? a.getIntent().getData() : null;
+        if(tabletScreen){
+            Uri visible=visibleTabletTarget(a);
+            if(visible!=null){if(BoardUrlPicker.threadUrl(visible.toString())){thread=visible;board=null;}else{board=visible;thread=null;}}
+        }
         nativePrefs(a).edit().putBoolean(MODE, desired).apply();
         switching = true; switchingTask = a.getTaskId(); pendingThread = thread; pendingBoard = board;
         final int token = ++transition;

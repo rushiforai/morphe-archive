@@ -1,0 +1,3 @@
+# Obsidian Advanced Patches Catalog (56 Patches: 1 Core + 55 Selectable)
+
+All 55 requested candidate features (01–55) plus `PatchLab Obsidian core` are implemented as individually selectable Morphe patches with explicit dependencies. See `PATCHES.md` and `patches-list.json` for the auto-generated Morphe Manager catalog, and `00-PROJECT-STATE/PATCH_STATUS.json` for per-candidate classification, verification status, and honest platform limitations (e.g., WebView plugin JS-realm sharing on #55, safe non-destructive `.md.plenc` envelope encryption on #48, and UI-lock vs file-encryption separation on #10).

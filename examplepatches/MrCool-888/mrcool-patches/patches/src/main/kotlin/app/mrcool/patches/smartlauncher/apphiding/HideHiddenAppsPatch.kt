@@ -16,13 +16,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION = "Lapp/mrcool/extension/smartlauncher/HiddenApps;"
-private const val CATEGORY_BAR = "Lginlemon/flower/panels/drawer/category/CategoryLayout;"
 private const val DRAWER_PANEL = "Lginlemon/flower/panels/drawer/DrawerPanel;"
 
 @Suppress("unused")
 val hideHiddenAppsPatch = bytecodePatch(
     name = "True app hiding",
-    description = "Adds a switch under Manage hidden apps. While enabled, the App page menu entry is hidden and a 2-second hold on a category button or the All apps title opens Hidden apps."
+    description = "Adds a switch under Manage hidden apps. While enabled, the App page menu entry is hidden and a 2-second hold on the All apps title opens Hidden apps."
 ) {
     compatibleWith(smartLauncher)
     dependsOn(smartLauncherExtensionPatch, disableSignatureCheckPatch)
@@ -76,44 +75,9 @@ val hideHiddenAppsPatch = bytecodePatch(
             }
         }
 
-        // Keep the category bar's own hit testing and cancellation of taps and drags.
-        CategoryBarTouchFingerprint.apply {
-            val timeoutIndex = method.instructions.indexOfFirst {
-                it.opcode == Opcode.SGET &&
-                    (it as ReferenceInstruction).reference.toString() == "$CATEGORY_BAR->R:I"
-            }
-            if (timeoutIndex < 0) throw PatchException("Category hold timeout not found")
-            val delay = (method.instructions[timeoutIndex] as OneRegisterInstruction).registerA
-            method.addInstructions(
-                timeoutIndex + 1,
-                """
-                    invoke-static {p0, v$delay}, $EXTENSION->categoryHoldMillis(Landroid/view/View;I)I
-                    move-result v$delay
-                """.trimIndent()
-            )
-        }
-
-        CategoryHoldFingerprint.apply {
-            val categoryCastIndex = method.instructions.indexOfFirst {
-                it.opcode == Opcode.CHECK_CAST &&
-                    (it as ReferenceInstruction).reference.toString() == CATEGORY_BAR
-            }
-            if (categoryCastIndex < 0) throw PatchException("Category hold callback not found")
-            val bar = (method.instructions[categoryCastIndex] as OneRegisterInstruction).registerA
-            method.addInstructionsWithLabels(
-                categoryCastIndex + 1,
-                """
-                    invoke-static {v$bar}, $EXTENSION->canOpenFromHold(Landroid/view/View;)Z
-                    move-result v2
-                    if-eqz v2, :stock
-                    invoke-virtual {v$bar}, $CATEGORY_BAR->n()$DRAWER_PANEL
-                    move-result-object v2
-                    invoke-static {v2}, $EXTENSION->openDrawer(Landroid/view/View;)V
-                    return-void
-                """.trimIndent(),
-                ExternalLabel("stock", method.instructions[categoryCastIndex + 1])
-            )
-        }
+        // The category bar keeps its stock long-press menu (add, rename, remove),
+        // which is also Pro-gated and must not be replaced by the hidden apps
+        // gesture. Hidden apps opens from the drawer title only.
 
         // The title is available as soon as the drawer view has been added.
         DrawerPanelFingerprint.apply {

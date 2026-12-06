@@ -199,6 +199,72 @@ public class GboardFrostedGlassNavigationTest {
         }
     }
 
+    @Test public void keysCafeDrawableWrappersPreserveNavigationGlassAndKeyOpacity() throws Exception {
+        try (Fixture f = new Fixture()) {
+            View body = new View(f.controller.get());
+            body.setTag(".keyboard-body-area");
+            GradientDrawable bodyBg = new GradientDrawable();
+            bodyBg.setColor(Color.BLACK);
+            body.setBackground(bodyBg);
+            f.root.addView(body);
+            body.layout(0, 0, 1000, 600);
+
+            View key = new View(f.controller.get());
+            key.setTag(".keytop");
+            GradientDrawable keyBg = new GradientDrawable();
+            keyBg.setColor(Color.DKGRAY);
+            key.setBackground(keyBg);
+            f.root.addView(key);
+            key.layout(10, 10, 110, 110);
+
+            var keyAlpha = f.stateClass.getDeclaredField("customKeyOpacity");
+            keyAlpha.setAccessible(true);
+            keyAlpha.setInt(f.state, 90);
+            f.apply();
+            assertTrue(f.input.willNotDraw());
+            assertEquals(90, keyBg.getAlpha());
+
+            // Simulate Keys Cafe wrapping both body and keycap on first key press.
+            body.setBackground(new dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsBackgroundDrawable(bodyBg, body));
+            key.setBackground(new dev.jason.gboardpatches.extension.keyeffects.GboardKeyCapEffectDrawable(keyBg, key, true));
+            var dirty = f.stateClass.getDeclaredField("structureDirty");
+            dirty.setAccessible(true);
+            dirty.setBoolean(f.state, true);
+            f.apply();
+
+            assertTrue("Keys Cafe body wrapper must not disable navigation glass", f.input.willNotDraw());
+            assertNotNull(f.navigationSurface());
+            assertEquals("Keys Cafe keycap wrapper must not reset key opacity to 255", 90, keyBg.getAlpha());
+        }
+    }
+
+    @Test public void fullHeightPopupOverlayChildDoesNotDropNavigationGlassOnKeyPress() throws Exception {
+        try (Fixture f = new Fixture()) {
+            f.apply();
+            assertTrue(f.input.willNotDraw());
+            View popupHost = new View(f.controller.get());
+            f.input.addView(popupHost);
+            popupHost.layout(0, 0, 1000, 1000);
+            f.apply();
+            assertTrue("Full-height popup overlay must not disable navigation glass", f.input.willNotDraw());
+            assertNotNull(f.navigationSurface());
+        }
+    }
+
+    @Test public void oemControlInsideNavPaddingStillKeepsStockNavigation() throws Exception {
+        try (Fixture f = new Fixture()) {
+            f.apply();
+            assertTrue(f.input.willNotDraw());
+            View oemNavChild = new View(f.controller.get());
+            f.input.addView(oemNavChild);
+            oemNavChild.layout(0, 900, 1000, 1000);
+            f.apply();
+            assertFalse("OEM control anchored inside nav padding must keep stock nav", f.input.willNotDraw());
+            assertEquals(Color.RED, f.pixel(500, 950));
+            assertEquals(32f, f.effectiveShape().bottomLeft, 0f);
+        }
+    }
+
     @Test public void unknownInputViewBackgroundAndNonAdjacentPanelRemainStock() throws Exception {
         try (Fixture f = new Fixture()) {
             f.root.layout(0, 300, 1000, 880);

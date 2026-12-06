@@ -3,14 +3,14 @@
  *
  * This file is part of the revanced-patches project:
  * https://github.com/anddea/revanced-patches
+ *
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.patches.youtube.utils.sponsorblock
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.OpcodesFilter
-import app.morphe.patcher.literal
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.youtube.utils.extension.Constants.EXTENSION_PATH
 import app.morphe.util.indexOfFirstInstructionReversed
@@ -42,28 +42,3 @@ internal fun indexOfInvalidateInstruction(method: Method) =
     method.indexOfFirstInstructionReversed {
         getReference<MethodReference>()?.name == "invalidate"
     }
-
-/**
- * The shared timebar dispatches event 3 when scrubbing finishes. Calling this method routes
- * seeking through the active Shorts controller, including versions with preloaded players.
- */
-internal val shortsSeekCompleteFingerprint = Fingerprint(
-    accessFlags = listOf(AccessFlags.PROTECTED, AccessFlags.FINAL),
-    parameters = listOf("J"),
-    returnType = "V",
-    filters = listOf(
-        literal(3),
-        methodCall(parameters = listOf("I", "J"), returnType = "V"),
-    ),
-)
-
-internal val shortsIsScrubbingFingerprint = Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    parameters = emptyList(),
-    returnType = "Z",
-    filters = OpcodesFilter.opcodesToFilters(
-        Opcode.IGET_OBJECT,
-        Opcode.IGET_BOOLEAN,
-        Opcode.RETURN,
-    ),
-)

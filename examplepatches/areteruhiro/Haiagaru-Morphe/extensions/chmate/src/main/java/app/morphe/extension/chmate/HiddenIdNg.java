@@ -74,6 +74,12 @@ public final class HiddenIdNg {
             default: throw new IllegalArgumentException("Unsupported ID model");
         }
     }
+    private static String origin(Object row,Object board)throws ReflectiveOperationException {
+        String method=row.getClass().getName().equals("o.processAdDisplayErrorPostbackForUserError")?"d":row.getClass().getName().equals("o.BouncyCastleSocketAdapterCompanion")?"e":"c";
+        java.lang.reflect.Method getter=board.getClass().getMethod(method,int.class);getter.setAccessible(true);
+        int number=((Number)field(row,profile(row)[0])).intValue();
+        return (String)getter.invoke(board,Math.max(1,number));
+    }
     private static Set<Integer> matches(List<?> rows, String url) throws ReflectiveOperationException {
         if (!enabled || !HiddenIdRules.fiveCh(url)) return Collections.emptySet();
         boolean hasIds = false;
@@ -98,7 +104,7 @@ public final class HiddenIdNg {
             Object board = field(field(owner, legacy ? "M" : "E"), legacy ? "f" : "j");
             List<?> rows = base(field(owner, legacy ? "K" : "J"));
             if (rows.isEmpty()) return;
-            String url = ResponseArchiveEntry.snapshot(rows.get(0), board, "").url;
+            String url = origin(rows.get(0), board);
             MATCHES.put(owner, matches(rows, url));
         } catch (ReflectiveOperationException | RuntimeException error) { report(error); }
     }
@@ -121,9 +127,22 @@ public final class HiddenIdNg {
             List<?> rows = base(field(result, "a"));
             if (rows.isEmpty()) return;
             ORIGINS.remove(rows.get(0));
-            String url = ResponseArchiveEntry.snapshot(rows.get(0), field(result, "d"), "").url;
+            String url = origin(rows.get(0), field(result, "d"));
             ORIGINS.put(rows.get(0), url);
         } catch (ReflectiveOperationException | RuntimeException error) { report(error); }
+    }
+    public static void opened(Object fragment) {
+        if(!enabled)return;
+        try{
+            android.app.Activity a=Haiagaru.toolbarActivity(fragment);if(a==null)return;
+            String version=a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;
+            if(!"0.8.10.242 dev".equals(version))return;
+            Object model=QuickFilterToolbar.findResponseViewModel(fragment);
+            Object loaded=NativeThreadContext.flow(model,"l","d");
+            List<?> rows=base(field(loaded,"c"));if(rows.isEmpty())return;
+            String url=origin(rows.get(0),NativeThreadContext.board(fragment,version));
+            ORIGINS.put(rows.get(0),url);
+        }catch(Exception error){Log.w("HaiagaruHiddenId","Cached thread origin unavailable",error);}
     }
     public static void pending(Object list) { PENDING.set(list); }
 

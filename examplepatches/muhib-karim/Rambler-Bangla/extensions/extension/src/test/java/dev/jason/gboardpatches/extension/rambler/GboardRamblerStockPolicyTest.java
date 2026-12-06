@@ -52,7 +52,18 @@ public final class GboardRamblerStockPolicyTest {
     }
 
     @Test
-    public void unknownSelectionIsKeptAsNotRambler() {
+    public void unknownSelectionDoesNotPermanentlyLatchFalseBeforeOfficialReadingArrives() {
+        Assert.assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
+        Assert.assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+        // Once latched from a real reading, subsequent switches stay latched for the process.
+        GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(false);
+        Assert.assertTrue(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
+    }
+
+    @Test
+    public void explicitFalseSelectionLatchesForTheProcess() {
+        GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(false);
         Assert.assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
         Assert.assertFalse(GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());

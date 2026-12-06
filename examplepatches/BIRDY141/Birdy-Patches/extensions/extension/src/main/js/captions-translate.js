@@ -415,8 +415,12 @@
         var cacheKey = vid + ":" + tlang + ":" + fmt;
 
         if (vid && tlang && Object.prototype.hasOwnProperty.call(transCache, cacheKey)) {
+            var cachedBody = transCache[cacheKey];
+            var cachedType = detectContentType(cachedBody, fmt);
             youtv.report("captions-tx: cache hit " + tlang + " vid=" + vid);
-            done(200, transCache[cacheKey], detectContentType(transCache[cacheKey], fmt));
+            setTimeout(function () {
+                done(200, cachedBody, cachedType);
+            }, 0);
             return;
         }
 

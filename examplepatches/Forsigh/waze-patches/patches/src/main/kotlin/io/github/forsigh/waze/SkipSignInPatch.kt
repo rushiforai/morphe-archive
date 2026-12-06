@@ -209,6 +209,38 @@ internal val Nd4cNeedsApprovalV3Fingerprint = Fingerprint(
     returnType = "Z",
 )
 
+/** 5.29.0.0: the consent impl moved again, bl/b -> bm/b (i() still reads isPrivacyConsentApprovedNTV). */
+internal val ConsentApprovedV4Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/bm/b;",
+    name = "i",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** 5.29.0.0: same impl, bm/b.j() reads GDPR_CONSENT. */
+internal val ConsentBumpV4Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/bm/b;",
+    name = "j",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** 5.29.0.0: the ND4C impl moved bc/a -> bd/a (i() reads SIGNUP_ND4C_ENABLED). */
+internal val Nd4cEnabledV4Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/bd/a;",
+    name = "i",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
+/** 5.29.0.0: bd/a.j() reads ND4C_APPROVED. */
+internal val Nd4cNeedsApprovalV4Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/bd/a;",
+    name = "j",
+    parameters = listOf(),
+    returnType = "Z",
+)
+
 /** ProfileStatus.isAgeConfirmed - the age-block controller consults it; treat as confirmed. */
 internal val AgeConfirmedFingerprint = Fingerprint(
     definingClass = "Lcom/waze/sharedui/profile/ProfileStatus;",
@@ -268,13 +300,23 @@ val skipSignInPatch = bytecodePatch(
         )
         println("skipSignInPatch: default result pinned to GUEST")
 
-        // The age gate: every consumer reads the restriction state built by the b/k.g() factory
-        // (b/l.g() on 5.25.90.900). Pin that state to a known adult birth date (01/01/2000) with
-        // no restriction, so neither the ask screen nor the age-block controller ever has a
-        // reason to appear.
-        val stateFactory = resolveAnchor(
-            "age-state factory", AadcStateFactoryFingerprint, AadcStateFactoryV2Fingerprint,
-        )
+        // The age gate: builds that still carry the state factory get its state pinned to a known
+        // adult birth date (01/01/2000) with no restriction, so neither the ask screen nor the
+        // age-block controller has a reason to appear. 5.29 has no such factory (the state moved
+        // to coroutines flows), and the branch below says so instead of claiming the gate is shut.
+        val stateFactory = runCatching {
+            resolveAnchor("age-state factory", AadcStateFactoryFingerprint, AadcStateFactoryV2Fingerprint)
+        }.getOrNull()
+        if (stateFactory == null) {
+            // 5.29 rebuilt the age state on top of kotlinx.coroutines flows: com.waze.b.e is now an
+            // interface with a():Flow and nothing returns it from a (Z, Z, UserProfile) factory. The
+            // screens above and the GUEST result are already bypassed; without the factory the age
+            // gate cannot be pinned, so say so instead of pretending the whole flow is gone.
+            println(
+                "skipSignInPatch: no age-state factory in this build - welcome, consent and the " +
+                    "default result are bypassed, the age gate is NOT pinned"
+            )
+        } else {
         val factoryInstructions = stateFactory.implementation?.instructions?.toList()
             ?: throw PatchException("skipSignInPatch: age-state factory has no implementation")
         val profileRead = factoryInstructions.withIndex().firstOrNull { (_, instruction) ->
@@ -296,24 +338,30 @@ val skipSignInPatch = bytecodePatch(
                 "invoke-direct {v1, v2, v0}, $AGE_STATE-><init>($TIMESTAMP$AGE_MODE)V\n\n" +
                 "return-object v1\n",
         )
+        }
 
         // Consents: report approved, and never a pending bump or screen.
         resolveAnchor(
             "privacy consent approved", ConsentApprovedFingerprint, ConsentApprovedV2Fingerprint,
-            ConsentApprovedV3Fingerprint,
+            ConsentApprovedV3Fingerprint, ConsentApprovedV4Fingerprint,
         ).addInstructions(0, TRUE_SNIPPET)
         resolveAnchor(
             "privacy consent bump", ConsentBumpFingerprint, ConsentBumpV2Fingerprint,
-            ConsentBumpV3Fingerprint,
+            ConsentBumpV3Fingerprint, ConsentBumpV4Fingerprint,
         ).addInstructions(0, FALSE_SNIPPET)
         resolveAnchor(
             "ND4C enabled", Nd4cEnabledFingerprint, Nd4cEnabledV2Fingerprint, Nd4cEnabledV3Fingerprint,
+            Nd4cEnabledV4Fingerprint,
         ).addInstructions(0, FALSE_SNIPPET)
         resolveAnchor(
             "ND4C needs approval", Nd4cNeedsApprovalFingerprint, Nd4cNeedsApprovalV2Fingerprint,
-            Nd4cNeedsApprovalV3Fingerprint,
+            Nd4cNeedsApprovalV3Fingerprint, Nd4cNeedsApprovalV4Fingerprint,
         ).addInstructions(0, FALSE_SNIPPET)
         AgeConfirmedFingerprint.method.addInstructions(0, TRUE_SNIPPET)
-        println("skipSignInPatch: birth date pinned to 01/01/2000, consents auto-accepted")
+        println(
+            "skipSignInPatch: consents auto-accepted" +
+                if (stateFactory == null) " (birth date not pinned: no age-state factory in this build)"
+                else ", birth date pinned to 01/01/2000"
+        )
     }
 }

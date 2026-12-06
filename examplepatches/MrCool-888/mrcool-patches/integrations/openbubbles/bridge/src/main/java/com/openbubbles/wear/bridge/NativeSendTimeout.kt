@@ -11,8 +11,8 @@ internal fun interface NativeSendAttempt {
 
 internal suspend fun retryNativeSendTimeout(
     attempt: NativeSendAttempt,
+    replacement: () -> NativeSendAttempt?,
     isTimeout: (Exception) -> Boolean,
-    stillPending: () -> Boolean,
     onRetrying: (Boolean) -> Unit,
 ): Boolean {
     try {
@@ -22,9 +22,8 @@ internal suspend fun retryNativeSendTimeout(
         try {
             onRetrying(true)
             delay(3_000)
-            if (!stillPending()) throw error
             currentCoroutineContext().ensureActive()
-            return attempt.send()
+            return (replacement() ?: throw error).send()
         } finally {
             onRetrying(false)
         }

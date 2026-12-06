@@ -52,6 +52,11 @@ class RamblerEnhancementsPatchTest {
                 "Patch ${patch.name} description should note verified 18.5.4 + unverified newer builds",
                 patch.description.orEmpty().contains("18.5.4"),
             )
+            assertTrue(
+                "Patch ${patch.name} must depend on a feature-selection resource patch so selecting " +
+                    "any subset registers RamblerEnhancementsActivity and injects settings XML",
+                patch.dependencies.any { dep -> ramblerSharedSettingsResourcePatch in dep.dependencies },
+            )
         }
     }
 
@@ -90,37 +95,36 @@ class RamblerEnhancementsPatchTest {
         injectExhaustiveJetsonVoicePreferences(screen, allFeatures)
         injectExhaustiveJetsonVoicePreferences(screen, allFeatures)
 
-        // Instructions & app rules is placed first; single Rambler Enhancements category sits above Help and feedback.
+        // Single crisp Rambler Enhancements category sits above Help & feedback with zero Hub duplicates.
         val topChildren = screen.documentElement.childElements()
-        assertEquals(
-            "rambler_enh_custom_instructions_entry",
-            topChildren.first().childElements("Preference").single().androidAttr("key"),
-        )
+        assertEquals(3, topChildren.size)
+        assertEquals("rambler_dictionary", topChildren[0].androidAttr("key"))
+        assertEquals("rambler_enh_cat_enhancements", topChildren[1].androidAttr("key"))
         assertEquals(
             "pref_key_jetson_feedback",
-            topChildren.last().childElements("Preference").single().androidAttr("key"),
+            topChildren[2].childElements("Preference").single().androidAttr("key"),
         )
         assertEquals(0, screen.getElementsByTagName("EditTextPreference").length)
         assertEquals(0, screen.getElementsByTagName("SwitchPreferenceCompat").length)
+        val injectedPrefs = topChildren[1].childElements("Preference")
+        assertEquals(
+            listOf(
+                "rambler_enh_bangla_entry",
+                "rambler_enh_custom_instructions_entry",
+                "rambler_enh_hub_entry",
+            ),
+            injectedPrefs.map { it.androidAttr("key") },
+        )
         val sections = (0 until screen.getElementsByTagName("extra").length).map { idx ->
             (screen.getElementsByTagName("extra").item(idx) as org.w3c.dom.Element)
                 .androidAttr("value")
         }
-        assertEquals(
-            listOf(
-                "custom_instructions",
-                "bangla",
-                "waveform",
-                "behavior",
-                "productivity",
-                "dictionary",
-                "history",
-                "backup",
-            ),
-            sections,
-        )
+        assertEquals(listOf("bangla", "custom_instructions"), sections)
+        val hubIntent = injectedPrefs.last().childElements("intent").single()
+        assertEquals(OPEN_SETTINGS_ACTION, hubIntent.androidAttr("action"))
+        assertEquals(0, hubIntent.childElements("extra").size)
 
-        // Partial selection only injects the chosen feature's rows (+ universal Backup entry).
+        // Partial selection without Bangla or Custom Instructions injects only the single Hub entry.
         val waveformOnlyScreen = parseXml(
             """
             <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
@@ -133,10 +137,31 @@ class RamblerEnhancementsPatchTest {
         injectExhaustiveJetsonVoicePreferences(waveformOnlyScreen, setOf(RamblerFeature.WAVEFORM))
         assertEquals(0, waveformOnlyScreen.getElementsByTagName("EditTextPreference").length)
         assertEquals(0, waveformOnlyScreen.getElementsByTagName("SwitchPreferenceCompat").length)
-        val waveformExtras = waveformOnlyScreen.getElementsByTagName("extra")
-        assertEquals(2, waveformExtras.length)
-        assertEquals("waveform", (waveformExtras.item(0) as org.w3c.dom.Element).androidAttr("value"))
-        assertEquals("backup", (waveformExtras.item(1) as org.w3c.dom.Element).androidAttr("value"))
+        val waveformCat = waveformOnlyScreen.documentElement.childElements().first()
+        assertEquals("rambler_enh_cat_enhancements", waveformCat.androidAttr("key"))
+        assertEquals(
+            listOf("rambler_enh_hub_entry"),
+            waveformCat.childElements("Preference").map { it.androidAttr("key") },
+        )
+        assertEquals(0, waveformOnlyScreen.getElementsByTagName("extra").length)
+
+        // Selecting only an nl-morphe-patches feature (e.g. AMOLED) also injects the Hub entry cleanly.
+        val amoledOnlyScreen = parseXml(
+            """
+            <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+                <androidx.preference.PreferenceCategory>
+                    <Preference android:key="pref_key_jetson_feedback" />
+                </androidx.preference.PreferenceCategory>
+            </PreferenceScreen>
+            """.trimIndent(),
+        )
+        injectExhaustiveJetsonVoicePreferences(amoledOnlyScreen, setOf(RamblerFeature.AMOLED_DARK_KEYBOARD))
+        assertEquals(
+            listOf("rambler_enh_hub_entry"),
+            amoledOnlyScreen.documentElement.childElements().first()
+                .childElements("Preference")
+                .map { it.androidAttr("key") },
+        )
 
         val voiceScreen = parseXml(
             """
@@ -632,70 +657,132 @@ class RamblerEnhancementsPatchTest {
                 ),
             ),
         )
-        val controllerCtor = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
-            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
-                "Laajh;",
-                "<init>",
-                listOf("Landroid/content/Context;", "Laalq;").map {
-                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
-                        it,
-                        emptySet(),
-                        null,
-                    )
-                },
-                "V",
-                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
-                    com.android.tools.smali.dexlib2.AccessFlags.CONSTRUCTOR.value,
-                emptySet(),
-                emptySet(),
-                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
-                    11,
-                    listOf(
-                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
-                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+        // Simulate an R8-optimized constructor that clobbers p1 (v9) with an int before return-void.
+        val controllerCtor = com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+            "Laajh;",
+            "<init>",
+            listOf("Landroid/content/Context;", "Laalq;").map {
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                    it,
+                    emptySet(),
+                    null,
+                )
+            },
+            "V",
+            com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                com.android.tools.smali.dexlib2.AccessFlags.CONSTRUCTOR.value,
+            emptySet(),
+            emptySet(),
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                11,
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                        com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT,
+                        1,
+                        8,
+                        0,
+                        0,
+                        0,
+                        0,
+                        com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+                            "Ljava/lang/Object;",
+                            "<init>",
+                            emptyList(),
+                            "V",
                         ),
                     ),
-                    emptyList(),
-                    emptyList(),
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                        com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                        9,
+                        1,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                        com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                    ),
                 ),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val controllerClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Laajh;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(controllerCtor),
             ),
         )
 
-        installToolbarAccessPointHooks(
-            AccessPointTargets(
-                orderFactoryMethod = orderMethod,
-                controllerConstructor = controllerCtor,
-                immutableSetType = "Lauco;",
-                controllerClass = "aajh",
-                controllerOrderHelperField = "g",
-                controllerRegisterMethod = "g",
-                orderHelperClass = "aaia",
-                orderHelperCatalogField = "b",
-                immutableSetClass = "auco",
-                immutableSetCopyMethod = "n",
-                descriptorClass = "aadr",
-                descriptorBuilderFactoryMethod = "m",
-                builderBaseClass = "aadm",
-                builderConcreteClass = "aaej",
-                builderTokenMethod = "q",
-                builderRunnableMethod = "v",
-                builderBuildMethod = "b",
-                builderIconField = "c",
-                builderLabelField = "d",
-            ),
+        val apTargets = AccessPointTargets(
+            orderFactoryMethod = orderMethod,
+            controllerOwnerClass = controllerClass,
+            controllerConstructor = controllerClass.methods.single { it.name == "<init>" },
+            immutableSetType = "Lauco;",
+            controllerClass = "aajh",
+            controllerOrderHelperField = "g",
+            controllerRegisterMethod = "g",
+            orderHelperClass = "aaia",
+            orderHelperCatalogField = "b",
+            immutableSetClass = "auco",
+            immutableSetCopyMethod = "n",
+            descriptorClass = "aadr",
+            descriptorBuilderFactoryMethod = "m",
+            builderBaseClass = "aadm",
+            builderConcreteClass = "aaej",
+            builderTokenMethod = "q",
+            builderRunnableMethod = "v",
+            builderBuildMethod = "b",
+            builderIconField = "c",
+            builderLabelField = "d",
         )
+        installToolbarAccessPointHooks(apTargets)
+        installToolbarAccessPointHooks(apTargets)
 
         val orderInvokes = orderMethod.implementation!!.instructions
             .filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction>()
             .mapNotNull { it.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference }
-        assertTrue(orderInvokes.any { it.name == "includeOrderCatalog" })
+        assertEquals(1, orderInvokes.count { it.name == "includeOrderCatalog" })
 
-        val ctorInsns = controllerCtor.implementation!!.instructions.toList()
-        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE, ctorInsns[0].opcode)
-        assertEquals(com.android.tools.smali.dexlib2.Opcode.RETURN_VOID, ctorInsns[1].opcode)
-        val ctorRef = (ctorInsns[0] as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+        val publicWrapper = controllerClass.methods.single {
+            it.name == "<init>" && it.parameterTypes.size == 2
+        }
+        val privateDelegate = controllerClass.methods.single {
+            it.name == "<init>" && it.parameterTypes.size == 3
+        }
+        assertTrue(
+            "Delegate constructor must be private",
+            (privateDelegate.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.PRIVATE.value) != 0,
+        )
+        assertEquals(TOOLBAR_ACCESS_POINT_TYPE, privateDelegate.parameterTypes.last().toString())
+        assertEquals(12, privateDelegate.implementation!!.registerCount)
+        assertEquals(3, privateDelegate.implementation!!.instructions.size)
+
+        val wrapperInsns = publicWrapper.implementation!!.instructions.toList()
+        assertEquals(4, publicWrapper.implementation!!.registerCount)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.CONST_4, wrapperInsns[0].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT, wrapperInsns[1].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE, wrapperInsns[2].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.RETURN_VOID, wrapperInsns[3].opcode)
+        val delegateRef = (wrapperInsns[1] as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
             .reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference
-        assertEquals("afterControllerCreated", ctorRef.name)
+        assertEquals("<init>", delegateRef.name)
+        assertEquals(3, delegateRef.parameterTypes.size)
+        val afterRef = (wrapperInsns[2] as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+            .reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference
+        assertEquals("afterControllerCreated", afterRef.name)
+
+        // Verify the rewritten controller class serializes cleanly into DEX bytecode.
+        val dexPool = com.android.tools.smali.dexlib2.writer.pool.DexPool(
+            com.android.tools.smali.dexlib2.Opcodes.getDefault(),
+        )
+        dexPool.internClass(controllerClass)
+        val memStore = com.android.tools.smali.dexlib2.writer.io.MemoryDataStore()
+        dexPool.writeTo(memStore)
+        assertTrue(memStore.data.isNotEmpty())
     }
 
     @Test
@@ -935,16 +1022,23 @@ class RamblerEnhancementsPatchTest {
             .mapNotNull { (it.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)?.name }
         assertEquals(listOf("onKeyboardTouchEvent", "morpheRamblerStockDispatchTouch"), wrappedTouchInvokes)
 
-        // getInitialKeyboardState is wrapped with 5 registers and delegates to private morpheRamblerStockInitialState.
+        // getInitialKeyboardState is wrapped with 7 registers, always invokes private
+        // morpheRamblerStockInitialState, and clears ONLY bit 0x10000000000L via `& ~0x10000000000L`.
         val wrappedInit = langPickerClass.methods.single { it.name == "em" }
         val helperInit = langPickerClass.methods.single { it.name == "morpheRamblerStockInitialState" }
-        assertEquals(5, wrappedInit.implementation!!.registerCount)
+        assertEquals(7, wrappedInit.implementation!!.registerCount)
         assertEquals(3, helperInit.implementation!!.registerCount)
         assertTrue((helperInit.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.PRIVATE.value) != 0)
-        val wrappedInvokes = wrappedInit.implementation!!.instructions
+        val wrappedInsns = wrappedInit.implementation!!.instructions.toList()
+        val wrappedInvokes = wrappedInsns
             .filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction>()
             .mapNotNull { (it.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)?.name }
-        assertEquals(listOf("shouldClearNoImePickerState", "morpheRamblerStockInitialState"), wrappedInvokes)
+        assertEquals(listOf("morpheRamblerStockInitialState", "shouldClearNoImePickerState"), wrappedInvokes)
+        val maskInsn = wrappedInsns.single { it.opcode == com.android.tools.smali.dexlib2.Opcode.CONST_WIDE }
+            as com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+        assertEquals(0x10000000000L.inv(), maskInsn.wideLiteral)
+        assertTrue(wrappedInsns.any { it.opcode == com.android.tools.smali.dexlib2.Opcode.AND_LONG_2ADDR })
+        assertTrue(wrappedInsns.none { it.opcode == com.android.tools.smali.dexlib2.Opcode.CONST_WIDE_16 })
     }
 
     @Test
@@ -1262,6 +1356,762 @@ class RamblerEnhancementsPatchTest {
         }
         val lpBranches = serializeAndVerifyBranches(lpClass)
         assertTrue(lpBranches["em"]!!.isNotEmpty())
+    }
+
+    @Test
+    fun nativeRequestCandidatesHookEnforcesRegisterBounds4To16() {
+        fun makeRequestMethod(regCount: Int) = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lpbo;",
+                "aa",
+                listOf("I", "Z").map {
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                        it,
+                        emptySet(),
+                        null,
+                    )
+                },
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    regCount,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        var threwLow = false
+        try {
+            installNativeRequestCandidatesHook(makeRequestMethod(3))
+        } catch (_: app.morphe.patcher.patch.PatchException) {
+            threwLow = true
+        }
+        assertTrue("registerCount=3 must fail closed so v0 cannot clobber p0", threwLow)
+
+        var threwHigh = false
+        try {
+            installNativeRequestCandidatesHook(makeRequestMethod(17))
+        } catch (_: app.morphe.patcher.patch.PatchException) {
+            threwHigh = true
+        }
+        assertTrue("registerCount=17 must fail closed for 4-bit invoke-static", threwHigh)
+
+        val okLow = makeRequestMethod(4)
+        installNativeRequestCandidatesHook(okLow)
+        assertEquals(
+            com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC,
+            okLow.implementation!!.instructions.first().opcode,
+        )
+
+        val okHigh = makeRequestMethod(16)
+        installNativeRequestCandidatesHook(okHigh)
+        assertEquals(
+            com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC,
+            okHigh.implementation!!.instructions.first().opcode,
+        )
+    }
+
+    @Test
+    fun agenticCtorStartupHookUsesInvokeStaticRangeForHighRegisterConstructors() {
+        val highRegCtor = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lkov;",
+                "<init>",
+                listOf("Landroid/content/Context;", "La;", "Lb;", "Lc;", "Ld;").map {
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                        it,
+                        emptySet(),
+                        null,
+                    )
+                },
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.CONSTRUCTOR.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    22,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction3rc(
+                            com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT_RANGE,
+                            16,
+                            1,
+                            com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+                                "Ladbc;",
+                                "<init>",
+                                emptyList(),
+                                "V",
+                            ),
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+        val highRegClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Lkov;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Ladbc;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(highRegCtor),
+            ),
+        )
+        val targets = AgenticExtensionTargets(highRegClass, highRegClass.methods.single(), 1)
+        installAgenticCtorStartupHook(targets)
+        val insns = targets.contextConstructor.implementation!!.instructions.toList()
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE, insns[1].opcode)
+        val ref = (insns[1] as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+            .reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference
+        assertEquals("onRamblerStart", ref.name)
+    }
+
+    @Test
+    fun nativeTextCandidatesAndHandleEventHooksEnforceRegisterSafety() {
+        fun makeTextCandidatesMethod(regCount: Int) = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lpbh;",
+                "K",
+                listOf("Z").map {
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(it, emptySet(), null)
+                },
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    regCount,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        val tcHigh = makeTextCandidatesMethod(20)
+        installNativeTextCandidatesUpdatedHook(tcHigh)
+        assertEquals(
+            com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE,
+            tcHigh.implementation!!.instructions.first().opcode,
+        )
+
+        fun makeHandleEventMethod(regCount: Int) = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lphr;",
+                "aw",
+                listOf("Lohe;").map {
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(it, emptySet(), null)
+                },
+                "Z",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    regCount,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                            0,
+                            0,
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN,
+                            0,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        var threwTooSmall = false
+        try {
+            installNativeHandleEventHook(makeHandleEventMethod(2))
+        } catch (_: app.morphe.patcher.patch.PatchException) {
+            threwTooSmall = true
+        }
+        assertTrue("registerCount=2 must fail closed so v0 cannot clobber p0", threwTooSmall)
+
+        val heHigh = makeHandleEventMethod(20)
+        installNativeHandleEventHook(heHigh)
+        assertEquals(
+            com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE,
+            heHigh.implementation!!.instructions.first().opcode,
+        )
+    }
+
+    @Test
+    fun amoledIdempotencyChecksRuntimeHookNotColorBlack() {
+        val surfaceFields = listOf("Lrmt;->a:I", "Lrmt;->b:I", "Lrmt;->c:I", "Lrmt;->d:I")
+        val ctor = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lrmt;",
+                "<init>",
+                listOf("Landroid/content/Context;", "Z").map {
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(it, emptySet(), null)
+                },
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.CONSTRUCTOR.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.builder.MutableMethodImplementation(5),
+            ),
+        )
+        // Stock constructor already contains const/high16 0xff000000 (Color.BLACK) for an unrelated color!
+        app.morphe.patcher.extensions.InstructionExtensions.run {
+            ctor.addInstructions(
+                0,
+                """
+                const/high16 v0, 0xff000000
+                iput v0, p0, Lrmt;->a:I
+                iput v0, p0, Lrmt;->b:I
+                iput v0, p0, Lrmt;->c:I
+                iput v0, p0, Lrmt;->d:I
+                return-void
+                """.trimIndent(),
+            )
+        }
+        ctor.applyAmoledDarkPalette("Lrmt;->e:Z", surfaceFields)
+        val firstCount = ctor.implementation!!.instructions.count { insn ->
+            val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            ref?.definingClass == SETTINGS_CLASS_TYPE && ref.name == "isAmoledDarkKeyboardEnabled"
+        }
+        assertEquals("Stock Color.BLACK must NOT prevent AMOLED hook injection", 1, firstCount)
+
+        // Second call must be idempotent because isAmoledDarkKeyboardEnabled()Z is now present.
+        ctor.applyAmoledDarkPalette("Lrmt;->e:Z", surfaceFields)
+        val secondCount = ctor.implementation!!.instructions.count { insn ->
+            val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            ref?.definingClass == SETTINGS_CLASS_TYPE && ref.name == "isAmoledDarkKeyboardEnabled"
+        }
+        assertEquals("Second applyAmoledDarkPalette call must be idempotent", 1, secondCount)
+    }
+
+    @Test
+    fun clipboardCallbackResolutionSkipsAbstractOnSwipedAndWrapsStockOverrides() {
+        val rv = "Lrv;"
+        val vh = "Lvh;"
+        val emptyImpl = com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+            4,
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+            emptyList(),
+            emptyList(),
+        )
+        fun params(vararg types: String) = types.map {
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(it, emptySet(), null)
+        }
+        val baseCallback = com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+            "Llw;",
+            com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                com.android.tools.smali.dexlib2.AccessFlags.ABSTRACT.value,
+            "Ljava/lang/Object;",
+            emptyList(),
+            null,
+            emptySet(),
+            emptyList(),
+            listOf(
+                // Abstract onSwiped(VH, I)V
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                    "Llw;",
+                    "onSwiped",
+                    params(vh, "I"),
+                    "V",
+                    com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                        com.android.tools.smali.dexlib2.AccessFlags.ABSTRACT.value,
+                    emptySet(),
+                    emptySet(),
+                    null,
+                ),
+                // Concrete onSelectedChanged(VH, I)V
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                    "Llw;",
+                    "onSelectedChanged",
+                    params(vh, "I"),
+                    "V",
+                    com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    emptyImpl,
+                ),
+                // Concrete clearView(RV, VH)V
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                    "Llw;",
+                    "clearView",
+                    params(rv, vh),
+                    "V",
+                    com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    emptyImpl,
+                ),
+            ),
+        )
+        // Intermediate subclass overrides concrete onSwiped(VH, I)V (must STILL not be misidentified as onSelectedChanged!).
+        val intermediate = com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+            "Lma;",
+            com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                com.android.tools.smali.dexlib2.AccessFlags.ABSTRACT.value,
+            "Llw;",
+            emptyList(),
+            null,
+            emptySet(),
+            emptyList(),
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                    "Lma;",
+                    "onSwiped",
+                    params(vh, "I"),
+                    "V",
+                    com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    emptyImpl,
+                ),
+            ),
+        )
+        val (clearViewName, onSelectedName) = resolveItemTouchCallbackBaseMethods(
+            superType = "Lma;",
+            recyclerType = rv,
+            holderType = vh,
+            classesByType = mapOf("Lma;" to intermediate, "Llw;" to baseCallback),
+        )
+        assertEquals("clearView", clearViewName)
+        assertEquals("onSelectedChanged", onSelectedName)
+
+        // Now verify applyClipboardDragReorder wraps existing stock overrides of onSelectedChanged and clearView.
+        val intRetImpl = com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+            4,
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                    com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                    0,
+                    0,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN,
+                    0,
+                ),
+            ),
+            emptyList(),
+            emptyList(),
+        )
+        val drawImpl = com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+            10,
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+            emptyList(),
+            emptyList(),
+        )
+        val ownerClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Lfqi;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Lma;",
+                emptyList(),
+                null,
+                emptySet(),
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.ImmutableField(
+                        "Lfqi;",
+                        "a",
+                        "Ladapter;",
+                        com.android.tools.smali.dexlib2.AccessFlags.FINAL.value,
+                        null,
+                        emptySet(),
+                        emptySet(),
+                    ),
+                ),
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                        "Lfqi;",
+                        "getMovementFlags",
+                        params(rv, vh),
+                        "I",
+                        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                        emptySet(),
+                        emptySet(),
+                        intRetImpl,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                        "Lfqi;",
+                        "onChildDraw",
+                        params("Landroid/graphics/Canvas;", rv, vh, "F", "F", "I", "Z"),
+                        "V",
+                        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                        emptySet(),
+                        emptySet(),
+                        drawImpl,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                        "Lfqi;",
+                        "isLongPressDragEnabled",
+                        emptyList(),
+                        "Z",
+                        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                        emptySet(),
+                        emptySet(),
+                        intRetImpl,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                        "Lfqi;",
+                        "onMove",
+                        params(rv, vh, vh),
+                        "Z",
+                        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                        emptySet(),
+                        emptySet(),
+                        intRetImpl,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                        "Lfqi;",
+                        "onSelectedChanged",
+                        params(vh, "I"),
+                        "V",
+                        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                        emptySet(),
+                        emptySet(),
+                        emptyImpl,
+                    ),
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                        "Lfqi;",
+                        "clearView",
+                        params(rv, vh),
+                        "V",
+                        com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                        emptySet(),
+                        emptySet(),
+                        emptyImpl,
+                    ),
+                ),
+            ),
+        )
+        val targets = ClipboardTouchCallbackTargets(
+            callbackClass = ownerClass,
+            superClass = "Lma;",
+            adapterFieldRef = "Lfqi;->a:Ladapter;",
+            recyclerViewType = rv,
+            viewHolderType = vh,
+            getMovementFlagsMethod = ownerClass.methods.single { it.name == "getMovementFlags" },
+            onChildDrawMethod = ownerClass.methods.single { it.name == "onChildDraw" },
+            isLongPressDragMethod = ownerClass.methods.single { it.name == "isLongPressDragEnabled" },
+            onMoveMethod = ownerClass.methods.single { it.name == "onMove" },
+            clearViewMethodName = "clearView",
+            onSelectedChangedMethodName = "onSelectedChanged",
+        )
+        applyClipboardDragReorder(targets)
+        applyClipboardDragReorder(targets)
+
+        assertTrue(ownerClass.methods.any { it.name == "ramblerStockOnSelectedChanged" })
+        assertTrue(ownerClass.methods.any { it.name == "ramblerStockClearView" })
+        val wrappedSelected = ownerClass.methods.single { it.name == "onSelectedChanged" }
+        assertEquals(
+            com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT,
+            wrappedSelected.implementation!!.instructions.first().opcode,
+        )
+        val wrappedClear = ownerClass.methods.single { it.name == "clearView" }
+        assertEquals(
+            com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT,
+            wrappedClear.implementation!!.instructions.first().opcode,
+        )
+    }
+
+    @Test
+    fun leadingInvokeSkipNeverSplitsInvokeFromMoveResult() {
+        fun makeImeMethod(name: String, paramTypes: List<String>, regCount: Int, smali: String) =
+            app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                    "Lphr;",
+                    name,
+                    paramTypes.map {
+                        com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(it, emptySet(), null)
+                    },
+                    "V",
+                    com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    com.android.tools.smali.dexlib2.builder.MutableMethodImplementation(regCount),
+                ),
+            ).apply {
+                app.morphe.patcher.extensions.InstructionExtensions.run {
+                    addInstructions(0, smali.trimIndent())
+                }
+            }
+
+        val onStart = makeImeMethod(
+            "onStartInputView",
+            listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
+            5,
+            """
+            invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+            move-result-wide v0
+            return-void
+            """,
+        )
+        val onUpdate = makeImeMethod(
+            "onUpdateSelection",
+            listOf("I", "I", "I", "I", "I", "I"),
+            9,
+            """
+            invoke-direct {p0}, Lphr;->helperObj()Ljava/lang/Object;
+            move-result-object v0
+            return-void
+            """,
+        )
+        val onHidden = makeImeMethod("onWindowHidden", emptyList(), 2, "return-void")
+        val onFinish = makeImeMethod(
+            "onFinishInputView",
+            listOf("Z"),
+            4,
+            """
+            invoke-static/range {p0 .. p0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+            move-result-object v0
+            return-void
+            """,
+        )
+        val imeClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Lphr;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(onStart, onUpdate, onHidden, onFinish),
+            ),
+        )
+        installAtMentionLifecycleHooksOnClass(
+            imeClass = imeClass,
+            inputViewFieldRef = "Lphr;->iv:Lcom/google/android/libraries/inputmethod/inputview/InputView;",
+        )
+
+        val startInsns = imeClass.methods.single { it.name == "onStartInputView" }.implementation!!.instructions
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC, startInsns[0].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_WIDE, startInsns[1].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE, startInsns[2].opcode)
+
+        val updateInsns = imeClass.methods.single { it.name == "onUpdateSelection" }.implementation!!.instructions
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT, updateInsns[0].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT, updateInsns[1].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT, updateInsns[2].opcode)
+
+        val finishInsns = imeClass.methods.single { it.name == "onFinishInputView" }.implementation!!.instructions
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE, finishInsns[0].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT, finishInsns[1].opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE, finishInsns[2].opcode)
+    }
+
+    @Test
+    fun banglaLiteEnforcesStrictMoveResultAliasAndWideRegisterSafety() {
+        val testRule = "3. Test Hinglish Override Rule ".padEnd(240, 'x')
+        val testRuleSha = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(testRule.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+        fun makeBuilder(smali: String) = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lkfd;",
+                "build",
+                listOf("Ljava/lang/String;", "Ljava/lang/String;").map {
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(it, emptySet(), null)
+                },
+                "Ljava/lang/String;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.STATIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.builder.MutableMethodImplementation(8),
+            ),
+        ).apply {
+            app.morphe.patcher.extensions.InstructionExtensions.run {
+                addInstructions(0, smali.trimIndent())
+            }
+        }
+
+        // 1. Non-immediate move-result-object (at idx+2 instead of idx+1) must fail closed.
+        val nonImmediate = makeBuilder(
+            """
+            const-string v0, "$testRule"
+            const-string v1, "{ENABLED_LANGUAGES}"
+            invoke-virtual {p0, v1, p1}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+            invoke-static {v0}, Ljava/lang/String;->valueOf(Ljava/lang/Object;)Ljava/lang/String;
+            move-result-object v2
+            return-object v2
+            """,
+        )
+        var threwNonImmediate = false
+        try {
+            analyzeBanglaLiteBuilder(nonImmediate, expectedHinglishSha256 = testRuleSha)
+        } catch (_: app.morphe.patcher.patch.PatchException) {
+            threwNonImmediate = true
+        }
+        assertTrue("move-result-object at idx+2 must fail closed", threwNonImmediate)
+
+        // 2. promptResultRegister == languagesRegister (both p1=v7) must fail closed.
+        val promptAlias = makeBuilder(
+            """
+            const-string v0, "$testRule"
+            const-string v1, "{ENABLED_LANGUAGES}"
+            invoke-virtual {p0, v1, p1}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+            move-result-object p1
+            return-object p1
+            """,
+        )
+        val promptAliasTargets = analyzeBanglaLiteBuilder(promptAlias, expectedHinglishSha256 = testRuleSha)
+        var threwPromptAlias = false
+        try {
+            installBanglaLiteScriptHooks(promptAliasTargets)
+        } catch (_: app.morphe.patcher.patch.PatchException) {
+            threwPromptAlias = true
+        }
+        assertTrue("promptResultRegister == languagesRegister must fail closed", threwPromptAlias)
+
+        // 3. ruleRegister == languagesRegister (both v3) must fail closed.
+        val ruleAlias = makeBuilder(
+            """
+            const-string v1, "{ENABLED_LANGUAGES}"
+            invoke-virtual {p0, v1, v3}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+            move-result-object v2
+            const-string v3, "$testRule"
+            return-object v2
+            """,
+        )
+        val ruleAliasTargets = analyzeBanglaLiteBuilder(ruleAlias, expectedHinglishSha256 = testRuleSha)
+        var threwRuleAlias = false
+        try {
+            installBanglaLiteScriptHooks(ruleAliasTargets)
+        } catch (_: app.morphe.patcher.patch.PatchException) {
+            threwRuleAlias = true
+        }
+        assertTrue("ruleRegister == languagesRegister must fail closed", threwRuleAlias)
+
+        // 4. Wide write (`const-wide v2, 0x0`) clobbering languagesRegister (v3 = 2 + 1) must fail closed.
+        val wideClobber1854 = makeBuilder(
+            """
+            const-string v0, "$testRule"
+            const-wide/16 v2, 0x0
+            const-string v1, "{ENABLED_LANGUAGES}"
+            invoke-virtual {p0, v1, v3}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+            move-result-object v4
+            return-object v4
+            """,
+        )
+        val wideClobberTargets = analyzeBanglaLiteBuilder(wideClobber1854, expectedHinglishSha256 = testRuleSha)
+        var threwWideClobber = false
+        try {
+            installBanglaLiteScriptHooks(wideClobberTargets)
+        } catch (_: app.morphe.patcher.patch.PatchException) {
+            threwWideClobber = true
+        }
+        assertTrue("Wide write on languagesRegister - 1 must fail closed", threwWideClobber)
+
+        // 5. Clean non-aliasing builder installs both hooks cleanly.
+        val clean = makeBuilder(
+            """
+            const-string v0, "$testRule"
+            const-string v1, "{ENABLED_LANGUAGES}"
+            invoke-virtual {p0, v1, p1}, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+            move-result-object v2
+            return-object v2
+            """,
+        )
+        installBanglaLiteScriptHooks(analyzeBanglaLiteBuilder(clean, expectedHinglishSha256 = testRuleSha))
+        val hookedNames = clean.implementation!!.instructions
+            .filterIsInstance<com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction>()
+            .mapNotNull { (it.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)?.name }
+        assertTrue("selectHinglishOverrideRule" in hookedNames)
+        assertTrue("rewriteCleanupPromptScriptGate" in hookedNames)
+    }
+
+    @Test
+    fun dynamicResolverHandlesInvokeDirectRangeAndClearsStaleRegInts() {
+        fun makeEnumClass(regCount: Int, clinitSmali: String): com.android.tools.smali.dexlib2.iface.ClassDef {
+            val clinit = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                    "Lsdo;",
+                    "<clinit>",
+                    emptyList(),
+                    "V",
+                    com.android.tools.smali.dexlib2.AccessFlags.STATIC.value or
+                        com.android.tools.smali.dexlib2.AccessFlags.CONSTRUCTOR.value,
+                    emptySet(),
+                    emptySet(),
+                    com.android.tools.smali.dexlib2.builder.MutableMethodImplementation(regCount),
+                ),
+            ).apply {
+                app.morphe.patcher.extensions.InstructionExtensions.run {
+                    addInstructions(0, clinitSmali.trimIndent())
+                }
+            }
+            return com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Lsdo;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.ENUM.value,
+                "Ljava/lang/Enum;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(clinit),
+            )
+        }
+
+        // Stale v3=23 overwritten by const-string and by const-wide on v2 must NOT match,
+        // while invoke-direct/range {v16 .. v19} with v19=23 MUST resolve field "z".
+        val enumDef = makeEnumClass(
+            22,
+            """
+            const/16 v3, 0x17
+            const-string v3, "clobbered"
+            new-instance v0, Lsdo;
+            const-string v1, "A"
+            const/4 v2, 0x0
+            invoke-direct {v0, v1, v2, v3}, Lsdo;-><init>(Ljava/lang/String;II)V
+            sput-object v0, Lsdo;->a:Lsdo;
+            const/16 v3, 0x17
+            const-wide/16 v2, 0x0
+            invoke-direct {v0, v1, v4, v3}, Lsdo;-><init>(Ljava/lang/String;II)V
+            sput-object v0, Lsdo;->b:Lsdo;
+            new-instance v16, Lsdo;
+            const-string v17, "Z"
+            const/16 v18, 0x1
+            const/16 v19, 0x17
+            invoke-direct/range {v16 .. v19}, Lsdo;-><init>(Ljava/lang/String;II)V
+            sput-object v16, Lsdo;->z:Lsdo;
+            return-void
+            """,
+        )
+        assertEquals("z", RamblerDynamicResolver.findEnumFieldForFeatureId(enumDef, 23))
     }
 
     private fun parseXml(xml: String) = DocumentBuilderFactory.newInstance().apply {

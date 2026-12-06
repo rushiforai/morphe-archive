@@ -38,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +89,8 @@ public final class FeatureDexFixture {
     private static final List<String> INTEGER_FALLBACKS = integerFallbacks();
     private static final Map<String, String[]> FAMILIES = new LinkedHashMap<>();
     private static final Map<String, Boolean> FLAGS = new LinkedHashMap<>();
+    /** Every flag a mutation rule names: a capability, or a whole family with code of its own. */
+    private static final Set<String> MUTATED = new HashSet<>();
     private static final String VIEW = "Landroid/view/View;";
     private static final String AMOLED = BASE + "ui/AmoledBlack;";
     private static final String PIN_MENU = "Lcom/pinterest/feature/gridactions/modal/view/PinOverflowMenuModalImpl;";
@@ -531,7 +534,8 @@ public final class FeatureDexFixture {
                         new ImmutableInstruction21t(Opcode.IF_EQZ, 0, 4), none, answer, invoke(Opcode.INVOKE_STATIC, make, 1, 2, 3),
                         new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), answer), CONTEXT, TEXT, "I"),
                 instanceStub("isSaveToast", SAVED_TOAST, FOLLOW_TOAST), instanceStub("isMessageToast", MESSAGE_TOAST),
-                method(SCREENSHOT, "isSaveTextToast", "Z", true, 3, asks, OBJECT)));
+                method(SCREENSHOT, "isSaveTextToast", "Z", true, 3, asks, OBJECT),
+                method(SCREENSHOT, "isDownloadToast", "Z", true, 2, answers().subList(0, 2), OBJECT)));
     }
 
     /**
@@ -936,7 +940,7 @@ public final class FeatureDexFixture {
             FAMILIES.put(values[1], new String[]{values[2], values[3]});
             FLAGS.put(values[1], false);
             for (String cap : capabilities(values[1])) FLAGS.put(cap, false);
-        }
+        } else if (line.startsWith("mutation|")) MUTATED.addAll(List.of(line.trim().split("\\|", -1)[1].split(",")));
         Map<String, List<Method>> clean = hosts(false);
         screenshot(clean, "clean");
         feed(clean, "clean");
@@ -1007,8 +1011,10 @@ public final class FeatureDexFixture {
         for (String family : FAMILIES.keySet()) {
             reset(); enable(family);
             // With no bytecode of its own, a manifest-only family installed and selected is complete,
-            // and the same flag installed without the patch selected is the failure to catch.
-            boolean manifestOnly = capabilities(family).isEmpty();
+            // and the same flag installed without the patch selected is the failure to catch. A whole
+            // family with code of its own (Change package name's reCAPTCHA report, Custom font's
+            // loader) needs that code, so on these bare builds it's missing, like any other.
+            boolean manifestOnly = capabilities(family).isEmpty() && !MUTATED.contains(family);
             write(root, (manifestOnly ? "feature-installed-only-" : "feature-installed-missing-") + family,
                     new LinkedHashMap<>(settings), true, family);
             if (manifestOnly) write(root, "feature-installed-unselected-" + family, new LinkedHashMap<>(settings), true);
@@ -1054,12 +1060,15 @@ public final class FeatureDexFixture {
             FLAGS.put("metaAds", false);
             FLAGS.put("interstitialAds", false);
             // These synthetic targets have no Home request, so Hide pins you've already saved and seen stay out,
-            // and no pin model, so the See more like this bubble stays out too.
+            // and no pin model, so the See more like this bubble and the AI label stay out too. Nor is
+            // there a pin page, so its shopping rows stay out.
             FLAGS.put("feedSavedPins", false);
             FLAGS.put("feedSavedSearch", false);
             FLAGS.put("feedSavedRelated", false);
             FLAGS.put("feedSeenPins", false);
             FLAGS.put("feedbackFlyout", false);
+            FLAGS.put("aiLabel", false);
+            FLAGS.put("closeupShopping", false);
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             feed(classes, variant);
             write(root, "feature-feed-" + variant, classes, true, selected);
@@ -1128,6 +1137,9 @@ public final class FeatureDexFixture {
         for (String variant : List.of("good", "bad-text-stub", "no-text", "no-text-claimed")) {
             reset(); enable("hideSaveToasts");
             if (variant.equals("no-text")) FLAGS.put("saveToasts", false);
+            // No toast here reads the camera roll text and no screen reads a finished download's, so
+            // the download toast switch stays out and its stub stays the extension's own.
+            FLAGS.put("downloadToasts", false);
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             saveToasts(classes, variant);
             write(root, "feature-save-toasts-" + variant, classes, true, "hideSaveToasts");

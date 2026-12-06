@@ -3,6 +3,7 @@ package app.rimixyz.patches.mytherapy
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_MYTHERAPY
+import app.rimixyz.patches.shared.verifyTarget
 
 private const val FLOW_KT = "Lkotlinx/coroutines/flow/FlowKt;"
 private const val BOXING = "Lkotlin/coroutines/jvm/internal/Boxing;"
@@ -10,8 +11,8 @@ private const val BOXING = "Lkotlin/coroutines/jvm/internal/Boxing;"
 /**
  * Desativa completamente todos os anúncios e a inicialização dos SDKs publicitários no MyTherapy.
  *
- * Pontos neutralizados (todos confirmados em classes16.dex / classes3.dex de MyTherapy 4.16.2):
- *  - `ShouldShowAdsUseCaseImpl.invoke`: retorna `FlowKt.flowOf(false)`, desligando banners,
+ * Pontos neutralizados (todos confirmados nos DEX de MyTherapy 4.18.3):
+ *  - `ShouldShowAdsUseCase.invoke`: retorna `FlowKt.flowOf(false)`, desligando banners,
  *    nativos, contagem intersticial e recompensados na UI mesmo sem `Unlock Plus benefits`.
  *  - `InitMobileAdsUseCaseImpl.invoke`: retorno antecipado `Unit`, impedindo a inicialização do
  *    Google Mobile Ads SDK e dos adaptadores de mediação (Meta, Mintegral, Liftoff, TikTok, Unity).
@@ -30,7 +31,7 @@ val disableAllAdsInMyTherapyPatch = patch(
     compatibleWith(COMPATIBILITY_MYTHERAPY)
 
     execute {
-        verifyMyTherapyTarget()
+        verifyTarget(COMPATIBILITY_MYTHERAPY)
 
         // Árbitro central: sempre emite false no Flow<Boolean>.
         ShouldShowAdsFingerprint.method.addInstructions(

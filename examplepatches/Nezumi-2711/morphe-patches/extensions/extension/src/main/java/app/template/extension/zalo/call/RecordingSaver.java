@@ -84,7 +84,8 @@ final class RecordingSaver {
         boolean videoFailed;   // a video recording whose video could not be made
         long[] cuts;           // paused {start, end} pairs in ns from the WAV start, or null
         long recordedMs = -1;  // time actually recorded (pauses excluded), -1 when unknown
-        String peerName;
+        String peerName;       // the 1-1 peer's name, or the group's name for a group call
+        boolean group;         // a group call recording (named as such, never auto-sent for now)
         boolean outgoing;
         long when;
         long minDurationMs;
@@ -209,7 +210,7 @@ final class RecordingSaver {
             extension = audio != null ? audioExtension : "wav";
         }
         String mime = mimeOf(extension);
-        String name = fileBase(job.peerName, job.outgoing, job.when) + "." + extension;
+        String name = fileBase(job.peerName, job.group, job.outgoing, job.when) + "." + extension;
         Saved saved = null;
         String savedNote = null;
         String folder = relativePath(mime);
@@ -255,7 +256,7 @@ final class RecordingSaver {
         if (source != audio) deleteAll(audio);
         if (source != job.video) deleteAll(job.video);
         // The sender takes over the cache copy (moves or deletes it).
-        RecordingSender.sendIfEnabled(context, source, name, extension, job.peerUid, saved, progress);
+        RecordingSender.sendIfEnabled(context, source, name, extension, job.peerUid, job.group, saved, progress);
     }
 
     /** MIME type of a saved recording by its extension (mp4, m4a, ogg, wav). */
@@ -325,12 +326,13 @@ final class RecordingSaver {
         }
     }
 
-    private static String fileBase(String peerName, boolean outgoing, long when) {
+    /** {@code <name>_<in|out>_<time>}; group calls get a {@code group} marker: {@code <group>_group_<in|out>_<time>}. */
+    static String fileBase(String peerName, boolean group, boolean outgoing, long when) {
         String name = peerName == null ? "" : peerName.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ")
             .replaceAll("\\s+", "_").replaceAll("^[._]+|[._]+$", "");
         if (name.length() > 40) name = name.substring(0, 40);
         if (name.isEmpty()) name = "call";
-        return name + "_" + (outgoing ? "out" : "in") + "_"
+        return name + (group ? "_group" : "") + "_" + (outgoing ? "out" : "in") + "_"
             + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date(when));
     }
 

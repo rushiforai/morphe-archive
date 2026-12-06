@@ -6,10 +6,18 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val UI = "Lorg/ungoogled/ui/"
 private const val PLACE = "${UI}SavedStore\$Place;"
@@ -143,5 +151,119 @@ val labelSuggestionsPatch = bytecodePatch(
             return-object v0
         """, ExternalLabel("original", labelled.getInstruction(0)))
         hookLifecycle(helper)
+    }
+}
+
+private const val SEARCH_RESULT_MERGE = "SearchResult#merge called with deserialized searchResult."
+
+@Suppress("unused")
+val sponsoredResultsPatch = bytecodePatch(
+    name = "Hide sponsored results",
+    description = "Hides the \"Sponsored\" cards that bearinmind's Hide ads and clutter (2.10.4) still lets through " +
+        "at the top of search results (often with a \"Visit Site\" ad). Their pin on the map stays: Maps' map engine " +
+        "draws it from its own data. Follows the Customization screen's Hide sponsored content switch and needs Hide ads " +
+        "and clutter. Untick it once bearinmind hides these itself. Built for bearinmind 2.10.4 and Maps 26.44.06.1006895251.",
+    default = true,
+) {
+    compatibleWith(maps)
+    // Edits what bearinmind's Hide ads and clutter adds while it executes, so this runs after it.
+    finalize {
+        val shapes = "${UI}Shapes;"
+        field(shapes, "HIDE_ADS", "Z")
+        var resultType: String? = null
+        classDefForEach { c ->
+            if (resultType == null && c.methods.any { m -> m.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == SEARCH_RESULT_MERGE } == true })
+                resultType = c.type
+        }
+        requireCompatible(resultType != null, "Maps' search result class not found")
+        val result = mutableClassDefBy(resultType!!)
+        requireCompatible(result.methods.none { it.name == "tuttoDropSponsored" }, "The input already contains our enhancements; start from the original APK")
+        // The results screen draws the response's rows. bearinmind's filter (uaDropAds) drops the ad rows
+        // (oneof case 5) from the rows getter; sponsored listings come as another case and pass through.
+        val dropAds = result.methods.singleOrNull { it.name == "uaDropAds" }
+        requireCompatible(dropAds != null, "Hide sponsored results needs bearinmind's Hide ads and clutter")
+        val dropCode = dropAds!!.implementation!!.instructions.toList()
+        val row = dropCode.firstNotNullOfOrNull { insn ->
+            ((insn as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.TypeReference)?.type
+                ?.takeIf { insn.opcode == Opcode.INSTANCE_OF }
+        }
+        val case = dropCode.firstNotNullOfOrNull { insn ->
+            ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf { insn.opcode == Opcode.IGET && it.definingClass == row && it.type == "I" }
+        }
+        requireCompatible(row != null && case != null, "bearinmind's sponsored row filter changed")
+        // The sponsored listing's case: Maps' ad list walks the rows and, besides the ad case (5), reads one
+        // other case (10, a sponsored listing) for its ad logging.
+        // (the ad list, as bearinmind finds it: an instance method `List adList(response, results)` building an ImmutableList)
+        val adLists = result.methods.filter { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/util/List;" && m.parameterTypes.size == 2 &&
+                m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { r ->
+                    r.definingClass == "Lcom/google/common/collect/ImmutableList;" && r.name == "builder" } == true } == true
+        }
+        requireCompatible(adLists.size == 1, "Maps' sponsored placemark list changed (found ${adLists.size})")
+        val cases = adLists.flatMap { m ->
+            val code = m.implementation?.instructions?.toList() ?: return@flatMap emptyList()
+            code.indices.mapNotNull { i ->
+                val read = (code[i] as? ReferenceInstruction)?.reference as? FieldReference
+                if (code[i].opcode != Opcode.IGET || read?.definingClass != row || read?.name != case?.name) return@mapNotNull null
+                (i + 1 until minOf(code.size, i + 4)).firstNotNullOfOrNull { j ->
+                    (code[j] as? NarrowLiteralInstruction)?.narrowLiteral?.takeIf {
+                        code[j].opcode in listOf(Opcode.CONST_4, Opcode.CONST_16) && code.getOrNull(j + 1)?.opcode in listOf(Opcode.IF_NE, Opcode.IF_EQ)
+                    }
+                }
+            }
+        }.filter { it != 5 }.distinct()
+        requireCompatible(cases == listOf(10), "Maps' sponsored listing row changed (cases $cases)")
+        val getter = result.methods.filter { m -> m.parameterTypes.isEmpty() && m.returnType == "Ljava/util/List;" &&
+            m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "uaDropAds" } == true }
+        requireCompatible(getter.size == 1, "bearinmind's rows getter changed (found ${getter.size})")
+        val list = "Ljava/util/List;"
+        result.methods.add(ImmutableMethod(
+            result.type, "tuttoDropSponsored", listOf(ImmutableMethodParameter(list, null, null)), list,
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(6),
+        ).toMutable().apply {
+            addInstructions(0, """
+                sget-boolean v0, $shapes->HIDE_ADS:Z
+                if-eqz v0, :keep
+                if-eqz p0, :keep
+                new-instance v1, Ljava/util/ArrayList;
+                invoke-direct { v1 }, Ljava/util/ArrayList;-><init>()V
+                invoke-interface { p0 }, $list->iterator()Ljava/util/Iterator;
+                move-result-object v2
+                :loop
+                invoke-interface { v2 }, Ljava/util/Iterator;->hasNext()Z
+                move-result v0
+                if-eqz v0, :done
+                invoke-interface { v2 }, Ljava/util/Iterator;->next()Ljava/lang/Object;
+                move-result-object v3
+                instance-of v0, v3, $row
+                if-eqz v0, :add
+                move-object v4, v3
+                check-cast v4, $row
+                iget v0, v4, $row->${case!!.name}:I
+                const/16 v4, 0xa
+                if-eq v0, v4, :loop
+                :add
+                invoke-interface { v1, v3 }, $list->add(Ljava/lang/Object;)Z
+                goto :loop
+                :done
+                invoke-static { v1 }, Lcom/google/common/collect/ImmutableList;->copyOf(Ljava/util/Collection;)Lcom/google/common/collect/ImmutableList;
+                move-result-object v1
+                return-object v1
+                :keep
+                return-object p0
+            """)
+        })
+        val rows = getter.single()
+        val returns = rows.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
+        for (r in returns.reversed()) {
+            val insn = rows.implementation!!.instructions.elementAt(r)
+            requireCompatible(insn.location.labels.isEmpty(), "bearinmind's rows getter changed (branch to its return)")
+            val reg = (insn as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            rows.addInstructions(r, """
+                invoke-static/range { v$reg .. v$reg }, ${result.type}->tuttoDropSponsored($list)$list
+                move-result-object v$reg
+            """)
+        }
     }
 }

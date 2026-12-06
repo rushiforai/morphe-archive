@@ -112,7 +112,7 @@ public final class ThreadListThumbnail {
     /** Called at native adapter entry, before any title or subject is bound. */
     public static void begin(Object adapter){
         CURRENT.remove();
-        if(adapter==null||!MobileMediaPolicy.allowed(MobileMediaPolicy.LIST))return;
+        if(adapter==null||MediaCacheMaintenance.nativeOnly()||!MobileMediaPolicy.allowed(MobileMediaPolicy.LIST))return;
         Context context=Haiagaru.applicationContextForExtension();
         if(context==null)return;
         String site=SiteThreadMetadata.currentBoard();
@@ -186,7 +186,7 @@ public final class ThreadListThumbnail {
         ExecutorService executor=animanch?ANIMANCH_IO:IO;
         Runnable task=()->{
             try{
-                if(!MobileMediaPolicy.allowed(MobileMediaPolicy.LIST))return;
+                if(MediaCacheMaintenance.nativeOnly()||!MobileMediaPolicy.allowed(MobileMediaPolicy.LIST))return;
                 List<String> sources=SOURCES.get(sourceKey);
                 if(sources==null){
                     // Collect spare candidates so an unavailable video does not hide later images.

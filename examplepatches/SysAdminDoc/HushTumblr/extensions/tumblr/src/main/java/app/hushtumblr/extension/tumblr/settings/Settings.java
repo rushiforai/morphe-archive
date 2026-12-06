@@ -54,6 +54,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting TAP_TO_PLAY_FEED_VIDEOS = new BooleanSetting("hushtumblr_tap_to_play_feed_videos", FALSE);
     public static final BooleanSetting SHARPER_IMAGES = new BooleanSetting("hushtumblr_sharper_images", FALSE);
     public static final BooleanSetting COLLAPSE_LONG_POSTS = new BooleanSetting("hushtumblr_collapse_long_posts", FALSE);
+    /** Unfold long text (#24). Read as each post, description and caption is bound, so it needs no restart. */
+    public static final BooleanSetting UNFOLD_LONG_TEXT = new BooleanSetting("hushtumblr_unfold_long_text", FALSE);
     public static final BooleanSetting SHOW_POST_TIMESTAMPS = new BooleanSetting("hushtumblr_show_post_timestamps", FALSE);
     public static final BooleanSetting WORDS_CURRENT_TEXT = new BooleanSetting("hushtumblr_words_current_text", TRUE);
     public static final BooleanSetting WORDS_REBLOG_TRAIL = new BooleanSetting("hushtumblr_words_reblog_trail", TRUE);
@@ -204,6 +206,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_suggested_communities", FALSE);
 
     /**
+     * Posts shared to a community leave each page of the dashboard; a community's own page and the
+     * Communities tab keep them ({@link app.hushtumblr.extension.tumblr.timeline.DashboardPosts}).
+     * Off to start.
+     */
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS =
+            new BooleanSetting("hushtumblr_hide_community_posts", FALSE);
+
+    /**
+     * Posts shared to a community the account isn't a member of leave each page of the dashboard,
+     * and posts from communities it joined stay. Nothing more while {@link #HIDE_COMMUNITY_POSTS}
+     * is on. Off to start.
+     */
+    public static final BooleanSetting HIDE_UNJOINED_COMMUNITY_POSTS =
+            new BooleanSetting("hushtumblr_hide_unjoined_community_posts", FALSE);
+
+    /**
      * The carousels of tags Tumblr suggests you follow, and their headings, and the prompts to share
      * a tag between its posts, come out of each page
      * ({@link app.hushtumblr.extension.tumblr.timeline.TimelineFilter}). Off to start.
@@ -240,6 +258,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_FOLLOW_BUTTON =
             new BooleanSetting("hushtumblr_hide_follow_button", FALSE);
+
+    /**
+     * Headers of community posts in feeds don't show the Join button
+     * ({@link app.hushtumblr.extension.tumblr.ui.PostParts#communityJoined}). Works without Hide the
+     * Follow button. Off to start.
+     */
+    public static final BooleanSetting HIDE_JOIN_BUTTONS =
+            new BooleanSetting("hushtumblr_hide_join_buttons", FALSE);
 
     /**
      * A tag tapped on a post opens the posting blog's own search for that tag, the screen
@@ -392,6 +418,21 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_text_posts", FALSE);
 
     /**
+     * Text posts leave each page of the dashboard unless they're from a blog the account follows,
+     * from one of its own blogs, or shared to a community it joined
+     * ({@link app.hushtumblr.extension.tumblr.timeline.DashboardPosts}). Off to start.
+     */
+    public static final BooleanSetting TEXT_POSTS_ONLY_FOLLOWED =
+            new BooleanSetting("hushtumblr_text_posts_only_followed", FALSE);
+
+    /**
+     * Text posts shared to a community leave each page of the dashboard, and community posts with
+     * pictures or video stay. Off to start.
+     */
+    public static final BooleanSetting HIDE_COMMUNITY_TEXT_POSTS =
+            new BooleanSetting("hushtumblr_hide_community_text_posts", FALSE);
+
+    /**
      * Posts holding a word or phrase from {@link TextSettings#HIDDEN_WORDS} in their text, reblog
      * trail, tags or summary leave each page of posts Tumblr loads
      * ({@link app.hushtumblr.extension.tumblr.timeline.PostRules}).
@@ -431,6 +472,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_NOTIFICATIONS_TAB =
             new BooleanSetting("hushtumblr_hide_notifications_tab", FALSE, true);
+
+    /**
+     * Tumblr's new header with the side menu button stays off, so the dashboard keeps its classic
+     * header ({@link app.hushtumblr.extension.tumblr.flags.FeatureSwitches}). Tumblr reads the flag
+     * once a run, so it needs a restart. Off to start. The key says drawer, not side: the
+     * diagnostics redactor hides the value of any name holding "sid", so a report would hide this one.
+     */
+    public static final BooleanSetting HIDE_SIDE_MENU =
+            new BooleanSetting("hushtumblr_hide_menu_drawer", FALSE, true);
 
     /**
      * Tumblr's tab list, and so the bottom bar, goes in the order saved in

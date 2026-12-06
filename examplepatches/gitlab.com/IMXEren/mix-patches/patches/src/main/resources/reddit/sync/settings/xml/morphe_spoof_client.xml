@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="OAuth client" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_client_id" android:persistent="false" android:title="Client ID" android:summary="Not configured" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_redirect_uri" android:persistent="false" android:title="Redirect URI" android:summary="Not configured" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_user_agent" android:persistent="false" android:title="User-Agent" android:summary="Not configured" />
+    </PreferenceCategory>
+</PreferenceScreen>

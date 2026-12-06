@@ -43,6 +43,7 @@ public final class HexDotScopeRenderer {
     private final float[] frameBase = new float[3];
     private final float[] frameCore = new float[3];
     private final float[] saturatedGlow = new float[3];
+    private final float[] hsvScratch = new float[3];
 
     public HexDotScopeRenderer() {
         dotPaint.setStyle(Paint.Style.FILL);
@@ -376,14 +377,16 @@ public final class HexDotScopeRenderer {
                 themeAccentColor,
                 false,
                 listenBase,
-                listenCore);
+                listenCore,
+                hsvScratch);
         float processAlpha = resolveSlotColors(
                 settings.getProcessingColorValue(),
                 isDark,
                 themeAccentColor,
                 true,
                 processBase,
-                processCore);
+                processCore,
+                hsvScratch);
 
         float[] coral = isDark ? DARK_CORAL : LIGHT_CORAL;
         float[] coralCore = isDark ? DARK_CORAL_CORE : LIGHT_CORAL_CORE;
@@ -404,6 +407,18 @@ public final class HexDotScopeRenderer {
             boolean isProcessingSlot,
             float[] outBase,
             float[] outCore) {
+        return resolveSlotColors(
+                colorSpec, isDark, themeAccentColor, isProcessingSlot, outBase, outCore, null);
+    }
+
+    private static float resolveSlotColors(
+            String colorSpec,
+            boolean isDark,
+            int themeAccentColor,
+            boolean isProcessingSlot,
+            float[] outBase,
+            float[] outCore,
+            float[] hsvScratch) {
         if (RamblerWaveformSettings.isHexDefault(colorSpec)) {
             float[] b = isProcessingSlot
                     ? (isDark ? DARK_AGENT : LIGHT_AGENT)
@@ -422,7 +437,7 @@ public final class HexDotScopeRenderer {
                     ? themeAccentColor
                     : (isProcessingSlot ? Color.parseColor("#7FA6E8") : Color.parseColor("#DBD4C4"));
             if (isProcessingSlot) {
-                argb = shiftHueForProcessing(argb);
+                argb = shiftHueForProcessing(argb, hsvScratch);
             }
         } else {
             Integer parsed = RamblerWaveformSettings.tryParseArgb(colorSpec);
@@ -466,8 +481,8 @@ public final class HexDotScopeRenderer {
         out[2] = HexDotScopeSimulation.clamp(l + (b - l) * k, 0.0f, 1.0f);
     }
 
-    private static int shiftHueForProcessing(int argb) {
-        float[] hsv = new float[3];
+    private static int shiftHueForProcessing(int argb, float[] scratch) {
+        float[] hsv = scratch != null ? scratch : new float[3];
         Color.colorToHSV(argb, hsv);
         hsv[0] = (hsv[0] + 32.0f) % 360.0f;
         hsv[1] = HexDotScopeSimulation.clamp(hsv[1] * 0.92f, 0.18f, 1.0f);

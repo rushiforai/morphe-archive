@@ -24,7 +24,7 @@ val openExternalLinksPatch = bytecodePatch(
     default = true,
 ) {
     category("Privacy")
-    dependsOn(settingsPatch, telegramExtensionPatch, browserVisibilityPatch)
+    dependsOn(settingsPatch, telegramExtensionPatch, browserVisibilityPatch, linkConfirmPatch)
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         listOf("openExternalLinks", "externalBrowserRouting").forEach { requireStatusMethod(it) }

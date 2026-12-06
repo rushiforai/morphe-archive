@@ -114,10 +114,10 @@ private object ExoPlayerStateChanged : Fingerprint(
 @Suppress("unused")
 val playbackQualitySwitchPatch = bytecodePatch(
     name = "Playback quality switch",
-    description = "Switch between Dolby Atmos and the highest available stereo quality in the Now Playing Audio Quality sheet. Streams an alternate format when needed and keeps downloads available offline.",
+    description = "Choose Dolby Atmos, Apple’s binaural mix or the highest available stereo quality in the Now Playing Audio Quality sheet. Streams an alternate format when needed and keeps downloads available offline.",
     default = false,
 ) {
-    dependsOn(audioQualityBasePatch)
+    dependsOn(binauralStreamsPatch, playbackQualityEntryResources)
     compatibleWith(appleMusicCompatibility)
 
     execute {
@@ -312,6 +312,20 @@ val playbackQualitySwitchPatch = bytecodePatch(
         val readyCallback = stateChanged.instructions.lastIndex
         check(stateChanged.instructions[readyCallback].opcode == Opcode.RETURN_VOID)
         stateChanged.addInstruction(readyCallback, "invoke-direct/range {p0 .. p0}, $APPLY_MODE")
+    }
+}
+
+@Suppress("unused")
+val binauralPlaybackPatch = bytecodePatch(
+    name = "Binaural playback",
+    description = "Adds the Now Playing quality switch and automatic binaural streaming for headphones and optional speakers on Android 13 or later.",
+    default = false,
+) {
+    dependsOn(playbackQualitySwitchPatch, appleMusicLibraryBindings)
+    compatibleWith(appleMusicCompatibility)
+    execute {
+        enableAudioQualityFeature("automaticBinaural")
+        installBinauralSettings()
     }
 }
 

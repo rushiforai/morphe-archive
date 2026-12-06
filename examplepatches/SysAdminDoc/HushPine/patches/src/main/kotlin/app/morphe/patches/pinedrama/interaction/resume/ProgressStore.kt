@@ -32,7 +32,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * down. Named here, the injected lines assembled on every build and failed on the first
  * completed video of any build but 46.2.3.
  *
- * <p>48.0.3 reads the cache through a static accessor on the holder (`LX/0CH1;->LJFF()` there)
+ * <p>48.0.4 reads the cache through a static accessor on the holder (`LX/0CH1;->LJFF()` there)
  * that picks between the Lazy and an eagerly built static under kt_lazy_load_exp, so the host
  * names no Lazy at all. The patch then reads the cache through that accessor too.
  */
@@ -101,7 +101,7 @@ internal fun progressStoreAt(method: Method, putIndex: Int, classOf: (String) ->
         ?: fail("the progress cache does not come out of a plain call.")
     val cacheCall = call.getReference<MethodReference>()
         ?: fail("the progress cache does not come out of a method call.")
-    // 48.0.3: the holder's own static accessor, `()Landroid/util/LruCache;`.
+    // 48.0.4: the holder's own static accessor, `()Landroid/util/LruCache;`.
     val accessor = call.opcode == Opcode.INVOKE_STATIC && call.registerCount == 0 &&
         cacheCall.parameterTypes.isEmpty() && cacheCall.returnType == "Landroid/util/LruCache;"
     if (!accessor && (

@@ -27,9 +27,19 @@ public final class LocketPatchesEntry {
     private static final String EXTRAS_URI = "com.locket.locket://x/extras";
 
     private static WeakReference<LocketPatchesDialog> dialogRef = new WeakReference<>(null);
+    private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static volatile boolean shortcutRegistered;
 
     private LocketPatchesEntry() {
+    }
+
+    /** Returns the most recently resumed {@link Activity} if still alive, or {@code null}. */
+    public static Activity getCurrentActivity() {
+        Activity act = activityRef.get();
+        if (act == null || act.isFinishing() || act.isDestroyed()) {
+            return null;
+        }
+        return act;
     }
 
     /** Called from {@code MainActivity.onResume} after {@code super.onResume()}. */
@@ -37,6 +47,7 @@ public final class LocketPatchesEntry {
         if (activity == null || activity.isFinishing()) {
             return;
         }
+        activityRef = new WeakReference<>(activity);
         LocketPatchesSettings.init(activity);
         if (LocketPatchesLogger.isDetailed()) {
             LocketPatchesLogger.debug("Entry", "MainActivity.onResume install (applied="
@@ -44,6 +55,7 @@ public final class LocketPatchesEntry {
                     + ", paused=" + LocketPatchesSettings.isPaused() + ")");
         }
         enforceScreenshotPrivacy(activity);
+        LocketGridDrawable.refreshAll();
         registerLauncherShortcut(activity);
         handleIntent(activity, activity.getIntent());
     }

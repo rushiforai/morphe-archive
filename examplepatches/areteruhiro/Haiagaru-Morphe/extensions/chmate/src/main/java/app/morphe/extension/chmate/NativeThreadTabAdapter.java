@@ -33,7 +33,15 @@ final class NativeThreadTabAdapter extends BaseAdapter {
         if(!old&&!middle&&!version.equals("0.8.10.242 dev"))throw new IllegalArgumentException("Unsupported tab model");
         nativeAdapter.registerDataSetObserver(observer);rebuild();
     }
-    void dispose(){if(disposed)return;disposed=true;nativeAdapter.unregisterDataSetObserver(observer);}
+    void dispose(){
+        if(disposed)return;
+        disposed=true;
+        try { nativeAdapter.unregisterDataSetObserver(observer); }
+        catch (IllegalStateException alreadyRemoved) {
+            // Native adapter disposal may unregister every observer first.
+            android.util.Log.d("Haiagaru", "Native tab observer already detached", alreadyRemoved);
+        }
+    }
     void activate(){if(!disposed)return;disposed=false;nativeAdapter.registerDataSetObserver(observer);rebuild();}
     void rebuild(){
         keys.clear();positions.clear();headers.clear();List<String> live=new ArrayList<>();

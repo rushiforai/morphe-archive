@@ -105,6 +105,14 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readSpacebarLongPressMode(context));
             behavior.put("dictationHapticsEnabled",
                     RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
+            behavior.put("dictationSoundsEnabled",
+                    RamblerEnhancementsSettings.readDictationSoundsEnabled(context));
+            behavior.put("dictationSoundsStyle",
+                    RamblerEnhancementsSettings.readDictationSoundsStyle(context));
+            behavior.put("dictationSoundsVolume",
+                    RamblerEnhancementsSettings.readDictationSoundsVolume(context));
+            behavior.put("dictationSoundsHeadphonesOnly",
+                    RamblerEnhancementsSettings.readDictationSoundsHeadphonesOnly(context));
             behavior.put("autoLearnFixesEnabled",
                     RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context));
             behavior.put("autoLearnToastEnabled",
@@ -320,6 +328,34 @@ public final class RamblerBackupManager {
                             behavior.optBoolean(
                                     "dictationHapticsEnabled",
                                     RamblerEnhancementsSettings.DEFAULT_DICTATION_HAPTICS_ENABLED));
+                }
+                if (behavior.has("dictationSoundsEnabled")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsEnabled(
+                            context,
+                            behavior.optBoolean(
+                                    "dictationSoundsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_ENABLED));
+                }
+                if (behavior.has("dictationSoundsStyle")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsStyle(
+                            context,
+                            behavior.optString(
+                                    "dictationSoundsStyle",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_STYLE));
+                }
+                if (behavior.has("dictationSoundsVolume")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsVolume(
+                            context,
+                            behavior.optString(
+                                    "dictationSoundsVolume",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_VOLUME));
+                }
+                if (behavior.has("dictationSoundsHeadphonesOnly")) {
+                    RamblerEnhancementsSettings.writeDictationSoundsHeadphonesOnly(
+                            context,
+                            behavior.optBoolean(
+                                    "dictationSoundsHeadphonesOnly",
+                                    RamblerEnhancementsSettings.DEFAULT_DICTATION_SOUNDS_HEADPHONES_ONLY));
                 }
                 if (behavior.has("autoLearnFixesEnabled")) {
                     RamblerEnhancementsSettings.writeAutoLearnFixesEnabled(

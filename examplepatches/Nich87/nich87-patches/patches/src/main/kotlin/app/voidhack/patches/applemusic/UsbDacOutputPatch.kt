@@ -111,6 +111,20 @@ private object UsbNoisyReceiverOnReceive : Fingerprint(
     returnType = "V",
 )
 
+private object UsbNoisyReceiverRegister : Fingerprint(
+    definingClass = NOISY_RECEIVER,
+    name = "register",
+    parameters = emptyList(),
+    returnType = "V",
+)
+
+private object UsbNoisyReceiverUnregister : Fingerprint(
+    definingClass = NOISY_RECEIVER,
+    name = "unregister",
+    parameters = emptyList(),
+    returnType = "V",
+)
+
 private object UsbSinkWriteNonBlockingV21 : Fingerprint(
     definingClass = DEFAULT_AUDIO_SINK,
     name = "writeNonBlockingV21",
@@ -325,6 +339,15 @@ val usbDacOutputPatch = bytecodePatch(
         UsbSinkReset.method.addInstruction(
             0,
             "invoke-static/range {p0 .. p0}, $USB_DIRECT_ENGINE->onSinkReset(Ljava/lang/Object;)V",
+        )
+
+        UsbNoisyReceiverRegister.method.addInstruction(
+            0,
+            "invoke-static/range {p0 .. p0}, $USB_DIRECT_ENGINE->onNoisyReceiverRegistered(Landroid/content/BroadcastReceiver;)V",
+        )
+        UsbNoisyReceiverUnregister.method.addInstruction(
+            0,
+            "invoke-static/range {p0 .. p0}, $USB_DIRECT_ENGINE->onNoisyReceiverUnregistered(Landroid/content/BroadcastReceiver;)V",
         )
 
         val noisyClass = UsbNoisyReceiverOnReceive.classDef

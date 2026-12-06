@@ -93,3 +93,22 @@ internal object BrazeDisplayInAppMessageFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Lcom/braze/models/inappmessage/IInAppMessage;", "Z", "L"),
 )
+
+
+internal object InAppReviewPromptFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "Lcom/google/android/play/core/review/c;", name = "a"),
+        string("requestReviewFlow(...)"),
+    ),
+)
+
+internal object CanShowPremiumButtonBridgeFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.STATIC, AccessFlags.SYNTHETIC),
+    returnType = "Z",
+    filters = listOf(
+        string("Super calls with default arguments not supported in this target, function: canShowPremiumButton"),
+    ),
+)

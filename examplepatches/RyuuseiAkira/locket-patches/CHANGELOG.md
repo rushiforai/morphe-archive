@@ -1,3 +1,112 @@
+## [1.4.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0...v1.4.0) (2026-12-05)
+
+### ✨ New Features
+
+* add Wave-4 Phase 2 (anti-unsend, copy captions, avatar save, volume zoom & self-timer) ([809be9c](https://github.com/RyuuseiAkira/locket-patches/commit/809be9c915f803900a09bfc20ce57b736a6a2116))
+* **camera:** add viewfinder self-timer icon and hide/show viewfinder icon toggles ([017638a](https://github.com/RyuuseiAkira/locket-patches/commit/017638ae15b3f958f0e1a10110e6f80be95a7486))
+* **camera:** anchor collapsible viewfinder drawer at bottom-right and expand upward ([ce80cae](https://github.com/RyuuseiAkira/locket-patches/commit/ce80cae9f1d37a55a606eabc5a6b677564691cf2))
+* **camera:** support self-timer in video mode with synchronized native countdown ([ee10381](https://github.com/RyuuseiAkira/locket-patches/commit/ee10381ead45e5fc0b82119587f208bab1443f58))
+* custom zoom tap stop lists and viewfinder quick grid toggle button ([2c00d99](https://github.com/RyuuseiAkira/locket-patches/commit/2c00d99f706be52e4d58587e2184f042d8ce6278))
+* **privacy:** add manual mark-as-read and mark-as-viewed eye icons for ghost mode ([8f77bb6](https://github.com/RyuuseiAkira/locket-patches/commit/8f77bb6c90586fc712cd05f550c13e6dd4e9b85e))
+* **privacy:** add persistent 1-on-1 anti-unsend vault and auto-delete interval ([1e014b4](https://github.com/RyuuseiAkira/locket-patches/commit/1e014b401f37eb749f56126601428a7b9d29943c))
+* **settings,camera:** add custom self-timer duration and settings search bar ([a53c0c3](https://github.com/RyuuseiAkira/locket-patches/commit/a53c0c333e7406c685e973fc0a14624e15d1a013))
+* wave-4 phase 1 (grid, zoom stops, exact timestamps, RC explorer, widget interval) ([913bf15](https://github.com/RyuuseiAkira/locket-patches/commit/913bf15a99557c4bf2292d10aa322f378e650622))
+* wave-4 phase 3 (AMOLED black, streak & nudge silencer, force-silent shutter, widget stealth open) ([9156762](https://github.com/RyuuseiAkira/locket-patches/commit/91567628af6c6adca7683e888e4b4d22db0fb4ea))
+
+### 🐛 Bug Fixes
+
+* **avatar:** use passive View onTouchStart so avatar taps open Settings ([03429d0](https://github.com/RyuuseiAkira/locket-patches/commit/03429d065e825fa0938732d7fdaed28fe017850a))
+* **camera:** fix volume zoom jump target and unify viewfinder icons into collapsible '<' drawer ([5ab2adf](https://github.com/RyuuseiAkira/locket-patches/commit/5ab2adfc085d80f3747cd8858faa845158c14dee))
+* **hermes:** bind bridge callbacks via Function.prototype.apply to drop SyntheticEvent arg ([4a5c464](https://github.com/RyuuseiAkira/locket-patches/commit/4a5c46470f777e23bd7c1a941e9851d740dc6d48))
+* **test:** update ExtensionSyncTest for 24 options and fail loudly when repo root missing ([a114a5c](https://github.com/RyuuseiAkira/locket-patches/commit/a114a5c4ed5173f8bd2030caf07e0e7ce77c03b1))
+* use Morphe MutableClass in DexHookEngine and align junit-platform to 1.14.5 ([bba903a](https://github.com/RyuuseiAkira/locket-patches/commit/bba903ae87da2b6c30e19633ebe7c72df22940c1))
+
+## [1.4.0-dev.13](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.12...v1.4.0-dev.13) (2026-12-05)
+
+### ✨ New Features
+
+* **settings,camera:** add custom self-timer duration and settings search bar ([a53c0c3](https://github.com/RyuuseiAkira/locket-patches/commit/a53c0c333e7406c685e973fc0a14624e15d1a013))
+
+## [1.4.0-dev.12](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.11...v1.4.0-dev.12) (2026-12-05)
+
+### ✨ New Features
+
+* **privacy:** add persistent 1-on-1 anti-unsend vault and auto-delete interval ([1e014b4](https://github.com/RyuuseiAkira/locket-patches/commit/1e014b401f37eb749f56126601428a7b9d29943c))
+
+## [1.4.0-dev.11](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.10...v1.4.0-dev.11) (2026-12-05)
+
+### ✨ New Features
+
+* **privacy:** add manual mark-as-read and mark-as-viewed eye icons for ghost mode ([8f77bb6](https://github.com/RyuuseiAkira/locket-patches/commit/8f77bb6c90586fc712cd05f550c13e6dd4e9b85e))
+
+## [1.4.0-dev.10](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.9...v1.4.0-dev.10) (2026-12-05)
+
+### ✨ New Features
+
+* **camera:** support self-timer in video mode with synchronized native countdown ([ee10381](https://github.com/RyuuseiAkira/locket-patches/commit/ee10381ead45e5fc0b82119587f208bab1443f58))
+
+## [1.4.0-dev.9](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.8...v1.4.0-dev.9) (2026-12-05)
+
+### ✨ New Features
+
+* wave-4 phase 3 (AMOLED black, streak & nudge silencer, force-silent shutter, widget stealth open) ([9156762](https://github.com/RyuuseiAkira/locket-patches/commit/91567628af6c6adca7683e888e4b4d22db0fb4ea))
+
+## [1.4.0-dev.8](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.7...v1.4.0-dev.8) (2026-12-05)
+
+### ✨ New Features
+
+* **camera:** anchor collapsible viewfinder drawer at bottom-right and expand upward ([ce80cae](https://github.com/RyuuseiAkira/locket-patches/commit/ce80cae9f1d37a55a606eabc5a6b677564691cf2))
+
+## [1.4.0-dev.7](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.6...v1.4.0-dev.7) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **camera:** fix volume zoom jump target and unify viewfinder icons into collapsible '<' drawer ([5ab2adf](https://github.com/RyuuseiAkira/locket-patches/commit/5ab2adfc085d80f3747cd8858faa845158c14dee))
+
+## [1.4.0-dev.6](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.5...v1.4.0-dev.6) (2026-12-05)
+
+### ✨ New Features
+
+* **camera:** add viewfinder self-timer icon and hide/show viewfinder icon toggles ([017638a](https://github.com/RyuuseiAkira/locket-patches/commit/017638ae15b3f958f0e1a10110e6f80be95a7486))
+
+### 🐛 Bug Fixes
+
+* **test:** update ExtensionSyncTest for 24 options and fail loudly when repo root missing ([a114a5c](https://github.com/RyuuseiAkira/locket-patches/commit/a114a5c4ed5173f8bd2030caf07e0e7ce77c03b1))
+
+## [1.4.0-dev.5](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.4...v1.4.0-dev.5) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **hermes:** bind bridge callbacks via Function.prototype.apply to drop SyntheticEvent arg ([4a5c464](https://github.com/RyuuseiAkira/locket-patches/commit/4a5c46470f777e23bd7c1a941e9851d740dc6d48))
+
+## [1.4.0-dev.4](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.3...v1.4.0-dev.4) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **avatar:** use passive View onTouchStart so avatar taps open Settings ([03429d0](https://github.com/RyuuseiAkira/locket-patches/commit/03429d065e825fa0938732d7fdaed28fe017850a))
+
+## [1.4.0-dev.3](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.2...v1.4.0-dev.3) (2026-12-05)
+
+### ✨ New Features
+
+* add Wave-4 Phase 2 (anti-unsend, copy captions, avatar save, volume zoom & self-timer) ([809be9c](https://github.com/RyuuseiAkira/locket-patches/commit/809be9c915f803900a09bfc20ce57b736a6a2116))
+
+### 🐛 Bug Fixes
+
+* use Morphe MutableClass in DexHookEngine and align junit-platform to 1.14.5 ([bba903a](https://github.com/RyuuseiAkira/locket-patches/commit/bba903ae87da2b6c30e19633ebe7c72df22940c1))
+
+## [1.4.0-dev.2](https://github.com/RyuuseiAkira/locket-patches/compare/v1.4.0-dev.1...v1.4.0-dev.2) (2026-12-05)
+
+### ✨ New Features
+
+* custom zoom tap stop lists and viewfinder quick grid toggle button ([2c00d99](https://github.com/RyuuseiAkira/locket-patches/commit/2c00d99f706be52e4d58587e2184f042d8ce6278))
+
+## [1.4.0-dev.1](https://github.com/RyuuseiAkira/locket-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* wave-4 phase 1 (grid, zoom stops, exact timestamps, RC explorer, widget interval) ([913bf15](https://github.com/RyuuseiAkira/locket-patches/commit/913bf15a99557c4bf2292d10aa322f378e650622))
+
 ## [1.3.0](https://github.com/RyuuseiAkira/locket-patches/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 ### ✨ New Features

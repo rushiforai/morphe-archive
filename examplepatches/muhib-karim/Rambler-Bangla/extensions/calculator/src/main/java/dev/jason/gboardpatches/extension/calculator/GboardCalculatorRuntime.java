@@ -35,13 +35,28 @@ public final class GboardCalculatorRuntime {
             if (!(receiver instanceof InputMethodService service)) {
                 return;
             }
+            boolean allowed = enabled && !GboardCalculatorSafety.isSensitiveEditor(service);
+            View previousInputView;
             synchronized (LOCK) {
+                previousInputView = activeInputView.get();
                 SESSION_STATE.beginInputView();
                 activeService = new WeakReference<>(service);
                 activeInputView.clear();
-                enabledForInputView = enabled;
+                enabledForInputView = allowed;
             }
-            hideSuggestion();
+            hideSuggestion(previousInputView);
+        });
+    }
+
+    static void onSensitiveFieldDetected(View inputView) {
+        GboardCalculatorSafety.run(() -> {
+            View previousInputView;
+            synchronized (LOCK) {
+                previousInputView = activeInputView.get();
+                SESSION_STATE.updateSelection(false);
+                enabledForInputView = false;
+            }
+            hideSuggestion(inputView != null ? inputView : previousInputView);
         });
     }
 
@@ -49,21 +64,29 @@ public final class GboardCalculatorRuntime {
             int selectionStart, int selectionEnd) {
         GboardCalculatorSafety.run(() -> {
             if (!(receiver instanceof InputMethodService service)) {
+                View previousInputView;
                 synchronized (LOCK) {
+                    previousInputView = activeInputView.get();
                     SESSION_STATE.updateSelection(false);
                 }
-                hideSuggestion();
+                hideSuggestion(inputView != null ? inputView : previousInputView);
+                return;
+            }
+            if (GboardCalculatorSafety.isSensitiveEditor(service)) {
+                onSensitiveFieldDetected(inputView);
                 return;
             }
             boolean collapsed = selectionStart >= 0 && selectionStart == selectionEnd;
+            boolean shouldHide;
             synchronized (LOCK) {
                 activeService = new WeakReference<>(service);
                 activeInputView = new WeakReference<>(inputView);
                 SESSION_STATE.updateSelection(collapsed);
-                if (!enabledForInputView || !collapsed) {
-                    hideSuggestion();
-                    return;
-                }
+                shouldHide = !enabledForInputView || !collapsed;
+            }
+            if (shouldHide) {
+                hideSuggestion(inputView);
+                return;
             }
             postToMain(() -> refreshSuggestion(service, inputView));
         });
@@ -71,27 +94,39 @@ public final class GboardCalculatorRuntime {
 
     public static void onInputWindowHidden() {
         GboardCalculatorSafety.run(() -> {
-            hideSuggestion();
+            View previousInputView;
             synchronized (LOCK) {
+                previousInputView = activeInputView.get();
                 SESSION_STATE.endInputView();
                 activeService.clear();
                 activeInputView.clear();
                 enabledForInputView = false;
             }
+            hideSuggestion(previousInputView);
         });
     }
 
     static void refreshSuggestion(InputMethodService service, View inputView) {
         try {
             long sessionGeneration;
+            boolean stale;
             synchronized (LOCK) {
                 sessionGeneration = SESSION_STATE.currentGeneration();
-                if (!enabledForInputView || activeService.get() != service
+                stale = !enabledForInputView || activeService.get() != service
                         || activeInputView.get() != inputView
-                        || !SESSION_STATE.canAccept(sessionGeneration)) {
-                    hideSuggestionNow();
-                    return;
+                        || !SESSION_STATE.canAccept(sessionGeneration);
+            }
+            if (stale) {
+                hideSuggestionNow(inputView);
+                return;
+            }
+            if (GboardCalculatorSafety.isSensitiveEditor(service)) {
+                synchronized (LOCK) {
+                    enabledForInputView = false;
+                    SESSION_STATE.updateSelection(false);
                 }
+                hideSuggestionNow(inputView);
+                return;
             }
             InputConnection connection = service != null
                     ? service.getCurrentInputConnection() : null;
@@ -100,13 +135,13 @@ public final class GboardCalculatorRuntime {
             GboardCalculatorSuggestion.Candidate candidate =
                     GboardCalculatorSuggestion.fromTextBeforeCursor(beforeCursor);
             if (candidate == null) {
-                hideSuggestionNow();
+                hideSuggestionNow(inputView);
                 return;
             }
             GboardCalculatorSuggestionView.Placement placement =
                     GboardCalculatorSuggestionView.resolvePlacement(inputView);
             if (placement == null) {
-                hideSuggestionNow();
+                hideSuggestionNow(inputView);
                 return;
             }
             GboardCalculatorSuggestionView.Handle currentHandle = activeSuggestion.get();
@@ -118,7 +153,7 @@ public final class GboardCalculatorRuntime {
                 return;
             }
 
-            hideSuggestionNow();
+            hideSuggestionNow(inputView);
             GboardCalculatorDisplaySnapshot display = new GboardCalculatorDisplaySnapshot(
                     service, placement.host(), connection, sessionGeneration, candidate);
             GboardCalculatorSuggestionView.Handle handle =
@@ -136,39 +171,49 @@ public final class GboardCalculatorRuntime {
                                     copySuggestion(display.service(), display.candidate());
                                 }
                             });
+            boolean accepted;
             synchronized (LOCK) {
-                if (!SESSION_STATE.canAccept(sessionGeneration)
-                        || activeService.get() != service
-                        || activeInputView.get() != inputView) {
-                    handle.close();
-                    return;
+                accepted = SESSION_STATE.canAccept(sessionGeneration)
+                        && activeService.get() == service
+                        && activeInputView.get() == inputView;
+                if (accepted) {
+                    activeDisplay = new WeakReference<>(display);
+                    activeSuggestion = new WeakReference<>(handle);
                 }
-                activeDisplay = new WeakReference<>(display);
-                activeSuggestion = new WeakReference<>(handle);
+            }
+            if (!accepted) {
+                handle.close();
+                return;
             }
         } catch (Throwable ignored) {
-            hideSuggestionNow();
+            hideSuggestionNow(inputView);
         }
     }
 
     private static void acceptSuggestion(GboardCalculatorDisplaySnapshot shown,
             boolean insertEquation) {
+        View inputView = null;
         try {
             InputMethodService service;
-            View inputView;
+            boolean stale;
             synchronized (LOCK) {
-                if (shown == null || !SESSION_STATE.canAccept(shown.sessionGeneration())) {
-                    hideSuggestionNow();
-                    return;
-                }
-                service = activeService.get();
+                stale = shown == null || !SESSION_STATE.canAccept(shown.sessionGeneration());
+                service = stale ? null : activeService.get();
                 inputView = activeInputView.get();
+            }
+            if (stale) {
+                hideSuggestionNow(inputView);
+                return;
+            }
+            if (GboardCalculatorSafety.isSensitiveEditor(service)) {
+                hideSuggestionNow(inputView);
+                return;
             }
             InputConnection connection = service != null
                     ? service.getCurrentInputConnection() : null;
             if (!shown.matchesCurrent(
                     service, inputView, connection, shown.sessionGeneration())) {
-                hideSuggestionNow();
+                hideSuggestionNow(inputView);
                 return;
             }
             CharSequence beforeCursor = connection.getTextBeforeCursor(TEXT_LOOKBACK, 0);
@@ -187,9 +232,9 @@ public final class GboardCalculatorRuntime {
             } finally {
                 connection.endBatchEdit();
             }
-            hideSuggestionNow();
+            hideSuggestionNow(inputView);
         } catch (Throwable ignored) {
-            hideSuggestionNow();
+            hideSuggestionNow(inputView);
         }
     }
 
@@ -204,29 +249,35 @@ public final class GboardCalculatorRuntime {
             clipboard.setPrimaryClip(ClipData.newPlainText(
                     "Calculator result", candidate.getResult()));
             Toast.makeText(context, GboardCalculatorText.localized(
-                    "已複製計算結果", "Calculator result copied"),
+                    "已複製計算結果",
+                    "গণনার ফলাফল কপি করা হয়েছে",
+                    "Calculator result copied"),
                     Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) {
             // Clipboard access must never escape into Gboard.
         }
     }
 
-    private static void hideSuggestion() {
-        postToMain(GboardCalculatorRuntime::hideSuggestionNow);
+    private static void hideSuggestion(View fallbackInputView) {
+        postToMain(() -> hideSuggestionNow(fallbackInputView));
     }
 
-    private static void hideSuggestionNow() {
+    private static void hideSuggestionNow(View fallbackInputView) {
         GboardCalculatorSuggestionView.Handle current;
+        View currentInputView;
         synchronized (LOCK) {
             current = activeSuggestion.get();
             activeSuggestion.clear();
             activeDisplay.clear();
+            currentInputView = activeInputView.get();
         }
         if (current != null) {
             current.close();
         }
-        View inputView = activeInputView.get();
-        if (inputView instanceof FrameLayout host) {
+        if (fallbackInputView instanceof FrameLayout fallbackHost) {
+            GboardCalculatorSuggestionView.removeFrom(fallbackHost);
+        }
+        if (currentInputView instanceof FrameLayout host && host != fallbackInputView) {
             GboardCalculatorSuggestionView.removeFrom(host);
         }
     }

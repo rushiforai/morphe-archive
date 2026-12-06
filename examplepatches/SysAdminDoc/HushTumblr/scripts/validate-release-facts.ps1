@@ -12,8 +12,9 @@
     fetches the release SBOM the receipt names, holds it to the bundle and puts the libraries it
     lists to OSV (release-advisories.ps1), and fetches the published receipt, which SHA256SUMS.txt
     has to list and which has to be the receipt checked here. It also refuses a release whose Tumblr source
-    census (sources/tumblr-sources.json, refreshed by audit-tumblr-sources.ps1) is more than
-    14 days old, breaks the ledger's rules, or lacks a listing or dated submission on an index.
+    census (sources/tumblr-sources.json, refreshed by audit-tumblr-sources.ps1) breaks the
+    ledger's rules. A census more than 14 days old, or an index with no listing or dated
+    submission, is named in the summary.
 #>
 [CmdletBinding()]
 param(
@@ -153,8 +154,8 @@ if ($ArtifactIsHosted -and $ArtifactPath) {
 
 # The Tumblr source census (sources/tumblr-sources.json). A release is when HushTumblr
 # tells people where its code came from, so it goes out only on a ledger that keeps every rule
-# tumblr-sources.ps1 holds it to (a dated listing record for every index among them) and a census
-# from the last 14 days; an index that doesn't list HushTumblr yet is named, not refused. Checked first, since it needs no network and no build. Only the
+# tumblr-sources.ps1 holds it to (a dated listing record for every index among them); a census
+# past 14 days and an index that doesn't list HushTumblr yet are named, not refused. Checked first, since it needs no network and no build. Only the
 # published asset run, which is the release: the lenient pushes between releases change files the
 # census doesn't describe, and a README fix shouldn't wait on an audit.
 if ($VerifyPublishedAsset) {

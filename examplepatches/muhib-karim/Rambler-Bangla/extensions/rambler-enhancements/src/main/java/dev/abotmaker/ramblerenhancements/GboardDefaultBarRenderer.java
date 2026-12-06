@@ -3,6 +3,7 @@ package dev.abotmaker.ramblerenhancements;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -32,6 +33,17 @@ final class GboardDefaultBarRenderer {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
+    private final Matrix shaderMatrix = new Matrix();
+    private final int[] gradientColors = new int[GLIF_STOPS.length + 2];
+    private final float[] gradientPositions = new float[GLIF_STOPS.length + 2];
+    private final int[] solidColors = new int[4];
+    private final float[] solidPositions = new float[4];
+
+    private LinearGradient cachedShader;
+    private boolean cachedGradient;
+    private int cachedBaseColor;
+    private int cachedAlphaByte = -1;
+    private float cachedEdgeRatio = Float.NaN;
 
     GboardDefaultBarRenderer() {
         paint.setStyle(Paint.Style.FILL);
@@ -80,34 +92,50 @@ final class GboardDefaultBarRenderer {
         // Feathered ends, the way the AGSL bar fades in and out instead of stopping hard.
         float feather = Math.max(2.0f, Math.min(bandWidth * 0.18f, 16.0f * density));
         int clear = withAlpha(base, 0);
-        if (gradient) {
-            // Same shape, painted with the GLIF colour wheel, faded at both ends.
-            int alphaByte = Math.round(255.0f * alpha);
-            int[] colors = new int[GLIF_STOPS.length + 2];
-            float[] positions = new float[GLIF_STOPS.length + 2];
-            colors[0] = clear;
-            positions[0] = 0.0f;
-            float edge = feather / Math.max(1.0f, bandWidth);
-            for (int i = 0; i < GLIF_STOPS.length; i++) {
-                colors[i + 1] = withAlpha(GLIF_STOPS[i], alphaByte);
-                positions[i + 1] = edge + (1.0f - 2.0f * edge) * GLIF_POSITIONS[i];
+        float edge = feather / Math.max(1.0f, bandWidth);
+        int alphaByte = Math.round(255.0f * alpha);
+        if (cachedShader == null
+                || cachedGradient != gradient
+                || cachedBaseColor != base
+                || cachedAlphaByte != alphaByte
+                || Float.isNaN(cachedEdgeRatio)
+                || Math.abs(edge - cachedEdgeRatio) > 0.002f) {
+            if (gradient) {
+                // Same shape, painted with the GLIF colour wheel, faded at both ends.
+                gradientColors[0] = clear;
+                gradientPositions[0] = 0.0f;
+                for (int i = 0; i < GLIF_STOPS.length; i++) {
+                    gradientColors[i + 1] = withAlpha(GLIF_STOPS[i], alphaByte);
+                    gradientPositions[i + 1] = edge + (1.0f - 2.0f * edge) * GLIF_POSITIONS[i];
+                }
+                gradientColors[gradientColors.length - 1] = clear;
+                gradientPositions[gradientPositions.length - 1] = 1.0f;
+                cachedShader = new LinearGradient(
+                        0.0f, 0.0f, 1.0f, 0.0f,
+                        gradientColors, gradientPositions, Shader.TileMode.CLAMP);
+            } else {
+                int solid = withAlpha(base, alphaByte);
+                solidColors[0] = clear;
+                solidColors[1] = solid;
+                solidColors[2] = solid;
+                solidColors[3] = clear;
+                solidPositions[0] = 0.0f;
+                solidPositions[1] = edge;
+                solidPositions[2] = 1.0f - edge;
+                solidPositions[3] = 1.0f;
+                cachedShader = new LinearGradient(
+                        0.0f, 0.0f, 1.0f, 0.0f,
+                        solidColors, solidPositions, Shader.TileMode.CLAMP);
             }
-            colors[colors.length - 1] = clear;
-            positions[positions.length - 1] = 1.0f;
-            paint.setShader(new LinearGradient(
-                    rect.left, rect.top, rect.right, rect.top,
-                    colors, positions, Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(rect, corner, corner, paint);
-            paint.setShader(null);
-            return true;
+            cachedGradient = gradient;
+            cachedBaseColor = base;
+            cachedAlphaByte = alphaByte;
+            cachedEdgeRatio = edge;
         }
-        int solid = withAlpha(base, Math.round(255.0f * alpha));
-        paint.setShader(new LinearGradient(
-                rect.left, rect.top, rect.right, rect.top,
-                new int[] {clear, solid, solid, clear},
-                new float[] {0.0f, feather / Math.max(1.0f, bandWidth),
-                        1.0f - feather / Math.max(1.0f, bandWidth), 1.0f},
-                Shader.TileMode.CLAMP));
+        shaderMatrix.setScale(Math.max(1.0f, bandWidth), 1.0f);
+        shaderMatrix.postTranslate(rect.left, rect.top);
+        cachedShader.setLocalMatrix(shaderMatrix);
+        paint.setShader(cachedShader);
         canvas.drawRoundRect(rect, corner, corner, paint);
         paint.setShader(null);
         return true;

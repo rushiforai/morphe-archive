@@ -107,7 +107,7 @@ final class ReportTransactions {
         searchRow.addView(a.chip(tr("Reset", "Resetuj"), "report-detail-reset", v -> applyFilter(new TransactionFilter())));
         layout.addView(searchRow);
         LinearLayout controls = new LinearLayout(a);
-        sortButton = a.chip("", "report-detail-sort", v -> new AlertDialog.Builder(a)
+        sortButton = a.chip("", "report-detail-sort", v -> new PlusTheme.Alert(a)
             .setTitle(tr("Sort by", "Sortowanie"))
             .setSingleChoiceItems(sortNames(), order, (dialog, which) -> {
                 order = which;
@@ -116,7 +116,7 @@ final class ReportTransactions {
             }).setNegativeButton(tr("Cancel", "Anuluj"), null).show());
         accountButton = a.chip("", "report-detail-account", v -> chooseAccount());
         payeeButton = a.chip("", "report-detail-payee", v -> choosePayee());
-        typeButton = a.chip("", "report-detail-type", v -> new AlertDialog.Builder(a)
+        typeButton = a.chip("", "report-detail-type", v -> new PlusTheme.Alert(a)
             .setTitle(tr("Amount type", "Rodzaj kwoty"))
             .setSingleChoiceItems(typeNames(), sign, (dialog, which) -> {
                 sign = which;
@@ -182,7 +182,7 @@ final class ReportTransactions {
         int height = Math.min(a.px(600), Math.max(a.px(180), a.getResources().getDisplayMetrics().heightPixels - a.px(200)));
         FrameLayout frame = new FrameLayout(a);
         frame.addView(layout, new FrameLayout.LayoutParams(-1, height));
-        AlertDialog dialog = new AlertDialog.Builder(a).setTitle(title).setView(frame)
+        AlertDialog dialog = new PlusTheme.Alert(a).setTitle(title).setView(frame)
             .setPositiveButton(tr("Close", "Zamknij"), null).create();
         dialog.setOnShowListener(d -> {
             search.clearFocus();
@@ -204,7 +204,7 @@ final class ReportTransactions {
             names[i + 1] = accounts.get(keys.get(i));
             if (keys.get(i) != null && keys.get(i).equals(account)) selected = i + 1;
         }
-        new AlertDialog.Builder(a).setTitle(tr("Account", "Konto")).setSingleChoiceItems(names, selected, (dialog, which) -> {
+        new PlusTheme.Alert(a).setTitle(tr("Account", "Konto")).setSingleChoiceItems(names, selected, (dialog, which) -> {
             account = which == 0 ? null : keys.get(which - 1);
             dialog.dismiss();
             refresh();
@@ -366,7 +366,7 @@ final class ReportTransactions {
             public void afterTextChanged(Editable value) { }
         });
         update.run();
-        AlertDialog dialog = new AlertDialog.Builder(a).setTitle(tr("Payee", "Płatnik")).setView(layout)
+        AlertDialog dialog = new PlusTheme.Alert(a).setTitle(tr("Payee", "Płatnik")).setView(layout)
             .setNegativeButton(tr("Cancel", "Anuluj"), null).create();
         list.setOnItemClickListener((parent, view, position, id) -> {
             payee = keys.get(position);
@@ -423,17 +423,24 @@ final class ReportTransactions {
             card.setContentDescription(description + detail.guid);
             LinearLayout first = (LinearLayout) card.getChildAt(0);
             TextView payee = (TextView) first.getChildAt(0);
+            payee.setTextColor(a.readable(ReportsActivity.TEXT));
             payee.setSingleLine(!open);
             payee.setMaxLines(open ? Integer.MAX_VALUE : 1);
             payee.setEllipsize(open ? null : TextUtils.TruncateAt.END);
             payee.setText(detail.payee);
             TextView amount = (TextView) first.getChildAt(1);
             amount.setText(a.cash(detail.amount));
-            amount.setTextColor(detail.amount < 0 ? ReportsActivity.SPEND : detail.amount > 0 ? ReportsActivity.INCOME : ReportsActivity.MUTED);
+            amount.setTextColor(a.readable(detail.amount < 0 ? ReportsActivity.SPEND : detail.amount > 0 ? ReportsActivity.INCOME : ReportsActivity.MUTED));
             amount.setContentDescription("report-detail-amount:" + (a.hide ? "hidden" : detail.amount));
-            ((TextView) first.getChildAt(2)).setText(selecting ? checked ? "☑" : "☐" : open ? "▴" : "▾");
-            ((TextView) card.getChildAt(1)).setText((open ? detail.date : detail.date.substring(0, Math.min(10, detail.date.length()))) + " · " + detail.account);
+            int muted = a.readable(ReportsActivity.MUTED);
+            TextView disclosure = (TextView) first.getChildAt(2);
+            disclosure.setTextColor(muted);
+            disclosure.setText(selecting ? checked ? "☑" : "☐" : open ? "▴" : "▾");
+            TextView context = (TextView) card.getChildAt(1);
+            context.setTextColor(muted);
+            context.setText((open ? detail.date : detail.date.substring(0, Math.min(10, detail.date.length()))) + " · " + detail.account);
             TextView memo = (TextView) card.getChildAt(2);
+            memo.setTextColor(muted);
             memo.setMaxLines(open ? Integer.MAX_VALUE : 2);
             memo.setEllipsize(open ? null : TextUtils.TruncateAt.END);
             memo.setText(detail.category + (detail.memo == null || detail.memo.isEmpty() ? "" : " · " + detail.memo));
@@ -446,7 +453,17 @@ final class ReportTransactions {
             edit.setOnClickListener(canEdit ? v -> a.editTransaction(ReportTransactions.this, target) : null);
             GradientDrawable background = new GradientDrawable();
             background.setCornerRadius(a.px(8));
-            background.setColor(checked ? Color.rgb(215, 238, 247) : position % 2 == 0 ? Color.rgb(244, 248, 250) : Color.WHITE);
+            if (PlusTheme.isNight(a)) {
+                // ListView lays out and recycles cards after a dialog's window palette has been applied.
+                // Bind both the card and its text to the same palette on every rebind.
+                boolean oled = PlusTheme.isOled(a);
+                int surface = position % 2 == 0 ? (oled ? Color.BLACK : 0xff242424) : (oled ? 0xff0f1418 : 0xff2e3031);
+                background.setColor(checked ? 0xff1a343e : surface);
+                background.setStroke(a.px(1), checked ? 0xff5598af : 0xff3d474e);
+                PlusTheme.disableForceDark(card);
+            } else {
+                background.setColor(checked ? 0xffd7eef7 : position % 2 == 0 ? 0xfff4f8fa : Color.WHITE);
+            }
             card.setBackground(background);
             return card;
         }

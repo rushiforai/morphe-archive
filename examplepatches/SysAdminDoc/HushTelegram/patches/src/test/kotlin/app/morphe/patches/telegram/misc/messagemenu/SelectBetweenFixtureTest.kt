@@ -125,6 +125,9 @@ class SelectBetweenFixtureTest {
             assertEquals("Lorg/telegram/messenger/R\$drawable;->msg_gallery:I", shot("icon").first().controlRef())
             val shotStatus = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionScreenshot" }.controlBody()
             assertEquals(1L, (shotStatus.first() as WideLiteralInstruction).wideLiteral)
+            // Hide for me in the bar needs nothing more than the bar's hooks and Hide for me's (#129).
+            val hideStatus = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionHide" }.controlBody()
+            assertEquals(1L, (hideStatus.first() as WideLiteralInstruction).wideLiteral)
         }
     }
 
@@ -166,6 +169,8 @@ class SelectBetweenFixtureTest {
             assertTrue("$name: the build flag stays off", (flag.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
             val shot = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionScreenshot" }.controlBody()
             assertTrue("$name: Screenshot stays off with it", (shot.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
+            val hide = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "selectionHide" }.controlBody()
+            assertTrue("$name: so does Hide for me in the bar", (hide.first() as? WideLiteralInstruction)?.wideLiteral != 1L)
             val menu = context.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == "messageMenuRepeat" }.controlBody()
             assertEquals(1L, (menu.first() as WideLiteralInstruction).wideLiteral)
         }

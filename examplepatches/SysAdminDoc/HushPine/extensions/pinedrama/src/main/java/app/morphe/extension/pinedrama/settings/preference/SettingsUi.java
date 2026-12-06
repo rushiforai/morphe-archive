@@ -29,6 +29,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -53,6 +54,14 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.settings.L10n;
 
 public final class SettingsUi {
+    /*
+     * Every ratio below is WCAG contrast against the surface the colour sits on. Text needs
+     * 4.5:1 on the page, a card and a dialog; a heading aims for 7:1 and never goes under 4.5;
+     * a switch track, a field's outline and an icon need 3:1. ScreenColorsAccessibilityTest
+     * measures every pair in both themes, so a change here that breaks one fails there.
+     */
+
+    /** HushPine's pink: 6.72:1 on the black page and card, 6.03:1 on the dark surface, 5.48:1 lifted. */
     public static final @ColorInt int ACCENT = Color.rgb(255, 79, 135);
     public static final @ColorInt int DARK_BACKGROUND = Color.BLACK;
     public static final @ColorInt int DARK_SURFACE = Color.rgb(17, 17, 21);
@@ -70,17 +79,74 @@ public final class SettingsUi {
     public static final @ColorInt int LIGHT_BORDER = Color.argb(255, 210, 210, 210);
     public static final @ColorInt int LIGHT_DIVIDER = Color.argb(255, 224, 224, 224);
     public static final @ColorInt int LIGHT_TEXT_PRIMARY = Color.rgb(22, 22, 28);
-    public static final @ColorInt int LIGHT_TEXT_SECONDARY = Color.rgb(87, 87, 98);
+    /**
+     * 10.24:1 on white and 9.43:1 on the light page. A greyed row's summary is this at 75%, which
+     * still reads at 4.91:1 on a white card; the old (87, 87, 98) came out at 3.86:1 there.
+     */
+    public static final @ColorInt int LIGHT_TEXT_SECONDARY = Color.rgb(64, 64, 74);
     public static final @ColorInt int LIGHT_TEXT_DISABLED = Color.argb(255, 117, 117, 125);
     public static final @ColorInt int LIGHT_ERROR = Color.rgb(180, 35, 61);
 
-    public static final int LIGHT_ACCENT = Color.rgb(184, 22, 77);
+    /**
+     * The pink taken down until it carries text on white: 6.44:1 on white, 5.92:1 on the light
+     * page, and white on it is 6.44:1.
+     */
+    public static final @ColorInt int LIGHT_ACCENT = Color.rgb(184, 22, 77);
 
-    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(100, 100, 111);
+    /**
+     * Section headings, the bar's back arrow, row icons and focus outlines: the pink, as HushPine's
+     * headings always were, a touch lighter than the accent so a heading reaches 7:1. 7.27:1 on
+     * black, 6.53:1 on the dark surface and 5.94:1 on the icon tile (the accent itself is 6.72:1
+     * on black).
+     */
+    public static final @ColorInt int DARK_HEADING = Color.rgb(255, 94, 147);
+    /**
+     * The pink a touch darker than the light accent on a light page: 7.29:1 on it, 7.93:1 on white,
+     * 6.80:1 on its tile.
+     */
+    public static final @ColorInt int LIGHT_HEADING = Color.rgb(160, 16, 66);
+    /** A field's placeholder: 6.16:1 on black, 5.52:1 on the surface, quieter than a summary (8.92:1). */
+    public static final @ColorInt int DARK_HINT = Color.rgb(138, 138, 150);
+    /** 4.63:1 on the light page and 5.04:1 on white, quieter than a summary (9.43:1). */
+    public static final @ColorInt int LIGHT_HINT = Color.rgb(110, 110, 121);
+    /** The tile behind a header icon. */
+    public static final @ColorInt int DARK_ICON_SURFACE = DARK_SURFACE_LIFTED;
+    public static final @ColorInt int LIGHT_ICON_SURFACE = Color.rgb(237, 237, 242);
+    /** Text and a switch thumb on the accent: black on the pink is 6.72:1 (white is 3.12:1). */
+    public static final @ColorInt int DARK_ON_ACCENT = Color.BLACK;
+    /** White on {@link #LIGHT_ACCENT}, 6.44:1. */
+    public static final @ColorInt int LIGHT_ON_ACCENT = Color.WHITE;
+    /** Cards and dialogs on the black page are black too, set apart by their outline alone. */
+    public static final @ColorInt int DARK_CARD = Color.BLACK;
+    public static final @ColorInt int DARK_DIALOG = Color.BLACK;
+    public static final @ColorInt int LIGHT_CARD = LIGHT_SURFACE;
+    public static final @ColorInt int LIGHT_DIALOG = LIGHT_SURFACE;
+
+    /**
+     * An unchecked switch's track: 3.93:1 on black, 3.21:1 on the lifted surface; white on it
+     * 5.34:1. The old (100, 100, 111) came out at 2.93:1 on the lifted surface.
+     */
+    static final @ColorInt int DARK_SWITCH_TRACK_OFF = Color.rgb(106, 106, 117);
+    /** 4.24:1 on the light page, 4.62:1 on white; white on it 4.62:1. */
     static final @ColorInt int LIGHT_SWITCH_TRACK_OFF = Color.rgb(116, 116, 127);
+    /** An unchecked switch's thumb in either theme. */
     static final @ColorInt int SWITCH_THUMB = Color.WHITE;
-    static final @ColorInt int DARK_SWITCH_THUMB_STROKE = Color.rgb(225, 225, 230);
-    static final @ColorInt int LIGHT_SWITCH_THUMB_STROKE = Color.rgb(116, 116, 127);
+    /**
+     * The dark look's knob on an unchecked switch: lighter than its grey track, 3.3:1 against it,
+     * so the off state reads by the knob as well as by the track.
+     */
+    static final @ColorInt int DARK_SWITCH_THUMB_OFF = Color.rgb(217, 217, 222);
+    /**
+     * A checked switch's track in every look: 6.1:1 on the black page, 3.4:1 on the white card and
+     * 3.1:1 on the light page, with the white knob at 3.4:1 on it.
+     */
+    public static final @ColorInt int SWITCH_ON = 0xFF2E9E4C;
+    /** The pill every switch is drawn as, and its round knob. */
+    public static final int SWITCH_TRACK_WIDTH_DP = 52;
+    public static final int SWITCH_TRACK_HEIGHT_DP = 32;
+    public static final int SWITCH_KNOB_DP = 24;
+    /** The knob's side padding: two knobs and the track's padding fill the pill, so it travels 20. */
+    private static final int SWITCH_KNOB_SIDE_DP = 2;
 
     public static @ColorInt int rippleTint() {
         return (accent() & 0x00FFFFFF) | 0x26000000;
@@ -198,13 +264,13 @@ public final class SettingsUi {
     public static @ColorInt int accent() { return isDarkMode() ? ACCENT : LIGHT_ACCENT; }
 
     /**
-     * What a filled chip is painted with. The plain accent is a light pink, and white on it is
-     * 3.1:1, under what small text needs. The darker accent carries white in either theme, so
-     * a badge and a selected pill use it and stay readable.
+     * What a filled chip is painted with. White on the plain accent is 3.12:1, under what small
+     * text needs. The darker accent carries white in either theme, so a badge and a selected
+     * chip use it and stay readable.
      */
     public static @ColorInt int badgeFill() { return LIGHT_ACCENT; }
 
-    /** Text on {@link #badgeFill()}: 6.4:1, the same in both themes. */
+    /** Text on {@link #badgeFill()}: 6.44:1, the same in both themes. */
     public static @ColorInt int badgeText() { return Color.WHITE; }
 
     /**
@@ -213,7 +279,7 @@ public final class SettingsUi {
      */
     public static final @ColorInt int OVERLAY_ACCENT = Color.rgb(254, 44, 85);
 
-    /** The same red, dark enough to read as text on a white surface (6.4:1 rather than 3.7:1). */
+    /** A red dark enough to read as text on a white surface (6.44:1 rather than 3.68:1). */
     public static @ColorInt int overlayAccentOn(boolean darkSurface) {
         return darkSurface ? OVERLAY_ACCENT : LIGHT_ACCENT;
     }
@@ -277,7 +343,7 @@ public final class SettingsUi {
         glyph.setText(ATTENTION_GLYPH);
         glyph.setTextColor(toneColor);
         glyph.setTextSize(TEXT_BODY_SMALL);
-        glyph.setPadding(0, 0, dp(context, 8), 0);
+        glyph.setPaddingRelative(0, 0, dp(context, 8), 0);
         glyph.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.addView(glyph, new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -440,7 +506,7 @@ public final class SettingsUi {
     static final int NARROW_TITLE_EMS = 10;
 
     /**
-     * Gives a switch row the shape its width can hold. The 44 dp switch and its 16 dp gap sit
+     * Gives a switch row the shape its width can hold. The 40 dp switch and its 16 dp gap sit
      * beside the text, and at twice the text size on a 320 dp phone that leaves the title about
      * a dozen characters a line: "Kommentare automatisch übersetzen" came out as Kom-, mentare,
      * automatisch, übersetzen, with the summary wrapped in the same narrow column. When the
@@ -461,7 +527,16 @@ public final class SettingsUi {
         if (!(title.getParent() instanceof RelativeLayout) || summary.getParent() != title.getParent()) return;
         if (findSwitch(widget) == null) return;
         RelativeLayout text = (RelativeLayout) title.getParent();
-        int column = rowWidth - row.getPaddingLeft() - row.getPaddingRight() - dp(row.getContext(), 44 + 16);
+        int column = rowWidth - row.getPaddingLeft() - row.getPaddingRight() - dp(row.getContext(), 40 + 16);
+        // The row's icon and the gap after it come out of the same width.
+        View icon = row.findViewById(android.R.id.icon);
+        if (icon != null && icon.getParent() instanceof View && icon.getParent() != row) {
+            View frame = (View) icon.getParent();
+            if (frame.getVisibility() != View.GONE && frame.getLayoutParams() != null
+                    && frame.getLayoutParams().width > 0) {
+                column -= frame.getLayoutParams().width;
+            }
+        }
         boolean narrow = column < title.getTextSize() * NARROW_TITLE_EMS;
         if (narrow == (widget.getParent() == text)) return;
         if (narrow) {
@@ -506,37 +581,71 @@ public final class SettingsUi {
                 && control.getTrackDrawable() != null && control.getThumbDrawable() != null) {
             return;
         }
-        control.setTag(TAG_SWITCH_PAINT, isDarkMode());
+        boolean dark = isDarkMode();
+        control.setTag(TAG_SWITCH_PAINT, dark);
+        // The Hush settings' pill (HushGram's ScreenColors): a 52 by 32 track, green under a white
+        // knob while on, grey under a lighter knob while off. A greyed switch shows both at half
+        // strength, checked first so a reader still sees which way it will come back.
+        int on = SWITCH_ON;
+        int off = switchOffOn(dark);
+        int onThumb = Color.WHITE;
+        int offThumb = dark ? DARK_SWITCH_THUMB_OFF : SWITCH_THUMB;
+        int width = dp(context, SWITCH_TRACK_WIDTH_DP);
+        int height = dp(context, SWITCH_TRACK_HEIGHT_DP);
         StateListDrawable track = new StateListDrawable();
-        // Checked-and-disabled first, or the -state_enabled entry below answers for it and a
-        // greyed switch looks the same on as off: a reader cannot see what state it will come
-        // back in when the parent is turned on again.
         track.addState(new int[]{-android.R.attr.state_enabled, android.R.attr.state_checked},
-                switchShape(context, (accent() & 0x00ffffff) | 0x66000000, 44, 26, 13));
+                pill(context, ScreenColors.half(on), width, height));
         track.addState(new int[]{-android.R.attr.state_enabled},
-                switchShape(context, border(), 44, 26, 13));
-        track.addState(new int[]{android.R.attr.state_checked},
-                switchShape(context, accent(), 44, 26, 13));
-        track.addState(new int[]{}, switchShape(context,
-                isDarkMode() ? DARK_SWITCH_TRACK_OFF : LIGHT_SWITCH_TRACK_OFF, 44, 26, 13));
+                pill(context, ScreenColors.half(off), width, height));
+        track.addState(new int[]{android.R.attr.state_checked}, pill(context, on, width, height));
+        track.addState(new int[]{}, pill(context, off, width, height));
+        StateListDrawable knob = new StateListDrawable();
+        knob.addState(new int[]{-android.R.attr.state_enabled, android.R.attr.state_checked},
+                knob(context, ScreenColors.half(onThumb)));
+        knob.addState(new int[]{-android.R.attr.state_enabled}, knob(context, ScreenColors.half(offThumb)));
+        knob.addState(new int[]{android.R.attr.state_checked}, knob(context, onThumb));
+        knob.addState(new int[]{}, knob(context, offThumb));
+        // A layer of a set size reports no optical insets, so Switch keeps the pill as tall as
+        // itself with the knob in the middle of it, 4 dp in from either end.
+        LayerDrawable thumbLayer = new LayerDrawable(new Drawable[]{knob});
+        int knobSize = dp(context, SWITCH_KNOB_DP);
+        thumbLayer.setLayerSize(0, knobSize, knobSize);
+        thumbLayer.setLayerGravity(0, Gravity.CENTER);
+        int knobSide = dp(context, SWITCH_KNOB_SIDE_DP);
+        thumbLayer.setPadding(knobSide, 0, knobSide, 0);
+        LayerDrawable trackLayer = new LayerDrawable(new Drawable[]{track});
+        int slid = knobSize - 2 * knobSide;
+        int trackSide = (width - 2 * slid) / 2;
+        trackLayer.setPadding(trackSide, 0, trackSide, 0);
         control.setTrackTintList(null);
         control.setThumbTintList(null);
-        control.setTrackDrawable(track);
-        GradientDrawable thumb = switchShape(context, SWITCH_THUMB, 22, 22, 11);
-        thumb.setStroke(dp(context, 1), isDarkMode() ? DARK_SWITCH_THUMB_STROKE : LIGHT_SWITCH_THUMB_STROKE);
-        control.setThumbDrawable(thumb);
-        control.setSwitchMinWidth(dp(context, 44));
+        control.setTrackDrawable(trackLayer);
+        control.setThumbDrawable(thumbLayer);
+        // Switch's setters don't hand a new drawable the view's state, so a switch restyled on
+        // screen (a rebind after the look changed) showed the greyed entries until it was next
+        // toggled.
+        control.refreshDrawableState();
+        control.setSwitchMinWidth(width);
         control.setThumbTextPadding(0);
         control.setShowText(false);
         control.setSplitTrack(false);
         control.setMinimumHeight(dp(context, 48));
     }
 
-    private static GradientDrawable switchShape(Context context, int color, int width, int height, int radius) {
+    private static GradientDrawable pill(Context context, int color, int width, int height) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
-        shape.setCornerRadius(dp(context, radius));
-        shape.setSize(dp(context, width), dp(context, height));
+        shape.setCornerRadius(height / 2f);
+        shape.setSize(width, height);
+        return shape;
+    }
+
+    private static GradientDrawable knob(Context context, int color) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.OVAL);
+        shape.setColor(color);
+        int size = dp(context, SWITCH_KNOB_DP);
+        shape.setSize(size, size);
         return shape;
     }
 
@@ -660,8 +769,18 @@ public final class SettingsUi {
         return rippleTint();
     }
 
+    /** {@code top}, translucent, laid over the opaque {@code under}: the colour the eye gets. */
+    static @ColorInt int over(@ColorInt int top, @ColorInt int under) {
+        float alpha = Color.alpha(top) / 255f;
+        return Color.rgb(Math.round(Color.red(top) * alpha + Color.red(under) * (1 - alpha)),
+                Math.round(Color.green(top) * alpha + Color.green(under) * (1 - alpha)),
+                Math.round(Color.blue(top) * alpha + Color.blue(under) * (1 - alpha)));
+    }
+
     private static final class GroupRowDrawable extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** Kept between frames: every row on screen is drawn on each frame of a scroll. */
+        private final RectF frame = new RectF();
         private final boolean first, last;
         private final float radius, inset;
         private final Context context;
@@ -679,7 +798,7 @@ public final class SettingsUi {
         @Override public void draw(Canvas canvas) {
             Rect bounds = getBounds();
             float top = bounds.top, bottom = bounds.bottom;
-            RectF frame = new RectF(bounds.left + 0.5f, first ? top + 0.5f : top - radius,
+            frame.set(bounds.left + 0.5f, first ? top + 0.5f : top - radius,
                     bounds.right - 0.5f, last ? bottom - 0.5f : bottom + radius);
             canvas.save();
             canvas.clipRect(bounds);
@@ -688,8 +807,10 @@ public final class SettingsUi {
             canvas.drawRoundRect(frame, radius, radius, paint);
             if (activated) {
                 // Over the surface rather than instead of it, so the tint is the same one the
-                // ripple leaves behind and the row keeps its own background underneath.
-                paint.setColor(activatedFill());
+                // ripple leaves behind and the row keeps its own background underneath. Mixed
+                // here and painted opaque: the canvas rounds a translucent red a step off in
+                // places, and the chosen row should be exactly the colour the press leaves.
+                paint.setColor(over(activatedFill(), surface()));
                 canvas.drawRoundRect(frame, radius, radius, paint);
             }
             paint.setStyle(Paint.Style.STROKE);
@@ -840,6 +961,30 @@ public final class SettingsUi {
         return dark ? ACCENT : LIGHT_ACCENT;
     }
 
+    public static @ColorInt int heading() {
+        return headingOn(isDarkMode());
+    }
+
+    public static @ColorInt int headingOn(boolean dark) {
+        return dark ? DARK_HEADING : LIGHT_HEADING;
+    }
+
+    public static @ColorInt int hint() {
+        return hintOn(isDarkMode());
+    }
+
+    public static @ColorInt int hintOn(boolean dark) {
+        return dark ? DARK_HINT : LIGHT_HINT;
+    }
+
+    public static @ColorInt int onAccentOn(boolean dark) {
+        return dark ? DARK_ON_ACCENT : LIGHT_ON_ACCENT;
+    }
+
+    public static @ColorInt int switchOffOn(boolean dark) {
+        return dark ? DARK_SWITCH_TRACK_OFF : LIGHT_SWITCH_TRACK_OFF;
+    }
+
     /** Text that repaints itself when its control is enabled or disabled. */
     public static ColorStateList enabledTextColors(@ColorInt int enabledColor) {
         return new ColorStateList(
@@ -863,17 +1008,9 @@ public final class SettingsUi {
         }
     }
 
+    /** A category's title, drawn as the page's section heading. */
     public static void styleCategory(View view) {
-        Context context = view.getContext();
-        view.setPaddingRelative(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 6));
-        TextView title = view.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(textSecondary());
-            title.setTextSize(TEXT_CAPTION);
-            title.setAllCaps(false);
-            title.setLetterSpacing(0f);
-            title.setTypeface(title.getTypeface(), Typeface.BOLD);
-        }
+        ScreenColors.current().paintHeading(view);
     }
 
     public static TextView sectionTitle(Context context, String text) {
@@ -1102,6 +1239,11 @@ public final class SettingsUi {
      * ripple vanish on them in the light theme. The tone is the text colour the host paints
      * there, which is by definition visible against its background.
      */
+    /** The settings page's trash icon at 24 dp in {@code color}, for a delete button that shows no text. */
+    public static Drawable deleteIcon(Context context, @ColorInt int color) {
+        return SettingsIcons.icon(context, SettingsIcons.DELETE, color);
+    }
+
     public static Drawable overlayAction(Context context, int radiusDp, @ColorInt int tone) {
         return overlayControl(context, radiusDp, null, new ColorDrawable(Color.TRANSPARENT),
                 tone, (tone & 0x00ffffff) | 0x40000000);
@@ -1141,6 +1283,7 @@ public final class SettingsUi {
                 decorView.setBackgroundColor(Color.TRANSPARENT);
             }
             constrainDialogWindow(dialog, window);
+            resizeForKeyboard(window);
         }
 
         if (dialog instanceof AlertDialog) {
@@ -1158,8 +1301,9 @@ public final class SettingsUi {
     public static void styleFramedDialog(Dialog dialog) {
         Window window = dialog.getWindow();
         if (window != null) {
-            window.setBackgroundDrawable(borderedSurface(dialog.getContext(), RADIUS_SETTINGS_CARD, true));
+            window.setBackgroundDrawable(dialogPanel(dialog.getContext()));
             constrainDialogWindow(dialog, window);
+            resizeForKeyboard(window);
         }
 
         if (dialog instanceof AlertDialog) {
@@ -1174,11 +1318,43 @@ public final class SettingsUi {
         }
     }
 
+    /**
+     * A dialog's panel: the lifted surface inside a hairline, on the settings cards' radius. It
+     * stays a step up from the black page, so the panel's fields, buttons and choice cards,
+     * which are drawn in the page's own colour, read as controls set into it.
+     */
+    static GradientDrawable dialogPanel(Context context) {
+        ScreenColors colors = ScreenColors.current();
+        GradientDrawable panel = new GradientDrawable();
+        panel.setColor(liftedSurface());
+        panel.setCornerRadius(dp(context, RADIUS_SETTINGS_CARD));
+        panel.setStroke(Math.max(1, dp(context, 1)), colors.outline);
+        return panel;
+    }
+
+    /**
+     * Lets the keyboard shrink a dialog rather than pan it. With no mode of its own the window
+     * panned for the keyboard, and at large text Save and Cancel sat behind it. The state bits
+     * stay as the dialog set them, so a field that asked for the keyboard still gets it.
+     */
+    static void resizeForKeyboard(Window window) {
+        int mode = window.getAttributes().softInputMode;
+        window.setSoftInputMode((mode & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
     /** The dialog each settings row opened last, by the row's key, and the screen it opened on. */
     private static final java.util.Map<String, java.lang.ref.WeakReference<Dialog>> OPEN_DIALOGS =
             new java.util.HashMap<>();
     private static final java.util.Map<String, java.lang.ref.WeakReference<Context>> OPENED_ON =
             new java.util.HashMap<>();
+    /**
+     * Every dialog the rows opened, with the screen under it, for {@link #closeDialogsOn}. The
+     * maps above keep one dialog a row, and a row opened again on another screen would push out
+     * the first one's dialog, which then outlived its screen.
+     */
+    private static final java.util.Map<Dialog, java.lang.ref.WeakReference<android.app.Activity>> SCREEN_DIALOGS =
+            new java.util.WeakHashMap<>();
 
     /**
      * Whether the dialog this row opened on this screen is still showing. A second tap can land
@@ -1197,6 +1373,77 @@ public final class SettingsUi {
     public static void dialogOpened(String key, Context context, Dialog dialog) {
         OPEN_DIALOGS.put(key, new java.lang.ref.WeakReference<>(dialog));
         OPENED_ON.put(key, new java.lang.ref.WeakReference<>(context));
+        android.app.Activity screen = activityOf(context);
+        if (screen != null) SCREEN_DIALOGS.put(dialog, new java.lang.ref.WeakReference<>(screen));
+        watchScreens(context);
+    }
+
+    /** The app whose screens {@link #watchScreens} already hears about. */
+    private static java.lang.ref.WeakReference<android.app.Application> watchedApp =
+            new java.lang.ref.WeakReference<>(null);
+
+    /**
+     * A dialog still up when its screen is destroyed is a leaked window: Android logs it, and the
+     * dialog's listeners keep the screen reachable until it's collected. A rotation PineDrama doesn't
+     * handle or PineDrama finishing the screen did that. So a screen's end closes what opened on it.
+     */
+    private static void watchScreens(Context context) {
+        android.app.Activity activity = activityOf(context);
+        if (activity == null) return;
+        android.app.Application app = activity.getApplication();
+        if (app == null || watchedApp.get() == app) return;
+        watchedApp = new java.lang.ref.WeakReference<>(app);
+        app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityCreated(android.app.Activity screen, android.os.Bundle state) {}
+            @Override public void onActivityStarted(android.app.Activity screen) {}
+            @Override public void onActivityResumed(android.app.Activity screen) {}
+            @Override public void onActivityPaused(android.app.Activity screen) {}
+            @Override public void onActivityStopped(android.app.Activity screen) {}
+            @Override public void onActivitySaveInstanceState(android.app.Activity screen, android.os.Bundle state) {}
+            @Override public void onActivityDestroyed(android.app.Activity screen) {
+                closeDialogsOn(screen);
+            }
+        });
+    }
+
+    /** Dismisses and forgets every dialog opened on this screen, and drops entries already collected. */
+    private static void closeDialogsOn(android.app.Activity destroyed) {
+        java.util.Iterator<java.util.Map.Entry<String, java.lang.ref.WeakReference<Context>>> entries =
+                OPENED_ON.entrySet().iterator();
+        while (entries.hasNext()) {
+            java.util.Map.Entry<String, java.lang.ref.WeakReference<Context>> entry = entries.next();
+            Context on = entry.getValue().get();
+            if (on != null && activityOf(on) != destroyed) continue;
+            entries.remove();
+            OPEN_DIALOGS.remove(entry.getKey());
+        }
+        java.util.Iterator<java.util.Map.Entry<Dialog, java.lang.ref.WeakReference<android.app.Activity>>> opened =
+                SCREEN_DIALOGS.entrySet().iterator();
+        while (opened.hasNext()) {
+            java.util.Map.Entry<Dialog, java.lang.ref.WeakReference<android.app.Activity>> entry = opened.next();
+            android.app.Activity on = entry.getValue().get();
+            if (on != null && on != destroyed) continue;
+            opened.remove();
+            Dialog dialog = entry.getKey();
+            if (on == null || dialog == null || !dialog.isShowing()) continue;
+            try {
+                dialog.dismiss();
+            } catch (IllegalArgumentException | IllegalStateException alreadyGone) {
+                // Its window went with the screen first. Forgetting it is all that's left.
+            }
+        }
+    }
+
+    @androidx.annotation.Nullable
+    private static android.app.Activity activityOf(Context context) {
+        for (int depth = 0; depth < 8 && context != null; depth++) {
+            if (context instanceof android.app.Activity) return (android.app.Activity) context;
+            if (!(context instanceof android.content.ContextWrapper)) return null;
+            Context base = ((android.content.ContextWrapper) context).getBaseContext();
+            if (base == context) return null;
+            context = base;
+        }
+        return null;
     }
 
     public static void styleStandardAlertDialog(AlertDialog dialog) {
@@ -1216,8 +1463,14 @@ public final class SettingsUi {
         if (list != null) {
             list.setBackgroundColor(Color.TRANSPARENT);
             styleScrollableList(list);
-            list.setDivider(new ColorDrawable(divider()));
-            list.setDividerHeight(Math.max(1, dp(dialog.getContext(), 1)));
+            if (list.getAdapter() != null && !(list.getAdapter() instanceof DialogChoices)) {
+                DialogChoices.swap(list,
+                        new DialogChoices(list.getAdapter(), ScreenColors.current(), radio));
+            }
+            // Each row is its own card now, and the divider is the gap between two of them:
+            // clear, so two picked rows of a checklist don't run together into one block.
+            list.setDivider(new ColorDrawable(Color.TRANSPARENT));
+            list.setDividerHeight(dp(dialog.getContext(), 4));
             list.post(() -> {
                 styleDialogText(list, radio);
                 list.postDelayed(() -> styleDialogText(list, radio), 50);
@@ -1253,9 +1506,18 @@ public final class SettingsUi {
         if (window == null) return;
         int id = dialog.getContext().getResources().getIdentifier("alertTitle", "id", "android");
         View title = id == 0 ? null : window.getDecorView().findViewById(id);
-        if (!(title instanceof TextView) || ShimmerTitle.wears((TextView) title)) return;
-        ((TextView) title).setTextColor(textPrimary());
-        ShimmerTitle.wear((TextView) title);
+        if (!(title instanceof TextView)) return;
+        TextView text = (TextView) title;
+        // The platform title is one line cut short with an ellipsis, so a long German title
+        // lost its end. It wraps instead, at the size the settings page's header steps down to.
+        text.setTextSize(TEXT_HEADLINE);
+        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        text.setSingleLine(false);
+        text.setMaxLines(Integer.MAX_VALUE);
+        text.setEllipsize(null);
+        if (ShimmerTitle.wears(text)) return;
+        text.setTextColor(textPrimary());
+        ShimmerTitle.wear(text);
     }
 
     public static int dialogListHeight(Context context, int preferredDp) {
@@ -1268,7 +1530,9 @@ public final class SettingsUi {
         int screenWidth = dialog.getContext().getResources().getDisplayMetrics().widthPixels;
         int horizontalMargins = dp(dialog.getContext(), 32);
         int maxWidth = dp(dialog.getContext(), 560);
-        int width = Math.min(maxWidth, Math.max(dp(dialog.getContext(), 280), screenWidth - horizontalMargins));
+        // No 280dp floor: on a phone narrower than 312dp, or at a large display size, it pushed
+        // the panel's edges off the screen.
+        int width = Math.min(maxWidth, screenWidth - horizontalMargins);
         window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
     }
 
@@ -1298,39 +1562,15 @@ public final class SettingsUi {
             checkBox.setTextColor(textPrimary());
             styleCheckBox(checkBox);
         } else if (view instanceof CheckedTextView) {
-            CheckedTextView checkedTextView = (CheckedTextView) view;
-            checkedTextView.setTextColor(textPrimary());
-            // The platform row starts nearer the edge than the dialog's title, so the marks sat
-            // out to the left of every heading above them. The title is inset by the theme's
-            // dialog padding, and the mark is centred in its own box, so the row starts that
-            // much before the padding to put the mark's edge under the title's first letter.
-            // setPaddingRelative only relays out on a change, so the scroll callback that runs
-            // this per frame costs nothing.
-            Context rowContext = checkedTextView.getContext();
-            int titleInset = dialogInset(rowContext);
-            int markMargin = dp(rowContext,
-                    (DialogCheckMarkDrawable.intrinsicSizeDp - DialogCheckMarkDrawable.boxSizeDp) / 2);
-            checkedTextView.setPaddingRelative(Math.max(0, titleInset - markMargin),
-                    checkedTextView.getPaddingTop(), titleInset, checkedTextView.getPaddingBottom());
-            Drawable[] drawables = checkedTextView.getCompoundDrawablesRelative();
-            // Runs on every scroll callback now, so it does its work once per row rather than
-            // building a drawable per frame. A rebound row brings the platform check mark back,
-            // which is what the first half of this test catches.
-            if (checkedTextView.getCheckMarkDrawable() != null
-                    || !(drawables[0] instanceof DialogCheckMarkDrawable)) {
-                checkedTextView.setCheckMarkDrawable(null);
-                // Given no bounds, the mark was drawn centred on the padding edge with half of it
-                // out past the row's start, and the platform's 20dp gap put the text after that.
-                // With its own box the mark takes its space, and 8dp keeps the text close to it.
-                DialogCheckMarkDrawable mark =
-                        new DialogCheckMarkDrawable(checkedTextView.getContext(), radio);
-                mark.setBounds(0, 0, mark.getIntrinsicWidth(), mark.getIntrinsicHeight());
-                checkedTextView.setCompoundDrawablesRelative(
-                        mark, drawables[1], drawables[2], drawables[3]);
-                checkedTextView.setCompoundDrawablePadding(dp(checkedTextView.getContext(), 8));
-            }
+            styleChoiceRow((CheckedTextView) view, radio);
         } else if (view instanceof Button) {
             ((Button) view).setTextColor(accent());
+        } else if (view instanceof TextView && view.getId() == android.R.id.message) {
+            // The message explains the title, so it reads one step quieter than it.
+            TextView message = (TextView) view;
+            message.setTextColor(ScreenColors.dimmedWhenDisabled(ScreenColors.current().summary));
+            message.setTextSize(TEXT_BODY_SMALL);
+            message.setLineSpacing(dp(message.getContext(), 2), 1f);
         } else if (view instanceof TextView && !ShimmerTitle.wears((TextView) view)) {
             ((TextView) view).setTextColor(textPrimary());
         }
@@ -1340,6 +1580,44 @@ public final class SettingsUi {
             for (int i = 0; i < group.getChildCount(); i++) {
                 styleDialogText(group.getChildAt(i), radio);
             }
+        }
+    }
+
+    /**
+     * A dialog's choice row: this theme's text, the dialog's own check mark in place of the
+     * platform's, and the mark lined up under the title. Runs on every scroll callback, so it
+     * builds the mark once per row.
+     */
+    static void styleChoiceRow(CheckedTextView checkedTextView, boolean radio) {
+        checkedTextView.setTextColor(ScreenColors.dimmedWhenDisabled(ScreenColors.current().title));
+        // The platform row starts nearer the edge than the dialog's title, so the marks sat
+        // out to the left of every heading above them. The title is inset by the theme's
+        // dialog padding, and the mark is centred in its own box, so the row starts that
+        // much before the padding to put the mark's edge under the title's first letter.
+        // setPaddingRelative only relays out on a change, so the scroll callback that runs
+        // this per frame costs nothing.
+        Context rowContext = checkedTextView.getContext();
+        int titleInset = dialogInset(rowContext);
+        int markMargin = dp(rowContext,
+                (DialogCheckMarkDrawable.intrinsicSizeDp - DialogCheckMarkDrawable.boxSizeDp) / 2);
+        checkedTextView.setPaddingRelative(Math.max(0, titleInset - markMargin),
+                checkedTextView.getPaddingTop(), titleInset, checkedTextView.getPaddingBottom());
+        Drawable[] drawables = checkedTextView.getCompoundDrawablesRelative();
+        // Runs on every scroll callback now, so it does its work once per row rather than
+        // building a drawable per frame. A rebound row brings the platform check mark back,
+        // which is what the first half of this test catches.
+        if (checkedTextView.getCheckMarkDrawable() != null
+                || !(drawables[0] instanceof DialogCheckMarkDrawable)) {
+            checkedTextView.setCheckMarkDrawable(null);
+            // Given no bounds, the mark was drawn centred on the padding edge with half of it
+            // out past the row's start, and the platform's 20dp gap put the text after that.
+            // With its own box the mark takes its space, and 8dp keeps the text close to it.
+            DialogCheckMarkDrawable mark =
+                    new DialogCheckMarkDrawable(checkedTextView.getContext(), radio);
+            mark.setBounds(0, 0, mark.getIntrinsicWidth(), mark.getIntrinsicHeight());
+            checkedTextView.setCompoundDrawablesRelative(
+                    mark, drawables[1], drawables[2], drawables[3]);
+            checkedTextView.setCompoundDrawablePadding(dp(checkedTextView.getContext(), 8));
         }
     }
 
@@ -1354,17 +1632,46 @@ public final class SettingsUi {
         return dp(context, 24);
     }
 
+    /**
+     * A dialog's button, drawn as one: a rounded surface inside a 2dp outline, the accent's for
+     * the action to take and the hairline's for the rest, with a heading outline on focus.
+     *
+     * <p>The action to take keeps the accent in its text rather than as a fill, so it ranks
+     * above Cancel by colour and weight both, and every label on it reads at 4.5:1 or better
+     * on either theme's dialog. The visible shape sits 4dp in from the sides and 6dp from the
+     * top and bottom, so two buttons side by side don't touch and the 48dp touch area stays
+     * the button's whole box.
+     */
     public static void styleActionButton(Button button, boolean primary) {
         if (button == null) {
             return;
         }
+        Context context = button.getContext();
+        ScreenColors colors = ScreenColors.current();
         button.setTextColor(enabledTextColors(primary ? accent() : textSecondary()));
         button.setAllCaps(false);
-        button.setTypeface(button.getTypeface(), primary ? Typeface.BOLD : Typeface.NORMAL);
-        button.setMinimumHeight(dp(button.getContext(), 48));
-        button.setMinimumWidth(dp(button.getContext(), 48));
-        button.setBackground(pressAndFocus(button.getContext(), RADIUS_SETTINGS_FIELD,
-                new ColorDrawable(Color.TRANSPARENT)));
+        button.setTypeface(Typeface.create("sans-serif-medium", primary ? Typeface.BOLD : Typeface.NORMAL));
+        button.setTextSize(TEXT_TITLE);
+        button.setSingleLine(false);
+        button.setMaxLines(Integer.MAX_VALUE);
+        button.setEllipsize(null);
+        button.setHorizontallyScrolling(false);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setMinHeight(dp(context, 48));
+        button.setMinimumHeight(dp(context, 48));
+        button.setMinWidth(dp(context, 64));
+        button.setMinimumWidth(dp(context, 64));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(ScreenColors.dimmedWhenDisabled(primary ? colors.dialog : colors.card));
+        surface.setCornerRadius(dp(context, RADIUS_SETTINGS_FIELD));
+        surface.setStroke(Math.max(2, dp(context, FOCUS_RING_DP)),
+                colors.interactionOutline(primary ? colors.accent : colors.outline));
+        button.setBackgroundTintList(null);
+        RippleDrawable background = (RippleDrawable) new RippleDrawable(
+                ScreenColors.interactionRipple(colors.heading), surface, null).mutate();
+        background.setLayerInsetRelative(0, dp(context, 4), dp(context, 6), dp(context, 4), dp(context, 6));
+        button.setBackground(background);
+        button.setPaddingRelative(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
     }
 
     /**
@@ -1689,8 +1996,24 @@ public final class SettingsUi {
      * loud one.
      */
     public static void styleEditText(EditText editText) {
+        tintField(editText);
+        // A frame of its own rather than the platform's underline: the dialog's fill inside a
+        // rounded 2dp outline, coloured by the tint above.
+        Context context = editText.getContext();
+        editText.setBackground(new FieldFrame(context));
+        editText.setPaddingRelative(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
+        editText.setTextSize(TEXT_TITLE);
+        editText.setMinimumHeight(Math.max(editText.getMinimumHeight(), dp(context, 48)));
+        editText.setHighlightColor(ScreenColors.half(accent()));
+    }
+
+    /**
+     * A field's colours, cursor and handles, without its frame, for a field that sits inside a
+     * frame of its own (the settings search).
+     */
+    static void tintField(EditText editText) {
         editText.setTextColor(enabledTextColors(textPrimary()));
-        editText.setHintTextColor(enabledTextColors(textSecondary()));
+        editText.setHintTextColor(enabledTextColors(hint()));
         editText.setBackgroundTintList(new ColorStateList(
                 new int[][]{
                         new int[]{-android.R.attr.state_enabled},
@@ -1854,17 +2177,109 @@ public final class SettingsUi {
                     taken++;
                 }
                 if (taken == 0) break;
-                int x = getPaddingLeft() + (rtl ? 0 : available - lineWidth);
+                // Right to left the line sits at the left edge and fills from its right end, so
+                // the last action is still the one at the end of the row.
+                int x = getPaddingLeft() + (rtl ? lineWidth : available - lineWidth);
                 for (int i = index; i < index + taken; i++) {
                     View child = getChildAt(i);
                     if (child.getVisibility() == GONE) continue;
-                    child.layout(x, y, x + child.getMeasuredWidth(),
-                            y + child.getMeasuredHeight());
-                    x += child.getMeasuredWidth();
+                    int width = child.getMeasuredWidth();
+                    if (rtl) x -= width;
+                    child.layout(x, y, x + width, y + child.getMeasuredHeight());
+                    if (!rtl) x += width;
                 }
                 y += lineHeight;
                 index += taken;
             }
+        }
+    }
+
+    /**
+     * A field's frame: the dialog's fill inside a rounded 2dp outline. The view's background
+     * tint colours the outline alone, where a tinted GradientDrawable gives its fill to the tint
+     * too and the field turns into a solid block of the outline's colour.
+     */
+    static final class FieldFrame extends Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF box = new RectF();
+        private final float radius;
+        private final @ColorInt int fillColor;
+        private ColorStateList tint = ColorStateList.valueOf(border());
+        private @ColorInt int strokeColor;
+        private int alpha = 255;
+
+        FieldFrame(Context context) {
+            fillColor = ScreenColors.current().dialog;
+            strokeColor = tint.getDefaultColor();
+            radius = dp(context, RADIUS_SETTINGS_FIELD);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeWidth(Math.max(2, dp(context, FOCUS_RING_DP)));
+        }
+
+        /** The outline's colour right now, for tests to read without drawing. */
+        @ColorInt int strokeColor() { return strokeColor; }
+
+        @ColorInt int fillColor() { return fillColor; }
+
+        float radius() { return radius; }
+
+        float strokeWidth() { return stroke.getStrokeWidth(); }
+
+        @Override
+        public void draw(Canvas canvas) {
+            float inset = stroke.getStrokeWidth() / 2f;
+            box.set(getBounds());
+            box.inset(inset, inset);
+            fill.setColor(fillColor);
+            fill.setAlpha(Color.alpha(fillColor) * alpha / 255);
+            stroke.setColor(strokeColor);
+            stroke.setAlpha(Color.alpha(strokeColor) * alpha / 255);
+            canvas.drawRoundRect(box, radius, radius, fill);
+            canvas.drawRoundRect(box, radius, radius, stroke);
+        }
+
+        @Override
+        public void setTintList(ColorStateList tint) {
+            this.tint = tint == null ? ColorStateList.valueOf(border()) : tint;
+            updateStroke(getState());
+            invalidateSelf();
+        }
+
+        @Override
+        public boolean isStateful() {
+            return true;
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            return updateStroke(state);
+        }
+
+        private boolean updateStroke(int[] state) {
+            int next = tint.getColorForState(state, tint.getDefaultColor());
+            if (next == strokeColor) return false;
+            strokeColor = next;
+            invalidateSelf();
+            return true;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            this.alpha = alpha;
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            fill.setColorFilter(colorFilter);
+            stroke.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 
@@ -1922,7 +2337,9 @@ public final class SettingsUi {
             if (checked) {
                 fill.setColor(accent());
                 canvas.drawRoundRect(box, radius, radius, fill);
-                stroke.setColor(Color.WHITE);
+                // White on the dark theme's red reads 3.7:1, under the 4.5 a mark needs; the
+                // accent's own text colour reads 5.7:1 there and 5.4:1 in white on the light red.
+                stroke.setColor(ScreenColors.current().onAccent);
                 float unit = boxSize / 18f;
                 canvas.drawLine(left + 4f * unit, top + 9f * unit,
                         left + 8f * unit, top + 13f * unit, stroke);

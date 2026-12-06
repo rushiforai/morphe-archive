@@ -108,7 +108,7 @@ public final class FeatureDexFixture {
     private static final String PAGINATION_FRAGMENT = "Lcom/tumblr/ui/fragment/PaginationFragment;";
     private static final String PAGE_LINKS = "Lcom/tumblr/timeline/model/link/TimelinePaginationLink;";
     private static final String PAGE_LINK = "Lcom/tumblr/timeline/model/link/Link;";
-    private static final String LOAD_TYPE = "Lk0m;";
+    private static final String LOAD_TYPE = "Ljam;";
     private static final String FEATURE = "Lfixture/Feature;";
     private static final String FEATURE_CHECK = "Lfixture/FeatureCheck;";
     private static final String FEATURE_SWITCHES = BASE + "flags/FeatureSwitches;";
@@ -134,9 +134,9 @@ public final class FeatureDexFixture {
     private static final String PHOTO_CONTAINER = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotoContainer;";
     private static final String PHOTO_HOLDER = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotoViewHolder;";
     private static final String PHOTO_ROW_ITEM = "Lcom/tumblr/ui/widget/graywater/viewholder/PhotosetRowItem;";
-    private static final String PHOTO_BINDER = "Lona$a;";
-    private static final String GALLERY_BINDER = "Lh4f;";
-    private static final String GALLERY_ROW = "Le4f;";
+    private static final String PHOTO_BINDER = "Lrsa$a;";
+    private static final String GALLERY_BINDER = "Lcdf;";
+    private static final String GALLERY_ROW = "Lzcf;";
     private static final String ALT_TEXT = BASE + "ui/AltTextCaptions;";
     private static final String IMAGE_DESCRIPTION = BASE + "ui/HushImageDescription;";
     private static final String IMAGE_CONTAINER = BASE + "ui/HushImageContainer;";
@@ -584,12 +584,27 @@ public final class FeatureDexFixture {
 
     private static void followButton(Map<String, List<Method>> classes, String variant) {
         List<Method> header = new ArrayList<>(classes.getOrDefault(POST_HEADER, List.of()));
-        header.removeIf(m -> m.getName().startsWith("fixtureFollow"));
+        header.removeIf(m -> m.getName().startsWith("fixtureFollow") || m.getName().startsWith("fixtureJoin"));
         String action = "Lcom/tumblr/rumblr/model/post/PostHeaderAction$ActionType;";
         header.add(method(POST_HEADER, "fixtureFollowTest", "Z", false, 3, List.of(
                 new ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, new ImmutableFieldReference(action, "FOLLOW", action)),
                 invoke(Opcode.INVOKE_DIRECT, ref(POST_HEADER, "fixtureFollowCheck", "Z", OBJECT, OBJECT), 2, 0, 0),
                 new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN, 0))));
+        // The Join action test asks whether the community is joined, then whether a join is pending;
+        // unless clean, the joined answer goes through the Join hook first.
+        String communities = "Lfixture/JoinedCommunities;", text = "Ljava/lang/String;";
+        boolean join = !variant.equals("clean") && !variant.equals("missing") && !variant.equals("join-missing");
+        List<Instruction> joins = new ArrayList<>(List.of(
+                new ImmutableInstruction21c(Opcode.SGET_OBJECT, 2, new ImmutableFieldReference(action, "JOIN", action)),
+                invoke(Opcode.INVOKE_INTERFACE, ref(communities, "h", "Z", text), 1, 3), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
+        if (join) joins.addAll(List.of(invoke(Opcode.INVOKE_STATIC, ref(POST_PARTS, "communityJoined", "I", "I"), 0),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
+        joins.addAll(List.of(new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 8),
+                invoke(Opcode.INVOKE_INTERFACE, ref(communities, "g", "Z", text), 1, 3), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                new ImmutableInstruction21t(Opcode.IF_EQZ, 0, 4), new ImmutableInstruction11n(Opcode.CONST_4, 0, 1),
+                new ImmutableInstruction11x(Opcode.RETURN, 0), new ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                new ImmutableInstruction11x(Opcode.RETURN, 0)));
+        header.add(method(POST_HEADER, "fixtureJoinTest", "Z", false, 4, joins, communities, OBJECT, text));
         List<Instruction> body = guard(POST_PARTS, "hideFollowButton", true, variant);
         body.add(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0));
         body.add(new ImmutableInstruction11x(Opcode.RETURN, 0));
@@ -620,7 +635,9 @@ public final class FeatureDexFixture {
         classes.put(TRAIL_HEADER, List.of(method(TRAIL_HEADER, "u", VOID, true, 5, shows, REBLOG_HEADER, OBJECT, entry)));
         if (!variant.equals("clean")) classes.put(POST_PARTS, List.of(booleanHook(POST_PARTS, "hideFollowButton"),
                 method(POST_PARTS, "trailFollow", OBJECT, true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
-                        new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), OBJECT)));
+                        new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)), OBJECT),
+                method(POST_PARTS, "communityJoined", "I", true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0),
+                        new ImmutableInstruction11x(Opcode.RETURN, 1)), "I")));
     }
 
     /**
@@ -648,7 +665,7 @@ public final class FeatureDexFixture {
         // v0-v3 locals, this in v4, the view in v5. Both branches jump to the last return.
         List<Instruction> click = new ArrayList<>(List.of(
                 new ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, new ImmutableFieldReference(TAG_SCREEN, "BLOG", TAG_SCREEN)),
-                invoke(Opcode.INVOKE_STATIC, ref("Ljv2;", "j", "Z", TAG_SCREEN), 0), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
+                invoke(Opcode.INVOKE_STATIC, ref("Lkv2;", "j", "Z", TAG_SCREEN), 0), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
         if (hooked && !variant.equals("missing")) click.addAll(List.of(
                 invoke(Opcode.INVOKE_STATIC, ref(BLOG_TAGS, "blogScreen", "Z", "I", OBJECT), variant.equals("wrong-answer") ? 1 : 0, 4),
                 new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0)));
@@ -960,7 +977,7 @@ public final class FeatureDexFixture {
                         new ImmutableFieldReference(PHOTO_BINDER, variant.equals("wrong-photo-field") ? "d" : "c", IMAGE_BLOCK)),
                 invoke(Opcode.INVOKE_STATIC, ref(ALT_TEXT, "photo", VOID, OBJECT, OBJECT), variant.equals("wrong-photo-holder") ? 3 : 2, 0)));
         photo.add(new ImmutableInstruction11n(Opcode.CONST_4, 0, 0)); photo.add(end());
-        classes.put(PHOTO_BINDER, List.of(method(PHOTO_BINDER, "i", VOID, false, 5, photo, PHOTO_HOLDER, "Lb5k;", STRING)));
+        classes.put(PHOTO_BINDER, List.of(method(PHOTO_BINDER, "i", VOID, false, 5, photo, PHOTO_HOLDER, "Lnek;", STRING)));
         List<Instruction> gallery = new ArrayList<>(), full = new ArrayList<>();
         if (hooked && !variant.equals("missing-gallery")) gallery.add(invoke(Opcode.INVOKE_STATIC, ref(ALT_TEXT, "gallery", VOID, OBJECT, OBJECT),
                 2, variant.equals("wrong-gallery-image") ? 1 : 3));
@@ -968,7 +985,7 @@ public final class FeatureDexFixture {
                 variant.equals("wrong-clear-row") ? 5 : 6));
         gallery.add(end()); full.add(end());
         classes.put(GALLERY_BINDER, List.of(method(GALLERY_BINDER, "r", VOID, false, 4, gallery, CONTEXT, PHOTO_ROW_ITEM, IMAGE_BLOCK),
-                method(GALLERY_BINDER, "n", VOID, false, 9, full, CONTEXT, "Lcom/tumblr/analytics/ScreenType;", "Lwzn;", "Ldy7;", "Lsce;", GALLERY_ROW, "Lb5k;", "Lnj2;")));
+                method(GALLERY_BINDER, "n", VOID, false, 9, full, CONTEXT, "Lcom/tumblr/analytics/ScreenType;", "Lpao;", "Ld28;", "Lqke;", GALLERY_ROW, "Lnek;", "Loj2;")));
     }
 
     private static void smallCase(File root, String name, Map<String, List<Method>> classes, String family, String reason) throws Exception {
@@ -1000,12 +1017,13 @@ public final class FeatureDexFixture {
             smallCase(root, "feature-small-carousel-" + variant, classes, "hideSuggestedBlogs", variant.equals("good") ? ""
                     : variant.equals("missing") ? "missing or duplicated compiled method" : "doesn't answer a carousel's items through");
         }
-        for (String variant : List.of("good", "missing", "wrong-answer")) {
+        for (String variant : List.of("good", "missing", "wrong-answer", "join-missing")) {
             reset(); enable("hideFollowButton");
             Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
             followButton(classes, variant);
             smallCase(root, "feature-small-follow-" + variant, classes, "hideFollowButton", variant.equals("good") ? ""
-                    : variant.equals("missing") ? "has 0 calls" : "isn't asked first thing");
+                    : variant.equals("missing") ? "has 0 calls" : variant.equals("join-missing") ? "communityJoined(I)I has 0 calls"
+                    : "isn't asked first thing");
         }
         for (String variant : List.of("good", "missing", "wrong-answer", "missing-bridge", "wrong-null-target")) {
             reset(); enable("tagBlogSearch");
@@ -1204,62 +1222,62 @@ public final class FeatureDexFixture {
 
     private static void postJsonPresence(Map<String, List<Method>> classes, boolean patched, String fault) {
         String adapter = POST.substring(0, POST.length() - 1) + "JsonAdapter;";
-        String[] parameters = new String[157]; Arrays.fill(parameters, "I"); parameters[156] = "Lc47;";
+        String[] parameters = new String[159]; Arrays.fill(parameters, "I"); parameters[158] = "Lw77;";
         List<Method> model = new ArrayList<>(classes.get(POST));
-        model.removeIf(m -> m.getName().equals("<init>") && m.getParameterTypes().size() == 157);
+        model.removeIf(m -> m.getName().equals("<init>") && m.getParameterTypes().size() == 159);
         model.add(new ImmutableMethod(POST, "<init>", Arrays.stream(parameters).map(p -> new ImmutableMethodParameter(p, Set.of(), null)).toList(),
-                VOID, AccessFlags.PUBLIC.getValue() | AccessFlags.CONSTRUCTOR.getValue(), Set.of(), Set.of(), new ImmutableMethodImplementation(158,
+                VOID, AccessFlags.PUBLIC.getValue() | AccessFlags.CONSTRUCTOR.getValue(), Set.of(), Set.of(), new ImmutableMethodImplementation(160,
                 List.of(invoke(Opcode.INVOKE_DIRECT, ref(OBJECT, "<init>", VOID), 0), end()), List.of(), List.of())));
         if (patched) {
             List<Instruction> setter = List.of(new ImmutableInstruction31i(Opcode.CONST, 0, fault.equals("wrong-paid-bits") ? 0x80000 : 0x4080000),
                     new ImmutableInstruction12x(Opcode.AND_INT_2ADDR, 2, 0), new ImmutableInstruction21t(Opcode.IF_NEZ, 2, 4),
                     new ImmutableInstruction11n(Opcode.CONST_4, 0, 1), new ImmutableInstruction10t(Opcode.GOTO, 2), new ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
                     new ImmutableInstruction22c(Opcode.IPUT_BOOLEAN, 0, 1, new ImmutableFieldReference(POST, "hushPaidContextKnown", "Z")),
-                    new ImmutableInstruction22b(Opcode.AND_INT_LIT8, 0, 3, fault.equals("wrong-trail-bit") ? 2 : 1),
+                    new ImmutableInstruction22b(Opcode.SHR_INT_LIT8, 0, 3, fault.equals("wrong-trail-bit") ? 1 : 2),
+                    new ImmutableInstruction22b(Opcode.AND_INT_LIT8, 0, 0, 1),
                     new ImmutableInstruction22b(Opcode.XOR_INT_LIT8, 0, 0, 1),
                     new ImmutableInstruction22c(Opcode.IPUT_BOOLEAN, 0, 1, new ImmutableFieldReference(POST, "hushRootTrailPresent", "Z")), end());
             model.add(new ImmutableMethod(POST, "hushSetJsonPresence", List.of(new ImmutableMethodParameter("I", Set.of(), null), new ImmutableMethodParameter("I", Set.of(), null)),
                     VOID, AccessFlags.PUBLIC.getValue() | AccessFlags.SYNTHETIC.getValue(), Set.of(), Set.of(), new ImmutableMethodImplementation(4, setter, List.of(), List.of())));
         }
         classes.put(POST, model);
-        // Tumblr 47.3.0.110's reader: two more Post fields than 47.0 put every pin past the start 16 further on, the
-        // masks reach the constructor in v156 and v160, and the missing-fields branch returns v159's null through v0.
-        List<Instruction> reader = new ArrayList<>(); for (int k = 0; k < 2202; k++) reader.add(new ImmutableInstruction10x(Opcode.NOP));
+        // Tumblr 47.4.1.100's reader: two more Post fields than 47.3 put the pins past the start up to 21 further on, the
+        // first and trail masks reach the constructor in v158 and v162, and the missing-fields branch returns v161's null.
+        List<Instruction> reader = new ArrayList<>(); for (int k = 0; k < 2223; k++) reader.add(new ImmutableInstruction10x(Opcode.NOP));
         reader.set(0, new ImmutableInstruction11n(Opcode.CONST_4, 0, 0));
         reader.set(10, new ImmutableInstruction11n(Opcode.CONST_4, 10, -1));
         reader.set(66, new ImmutableInstruction12x(Opcode.MOVE, 4, 10));
         for (int k = 67; k <= 69; k++) reader.set(k, new ImmutableInstruction12x(Opcode.MOVE, k - 62, k - 63));
-        reader.set(168, new ImmutableInstruction31i(Opcode.CONST, 161, ~0x80000));
+        reader.set(185, new ImmutableInstruction31i(Opcode.CONST, 178, ~0x80000));
         reader.set(175, new ImmutableInstruction31i(Opcode.CONST, 168, ~0x4000000));
-        reader.set(227, new ImmutableInstruction12x(Opcode.MOVE, 7, 3));
-        reader.set(410, new ImmutableInstruction22b(Opcode.AND_INT_LIT8, 3, 7, -2));
-        reader.set(1729, new ImmutableInstruction12x(Opcode.MOVE, 10, 3));
-        reader.set(1748, new ImmutableInstruction23x(Opcode.AND_INT, 3, 10, 168));
-        reader.set(1881, new ImmutableInstruction23x(Opcode.AND_INT, 3, 10, 161));
-        reader.set(2081, new ImmutableInstruction21s(Opcode.CONST_16, 159, 0));
-        reader.set(2085, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 1));
-        reader.set(2115, new ImmutableInstruction21c(Opcode.NEW_INSTANCE, 4, new ImmutableTypeReference(POST)));
-        reader.set(2142, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 156, 10));
-        reader.set(2154, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 160, 7));
-        // The range's last register is the constructor's Lc47; marker, which a null fills here.
-        reader.set(2183, new ImmutableInstruction21s(Opcode.CONST_16, 161, 0));
-        reader.set(2184, new ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 4, 158, ref(POST, "<init>", VOID, parameters)));
-        reader.set(2185, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 4));
-        reader.set(2186, new ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 0, 159));
-        reader.set(2199, invoke(Opcode.INVOKE_STATIC, ref("Llab;", "a", VOID, STRING), 1));
-        reader.set(2200, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0));
-        int error = 2186;
+        reader.set(229, new ImmutableInstruction12x(Opcode.MOVE, 7, 3));
+        reader.set(412, new ImmutableInstruction22b(Opcode.AND_INT_LIT8, 3, 7, -5));
+        reader.set(1747, new ImmutableInstruction12x(Opcode.MOVE, 10, 3));
+        reader.set(1766, new ImmutableInstruction23x(Opcode.AND_INT, 3, 10, 168));
+        reader.set(1899, new ImmutableInstruction23x(Opcode.AND_INT, 3, 10, 178));
+        reader.set(2099, new ImmutableInstruction21s(Opcode.CONST_16, 161, 0));
+        reader.set(2103, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, 1));
+        reader.set(2132, new ImmutableInstruction21c(Opcode.NEW_INSTANCE, 4, new ImmutableTypeReference(POST)));
+        reader.set(2133, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 162, 7));
+        reader.set(2147, new ImmutableInstruction22x(Opcode.MOVE_FROM16, 158, 10));
+        // The range's last register is the constructor's Lw77; marker, which a null fills here.
+        reader.set(2204, new ImmutableInstruction21s(Opcode.CONST_16, 163, 0));
+        reader.set(2205, new ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 4, 160, ref(POST, "<init>", VOID, parameters)));
+        reader.set(2206, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 4));
+        reader.set(2219, invoke(Opcode.INVOKE_STATIC, ref("Lrfb;", "a", VOID, STRING), 0));
+        reader.set(2220, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 161));
+        int error = 2207;
         if (patched && !fault.equals("missing-presence-hook")) {
-            reader.addAll(2185, List.of(new ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 0, 4),
-                    new ImmutableInstruction22x(Opcode.MOVE_FROM16, 1, fault.equals("wrong-first-mask") ? 155 : fault.equals("swapped-presence-masks") ? 160 : 156),
-                    new ImmutableInstruction22x(Opcode.MOVE_FROM16, 2, fault.equals("wrong-trail-mask") ? 159 : fault.equals("swapped-presence-masks") ? 156 : 160),
+            reader.addAll(2206, List.of(new ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 0, 4),
+                    new ImmutableInstruction22x(Opcode.MOVE_FROM16, 1, fault.equals("wrong-first-mask") ? 157 : fault.equals("swapped-presence-masks") ? 162 : 158),
+                    new ImmutableInstruction22x(Opcode.MOVE_FROM16, 2, fault.equals("wrong-trail-mask") ? 161 : fault.equals("swapped-presence-masks") ? 158 : 162),
                     invoke(Opcode.INVOKE_VIRTUAL, ref(POST, "hushSetJsonPresence", VOID, "I", "I"), 0, 1, 2)));
             error += 4;
         }
-        reader.set(2085, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, codeOffset(reader, 2085, error)));
-        if (patched && fault.equals("missing-error-return")) reader.set(error + 14, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1));
+        reader.set(2103, new ImmutableInstruction21t(Opcode.IF_NEZ, 0, codeOffset(reader, 2103, error)));
+        if (patched && fault.equals("missing-error-return")) reader.set(error + 13, new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1));
         List<Method> adapterMethods = new ArrayList<>(classes.get(adapter)); adapterMethods.removeIf(m -> m.getName().equals("fromJson"));
-        adapterMethods.add(method(adapter, "fromJson", OBJECT, false, 180, reader, "Lkcb;")); classes.put(adapter, adapterMethods);
+        adapterMethods.add(method(adapter, "fromJson", OBJECT, false, 182, reader, "Lqhb;")); classes.put(adapter, adapterMethods);
     }
 
     private static String postKey(String name) {

@@ -617,7 +617,7 @@ public final class NezumiSettingsPage {
     }
 
     /**
-     * Call recording rows of the "Calls" group: the record button, auto-record with its voice/video
+     * Call recording rows of the "Calls" group: the record button, auto-record with its voice/video/group
      * children, then the recording options. The options only show while recording can happen (record
      * button shown or auto-record on); hidden rows keep their stored values.
      */
@@ -637,7 +637,7 @@ public final class NezumiSettingsPage {
             });
         boolean autoRecord = prefs.getBoolean(NezumiPrefs.CALL_RECORDING_AUTO, false);
         LinearLayout autoGroup = ZaloUi.linkedRows(list, context, darkMode);
-        View[] autoChildren = { null, null };
+        View[] autoChildren = { null, null, null };
         ZaloUi.toggleRow(autoGroup, context, vietnamese ? "Tự động ghi âm cuộc gọi" : "Auto-record calls", "auto_clockwise",
             autoRecord, darkMode, (button, checked) -> {
                 prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING_AUTO, checked).apply();
@@ -652,6 +652,10 @@ public final class NezumiSettingsPage {
         autoChildren[1] = ZaloUi.toggleRow(autoGroup, context, vietnamese ? "Cuộc gọi video" : "Video calls", "video",
             prefs.getBoolean(NezumiPrefs.CALL_RECORDING_AUTO_VIDEO, true), darkMode,
             (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING_AUTO_VIDEO, checked).apply());
+        // Group calls are recorded through WebRTC's Java audio path; off by default.
+        autoChildren[2] = ZaloUi.toggleRow(autoGroup, context, vietnamese ? "Cuộc gọi nhóm" : "Group calls", "group",
+            prefs.getBoolean(NezumiPrefs.CALL_RECORDING_AUTO_GROUP, false), darkMode,
+            (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING_AUTO_GROUP, checked).apply());
         for (View child : autoChildren) child.setVisibility(autoRecord ? View.VISIBLE : View.GONE);
 
         // Recording options.

@@ -15,10 +15,12 @@
  */
 package app.hushpinterest.extension.pinterest.settings;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.app.Fragment;
 import android.app.FragmentManager;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
@@ -345,6 +347,18 @@ public final class SettingsDialog extends DialogFragment {
     void closeForPinterest() {
         SettingsEntry.onClosedByUser();
         dismissAllowingStateLoss();
+    }
+
+    /**
+     * The same from a list a row opened, such as Your likes and comments (#48): the screen showing
+     * over the activity behind [context] closes, so the pin that list just opened isn't left under it.
+     */
+    @SuppressWarnings("deprecation") // The screen is a framework fragment, as SettingsEntry shows it.
+    static void closeOver(@Nullable Context context) {
+        Activity activity = SettingsEntry.activityOf(context);
+        if (activity == null) return;
+        Fragment shown = activity.getFragmentManager().findFragmentByTag(SettingsEntry.DIALOG_TAG);
+        if (shown instanceof SettingsDialog) ((SettingsDialog) shown).closeForPinterest();
     }
 
     /** What a tapped Check now found, and null as the next one starts. */

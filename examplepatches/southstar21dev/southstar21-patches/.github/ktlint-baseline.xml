@@ -9,7 +9,6 @@
     <file name="patches/src/main/kotlin/app/southstar21/patches/instagram/layout/consciousgate/ConsciousGatePatch.kt">
         <error line="15" column="1" source="standard:indent" />
         <error line="16" column="1" source="standard:indent" />
-        <error line="17" column="20" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="patches/src/main/kotlin/app/southstar21/patches/instagram/layout/liquidglass/LiquidGlassNavBarPatch.kt">
         <error line="3" column="1" source="standard:import-ordering" />
@@ -80,28 +79,6 @@
         <error line="24" column="10" source="standard:trailing-comma-on-call-site" />
     </file>
     <file name="patches/src/main/kotlin/app/southstar21/patches/instagram/shared/Fingerprints.kt">
-        <error line="1" column="1" source="standard:filename" />
-    </file>
-    <file name="patches/src/main/kotlin/app/southstar21/patches/spotify/layout/liquidglass/LiquidGlassNavBarPatch.kt">
-        <error line="26" column="1" source="standard:indent" />
-        <error line="27" column="1" source="standard:indent" />
-        <error line="28" column="19" source="standard:trailing-comma-on-call-site" />
-        <error line="66" column="1" source="standard:indent" />
-        <error line="76" column="16" source="standard:trailing-comma-on-call-site" />
-        <error line="83" column="16" source="standard:trailing-comma-on-call-site" />
-        <error line="90" column="16" source="standard:trailing-comma-on-call-site" />
-    </file>
-    <file name="patches/src/main/kotlin/app/southstar21/patches/spotify/misc/extension/SharedExtensionPatch.kt">
-        <error line="22" column="116" source="standard:trailing-comma-on-call-site" />
-        <error line="40" column="12" source="standard:trailing-comma-on-call-site" />
-    </file>
-    <file name="patches/src/main/kotlin/app/southstar21/patches/spotify/shared/Constants.kt">
-        <error line="17" column="39" source="standard:trailing-comma-on-call-site" />
-        <error line="21" column="38" source="standard:trailing-comma-on-call-site" />
-        <error line="22" column="14" source="standard:trailing-comma-on-call-site" />
-        <error line="23" column="10" source="standard:trailing-comma-on-call-site" />
-    </file>
-    <file name="patches/src/main/kotlin/app/southstar21/patches/spotify/shared/Fingerprints.kt">
         <error line="1" column="1" source="standard:filename" />
     </file>
     <file name="patches/src/main/kotlin/util/PatchListGenerator.kt">

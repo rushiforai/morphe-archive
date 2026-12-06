@@ -78,6 +78,7 @@ public final class SettingsStatus {
     public static boolean memberJoinDates() { return false; }
     public static boolean forwardDates() { return false; }
     public static boolean localNames() { return false; }
+    public static boolean profileNamePress() { return false; }
     public static boolean chatDoubleTapReaction() { return false; }
     public static boolean previewDoubleTapReaction() { return false; }
     public static boolean reactionRows() { return false; }
@@ -144,6 +145,7 @@ public final class SettingsStatus {
     public static boolean selectAll() { return false; }
     public static boolean sharedMediaSelectAll() { return false; }
     public static boolean hideForMe() { return false; }
+    public static boolean selectionHide() { return false; }
     public static boolean alsoDeleteChecked() { return false; }
     public static boolean bookmarks() { return false; }
     public static boolean photoEdit() { return false; }
@@ -170,6 +172,9 @@ public final class SettingsStatus {
     public static boolean askBeforeSending() { return false; }
     public static boolean askBeforeText() { return false; }
     public static boolean askBeforeJoin() { return false; }
+    public static boolean hideRecordButton() { return false; }
+    public static boolean recordVoiceOnly() { return false; }
+    public static boolean recordRoundOnly() { return false; }
     public static boolean outsideTranslate() { return false; }
     public static boolean hideChannelButtons() { return false; }
     public static boolean hideChannelMute() { return false; }
@@ -190,6 +195,7 @@ public final class SettingsStatus {
     public static boolean saveDownloads() { return false; }
     public static boolean galleryFolder() { return false; }
     public static boolean storageFolder() { return false; }
+    public static boolean plusStorageRows() { return false; }
     public static boolean fileIconsChat() { return false; }
     public static boolean fileIconsShared() { return false; }
     public static boolean knownFiles() { return false; }
@@ -200,6 +206,7 @@ public final class SettingsStatus {
     public static boolean storyCamera() { return false; }
     public static boolean storyAvatars() { return false; }
     public static boolean storyTouches() { return false; }
+    public static boolean storyRowMembers() { return false; }
 
     public static boolean disableAnalytics() {
         return false;
@@ -227,6 +234,7 @@ public final class SettingsStatus {
     public static boolean openExternalLinks() { return false; }
     public static boolean externalBrowserRouting() { return false; }
     public static boolean miniAppLocation() { return false; }
+    public static boolean linkConfirmSkip() { return false; }
     public static boolean stripLinkTracking() { return false; }
     public static boolean openedLinkTracking() { return false; }
     public static boolean sharedLinkTracking() { return false; }

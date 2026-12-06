@@ -156,7 +156,13 @@ public class AndroidTargetChangesGuardTest {
                 "not fetched or opened: only its length is counted, so Report a problem's link "
                         + "still fits once GitHub's sign-in page wraps it");
         REVIEWED_ADDRESSES.put("https://ko-fi.com/X8K126YVER",
-                "not fetched: the Support HushPine row, opened in the reader's browser");
+                "not fetched: the Support row, opened in the reader's browser");
+        REVIEWED_ADDRESSES.put("https://support.tiktok.com/en/safety-hc/account-and-user-safety/"
+                        + "content-violations-and-bans",
+                "not fetched: TikTok's help page for banned accounts under If your account gets "
+                        + "suspended, opened in the reader's browser. Read 2026-12-05: the host "
+                        + "serves DigiCert's *.tiktok.com certificate with three embedded SCTs, so "
+                        + "a browser that enforces Certificate Transparency opens it too");
         REVIEWED_ADDRESSES.put("https://(?:(?:vm|vt)\\\\.tiktok\\\\.com/[A-Za-z0-9]+|(?:www\\\\.|m\\\\.)?"
                         + "tiktok\\\\.com/t/[A-Za-z0-9]{4,20})/?",
                 "not a host: the pattern that finds a PineDrama short link in copied text. The "

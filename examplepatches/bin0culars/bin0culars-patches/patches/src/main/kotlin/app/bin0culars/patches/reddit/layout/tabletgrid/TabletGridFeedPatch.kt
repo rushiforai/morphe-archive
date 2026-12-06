@@ -7,6 +7,7 @@ import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -17,8 +18,10 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/TabletGridFeedPatch;"
 
@@ -34,6 +37,7 @@ val tabletGridFeedPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.FEED)
 
         dependsOn(binocularsModsSettingsPatch)
 
@@ -126,8 +130,9 @@ val tabletGridFeedPatch =
             val modifierIndex = firstParameterIndex(listParams, masonryParams[3])
             val feedTypeIndex = firstParameterIndex(listParams, "Lcom/reddit/feeds/data/FeedType;")
             val headerIndex = firstParameterIndex(listParams, "Lkotlin/jvm/functions/Function2;")
-            val stateSlotIndex = firstParameterIndex(listParams, masonryParams[9])
-            val composerIndex = firstParameterIndex(listParams, masonryParams[11])
+            val headerPos = masonryParams.indexOf("Lkotlin/jvm/functions/Function2;")
+            val stateSlotIndex = firstParameterIndex(listParams, masonryParams[headerPos - 1])
+            val composerIndex = firstParameterIndex(listParams, masonryParams[headerPos + 1])
             val topInsetIndex = firstParameterIndex(listParams, "F")
 
             val originalFirstInstruction = ListFeedFingerprint.method.instructions.first()
@@ -151,20 +156,29 @@ val tabletGridFeedPatch =
                 ExternalLabel("continue", originalFirstInstruction),
             )
 
+            val hasFullSpan = masonryParams.size == 14
+            val shift =
+                if (hasFullSpan) {
+                    ""
+                } else {
+                    """
+                        move-object p8, p9
+                        move-object p9, p10
+                        move-object p10, p11
+                        move p11, p12
+                    """
+                }
+            val casts =
+                masonryParams.withIndex()
+                    .filter { (_, type) -> type.startsWith("L") }
+                    .joinToString("\n") { (index, type) -> "check-cast p$index, $type" }
+
             fillBridge(
                 "callMasonry",
                 """
-                    check-cast p0, ${masonryParams[0]}
-                    check-cast p1, ${masonryParams[1]}
-                    check-cast p2, ${masonryParams[2]}
-                    check-cast p3, ${masonryParams[3]}
-                    check-cast p4, ${masonryParams[4]}
-                    check-cast p6, ${masonryParams[6]}
-                    check-cast p7, ${masonryParams[7]}
-                    check-cast p9, ${masonryParams[9]}
-                    check-cast p10, ${masonryParams[10]}
-                    check-cast p11, ${masonryParams[11]}
-                    invoke-static/range {p0 .. p13}, $masonryMethod
+                    $shift
+                    $casts
+                    invoke-static/range {p0 .. p${masonryParams.size - 1}}, $masonryMethod
                     return-void
                 """,
             )
@@ -207,6 +221,83 @@ val tabletGridFeedPatch =
                 """
                     sget-object p0, ${footerField.definingClass}->${footerField.name}:${footerField.type}
                     return-object p0
+                """,
+            )
+
+            val interopMethod = NestedScrollInteropFingerprint.method
+            fillBridge(
+                "interopConnection",
+                """
+                    const/4 p1, 0x0
+                    const/4 p2, 0x1
+                    check-cast p0, ${interopMethod.parameterTypes[1]}
+                    invoke-static {p1, p0, p2}, $interopMethod
+                    move-result-object p0
+                    return-object p0
+                """,
+            )
+
+            val gridMethod = GridScrollConnectionFingerprint.method
+            val gridClass = GridScrollConnectionFingerprint.classDef
+            val gridInstructions = gridMethod.instructions
+
+            val callIndex =
+                gridInstructions.indexOfFirst { instruction ->
+                    if (instruction.opcode != Opcode.INVOKE_STATIC_RANGE) {
+                        return@indexOfFirst false
+                    }
+                    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null &&
+                        ref.definingClass.startsWith("Lcom/reddit/feeds/ui/composables/feed/") &&
+                        ref.parameterTypes.getOrNull(2)?.toString() == "Landroidx/compose/foundation/lazy/b;"
+                }
+            if (callIndex == -1) {
+                throw PatchException("Could not find feed scroll connection call in GridScrollConnectionFingerprint")
+            }
+
+            val callInstruction = gridInstructions[callIndex]
+            val rangeInstruction =
+                callInstruction as? RegisterRangeInstruction
+                    ?: throw PatchException("Feed scroll connection call is not a RegisterRangeInstruction")
+            val rangeStart = rangeInstruction.startRegister
+            val callRef =
+                (callInstruction as? ReferenceInstruction)?.reference as? MethodReference
+                    ?: throw PatchException("Feed scroll connection call has no MethodReference")
+            val parentType =
+                callRef.parameterTypes.getOrNull(3)?.toString()
+                    ?: throw PatchException("Feed scroll connection call has no parameterTypes[3]")
+
+            val parentRegister = rangeStart + 3
+            val composerRegister = rangeStart + 5
+            val maskRegister = rangeStart + rangeInstruction.registerCount - 1
+            val thisRegister =
+                gridInstructions
+                    .take(callIndex)
+                    .findLast { instruction ->
+                        instruction.opcode == Opcode.IGET_OBJECT &&
+                            (instruction as? TwoRegisterInstruction)?.registerA == rangeStart
+                    }?.let { (it as TwoRegisterInstruction).registerB }
+                    ?: throw PatchException("Could not find iget-object for v$rangeStart before feed scroll connection call")
+
+            val sinkField =
+                gridClass.fields.firstOrNull { it.type == masonryParams[1] }
+                    ?: throw PatchException("Could not find sink field of type ${masonryParams[1]} in ${gridClass.type}")
+
+            if (parentRegister > 15 || composerRegister > 15 || thisRegister > 15) {
+                throw PatchException(
+                    "Register out of range for gridParentConnection: parent=$parentRegister, composer=$composerRegister, this=$thisRegister",
+                )
+            }
+
+            val sinkFieldRef = "${sinkField.definingClass}->${sinkField.name}:${sinkField.type}"
+            gridMethod.addInstructions(
+                callIndex,
+                """
+                    iget-object v$parentRegister, v$thisRegister, $sinkFieldRef
+                    invoke-static {v$parentRegister, v$composerRegister}, $EXTENSION_CLASS->gridParentConnection(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$parentRegister
+                    check-cast v$parentRegister, $parentType
+                    and-int/lit8 v$maskRegister, v$maskRegister, -0x9
                 """,
             )
         }

@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="voidhack_aq_binaural_playback">Binaural playback</string>
+    <string name="voidhack_aq_binaural_speakers">Use on speakers</string>
+    <string name="voidhack_aq_binaural_auto_quality">Use automatic quality</string>
+    <string name="voidhack_aq_binaural_allow_bluetooth">Identify Bluetooth devices</string>
     <string name="voidhack_aq_header">Audio Quality</string>
     <string name="voidhack_aq_playback_mode_atmos">Dolby Atmos</string>
+    <string name="voidhack_aq_playback_mode_binaural">Binaural</string>
+    <string name="voidhack_aq_playback_mode_check_binaural">Check for binaural mix</string>
     <string name="voidhack_aq_playback_mode_best">Highest Quality</string>
     <string name="voidhack_aq_close">Close</string>
     <string name="voidhack_aq_info">Audio details</string>

@@ -1,6 +1,6 @@
 release:
+  extends: .mise
   stage: automate
-  image: ubuntu:24.04
   resource_group: semantic-release
   interruptible: false
   rules:
@@ -11,9 +11,6 @@ release:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
   variables:
     GIT_DEPTH: "0"
-    # renovate: datasource=github-releases depName=jdx/mise
-    MISE_VERSION: v2026.10.3
-    MISE_DATA_DIR: "$CI_PROJECT_DIR/.mise"
     npm_config_cache: "$CI_PROJECT_DIR/.npm"
     PROJECT_PATH: "$CI_PROJECT_PATH"
     PROJECT_REF_NAME: "$CI_COMMIT_REF_NAME"
@@ -28,13 +25,7 @@ release:
       - .mise/
       - .npm/
   before_script:
-    - apt-get update -qq
-    - apt-get install -y --no-install-recommends ca-certificates curl git
-    - curl https://mise.run | MISE_VERSION="$MISE_VERSION" sh
-    - export PATH="$HOME/.local/bin:$PATH"
-    - mise install
-    - eval "$(mise activate bash)"
-    - mise run android-sdk
+    - !reference [.mise, before_script]
     - mise current
     - export GITHUB_RELEASE_REPOSITORY_URL="https://github.com/$CI_PROJECT_PATH.git"
     - export PROJECT_RELEASE_URL_TEMPLATE="$CI_PROJECT_URL/-/releases/v{version}"
@@ -47,7 +38,8 @@ release:
     - rm -f .semantic-release-created
     - npx semantic-release
     - |
-      if [ ! -f .semantic-release-created ]; then
+      if [ ! -f .semantic-release-created ] &&
+         { [ "$CI_COMMIT_BRANCH" != "dev" ] || [ -z "${CI_OPEN_MERGE_REQUESTS:-}" ]; }; then
         ./gradlew :patches:test :patches:buildAndroid clean --no-daemon
       fi
   artifacts:

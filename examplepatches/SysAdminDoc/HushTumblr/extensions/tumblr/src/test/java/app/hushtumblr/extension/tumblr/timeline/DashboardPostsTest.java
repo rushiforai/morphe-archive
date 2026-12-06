@@ -12,6 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.tumblr.rumblr.model.post.blocks.ImageBlock;
 import com.tumblr.rumblr.model.post.blocks.TextBlock;
+import com.tumblr.rumblr.model.post.blocks.VideoBlock;
 
 import org.junit.After;
 import org.junit.Before;
@@ -42,7 +43,9 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
 /**
  * Hide liked posts, Hide your own reblogs and Hide reblogs of your posts act on a dashboard
  * screen's pages only, and Hide followed blogs in For you on its For you tab's. A post you open, your review queue, a Blaze list and the audio player load
- * the dashboard's response too, so parsing it keeps every post.
+ * the dashboard's response too, so parsing it keeps every post. The community and text switches
+ * of Hide suggested communities and Hide text posts act on the dashboard alone as well, leaving a
+ * community's own page and the Communities tab whole.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -66,6 +69,10 @@ public class DashboardPostsTest {
         Settings.HIDE_LIKED_POSTS.resetToDefault();
         Settings.HIDE_REBLOGS_OF_YOURS.resetToDefault();
         Settings.HIDE_FOLLOWED_IN_FOR_YOU.resetToDefault();
+        Settings.HIDE_COMMUNITY_POSTS.resetToDefault();
+        Settings.HIDE_UNJOINED_COMMUNITY_POSTS.resetToDefault();
+        Settings.TEXT_POSTS_ONLY_FOLLOWED.resetToDefault();
+        Settings.HIDE_COMMUNITY_TEXT_POSTS.resetToDefault();
         MatureAccountsForTests.restore();
         PauseForTests.resume();
         HookStatus.clear();
@@ -98,18 +105,201 @@ public class DashboardPostsTest {
     }
 
     @Test
-    public void aPostsFactsSayLikedAndYourReblogOnly() {
-        assertEquals(DashboardPosts.LIKED, DashboardPosts.facts(LIKED));
-        assertEquals(DashboardPosts.OWN_REBLOG, DashboardPosts.facts(YOUR_REBLOG));
-        assertEquals(DashboardPosts.FOLLOWED, DashboardPosts.facts(FOLLOWED));
-        assertEquals("their reblog", 0, DashboardPosts.facts(THEIR_REBLOG));
-        assertEquals("a post you made, not a reblog", 0, DashboardPosts.facts(YOUR_POST));
+    public void aPostsFactsSayWhatTheSwitchesAsk() {
+        int text = DashboardPosts.TEXT, own = DashboardPosts.OWN;
+        assertEquals(DashboardPosts.LIKED | text, DashboardPosts.facts(LIKED));
+        assertEquals(DashboardPosts.OWN_REBLOG | own | text, DashboardPosts.facts(YOUR_REBLOG));
+        assertEquals(DashboardPosts.FOLLOWED | text, DashboardPosts.facts(FOLLOWED));
+        assertEquals("their reblog", text, DashboardPosts.facts(THEIR_REBLOG));
+        assertEquals("a post you made, not a reblog", own | text, DashboardPosts.facts(YOUR_POST));
+        assertEquals("a photo post", 0, DashboardPosts.facts(PHOTO));
         assertEquals("a model without the bridges", 0, DashboardPosts.facts(new Object()));
         assertEquals("no model", 0, DashboardPosts.facts(null));
         // The facts are noted whatever the switches say, so one turned on later applies to the next page.
         assertFalse(Settings.HIDE_LIKED_POSTS.get());
         assertFalse(Settings.HIDE_OWN_REBLOGS.get());
-        assertEquals(DashboardPosts.LIKED, DashboardPosts.facts(LIKED));
+        assertFalse(Settings.HIDE_TEXT_POSTS.get());
+        assertEquals(DashboardPosts.LIKED | text, DashboardPosts.facts(LIKED));
+    }
+
+    // Posts shared to communities, as the community bridges make them.
+    private static final Object JOINED_PHOTO =
+            TimelineItems.communityPostWith(true, new ImageBlock(), new TextBlock("caption")).getData();
+    private static final Object UNJOINED_PHOTO =
+            TimelineItems.communityPostWith(false, new ImageBlock(), new TextBlock("caption")).getData();
+    private static final Object JOINED_TEXT = TimelineItems.communityPostWith(true, new TextBlock("members only")).getData();
+    private static final Object UNJOINED_TEXT = TimelineItems.communityPostWith(false, new TextBlock("open to all")).getData();
+    /** A community post whose community can't say whether you're a member. */
+    private static final Object UNREAD_COMMUNITY =
+            TimelineItems.communityReblogOf(Collections.singletonList(new ImageBlock())).getData();
+
+    /** The HookStatus line of [family], or "" when it has none. */
+    private static String reportOf(String family) {
+        String line = "";
+        for (String each : HookStatus.report()) {
+            if (each.startsWith(family + ":")) line = each;
+        }
+        return line;
+    }
+
+    @Test
+    public void aCommunityPostsFactsSayWhetherYouJoinedAndWhetherItsText() {
+        int community = DashboardPosts.COMMUNITY, joined = DashboardPosts.JOINED, text = DashboardPosts.TEXT;
+        assertEquals(community | joined, DashboardPosts.facts(JOINED_PHOTO));
+        assertEquals(community, DashboardPosts.facts(UNJOINED_PHOTO));
+        assertEquals(community | joined | text, DashboardPosts.facts(JOINED_TEXT));
+        assertEquals(community | text, DashboardPosts.facts(UNJOINED_TEXT));
+        assertEquals("a community that can't say isn't one you joined", community, DashboardPosts.facts(UNREAD_COMMUNITY));
+    }
+
+    /**
+     * Hide community posts starts off. Turned on, every post shared to a community leaves a
+     * dashboard page, joined or not, and the posts around it stay. Hide suggested communities
+     * itself can stay off.
+     */
+    @Test
+    public void hideCommunityPostsTakesEveryCommunityPostOffTheDashboard() {
+        List<Object> page = Arrays.asList(TEXT, JOINED_PHOTO, UNJOINED_PHOTO, PHOTO, JOINED_TEXT, UNREAD_COMMUNITY);
+        assertFalse(Settings.HIDE_COMMUNITY_POSTS.get());
+        assertSame(page, shown(DASHBOARD, page));
+        Settings.HIDE_COMMUNITY_POSTS.save(true);
+        HookStatus.clear();
+        assertFalse(Settings.HIDE_SUGGESTED_COMMUNITIES.get());
+        assertEquals(Arrays.asList(TEXT, PHOTO), shown(DASHBOARD, page));
+        assertTrue(String.join(" | ", HookStatus.report()),
+                reportOf(FamilyNames.HIDE_SUGGESTED_COMMUNITIES).contains("community post removed 4"));
+    }
+
+    /**
+     * Hide posts from communities you haven't joined starts off. Turned on, a community post
+     * leaves a dashboard page unless the community says you're a member. With Hide community posts
+     * on as well, every one goes.
+     */
+    @Test
+    public void hideUnjoinedCommunityPostsKeepsTheCommunitiesYouJoined() {
+        List<Object> page = Arrays.asList(TEXT, JOINED_PHOTO, UNJOINED_PHOTO, UNREAD_COMMUNITY, JOINED_TEXT, UNJOINED_TEXT);
+        assertFalse(Settings.HIDE_UNJOINED_COMMUNITY_POSTS.get());
+        assertSame(page, shown(DASHBOARD, page));
+        Settings.HIDE_UNJOINED_COMMUNITY_POSTS.save(true);
+        HookStatus.clear();
+        assertEquals(Arrays.asList(TEXT, JOINED_PHOTO, JOINED_TEXT), shown(DASHBOARD, page));
+        assertTrue(String.join(" | ", HookStatus.report()),
+                reportOf(FamilyNames.HIDE_SUGGESTED_COMMUNITIES).contains("community post removed 3"));
+        Settings.HIDE_COMMUNITY_POSTS.save(true);
+        assertEquals(Collections.singletonList(TEXT), shown(DASHBOARD, page));
+        // A card answers by what its wrapper noted.
+        HushPostFacts joined = wrapper(DashboardPosts.COMMUNITY | DashboardPosts.JOINED), plain = wrapper(0);
+        Settings.HIDE_COMMUNITY_POSTS.save(false);
+        assertEquals(Arrays.asList(joined, plain),
+                shown(DASHBOARD, Arrays.asList(joined, wrapper(DashboardPosts.COMMUNITY), plain)));
+    }
+
+    /**
+     * Text posts only from blogs you follow starts off. Turned on, a text post leaves a dashboard
+     * page unless it comes from a blog you follow, a blog of yours or a community you joined.
+     * Posts with pictures or video stay, and Hide text posts itself can stay off.
+     */
+    @Test
+    public void textPostsOnlyFromBlogsYouFollowKeepsTheirsAndYours() {
+        List<Object> page = Arrays.asList(TEXT, FOLLOWED, YOUR_POST, YOUR_REBLOG, THEIR_REBLOG, PHOTO, JOINED_TEXT,
+                UNJOINED_TEXT, UNJOINED_PHOTO);
+        assertFalse(Settings.TEXT_POSTS_ONLY_FOLLOWED.get());
+        assertSame(page, shown(DASHBOARD, page));
+        Settings.TEXT_POSTS_ONLY_FOLLOWED.save(true);
+        HookStatus.clear();
+        assertFalse(Settings.HIDE_TEXT_POSTS.get());
+        assertEquals(Arrays.asList(FOLLOWED, YOUR_POST, YOUR_REBLOG, PHOTO, JOINED_TEXT, UNJOINED_PHOTO),
+                shown(DASHBOARD, page));
+        assertTrue(String.join(" | ", HookStatus.report()),
+                reportOf(FamilyNames.HIDE_TEXT_POSTS).contains("dashboard text post removed 3"));
+        // A card answers by what its wrapper noted.
+        HushPostFacts followed = wrapper(DashboardPosts.TEXT | DashboardPosts.FOLLOWED), stranger = wrapper(DashboardPosts.TEXT);
+        assertEquals(Collections.singletonList(followed), shown(DASHBOARD, Arrays.asList(followed, stranger)));
+    }
+
+    /**
+     * Hide text posts in communities starts off. Turned on, a text post shared to a community
+     * leaves a dashboard page, joined or not, and the community's photo and video posts stay.
+     */
+    @Test
+    public void hideTextPostsInCommunitiesKeepsTheirPhotosAndVideos() {
+        Object video = TimelineItems.communityPostWith(false, new TextBlock("watch"), new VideoBlock()).getData();
+        List<Object> page = Arrays.asList(TEXT, JOINED_TEXT, UNJOINED_TEXT, JOINED_PHOTO, UNJOINED_PHOTO, video);
+        assertFalse(Settings.HIDE_COMMUNITY_TEXT_POSTS.get());
+        assertSame(page, shown(DASHBOARD, page));
+        Settings.HIDE_COMMUNITY_TEXT_POSTS.save(true);
+        HookStatus.clear();
+        assertEquals(Arrays.asList(TEXT, JOINED_PHOTO, UNJOINED_PHOTO, video), shown(DASHBOARD, page));
+        assertTrue(String.join(" | ", HookStatus.report()),
+                reportOf(FamilyNames.HIDE_TEXT_POSTS).contains("dashboard text post removed 2"));
+        // With Text posts only from blogs you follow on too, a joined community's text posts still go.
+        Settings.TEXT_POSTS_ONLY_FOLLOWED.save(true);
+        assertEquals(Arrays.asList(JOINED_PHOTO, UNJOINED_PHOTO, video), shown(DASHBOARD, page));
+    }
+
+    /**
+     * A community's own page, the Communities tab, Explore and every other screen keep community
+     * and text posts. Parsing never takes them out, even from the dashboard's own response.
+     */
+    @Test
+    public void communityAndTextPostsStayEverywhereButTheDashboard() {
+        Settings.HIDE_COMMUNITY_POSTS.save(true);
+        Settings.HIDE_UNJOINED_COMMUNITY_POSTS.save(true);
+        Settings.TEXT_POSTS_ONLY_FOLLOWED.save(true);
+        Settings.HIDE_COMMUNITY_TEXT_POSTS.save(true);
+        List<Object> page = Arrays.asList(TEXT, JOINED_PHOTO, UNJOINED_TEXT);
+        assertSame("a community's page, the Communities tab or Explore", page, shown(OTHER_TAB, page));
+        assertSame("a permalink or any other screen", page, shown(new Object(), page));
+        assertSame("no screen", page, shown(null, page));
+        List<Object> parsed = Arrays.asList(TimelineItems.postWith(new TextBlock("hello")),
+                TimelineItems.communityPostWith(false, new TextBlock("open to all")),
+                TimelineItems.communityPostWith(true, new ImageBlock()));
+        assertSame("the dashboard's response", parsed, TimelineItems.onTheDashboard(parsed));
+        assertSame("a blog", parsed, TimelineItems.onABlog(parsed));
+        assertSame("search", parsed, TimelineItems.inSearchResults(parsed));
+        assertSame("an unknown page", parsed, TimelineFilter.filter(parsed));
+    }
+
+    /** Without their patches in the build, or while paused, the community and text switches take nothing out. */
+    @Test
+    public void theCommunityAndTextSwitchesNeedTheirPatchesAndStopWhilePaused() {
+        Settings.HIDE_COMMUNITY_POSTS.save(true);
+        Settings.TEXT_POSTS_ONLY_FOLLOWED.save(true);
+        List<Object> page = Arrays.asList(PHOTO, JOINED_PHOTO, TEXT);
+        PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(
+                PatchFamily.Capability.SUGGESTED_COMMUNITY_CARDS, PatchFamily.Capability.TEXT_POSTS)));
+        assertSame("without either patch", page, shown(DASHBOARD, page));
+        PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.TEXT_POSTS)));
+        assertEquals("community posts only", Arrays.asList(PHOTO, TEXT), shown(DASHBOARD, page));
+        PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.SUGGESTED_COMMUNITY_CARDS)));
+        assertEquals("text posts only", Arrays.asList(PHOTO, JOINED_PHOTO), shown(DASHBOARD, page));
+        PatchFamilyForTests.capabilities(EnumSet.allOf(PatchFamily.Capability.class));
+        assertEquals(Collections.singletonList(PHOTO), shown(DASHBOARD, page));
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        try {
+            assertSame("paused", page, shown(DASHBOARD, page));
+        } finally {
+            PauseForTests.resume();
+        }
+    }
+
+    /** A dashboard page the community or text switches empty goes on to the next one. */
+    @Test
+    public void aPageOfCommunityOrTextPostsGoesOnToTheNextPage() {
+        TimelinePagingForTests.reset();
+        try {
+            Settings.HIDE_UNJOINED_COMMUNITY_POSTS.save(true);
+            assertTrue(shown(DASHBOARD, Arrays.asList(UNJOINED_PHOTO, UNJOINED_TEXT)).isEmpty());
+            assertTrue(String.join(" | ", HookStatus.report()),
+                    reportOf(FamilyNames.HIDE_SUGGESTED_COMMUNITIES).contains(TimelinePagingForTests.EMPTIED + " 1"));
+            Settings.HIDE_UNJOINED_COMMUNITY_POSTS.save(false);
+            Settings.HIDE_COMMUNITY_TEXT_POSTS.save(true);
+            assertTrue(shown(DASHBOARD, Arrays.asList(JOINED_TEXT, UNJOINED_TEXT)).isEmpty());
+            assertTrue(String.join(" | ", HookStatus.report()),
+                    reportOf(FamilyNames.HIDE_TEXT_POSTS).contains(TimelinePagingForTests.EMPTIED + " 1"));
+        } finally {
+            TimelinePagingForTests.reset();
+        }
     }
 
     /**

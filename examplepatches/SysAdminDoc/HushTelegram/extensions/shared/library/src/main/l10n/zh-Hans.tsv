@@ -7,6 +7,12 @@ chat-list story bar	聊天列表的动态栏
 Post Story button	“发布动态”按钮
 avatar story rings	头像上的动态圆环
 avatar story taps	点按头像打开动态
+# context: a switch under Hide Stories on the Chat list page. The story bar is the row of story circles above the chat list.
+Only stories from chats you're in	仅显示你已加入的聊天的动态
+# context: that switch's summary.
+Channels and groups you haven't joined, like one you only opened from a link, stay out of the story bar above your chats. Their profiles still show their stories.	你未加入的频道和群组（比如你只是通过链接打开过的）不会出现在聊天列表上方的动态栏中。它们的资料页仍会显示其动态.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Hide Stories that keeps the story bar to chats you're in.
+story bar kept to chats you're in	仅含你已加入聊天的动态栏
 # After editing, run python scripts/gen-l10n.py from the repository root.
 %1$d item in that file isn't a setting this version of HushTelegram knows, so it'll be left out.	该文件中有 %1$d 项不是此版本 HushTelegram 认识的设置，将被略过.
 %1$d items in that file aren't settings this version of HushTelegram knows, so they'll be left out.	该文件中有 %1$d 项不是此版本 HushTelegram 认识的设置，将被略过.
@@ -521,6 +527,24 @@ Asks Send or Cancel before a voice message you recorded goes out. The recording 
 Ask before sending a round video message	发送圆形视频消息前询问
 # context: Summary of the Ask before sending a round video message switch. Send and Cancel are the dialog's buttons
 Asks Send or Cancel before a round video message you recorded goes out. The recording pauses first, and Cancel leaves it paused, ready to play, delete or send.	你录制的圆形视频消息发送前，会询问“发送”或“取消”。录制会先暂停，选择“取消”后保持暂停，你可以播放、删除或发送.
+# context: Conversations page switch title, under Ask before sending a round video message. When on, the microphone/camera button that records voice and round video messages in a chat's message box is hidden (#140).
+Hide the record button	隐藏录制按钮
+# context: that switch's summary. Send is Telegram's send button (Telegram key Send; use its applied translation). Round video messages are Telegram's video messages in a circle.
+The microphone and camera button in a chat's message box goes away, so no voice or round video message starts by accident. Typing still brings up Send, and attachments work as before.	聊天消息框中的麦克风和相机按钮会消失，这样就不会意外开始录制语音或圆形视频消息。输入文字时仍会出现“发送”，附件也照常可用.
+# context: Conversations page switch title, under Hide the record button. When on, the record button in a chat's message box records voice messages only and a tap no longer switches it to round video (#140).
+Record voice messages only	仅录制语音消息
+# context: that switch's summary. The record button is the microphone in a chat's message box; round video is Telegram's video message in a circle.
+The record button in a chat's message box stays a microphone. A tap no longer switches it to round video. Applies to chats you open after turning it on.	聊天消息框中的录制按钮始终是麦克风。轻点不再切换到圆形视频。对开启后打开的聊天生效.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that hides the record button in a chat's message box (#140).
+hiding the record button	隐藏录制按钮
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that keeps the record button on voice messages, never round video (#140).
+the record button recording voice only	录制按钮仅录制语音
+# context: Conversations page switch title, under Record voice messages only. When on, the record button in a chat's message box records round video messages only: it opens on round video, a tap doesn't switch it to voice, and holding it never records a voice message (#140).
+Record round video messages only	仅录制圆形视频消息
+# context: that switch's summary. The record button is the microphone or camera in a chat's message box; round video is Telegram's video message in a circle.
+The record button in a chat's message box opens on round video, and holding it never records a voice message. Applies to chats you open after turning it on.	聊天消息框中的录制按钮默认是圆形视频，按住它永远不会录制语音消息。对开启后打开的聊天生效.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that keeps the record button on round video messages, never voice (#140).
+the record button recording round video only	录制按钮仅录制圆形视频
 # context: Title of the switch on the Conversations page (#79) that asks before a typed text message goes out
 Ask before sending a message	发送消息前询问
 # context: Summary of the Ask before sending a message switch. Send and Cancel are the dialog's buttons; silent messages are the ones sent without sound from the send button's menu
@@ -966,8 +990,16 @@ Battery optimization: On	电池优化：开启
 Battery optimization: Off	电池优化：关闭
 # context: Notification status line naming the UnifiedPush app's state; %1$s is a whole sentence such as "Telegram's wake-ups come through ntfy."
 UnifiedPush: %1$s	UnifiedPush：%1$s
-# context: Notification status, under a reply from Telegram that carries the error name APP_PUSH_APIKEY_MISSING. Keep the error name as it is
-APP_PUSH_APIKEY_MISSING means Telegram's servers have no push key set up for this app. That's configured on Telegram's side, so no setting on this phone fixes it.	APP_PUSH_APIKEY_MISSING 表示 Telegram 的服务器没有为这个应用设置推送密钥。这是在 Telegram 那边配置的，所以这部手机上的任何设置都无法解决.
+# context: Notification status, the %3$s value in "Telegram's reply to account %1$s on %2$s: %3$s, %4$s" when Telegram turned the sign-up down because the app uses the person's own API ID. Name the API ID as in "Enter your API ID"
+Refused for your own API ID	因使用你自己的 API ID 被拒绝
+# context: Notification status, under the replies when Telegram answered APP_PUSH_APIKEY_MISSING, which it does for an app patched with the person's own API ID. Keep the error name as it is
+Telegram's servers have no push key for your own API ID, so they turn this sign-up down (APP_PUSH_APIKEY_MISSING). That's expected, and no setting on this phone changes it.	Telegram 的服务器没有为你自己的 API ID 设置推送密钥，所以拒绝了这次注册（APP_PUSH_APIKEY_MISSING）。这是正常的，这部手机上的任何设置都改变不了.
+# context: Notification status, under "Keep-Alive Service and Background Connection on: Yes" after a refused push sign-up: Telegram's own connection (those two switches) is what still brings notifications
+Your notifications come over Telegram's own connection instead, so they still arrive while Telegram is closed.	你的通知改为通过 Telegram 自己的连接送达，所以 Telegram 关闭时也能收到.
+# context: Notification status, when Telegram's own connection brings notifications and Android optimizes Telegram's battery or restricts it. The button below is "Open app info" or "Open battery optimization"
+Android may stop Telegram's own connection after you leave the app. To keep it running, let Telegram use the battery without limits. The button below opens that setting.	离开应用后，Android 可能会停止 Telegram 自己的连接。要让它保持运行，请允许 Telegram 无限制地使用电池。下面的按钮会打开该设置.
+# context: Notification status, when Android refused to run the Keep-Alive Service in front while Telegram was in the background. Name the service as Telegram's own Keep-Alive Service switch does (NotificationsService)
+Android kept the Keep-Alive Service from starting while Telegram was in the background, so some messages may have waited until you opened Telegram.	Telegram 在后台时，Android 不允许启动“后台服务常驻”，所以有些消息可能要等到你打开 Telegram 才收到.
 # context: Button in the Notification status dialog, shown when Android restricts Telegram in the background, or from Android 12 when it optimizes Telegram's battery; it opens Android's App info page for Telegram, where those are set. Then the toast when that page can't open
 Open app info	打开应用信息
 Couldn't open app info. Open Android settings.	无法打开应用信息。请打开 Android 设置.
@@ -994,6 +1026,12 @@ Keep your location from Mini Apps	不让小程序获取你的位置
 Mini Apps are told your phone's location isn't available, and web pages opened in Telegram are refused it. A page that already had it keeps it until you close it. Sites can still guess a rough area from your connection. Sending your location in a chat works as before.	小程序会被告知你手机的位置不可用，在 Telegram 中打开的网页也无法获取位置。已经获取到位置的页面在你关闭前仍可使用。网站仍可能根据你的网络连接推测大致区域。在聊天中发送位置照常工作.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the location part of Open links externally: keeping the phone's location from Mini Apps and web pages opened in Telegram
 Mini App and web page location	小程序和网页的位置获取
+# context: Links page switch title, under Open links externally, off by default. When on, a link hidden behind text or a bot's link button opens on the first tap, without Telegram's Open Link question (#154).
+Open links without asking	打开链接前不再询问
+# context: that switch's summary. Open Link is the title (Telegram key OpenUrlTitle, each language's applied text) of Telegram's own question before it opens a hidden link. Open links externally is the switch above it on the same page.
+A link hidden behind text, or a bot's link button, opens on the first tap without Telegram's Open Link question. An address that could pass for another site still asks first. Open links externally still decides where it opens.	藏在文字后面的链接或机器人的链接按钮，点一下就会打开，不再弹出 Telegram 的“打开链接”询问。可能冒充其他网站的地址仍会先询问。在哪里打开仍由“在外部打开链接”决定.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'Mini App and web page location'.
+opening links without asking	打开链接前不再询问
 # context: Third choice in the Export diagnostic report dialog, after Copy quick report and Save full report, and the title of the preview dialog it opens. Short, like the other two choices
 Preview the report	预览报告
 # context: Line under the Preview the report choice. The preview shows the report and lets you untick its parts before Copy or Save
@@ -1542,6 +1580,18 @@ Names given on this phone	在这部手机上起的名字
 %1$d names	%1$d 个名字
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows names given on this phone
 names given on this phone	在这部手机上起的名字
+# context: Profiles section switch title, under Show user and chat IDs, off by default. When on, a long press on the name at the top of a person's, bot's, group's or channel's profile copies it, and the profile's three-dot menu gets Copy name (#145).
+Copy profile names	复制资料页名称
+# context: that switch's summary when this build has the long press. Copy name is the menu row the switch adds to a profile's three-dot menu.
+Long press the name at the top of a person's, bot's, group's or channel's profile to copy it. The profile's menu gets Copy name too.	长按个人、机器人、群组或频道资料页顶部的名称即可复制。资料页菜单中也会出现“复制名称”.
+# context: the same switch's summary when this build only has the menu row. Copy name is the menu row the switch adds to a profile's three-dot menu.
+A profile's menu gets Copy name, which copies the name of a person, bot, group or channel.	资料页菜单中会出现“复制名称”，可复制个人、机器人、群组或频道的名称.
+# context: Row in a profile's three-dot menu, under the ID rows. A tap copies the name the profile shows.
+Copy name	复制名称
+# context: Short toast after Copy name, or a long press on a profile's name, put the name on the clipboard.
+Name copied	已复制名称
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that copies a profile's name when you long press it (#145).
+copying a profile's name with a long press	长按复制资料页名称
 # context: short message after Stop tracking
 Stopped tracking	已停止追踪
 # context: short message after Track this user
@@ -2040,6 +2090,12 @@ Everything here is already selected	这里的所有内容都已选中
 Adds a Select all button to the bar that shows while you pick messages, in chats and in a chat's shared media. It selects everything loaded, newest first, up to Telegram's limit of 100.	在你选择消息时出现的栏中添加“全选”按钮，适用于聊天和聊天中分享的媒体。它会从最新的开始选中所有已加载的内容，最多达到 Telegram 的 100 条上限.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Select all button in chats.
 selecting every loaded message in a chat	选中聊天中所有已加载的消息
+# context: Message menu page switch title, off by default. When on, the bar that shows while you pick messages in a chat gets a Hide for me button that hides every picked message on this phone at once (#129).
+Hide selected messages	隐藏选中的消息
+# context: that switch's summary. Hide for me is the button's label and the message menu item it matches. Add Hide for me to the message menu is the switch above it on the same page, which this one needs on.
+Adds a Hide for me button to the bar that shows while you pick messages. Everything you picked leaves the chat on this phone at once, with nothing sent to Telegram. Works while Add Hide for me to the message menu is on.	在选择消息时出现的操作栏中添加“仅为我隐藏”按钮。选中的内容会一次性从这部手机上的聊天中移除，不会向 Telegram 发送任何内容。开启“在消息菜单中添加‘仅为我隐藏’”时可用.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'selecting every loaded message in a chat'.
+hiding selected messages at once	一次性隐藏选中的消息
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Select all button in a chat's shared media.
 selecting everything in shared media	选中分享的媒体中的所有内容
 # context: Switch on the Playback page under Voice messages in the music player (#77). It gives voice messages the next and previous buttons Telegram gives songs.
@@ -2250,6 +2306,14 @@ None. Tap to pick colors or a picture.	无。点按以选择颜色或图片.
 Banner removed.	横幅已移除.
 # context: Toast once the picture picked for the Chat list banner is saved and shows on the chat list's top bar. Must fit two short toast lines.
 Banner picture saved.	横幅图片已保存.
+# context: Row title on the Look and feel page right under Chat list banner (#116), the title of its list of percents, and the label in the settings import preview, as in "Banner opacity: 100% to 60%". How opaque the banner on the chat list's top bar is.
+Banner opacity	横幅不透明度
+# context: Summary of the Banner opacity row. %1$s is the picked percent, such as 60%. Below 100%, the top bar's own color, or the blurred list Telegram paints there, shows through the banner. Must fit two short lines.
+%1$s. Lower lets Telegram's bar show through.	%1$s。数值越低，Telegram 自身的顶栏越明显.
+# context: Row title on the Look and feel page under Banner opacity (#116), the title of its list of percents, and the label in the settings import preview, as in "Banner picture zoom: 100% to 150%". How far a picture banner is zoomed in, keeping its middle in view. Gradients aren't zoomed.
+Banner picture zoom	横幅图片缩放
+# context: Summary of the Banner picture zoom row. %1$s is the picked percent, such as 150%. Above 100%, the middle of the person's banner picture fills the bar, larger. Must fit two short lines.
+%1$s. Higher shows the middle of your picture larger.	%1$s。数值越高，图片中间部分显示得越大.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of New Year look all year that paints the chat list's top bar with colors or a picture.
 the chat list banner	聊天列表横幅
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Bookmark in the message menu and the Bookmarks page
@@ -2569,3 +2633,9 @@ Larger	更大
 %1$s. A bigger size shows fewer, bigger stickers in the sticker panel and its search. A chat picks this up the next time you open it.	%1$s。尺寸越大，贴纸面板及其搜索结果中显示的贴纸越少、越大。下次打开聊天时生效.
 # context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets how big stickers show in the sticker panel.
 sticker size in the sticker panel	贴纸面板中的贴纸大小
+# context: Switch title under Save downloaded files, shown only in a patched Plus Messenger (#125). It brings back Plus Messenger's own storage folder rows, which Plus's Play build hides.
+Plus's own storage folder settings	Plus 自带的存储文件夹设置
+# context: Summary under that switch. Plus Settings, Use external main folder, Use Telegram data path and Move Files Now are Plus Messenger's own labels, which Plus shows in English only: keep them in English. Shared Media is Telegram's applied label for this language (translations.telegram.org key SharedMedia). Internal storage and Android/data are folder places: translate Internal storage as Android's Files app does, keep Android/data as it is. All files access is Android's name for the special app access page.
+Plus Settings > Shared Media shows Use external main folder, Use Telegram data path and Move Files Now again, which this Plus build hides. Use external main folder moves Plus's files out of Android/data into Internal storage, where file managers can open them, and asks for All files access the first time.	Plus Settings > 分享的媒体文件 会重新显示此 Plus 版本隐藏的 Use external main folder、Use Telegram data path 和 Move Files Now。Use external main folder 会把 Plus 的文件从 Android/data 移到“内部存储”，文件管理器可以打开它们，首次使用时会请求“所有文件访问权限”.
+# context: Noun phrase in a status line, shown only in a patched Plus Messenger. It names the part of Save downloaded files that brings back Plus Messenger's own storage folder rows.
+Plus Messenger's own storage folder settings	Plus Messenger 自带的存储文件夹设置

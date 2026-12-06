@@ -34,13 +34,24 @@ public final class DtEditRow {
             if (!(root instanceof ViewGroup)) return;
             ViewGroup rootVg = (ViewGroup) root;
 
-            // For OCF devices the SmartThings cloud deviceId IS the OCF di (subjectuuid) the
-            // credential is stored under, so look it up directly. No exact match → no key is
-            // shown for this device (never borrow another device's key).
+            // Primary: for most OCF devices the SmartThings cloud deviceId IS the OCF di the key is
+            // stored under, so look it up directly.
             String[] cred = null;
             if (cloudDeviceId != null) {
                 String[] c = DtStore.getCred(ctx, cloudDeviceId);
                 if (c != null && c[0] != null && c[1] != null && !c[1].isEmpty()) cred = c;
+
+                // Fallback: TVs/soundbars report a cloud deviceId that differs from their OCF di, so
+                // the key is filed under the di, not the cloud id. Resolve the di from the app's own
+                // device mapping and retry. Never borrows another device's key — the di must be one
+                // we hold a key for AND the app itself links it to this exact cloud device.
+                if (cred == null) {
+                    String di = DtDeviceMap.resolveDi(ctx, cloudDeviceId, DtStore.storedDiList(ctx));
+                    if (di != null) {
+                        String[] c2 = DtStore.getCred(ctx, di);
+                        if (c2 != null && c2[0] != null && c2[1] != null && !c2[1].isEmpty()) cred = c2;
+                    }
+                }
             }
 
             // Remove any section we added on a previous pass, then render the current state.
@@ -58,17 +69,30 @@ public final class DtEditRow {
 
             LinearLayout section = (cred != null)
                 ? buildSection(ctx, cred[0], cred[1])
-                : buildEmptySection(ctx);
+                : buildEmptySection(ctx, DtStore.hasAnyCred(ctx));
             section.setTag(TAG);
             container.addView(section);
-            DtLog.i("edit row: haveKey=" + (cred != null));
+            if (cred != null) {
+                DtLog.i("edit row: haveKey=true");
+            } else {
+                // Diagnostics: compare this device's cloud id to the di(s) we hold a key for.
+                // A mismatch here (we have a key, but under a different di) is the cloudDeviceId
+                // != OCF di case. di/cloudDeviceId are device UUIDs, not secrets.
+                DtLog.i("edit row: haveKey=false; thisDeviceId=" + cloudDeviceId
+                    + "; storedDis=[" + DtStore.storedDis(ctx) + "]");
+            }
         } catch (Throwable t) {
             DtLog.w("add row failed", t);                        // host screen stays stock
         }
     }
 
-    /** Shown when no validated key exists for this device — confirms the patch is active. */
-    private static LinearLayout buildEmptySection(Context ctx) {
+    /**
+     * Shown when no validated key exists for this device — confirms the patch is active.
+     * {@code haveOtherKeys} distinguishes the two no-key states: if the patch holds keys for
+     * other devices but not this one, this device is almost certainly non-OCF (e.g. a cooktop,
+     * which uses STDK/MQTT and stores no OCF OwnerPSK) and can't be read here.
+     */
+    private static LinearLayout buildEmptySection(Context ctx, boolean haveOtherKeys) {
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(ctx, 16);
@@ -81,7 +105,11 @@ public final class DtEditRow {
         box.addView(header);
 
         TextView msg = new TextView(ctx);
-        msg.setText("No local key for this device yet.");
+        msg.setText(haveOtherKeys
+            ? "No local key for this device. Keys were found for your other devices, so this one "
+                + "is likely a non-OCF device (e.g. a cooktop) that stores no local OCF key \u2014 "
+                + "this patch can't read those. See the project README."
+            : "No local key for this device yet.");
         msg.setTextSize(12);
         msg.setTextColor(0xFF9E9E9E);
         msg.setPadding(0, dp(ctx, 4), 0, 0);

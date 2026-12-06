@@ -1,3 +1,9 @@
+## [2.3.0](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.5...v2.3.0) (2026-12-05)
+
+### ✨ New Features
+
+* count today's chapter reads in the settings, stop recording free chapters ([cac6661](https://github.com/CozyCode890/HoiTruyenChu-patches/commit/cac66616d3090041a044cc6570be0a05405fc134))
+
 ## [2.2.5](https://github.com/CozyCode890/HoiTruyenChu-patches/compare/v2.2.4...v2.2.5) (2026-11-29)
 
 ### 🐛 Bug Fixes

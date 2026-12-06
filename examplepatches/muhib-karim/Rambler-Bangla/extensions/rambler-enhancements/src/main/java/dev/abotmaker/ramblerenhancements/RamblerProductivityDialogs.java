@@ -20,19 +20,16 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
- * Dialog builders for v1.2.0 productivity features: Voice Snippets, Find &amp; Replace rules,
- * searchable Local Dictation History viewer, and Max Dictation Duration picker.
+ * Dialog builders for productivity features: Voice Snippets, Find &amp; Replace rules,
+ * Stored Voice Dictionary Word Browser, and Max Dictation Duration picker.
  */
 final class RamblerProductivityDialogs {
     interface SnippetConsumer {
@@ -200,6 +197,20 @@ final class RamblerProductivityDialogs {
         caseBox.setChecked(existing != null && existing.caseSensitive);
         container.addView(caseBox, matchWrap());
 
+        CheckBox wholeWordBox = new CheckBox(activity);
+        wholeWordBox.setText("Whole word only (plain text)");
+        wholeWordBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        wholeWordBox.setTextColor(pal.primary);
+        wholeWordBox.setChecked(existing != null && existing.wholeWord);
+        Runnable syncWholeWordEnabled = () -> {
+            boolean plain = !regexBox.isChecked();
+            wholeWordBox.setEnabled(plain);
+            wholeWordBox.setAlpha(plain ? 1.0f : 0.45f);
+        };
+        syncWholeWordEnabled.run();
+        regexBox.setOnCheckedChangeListener((ignored, checked) -> syncWholeWordEnabled.run());
+        container.addView(wholeWordBox, matchWrap());
+
         CheckBox enabledBox = new CheckBox(activity);
         enabledBox.setText("Enabled");
         enabledBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -267,198 +278,23 @@ final class RamblerProductivityDialogs {
                                 .show();
                         return;
                     }
-                    if (regexBox.isChecked()) {
-                        try {
-                            Pattern.compile(find);
-                        } catch (Throwable err) {
-                            Toast.makeText(
-                                            activity,
-                                            "Invalid regex: " + err.getMessage(),
-                                            Toast.LENGTH_LONG)
-                                    .show();
-                            return;
-                        }
+                    boolean isRegex = regexBox.isChecked();
+                    String validationError = RamblerTextPipeline.validateReplaceRulePattern(
+                            find, replace, isRegex);
+                    if (validationError != null && !validationError.isEmpty()) {
+                        Toast.makeText(activity, validationError, Toast.LENGTH_LONG).show();
+                        return;
                     }
                     onSave.accept(new RamblerTextPipeline.ReplaceRule(
                             id,
                             find,
                             replace,
-                            regexBox.isChecked(),
+                            isRegex,
                             caseBox.isChecked(),
+                            !isRegex && wholeWordBox.isChecked(),
                             scopedPackages,
                             enabledBox.isChecked()));
                     dialog.dismiss();
-                });
-            }
-        });
-        dialog.show();
-    }
-
-    static void showHistoryDialog(
-            Activity activity,
-            Map<String, String> labelMap,
-            Runnable onChanged) {
-        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
-        List<RamblerTextPipeline.HistoryEntry> entries =
-                new ArrayList<RamblerTextPipeline.HistoryEntry>(
-                        RamblerTextPipeline.readHistory(activity));
-
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(activity, 16), dp(activity, 10), dp(activity, 16), dp(activity, 4));
-
-        EditText searchInput = new EditText(activity);
-        searchInput.setHint("Search dictations or apps…");
-        searchInput.setSingleLine(true);
-        searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        root.addView(searchInput, matchWrap());
-
-        TextView hintView = new TextView(activity);
-        hintView.setText("Tap an entry to copy. Stored locally on device (last "
-                + RamblerTextPipeline.MAX_HISTORY_ENTRIES + ").");
-        hintView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        hintView.setTextColor(pal.secondary);
-        LinearLayout.LayoutParams hintParams = matchWrap();
-        hintParams.topMargin = dp(activity, 4);
-        hintParams.bottomMargin = dp(activity, 8);
-        root.addView(hintView, hintParams);
-
-        ScrollView scroll = new ScrollView(activity);
-        LinearLayout listBox = new LinearLayout(activity);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(listBox, matchWrap());
-        root.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 340)));
-
-        SimpleDateFormat fmt = new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault());
-
-        Runnable[] rebuildRef = new Runnable[1];
-        rebuildRef[0] = () -> {
-            String query = searchInput.getText() == null
-                    ? ""
-                    : searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
-            listBox.removeAllViews();
-            int shown = 0;
-            for (RamblerTextPipeline.HistoryEntry entry : entries) {
-                String appName = (labelMap != null && !entry.packageName.isEmpty()
-                        && labelMap.containsKey(entry.packageName))
-                        ? labelMap.get(entry.packageName)
-                        : (entry.packageName.isEmpty() ? "Unknown app" : entry.packageName);
-                if (!query.isEmpty()
-                        && !entry.text.toLowerCase(Locale.ROOT).contains(query)
-                        && !appName.toLowerCase(Locale.ROOT).contains(query)
-                        && !entry.packageName.toLowerCase(Locale.ROOT).contains(query)) {
-                    continue;
-                }
-                shown++;
-                LinearLayout card = new LinearLayout(activity);
-                card.setOrientation(LinearLayout.VERTICAL);
-                card.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
-                card.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
-                card.setClickable(true);
-                card.setFocusable(true);
-                card.setOnClickListener(v -> {
-                    copyToClipboard(activity, entry.text);
-                    Toast.makeText(activity, "Copied to clipboard.", Toast.LENGTH_SHORT).show();
-                });
-
-                LinearLayout metaRow = new LinearLayout(activity);
-                metaRow.setOrientation(LinearLayout.HORIZONTAL);
-                metaRow.setGravity(Gravity.CENTER_VERTICAL);
-
-                TextView meta = new TextView(activity);
-                String ts = entry.timestampMs > 0 ? fmt.format(new Date(entry.timestampMs)) : "";
-                meta.setText(ts.isEmpty() ? appName : (appName + " · " + ts));
-                meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                meta.setTypeface(Typeface.DEFAULT_BOLD);
-                meta.setTextColor(pal.accent);
-                metaRow.addView(meta, new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-
-                TextView delBtn = new TextView(activity);
-                delBtn.setText("Delete");
-                delBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                delBtn.setTypeface(Typeface.DEFAULT_BOLD);
-                delBtn.setTextColor(pal.secondary);
-                delBtn.setPadding(dp(activity, 8), dp(activity, 2), dp(activity, 2), dp(activity, 2));
-                delBtn.setOnClickListener(v -> {
-                    RamblerTextPipeline.deleteHistoryEntry(activity, entry.id);
-                    entries.remove(entry);
-                    if (onChanged != null) {
-                        onChanged.run();
-                    }
-                    rebuildRef[0].run();
-                });
-                metaRow.addView(delBtn);
-                card.addView(metaRow);
-
-                TextView body = new TextView(activity);
-                body.setText(entry.text);
-                body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                body.setTextColor(pal.primary);
-                LinearLayout.LayoutParams bodyParams = matchWrap();
-                bodyParams.topMargin = dp(activity, 4);
-                card.addView(body, bodyParams);
-
-                LinearLayout.LayoutParams cardParams = matchWrap();
-                cardParams.bottomMargin = dp(activity, 7);
-                listBox.addView(card, cardParams);
-            }
-            if (shown == 0) {
-                TextView empty = new TextView(activity);
-                empty.setText(entries.isEmpty()
-                        ? "No dictations recorded yet."
-                        : "No matching dictations.");
-                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                empty.setTextColor(pal.secondary);
-                empty.setPadding(dp(activity, 4), dp(activity, 14), dp(activity, 4), dp(activity, 14));
-                listBox.addView(empty);
-            }
-        };
-
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                rebuildRef[0].run();
-            }
-        });
-        rebuildRef[0].run();
-
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Dictation history (" + entries.size() + ")")
-                .setView(root)
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Clear all", null)
-                .create();
-        dialog.setOnShowListener(d -> {
-            View clearBtn = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-            if (clearBtn != null) {
-                clearBtn.setOnClickListener(v -> {
-                    if (entries.isEmpty()) {
-                        return;
-                    }
-                    new AlertDialog.Builder(activity)
-                            .setTitle("Clear dictation history?")
-                            .setMessage("Delete all " + entries.size() + " saved local dictations?")
-                            .setPositiveButton("Clear", (ignored, which) -> {
-                                RamblerTextPipeline.clearHistory(activity);
-                                entries.clear();
-                                dialog.setTitle("Dictation history (0)");
-                                if (onChanged != null) {
-                                    onChanged.run();
-                                }
-                                rebuildRef[0].run();
-                            })
-                            .setNegativeButton("Cancel", null)
-                            .show();
                 });
             }
         });
@@ -505,10 +341,16 @@ final class RamblerProductivityDialogs {
         }
         box.addView(input, matchWrap());
 
-        new AlertDialog.Builder(activity)
+        AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Custom session duration (seconds)")
                 .setView(box)
-                .setPositiveButton("Save", (ignored, which) -> {
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dialog.setOnShowListener(d -> {
+            View saveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (saveBtn != null) {
+                saveBtn.setOnClickListener(v -> {
                     String raw = input.getText() == null ? "" : input.getText().toString().trim();
                     try {
                         int val = Integer.parseInt(raw);
@@ -522,13 +364,15 @@ final class RamblerProductivityDialogs {
                             return;
                         }
                         onSelect.accept(val);
+                        dialog.dismiss();
                     } catch (NumberFormatException err) {
                         Toast.makeText(activity, "Enter a valid number of seconds.", Toast.LENGTH_SHORT)
                                 .show();
                     }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+                });
+            }
+        });
+        dialog.show();
     }
 
     static void showWordBrowserDialog(

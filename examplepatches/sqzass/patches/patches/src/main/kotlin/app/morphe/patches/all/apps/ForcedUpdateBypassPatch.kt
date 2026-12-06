@@ -1,8 +1,8 @@
 package app.morphe.patches.all.update
 
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.returnEarly
 
@@ -21,7 +21,7 @@ private val BOOL_RE =
 
 @Suppress("unused")
 val forcedUpdateBypassPatch =
-    bytecodePatch(
+    patch(
         name = "Forced-update bypass",
         description = "Neuters in-app forced-update gates.",
         default = false,

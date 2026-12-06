@@ -13,6 +13,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
+import app.morphe.patches.pinterest.misc.extension.isAppClass
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireParameterIntact
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
@@ -240,7 +241,7 @@ internal fun BytecodePatchContext.longPressMenu(): LongPressMenu {
     }
     val event = show.parameterNames()[0]
     val pinMenu = classDefByOrNull(PIN_MENU) ?: throw PatchException("$PATCH: this build has no pin overflow menu")
-    val pin = pinMenu.fields.singleOrNull { it.name == "pin" && it.type.startsWith("Lcom/pinterest/api/model/") }?.type
+    val pin = pinMenu.fields.singleOrNull { it.name == "pin" && isAppClass(it.type) }?.type
         ?: throw PatchException("$PATCH: the overflow menu has no unique pin model field")
     val pinClass = classDefByOrNull(pin) ?: throw PatchException("$PATCH: no pin model class $pin")
     val eventClass = classDefByOrNull(event) ?: throw PatchException("$PATCH: no show event class $event")
@@ -366,8 +367,9 @@ val longPressDownloadPatch = bytecodePatch(
     description = "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one " +
         "and the newer list, so you can save a pin without opening it. Needs Download pins on too. Four more " +
         "switches take Pinterest's Save, Send, Search image or Send with an app button out of that menu, and " +
-        "another adds View, " +
-        "which shows the pin's picture full screen. All start off. Turn them on in HushPinterest settings > Pin actions.",
+        "another adds View, which shows the pin's picture full screen, with arrow buttons to the next pin on one " +
+        "more switch. With Keep the long-press menu open on, the round menu stays open when you lift your finger " +
+        "without choosing, so you can tap a button. All start off. Turn them on in HushPinterest settings > Pin actions.",
 ) {
     category("Downloads")
     dependsOn(settingsPatch, pinterestExtensionPatch, downloadPinsPatch)
@@ -378,12 +380,17 @@ val longPressDownloadPatch = bytecodePatch(
         requireStatusMethod("longPressMenu")
         requireStatusMethod("longPressChoices")
         requireStatusMethod("longPressView")
+        requireStatusMethod("longPressStays")
         val found = longPressMenu()
         // Accounts in android_longpress_menu_v2 get a Compose list instead of the round menu, and
         // the round menu's show method never runs for them (#16, #18), so both have to be found.
         val compose = longPressCompose(found)
+        // Keep the long-press menu open (#48) is found before anything changes. Without its shape the
+        // rest still goes in, and its switch stays out of settings.
+        val stays = longPressStays()
         val extension = mutableClassDefBy(LONG_PRESS)
-        for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + listOf("show", "composeItems", "composeClick")) {
+        for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + STAYS_STUBS +
+            listOf("show", "composeItems", "composeClick", "menuTouch")) {
             if (extension.methods.count { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) } != 1) {
                 throw PatchException("$PATCH: missing extension stub $name")
             }
@@ -519,9 +526,11 @@ val longPressDownloadPatch = bytecodePatch(
             """)
             applyLongPressComposeView(found)
         }
+        if (stays != null) applyLongPressStays(stays)
         enableCapability("longPressMenu")
         if (ids != null) enableCapability("longPressChoices")
         if (viewIcon) enableCapability("longPressView")
+        if (stays != null) enableCapability("longPressStays")
         enableStatus("longPressDownload")
     }
 }

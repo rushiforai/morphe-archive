@@ -51,7 +51,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
         }
         val drawImpl = targets.drawMethod.implementation
             ?: throw PatchException("Rambler draw method has no implementation")
-        if (drawImpl.registerCount !in 2..16) {
+        if (drawImpl.registerCount !in 3..16) {
             throw PatchException("Rambler draw register count out of range: ${drawImpl.registerCount}")
         }
         val firstDrawInstruction = drawImpl.instructions.firstOrNull()

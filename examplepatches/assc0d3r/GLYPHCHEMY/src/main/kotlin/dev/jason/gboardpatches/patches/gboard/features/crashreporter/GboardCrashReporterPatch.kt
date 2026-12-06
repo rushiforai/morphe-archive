@@ -11,7 +11,7 @@ internal val gboardCrashReporterPatch = bytecodePatch(
     description = "For debugging. After a keyboard crash, the error is saved and copied to your " +
         "clipboard the next time the keyboard starts, so it can be pasted into a bug report. This " +
         "replaces whatever was on the clipboard. Off by default.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
@@ -21,3 +21,4 @@ internal val gboardCrashReporterPatch = bytecodePatch(
         )
     }
 }
+

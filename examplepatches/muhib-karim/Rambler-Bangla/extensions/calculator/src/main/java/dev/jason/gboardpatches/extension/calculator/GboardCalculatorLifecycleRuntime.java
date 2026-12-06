@@ -16,15 +16,22 @@ public final class GboardCalculatorLifecycleRuntime {
 
     public static void onInputViewStarted(Object receiver) {
         boolean enabled = GboardCalculatorSafety.booleanValue(
-                () -> readEnabled(receiver), false);
+                () -> !GboardCalculatorSafety.isSensitiveEditor(receiver) && readEnabled(receiver),
+                false);
         GboardCalculatorSafety.run(() -> GboardCalculatorRuntime.onInputViewStarted(
                 receiver, enabled));
     }
 
     public static void onSelectionUpdated(Object receiver, View inputView,
             int selectionStart, int selectionEnd) {
-        GboardCalculatorSafety.run(() -> GboardCalculatorRuntime.onSelectionUpdated(
-                receiver, inputView, selectionStart, selectionEnd));
+        GboardCalculatorSafety.run(() -> {
+            if (GboardCalculatorSafety.isSensitiveEditor(receiver)) {
+                GboardCalculatorRuntime.onSensitiveFieldDetected(inputView);
+                return;
+            }
+            GboardCalculatorRuntime.onSelectionUpdated(
+                    receiver, inputView, selectionStart, selectionEnd);
+        });
     }
 
     public static void onInputWindowHidden() {
@@ -35,10 +42,10 @@ public final class GboardCalculatorLifecycleRuntime {
         if (!(receiver instanceof Context context)) {
             return false;
         }
-        Context applicationContext = context.getApplicationContext();
-        Context lookupContext = applicationContext != null ? applicationContext : context;
-        SharedPreferences preferences = lookupContext.getSharedPreferences(
-                PREF_FILE, Context.MODE_PRIVATE);
+        SharedPreferences preferences = openPreferences(context);
+        if (preferences == null) {
+            return DEFAULT_ENABLED;
+        }
         Object raw = preferences.getAll().get(PREF_KEY_ENABLED);
         if (raw instanceof Boolean value) {
             return value.booleanValue();
@@ -52,5 +59,20 @@ public final class GboardCalculatorLifecycleRuntime {
             }
         }
         return DEFAULT_ENABLED;
+    }
+
+    private static SharedPreferences openPreferences(Context context) {
+        Context applicationContext = context.getApplicationContext();
+        Context lookupContext = applicationContext != null ? applicationContext : context;
+        try {
+            return lookupContext.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+        } catch (IllegalStateException directBootLocked) {
+            try {
+                return lookupContext.createDeviceProtectedStorageContext()
+                        .getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
     }
 }

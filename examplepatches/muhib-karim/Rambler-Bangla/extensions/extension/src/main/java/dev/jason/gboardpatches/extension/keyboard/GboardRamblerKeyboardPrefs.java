@@ -1,12 +1,15 @@
 package dev.jason.gboardpatches.extension.keyboard;
 
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.util.Log;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 
 /**
  * Direct-Boot-safe bridge to Rambler Bangla's shared keyboard/clipboard/launcher preferences
@@ -19,7 +22,15 @@ public final class GboardRamblerKeyboardPrefs {
     public static final String PREF_KEY_CLIPBOARD_DRAG_REORDER = "pref_rambler_clipboard_drag_reorder";
     public static final String PREF_KEY_HIDE_LAUNCHER_ICON = "pref_rambler_hide_launcher_icon";
     public static final String PREF_KEY_AT_MENTIONS_ENABLED = "pref_rambler_at_mentions_enabled";
+    public static final String PREF_KEY_HASHTAGS_ENABLED = "pref_rambler_hashtags_enabled";
+    public static final String PREF_KEY_STRIP_MACROS_ENABLED = "pref_rambler_strip_macros_enabled";
     public static final String PREF_PREFIX_HIDDEN_FLAG = "pref_rambler_hidden_flag_";
+    public static final String ACTION_OPEN_RAMBLER_SETTINGS =
+            "dev.abotmaker.ramblerenhancements.OPEN_SETTINGS";
+    public static final String EXTRA_RAMBLER_SECTION = "section";
+    public static final String EXTRA_OPEN_MANAGER = "open_manager";
+    public static final String RAMBLER_ENHANCEMENTS_ACTIVITY_CLASS =
+            "dev.abotmaker.ramblerenhancements.RamblerEnhancementsActivity";
     public static final String FLAG_QUICK_PASTE_DIRECT_CHIP =
             "enable_system_clipboard_direct_paste_for_quick_paste";
     public static final String FLAG_NATIVE_EMAIL_COMPLETION =
@@ -31,6 +42,8 @@ public final class GboardRamblerKeyboardPrefs {
     public static final boolean DEFAULT_CLIPBOARD_DRAG_REORDER = true;
     public static final boolean DEFAULT_HIDE_LAUNCHER_ICON = false;
     public static final boolean DEFAULT_AT_MENTIONS_ENABLED = true;
+    public static final boolean DEFAULT_HASHTAGS_ENABLED = true;
+    public static final boolean DEFAULT_STRIP_MACROS_ENABLED = true;
 
     private static final String DYNAMIC_CONFIG_CLASS =
             "dev.abotmaker.ramblerenhancements.RamblerDynamicConfig";
@@ -82,6 +95,66 @@ public final class GboardRamblerKeyboardPrefs {
                 || readDynamicConfigFlag("FEATURE_RAMBLER_EXTRAS", true);
     }
 
+    public static boolean isRamblerEnhancementsAvailable() {
+        try {
+            Class<?> configClass = Class.forName(DYNAMIC_CONFIG_CLASS);
+            for (Field field : configClass.getFields()) {
+                if (Modifier.isStatic(field.getModifiers())
+                        && field.getType() == boolean.class
+                        && field.getName().startsWith("FEATURE_")
+                        && field.getBoolean(null)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (ClassNotFoundException absent) {
+            return true;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    public static Intent buildRamblerSectionIntent(Context ctx, String section) {
+        return buildRamblerSectionIntent(ctx, section, false);
+    }
+
+    public static Intent buildRamblerSectionIntent(
+            Context ctx, String section, boolean openManager) {
+        Intent intent = new Intent(ACTION_OPEN_RAMBLER_SETTINGS);
+        if (ctx != null) {
+            String pkg = ctx.getPackageName();
+            if (pkg != null && !pkg.isEmpty()) {
+                intent.setPackage(pkg);
+                intent.setClassName(pkg, RAMBLER_ENHANCEMENTS_ACTIVITY_CLASS);
+            }
+            if (!(ctx instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+        }
+        intent.putExtra(EXTRA_RAMBLER_SECTION, section == null ? "" : section);
+        if (openManager) {
+            intent.putExtra(EXTRA_OPEN_MANAGER, true);
+        }
+        return intent;
+    }
+
+    public static boolean openRamblerSection(Context ctx, String section) {
+        return openRamblerSection(ctx, section, false);
+    }
+
+    public static boolean openRamblerSection(Context ctx, String section, boolean openManager) {
+        if (ctx == null) {
+            return false;
+        }
+        try {
+            ctx.startActivity(buildRamblerSectionIntent(ctx, section, openManager));
+            return true;
+        } catch (Throwable err) {
+            logWarningSafely("Failed to open Rambler settings section: " + section, err);
+            return false;
+        }
+    }
+
     public static boolean readAmoledDarkKeyboardEnabled(Context context) {
         return readBoolean(context, PREF_KEY_AMOLED_DARK_KEYBOARD, DEFAULT_AMOLED_DARK_KEYBOARD);
     }
@@ -104,6 +177,26 @@ public final class GboardRamblerKeyboardPrefs {
 
     public static boolean writeAtMentionsEnabled(Context context, boolean enabled) {
         boolean saved = writeBoolean(context, PREF_KEY_AT_MENTIONS_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readHashtagsEnabled(Context context) {
+        return readBoolean(context, PREF_KEY_HASHTAGS_ENABLED, DEFAULT_HASHTAGS_ENABLED);
+    }
+
+    public static boolean writeHashtagsEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_HASHTAGS_ENABLED, enabled);
+        refreshRamblerLiveFlagsSafely();
+        return saved;
+    }
+
+    public static boolean readStripMacrosEnabled(Context context) {
+        return readBoolean(context, PREF_KEY_STRIP_MACROS_ENABLED, DEFAULT_STRIP_MACROS_ENABLED);
+    }
+
+    public static boolean writeStripMacrosEnabled(Context context, boolean enabled) {
+        boolean saved = writeBoolean(context, PREF_KEY_STRIP_MACROS_ENABLED, enabled);
         refreshRamblerLiveFlagsSafely();
         return saved;
     }
@@ -234,26 +327,26 @@ public final class GboardRamblerKeyboardPrefs {
     }
 
     public static boolean setLauncherIconHidden(Context context, boolean hide) {
-        boolean saved = writeBoolean(context, PREF_KEY_HIDE_LAUNCHER_ICON, hide);
         if (context == null) {
-            return saved;
+            return false;
         }
         try {
             PackageManager pm = context.getPackageManager();
-            if (pm != null) {
-                ComponentName cn = new ComponentName(
-                        context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
-                int newState = hide
-                        ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                        : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-                pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
-                return true;
+            if (pm == null) {
+                return false;
             }
+            ComponentName cn = new ComponentName(
+                    context.getPackageName(), LAUNCHER_ACTIVITY_CLASS);
+            int newState = hide
+                    ? PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    : PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+            pm.setComponentEnabledSetting(cn, newState, PackageManager.DONT_KILL_APP);
+            writeBoolean(context, PREF_KEY_HIDE_LAUNCHER_ICON, hide);
+            return true;
         } catch (Throwable err) {
             logWarningSafely("Failed to update launcher icon visibility", err);
             return false;
         }
-        return saved;
     }
 
     private static boolean readDynamicConfigFlag(String fieldName, boolean fallbackWhenAbsent) {

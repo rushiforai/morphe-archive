@@ -86,6 +86,7 @@ public final class SettingsStatus {
     public static boolean longPressMenu() { return false; }
     public static boolean longPressChoices() { return false; }
     public static boolean longPressView() { return false; }
+    public static boolean longPressStays() { return false; }
     public static boolean externalBrowser() { return false; }
     public static boolean visitLinks() { return false; }
     public static boolean systemShare() { return false; }
@@ -104,8 +105,10 @@ public final class SettingsStatus {
     public static boolean navigationButtons() { return false; }
     public static boolean homeTabs() { return false; }
     public static boolean searchKeyboard() { return false; }
+    public static boolean navBadge() { return false; }
     public static boolean hideHeaderButtons() { return false; }
     public static boolean headerButtons() { return false; }
+    public static boolean creatorHub() { return false; }
     public static boolean amoledBlack() { return false; }
     public static boolean blackBottomBar() { return false; }
     public static boolean blackComments() { return false; }
@@ -118,12 +121,14 @@ public final class SettingsStatus {
     public static boolean blackSearchGuides() { return false; }
     public static boolean blackSettingsCard() { return false; }
     public static boolean blackSearchBubbles() { return false; }
+    public static boolean transparentGestureBar() { return false; }
     public static boolean hideCloseupButtons() { return false; }
     public static boolean closeupButtons() { return false; }
     public static boolean closeupSearchLabel() { return false; }
     public static boolean closeupActionBar() { return false; }
     public static boolean closeupRemix() { return false; }
     public static boolean closeupShuffles() { return false; }
+    public static boolean closeupRemixedFrom() { return false; }
     public static boolean closeupVisitSite() { return false; }
     public static boolean closeupSaveButton() { return false; }
     public static boolean hidePinMenuItems() { return false; }
@@ -144,6 +149,7 @@ public final class SettingsStatus {
     public static boolean hidePopupBanners() { return false; }
     public static boolean popupBanners() { return false; }
     public static boolean offlineBanner() { return false; }
+    public static boolean tips() { return false; }
     public static boolean hideRelatedPins() { return false; }
     public static boolean relatedPins() { return false; }
     public static boolean hideCreatorName() { return false; }
@@ -158,6 +164,7 @@ public final class SettingsStatus {
     public static boolean imageSize() { return false; }
     public static boolean swipeToClosePins() { return false; }
     public static boolean pullToDismiss() { return false; }
+    public static boolean pinPageArrows() { return false; }
     public static boolean fullSizeProfilePhotos() { return false; }
     public static boolean profilePhotoSheet() { return false; }
     public static boolean bestVideoQuality() { return false; }
@@ -172,6 +179,7 @@ public final class SettingsStatus {
     public static boolean screenSleep() { return false; }
     public static boolean customSaveSound() { return false; }
     public static boolean saveSound() { return false; }
+    public static boolean boardSaveSound() { return false; }
     public static boolean customSplashLogo() { return false; }
     public static boolean customFont() { return false; }
     public static boolean boardTabs() { return false; }
@@ -191,6 +199,7 @@ public final class SettingsStatus {
     public static boolean suggestedBoards() { return false; }
     public static boolean expandBoardList() { return false; }
     public static boolean boardListHeight() { return false; }
+    public static boolean boardSavePause() { return false; }
     public static boolean boardOrderWhenSaving() { return false; }
     public static boolean boardPickerSort() { return false; }
     public static boolean pinVideoPlayback() { return false; }

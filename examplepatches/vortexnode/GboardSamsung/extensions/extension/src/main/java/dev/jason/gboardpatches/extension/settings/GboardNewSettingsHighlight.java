@@ -32,6 +32,7 @@ public final class GboardNewSettingsHighlight {
     public static final String ITEM_STRIP_SPACE_BEFORE_PUNCT = "strip_space_before_punct_v420";
     public static final String ITEM_KEY_EFFECTS = "key_effects_v420";
     public static final String ITEM_CUSTOM_SOUNDS = "custom_sounds_v420";
+    public static final String ITEM_TYPING_STATS = "typing_stats_v421";
 
     public static final class Item {
         public final String id;
@@ -112,6 +113,11 @@ public final class GboardNewSettingsHighlight {
                     ITEM_CUSTOM_SOUNDS,
                     "dev.jason.gboardpatches.extension.keyeffects.GboardCustomSoundsSettingsFeature",
                     "4.20.0",
+                    0),
+            new Item(
+                    ITEM_TYPING_STATS,
+                    "dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsSettingsFeature",
+                    "4.21.0",
                     0)
     ));
 

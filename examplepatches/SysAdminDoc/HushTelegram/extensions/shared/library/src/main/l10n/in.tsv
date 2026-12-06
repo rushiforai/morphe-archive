@@ -7,6 +7,12 @@ chat-list story bar	bilah cerita di daftar chat
 Post Story button	tombol Kirim Cerita
 avatar story rings	lingkaran cerita pada avatar
 avatar story taps	ketukan cerita pada avatar
+# context: a switch under Hide Stories on the Chat list page. The story bar is the row of story circles above the chat list.
+Only stories from chats you're in	Hanya cerita dari chat yang kamu ikuti
+# context: that switch's summary.
+Channels and groups you haven't joined, like one you only opened from a link, stay out of the story bar above your chats. Their profiles still show their stories.	Kanal dan grup yang belum kamu ikuti, seperti yang hanya kamu buka dari tautan, tidak muncul di bilah cerita di atas chat kamu. Profilnya tetap menampilkan ceritanya.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Hide Stories that keeps the story bar to chats you're in.
+story bar kept to chats you're in	bilah cerita hanya untuk chat yang kamu ikuti
 # After editing, run python scripts/gen-l10n.py from the repository root.
 %1$d item in that file isn't a setting this version of HushTelegram knows, so it'll be left out.	%1$d item dalam file itu bukan pengaturan yang dikenali versi HushTelegram ini, jadi tidak akan disertakan.
 %1$d items in that file aren't settings this version of HushTelegram knows, so they'll be left out.	%1$d item dalam file itu bukan pengaturan yang dikenali versi HushTelegram ini, jadi tidak akan disertakan.
@@ -553,6 +559,24 @@ Asks Send or Cancel before a voice message you recorded goes out. The recording 
 Ask before sending a round video message	Tanya dulu sebelum mengirim pesan video bulat
 # context: Summary of the Ask before sending a round video message switch. Send and Cancel are the dialog's buttons
 Asks Send or Cancel before a round video message you recorded goes out. The recording pauses first, and Cancel leaves it paused, ready to play, delete or send.	Menanyakan Kirim atau Batal sebelum pesan video bulat yang Anda rekam terkirim. Rekaman dijeda dulu, dan Batal membiarkannya terjeda, siap diputar, dihapus, atau dikirim.
+# context: Conversations page switch title, under Ask before sending a round video message. When on, the microphone/camera button that records voice and round video messages in a chat's message box is hidden (#140).
+Hide the record button	Sembunyikan tombol rekam
+# context: that switch's summary. Send is Telegram's send button (Telegram key Send; use its applied translation). Round video messages are Telegram's video messages in a circle.
+The microphone and camera button in a chat's message box goes away, so no voice or round video message starts by accident. Typing still brings up Send, and attachments work as before.	Tombol mikrofon dan kamera di kotak pesan obrolan hilang, jadi pesan suara atau video bulat tidak terekam tanpa sengaja. Saat mengetik, Kirim tetap muncul, dan lampiran tetap berfungsi seperti biasa.
+# context: Conversations page switch title, under Hide the record button. When on, the record button in a chat's message box records voice messages only and a tap no longer switches it to round video (#140).
+Record voice messages only	Rekam pesan suara saja
+# context: that switch's summary. The record button is the microphone in a chat's message box; round video is Telegram's video message in a circle.
+The record button in a chat's message box stays a microphone. A tap no longer switches it to round video. Applies to chats you open after turning it on.	Tombol rekam di kotak pesan obrolan tetap berupa mikrofon. Ketukan tidak lagi mengubahnya ke video bulat. Berlaku untuk obrolan yang Anda buka setelah mengaktifkannya.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that hides the record button in a chat's message box (#140).
+hiding the record button	menyembunyikan tombol rekam
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that keeps the record button on voice messages, never round video (#140).
+the record button recording voice only	tombol rekam yang hanya merekam suara
+# context: Conversations page switch title, under Record voice messages only. When on, the record button in a chat's message box records round video messages only: it opens on round video, a tap doesn't switch it to voice, and holding it never records a voice message (#140).
+Record round video messages only	Rekam pesan video bulat saja
+# context: that switch's summary. The record button is the microphone or camera in a chat's message box; round video is Telegram's video message in a circle.
+The record button in a chat's message box opens on round video, and holding it never records a voice message. Applies to chats you open after turning it on.	Tombol rekam di kotak pesan obrolan dibuka dalam mode video bulat, dan menahannya tidak pernah merekam pesan suara. Berlaku untuk obrolan yang Anda buka setelah mengaktifkannya.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that keeps the record button on round video messages, never voice (#140).
+the record button recording round video only	tombol rekam yang hanya merekam video bulat
 # context: Title of the switch on the Conversations page (#79) that asks before a typed text message goes out
 Ask before sending a message	Tanya dulu sebelum mengirim pesan
 # context: Summary of the Ask before sending a message switch. Send and Cancel are the dialog's buttons; silent messages are the ones sent without sound from the send button's menu
@@ -998,8 +1022,16 @@ Battery optimization: On	Pengoptimalan baterai: Aktif
 Battery optimization: Off	Pengoptimalan baterai: Nonaktif
 # context: Notification status line naming the UnifiedPush app's state; %1$s is a whole sentence such as "Telegram's wake-ups come through ntfy."
 UnifiedPush: %1$s	UnifiedPush: %1$s
-# context: Notification status, under a reply from Telegram that carries the error name APP_PUSH_APIKEY_MISSING. Keep the error name as it is
-APP_PUSH_APIKEY_MISSING means Telegram's servers have no push key set up for this app. That's configured on Telegram's side, so no setting on this phone fixes it.	APP_PUSH_APIKEY_MISSING berarti server Telegram tidak memiliki kunci push yang disiapkan untuk aplikasi ini. Itu diatur di pihak Telegram, jadi tidak ada setelan di ponsel ini yang bisa memperbaikinya.
+# context: Notification status, the %3$s value in "Telegram's reply to account %1$s on %2$s: %3$s, %4$s" when Telegram turned the sign-up down because the app uses the person's own API ID. Name the API ID as in "Enter your API ID"
+Refused for your own API ID	Ditolak untuk ID API Anda sendiri
+# context: Notification status, under the replies when Telegram answered APP_PUSH_APIKEY_MISSING, which it does for an app patched with the person's own API ID. Keep the error name as it is
+Telegram's servers have no push key for your own API ID, so they turn this sign-up down (APP_PUSH_APIKEY_MISSING). That's expected, and no setting on this phone changes it.	Server Telegram tidak punya kunci push untuk ID API Anda sendiri, jadi pendaftaran ini ditolak (APP_PUSH_APIKEY_MISSING). Itu wajar, dan tidak ada pengaturan di ponsel ini yang bisa mengubahnya.
+# context: Notification status, under "Keep-Alive Service and Background Connection on: Yes" after a refused push sign-up: Telegram's own connection (those two switches) is what still brings notifications
+Your notifications come over Telegram's own connection instead, so they still arrive while Telegram is closed.	Notifikasi Anda datang lewat koneksi Telegram sendiri, jadi tetap masuk saat Telegram ditutup.
+# context: Notification status, when Telegram's own connection brings notifications and Android optimizes Telegram's battery or restricts it. The button below is "Open app info" or "Open battery optimization"
+Android may stop Telegram's own connection after you leave the app. To keep it running, let Telegram use the battery without limits. The button below opens that setting.	Android bisa menghentikan koneksi Telegram sendiri setelah Anda keluar dari aplikasi. Agar tetap berjalan, izinkan Telegram memakai baterai tanpa batasan. Tombol di bawah membuka pengaturan itu.
+# context: Notification status, when Android refused to run the Keep-Alive Service in front while Telegram was in the background. Name the service as Telegram's own Keep-Alive Service switch does (NotificationsService)
+Android kept the Keep-Alive Service from starting while Telegram was in the background, so some messages may have waited until you opened Telegram.	Android tidak mengizinkan Biarkan Layanan Tetap Menyala dimulai saat Telegram di latar belakang, jadi beberapa pesan mungkin tertunda sampai Anda membuka Telegram.
 # context: Button in the Notification status dialog, shown when Android restricts Telegram in the background, or from Android 12 when it optimizes Telegram's battery; it opens Android's App info page for Telegram, where those are set. Then the toast when that page can't open
 Open app info	Buka info aplikasi
 Couldn't open app info. Open Android settings.	Info aplikasi tidak bisa dibuka. Buka setelan Android.
@@ -1026,6 +1058,12 @@ Keep your location from Mini Apps	Sembunyikan lokasi Anda dari aplikasi mini
 Mini Apps are told your phone's location isn't available, and web pages opened in Telegram are refused it. A page that already had it keeps it until you close it. Sites can still guess a rough area from your connection. Sending your location in a chat works as before.	Aplikasi mini diberi tahu bahwa lokasi ponsel Anda tidak tersedia, dan halaman web yang dibuka di Telegram tidak mendapatkannya. Halaman yang sudah mendapatkannya tetap memilikinya sampai Anda menutupnya. Situs masih bisa menebak perkiraan area dari koneksi Anda. Mengirim lokasi Anda di chat tetap berfungsi seperti biasa.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the location part of Open links externally: keeping the phone's location from Mini Apps and web pages opened in Telegram
 Mini App and web page location	lokasi untuk aplikasi mini dan halaman web
+# context: Links page switch title, under Open links externally, off by default. When on, a link hidden behind text or a bot's link button opens on the first tap, without Telegram's Open Link question (#154).
+Open links without asking	Buka tautan tanpa bertanya
+# context: that switch's summary. Open Link is the title (Telegram key OpenUrlTitle, each language's applied text) of Telegram's own question before it opens a hidden link. Open links externally is the switch above it on the same page.
+A link hidden behind text, or a bot's link button, opens on the first tap without Telegram's Open Link question. An address that could pass for another site still asks first. Open links externally still decides where it opens.	Tautan yang tersembunyi di balik teks, atau tombol tautan bot, terbuka pada ketukan pertama tanpa pertanyaan Buka Tautan dari Telegram. Alamat yang bisa menyamar sebagai situs lain tetap bertanya dulu. Buka tautan di luar aplikasi tetap menentukan tempat tautan dibuka.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'Mini App and web page location'.
+opening links without asking	membuka tautan tanpa bertanya
 # context: Third choice in the Export diagnostic report dialog, after Copy quick report and Save full report, and the title of the preview dialog it opens. Short, like the other two choices
 Preview the report	Lihat laporan dulu
 # context: Line under the Preview the report choice. The preview shows the report and lets you untick its parts before Copy or Save
@@ -1574,6 +1612,18 @@ Names given on this phone	Nama yang diberikan di ponsel ini
 %1$d names	%1$d nama
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows names given on this phone
 names given on this phone	nama yang diberikan di ponsel ini
+# context: Profiles section switch title, under Show user and chat IDs, off by default. When on, a long press on the name at the top of a person's, bot's, group's or channel's profile copies it, and the profile's three-dot menu gets Copy name (#145).
+Copy profile names	Salin nama profil
+# context: that switch's summary when this build has the long press. Copy name is the menu row the switch adds to a profile's three-dot menu.
+Long press the name at the top of a person's, bot's, group's or channel's profile to copy it. The profile's menu gets Copy name too.	Tekan lama nama di bagian atas profil orang, bot, grup, atau kanal untuk menyalinnya. Menu profil juga mendapat Salin nama.
+# context: the same switch's summary when this build only has the menu row. Copy name is the menu row the switch adds to a profile's three-dot menu.
+A profile's menu gets Copy name, which copies the name of a person, bot, group or channel.	Menu profil mendapat Salin nama, yang menyalin nama orang, bot, grup, atau kanal.
+# context: Row in a profile's three-dot menu, under the ID rows. A tap copies the name the profile shows.
+Copy name	Salin nama
+# context: Short toast after Copy name, or a long press on a profile's name, put the name on the clipboard.
+Name copied	Nama disalin
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that copies a profile's name when you long press it (#145).
+copying a profile's name with a long press	menyalin nama profil dengan tekan lama
 # context: short message after Stop tracking
 Stopped tracking	Tidak dilacak lagi
 # context: short message after Track this user
@@ -2072,6 +2122,12 @@ Everything here is already selected	Semua di sini sudah dipilih
 Adds a Select all button to the bar that shows while you pick messages, in chats and in a chat's shared media. It selects everything loaded, newest first, up to Telegram's limit of 100.	Menambahkan tombol Pilih semua ke bilah yang muncul saat kamu memilih pesan, di chat dan di media bersama sebuah chat. Tombol ini memilih semua yang sudah dimuat, dari yang terbaru, hingga batas Telegram yaitu 100.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Select all button in chats.
 selecting every loaded message in a chat	memilih semua pesan yang dimuat di chat
+# context: Message menu page switch title, off by default. When on, the bar that shows while you pick messages in a chat gets a Hide for me button that hides every picked message on this phone at once (#129).
+Hide selected messages	Sembunyikan pesan yang dipilih
+# context: that switch's summary. Hide for me is the button's label and the message menu item it matches. Add Hide for me to the message menu is the switch above it on the same page, which this one needs on.
+Adds a Hide for me button to the bar that shows while you pick messages. Everything you picked leaves the chat on this phone at once, with nothing sent to Telegram. Works while Add Hide for me to the message menu is on.	Menambahkan tombol Sembunyikan untukku ke bilah yang muncul saat kamu memilih pesan. Semua yang kamu pilih hilang dari chat di ponsel ini sekaligus, tanpa ada yang dikirim ke Telegram. Berfungsi selama Tambahkan Sembunyikan untukku ke menu pesan aktif.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'selecting every loaded message in a chat'.
+hiding selected messages at once	menyembunyikan pesan yang dipilih sekaligus
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Select all button in a chat's shared media.
 selecting everything in shared media	memilih semua di media bersama
 # context: Switch on the Playback page under Voice messages in the music player (#77). It gives voice messages the next and previous buttons Telegram gives songs.
@@ -2250,6 +2306,14 @@ None. Tap to pick colors or a picture.	Tidak ada. Ketuk untuk memilih warna atau
 Banner removed.	Banner dihapus.
 # context: Toast once the picture picked for the Chat list banner is saved and shows on the chat list's top bar. Must fit two short toast lines.
 Banner picture saved.	Gambar banner disimpan.
+# context: Row title on the Look and feel page right under Chat list banner (#116), the title of its list of percents, and the label in the settings import preview, as in "Banner opacity: 100% to 60%". How opaque the banner on the chat list's top bar is.
+Banner opacity	Opasitas banner
+# context: Summary of the Banner opacity row. %1$s is the picked percent, such as 60%. Below 100%, the top bar's own color, or the blurred list Telegram paints there, shows through the banner. Must fit two short lines.
+%1$s. Lower lets Telegram's bar show through.	%1$s. Nilai lebih rendah membuat bilah Telegram terlihat tembus.
+# context: Row title on the Look and feel page under Banner opacity (#116), the title of its list of percents, and the label in the settings import preview, as in "Banner picture zoom: 100% to 150%". How far a picture banner is zoomed in, keeping its middle in view. Gradients aren't zoomed.
+Banner picture zoom	Zoom gambar banner
+# context: Summary of the Banner picture zoom row. %1$s is the picked percent, such as 150%. Above 100%, the middle of the person's banner picture fills the bar, larger. Must fit two short lines.
+%1$s. Higher shows the middle of your picture larger.	%1$s. Nilai lebih tinggi menampilkan bagian tengah gambar Anda lebih besar.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of New Year look all year that paints the chat list's top bar with colors or a picture.
 the chat list banner	banner daftar obrolan
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Bookmark in the message menu and the Bookmarks page
@@ -2569,3 +2633,9 @@ Larger	Lebih besar
 %1$s. A bigger size shows fewer, bigger stickers in the sticker panel and its search. A chat picks this up the next time you open it.	%1$s. Ukuran yang lebih besar menampilkan lebih sedikit stiker, tetapi lebih besar, di panel stiker dan pencariannya. Obrolan menerapkannya saat Anda membukanya lagi.
 # context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets how big stickers show in the sticker panel.
 sticker size in the sticker panel	ukuran stiker di panel stiker
+# context: Switch title under Save downloaded files, shown only in a patched Plus Messenger (#125). It brings back Plus Messenger's own storage folder rows, which Plus's Play build hides.
+Plus's own storage folder settings	Setelan folder penyimpanan milik Plus
+# context: Summary under that switch. Plus Settings, Use external main folder, Use Telegram data path and Move Files Now are Plus Messenger's own labels, which Plus shows in English only: keep them in English. Shared Media is Telegram's applied label for this language (translations.telegram.org key SharedMedia). Internal storage and Android/data are folder places: translate Internal storage as Android's Files app does, keep Android/data as it is. All files access is Android's name for the special app access page.
+Plus Settings > Shared Media shows Use external main folder, Use Telegram data path and Move Files Now again, which this Plus build hides. Use external main folder moves Plus's files out of Android/data into Internal storage, where file managers can open them, and asks for All files access the first time.	Plus Settings > Media Bersama kembali menampilkan Use external main folder, Use Telegram data path, dan Move Files Now, yang disembunyikan build Plus ini. Use external main folder memindahkan file Plus dari Android/data ke Penyimpanan internal, tempat pengelola file bisa membukanya, dan meminta Akses semua file saat pertama kali.
+# context: Noun phrase in a status line, shown only in a patched Plus Messenger. It names the part of Save downloaded files that brings back Plus Messenger's own storage folder rows.
+Plus Messenger's own storage folder settings	setelan folder penyimpanan milik Plus Messenger

@@ -77,11 +77,30 @@ public final class CallVideoCapture {
     }
 
     /**
+     * Another picture than the 1-1 layout (group calls: {@link GroupVideoScene}). {@link #grab} runs on the
+     * main thread while the render thread is idle, {@link #draw} on the render thread on a black canvas.
+     */
+    interface Scene {
+        /** Copies what the next frame shows; false skips the frame. */
+        boolean grab(int width, int height);
+
+        void draw(Canvas canvas, int width, int height);
+    }
+
+    /**
      * Patch hook at the start of TextureViewRenderer.renderFrame (native render thread, every frame
      * of every call video window). {@code name} is the renderer's resourceName.
      */
     public static void onRender(TextureView view, String name) {
-        if (!listening || view == null || name == null) return;
+        if (view == null) return;
+        if (GroupVideoScene.isListening()) {
+            try {
+                GroupVideoScene.onFrame(view);
+            } catch (Throwable failure) {
+                NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "group render hook failed", failure);
+            }
+        }
+        if (!listening || name == null) return;
         try {
             int slot = -1;
             for (int index = 0; index < NAMES.length; index++) {
@@ -150,6 +169,7 @@ public final class CallVideoCapture {
     private final HandlerThread renderThread;
     private final Handler render;
     private final Thread drainThread;
+    private final Scene scene;       // null: the 1-1 layout
 
     private volatile boolean running = true;
     private volatile boolean failed;
@@ -184,8 +204,9 @@ public final class CallVideoCapture {
     private final Runnable pauseToast = this::showPauseToast;
 
     private CallVideoCapture(Context context, PauseTimeline timeline, String peerName, int[] quality, int bitRate,
-            String mime, File file) throws IOException {
+            String mime, File file, Scene scene) throws IOException {
         this.context = context;
+        this.scene = scene;
         this.timeline = timeline;
         this.peerName = peerName == null ? "" : peerName;
         this.periodMs = Math.max(1, 1000 / quality[2]);
@@ -263,6 +284,12 @@ public final class CallVideoCapture {
      * falls back to H.264 ({@link #codecFallback()}).
      */
     static CallVideoCapture start(Context context, int quality, String codec, String peerName, PauseTimeline timeline) {
+        return start(context, quality, codec, peerName, timeline, null);
+    }
+
+    /** Like {@link #start(Context, int, String, String, PauseTimeline)} with another picture ({@code scene}). */
+    static CallVideoCapture start(Context context, int quality, String codec, String peerName, PauseTimeline timeline,
+            Scene scene) {
         int level = quality >= 0 && quality < QUALITIES.length ? quality : DEFAULT_QUALITY;
         boolean hevc = RecordingCodecs.HEVC.equals(RecordingCodecs.videoCodec(codec));
         if (hevc && !CodecSupport.canEncodeHevc()) {
@@ -271,18 +298,19 @@ public final class CallVideoCapture {
         }
         if (hevc) {
             CallVideoCapture capture = start(context, level, MediaFormat.MIMETYPE_VIDEO_HEVC, RecordingCodecs.HEVC,
-                peerName, timeline);
+                peerName, timeline, scene);
             if (capture != null) return capture;
             NezumiLog.w(Patch.CALL_RECORDING, TAG, "H.265 encoder setup failed, falling back to H.264");
-            capture = start(context, level, MediaFormat.MIMETYPE_VIDEO_AVC, RecordingCodecs.AVC, peerName, timeline);
+            capture = start(context, level, MediaFormat.MIMETYPE_VIDEO_AVC, RecordingCodecs.AVC, peerName, timeline,
+                scene);
             if (capture != null) capture.codecFallback = true;
             return capture;
         }
-        return start(context, level, MediaFormat.MIMETYPE_VIDEO_AVC, RecordingCodecs.AVC, peerName, timeline);
+        return start(context, level, MediaFormat.MIMETYPE_VIDEO_AVC, RecordingCodecs.AVC, peerName, timeline, scene);
     }
 
     private static CallVideoCapture start(Context context, int level, String mime, String codec, String peerName,
-            PauseTimeline timeline) {
+            PauseTimeline timeline, Scene scene) {
         int[] chosen = QUALITIES[level];
         int bitRate = RecordingCodecs.videoBitRate(level, codec);
         File file = null;
@@ -290,7 +318,8 @@ public final class CallVideoCapture {
             File dir = new File(context.getCacheDir(), "nezumi_call_rec");
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cache dir");
             file = File.createTempFile("video_", ".mp4", dir);
-            CallVideoCapture capture = new CallVideoCapture(context, timeline, peerName, chosen, bitRate, mime, file);
+            CallVideoCapture capture = new CallVideoCapture(context, timeline, peerName, chosen, bitRate, mime, file,
+                scene);
             NezumiLog.i(Patch.CALL_RECORDING, TAG, "video start " + RecordingCodecs.videoLabel(codec) + " " + capture.width
                 + "x" + capture.height + " @" + chosen[2] + "fps " + bitRate / 1000 + "kbps");
             MAIN.post(() -> {
@@ -323,6 +352,12 @@ public final class CallVideoCapture {
             boolean foreground = CallScreen.isForeground(context);
             updatePause(foreground);
             if (!foreground || failed || renderBusy) return;
+            if (scene != null) {
+                if (!scene.grab(width, height)) return;
+                renderBusy = true;
+                render.post(this::drawFrame);
+                return;
+            }
             long now = System.nanoTime();
             drawRemote = grab(live(REMOTE_FULL, REMOTE_MINI, now), true);
             drawLocal = grab(live(LOCAL_FULL, LOCAL_MINI, now), false);
@@ -410,7 +445,9 @@ public final class CallVideoCapture {
             Canvas canvas = surface.lockHardwareCanvas();
             try {
                 canvas.drawColor(Color.BLACK);
-                if (drawRemote) {
+                if (scene != null) {
+                    scene.draw(canvas, width, height);
+                } else if (drawRemote) {
                     Bitmap bitmap = remoteBitmap;
                     float scale = Math.max(width / (float) bitmap.getWidth(), height / (float) bitmap.getHeight());
                     int cropWidth = Math.min(bitmap.getWidth(), Math.round(width / scale));
@@ -423,7 +460,7 @@ public final class CallVideoCapture {
                 } else {
                     drawName(canvas);
                 }
-                if (drawLocal) {
+                if (scene == null && drawLocal) {
                     Bitmap bitmap = localBitmap;
                     float margin = width * 0.04f;
                     float radius = width * 0.03f;

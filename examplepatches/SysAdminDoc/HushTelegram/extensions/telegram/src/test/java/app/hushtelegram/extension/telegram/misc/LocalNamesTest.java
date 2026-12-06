@@ -712,7 +712,7 @@ public class LocalNamesTest {
         for (String toast : toasts) {
             assertTrue(toast, toast.length() <= 64);
             assertFitsATwoLineToast("en", String.format(Locale.ROOT, toast, LocalNames.MAX_NAMES));
-            for (String language : new String[]{"bg", "de", "es", "in", "it", "pt-rbr", "tr", "zh-hans"}) {
+            for (String language : new String[]{"bg", "de", "es", "in", "it", "pt-rbr", "ru", "tr", "zh-hans"}) {
                 String row = L10nTablesForTests.of(language).get(toast);
                 assertNotNull(language + ": " + toast, row);
                 assertTrue(language + ": " + row, row.length() <= 80);

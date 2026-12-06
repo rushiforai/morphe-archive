@@ -16,16 +16,20 @@ import java.util.Locale;
 import app.hushpinterest.extension.shared.settings.StringSetting;
 
 /**
- * The color the red Save button on a pin you open is painted, saved as "#RRGGBB", or empty for
- * Pinterest's own red. Whatever reaches it is cleaned first ({@link #clean}), so what's saved is
- * always a color or nothing.
+ * A color HushPinterest paints one of Pinterest's red pieces, saved as "#RRGGBB", or empty for
+ * Pinterest's own red: the Save button on a pin you open ({@link #SAVE_BUTTON_COLOR}), or the dot
+ * on Notifications ({@link #NAV_BADGE_COLOR}). Whatever reaches one is cleaned first
+ * ({@link #clean}), so what's saved is always a color or nothing.
  *
- * <p>It isn't a switch or a list, so it lives here rather than in {@link Settings}. A settings
- * file carries it beside the muted words ({@link SettingsBackup#TEXTS}).
+ * <p>They aren't switches or lists, so they live here rather than in {@link Settings}. A settings
+ * file carries them beside the muted words ({@link SettingsBackup#TEXTS}).
  */
 public final class SaveButtonColorSetting extends StringSetting {
     public static final SaveButtonColorSetting SAVE_BUTTON_COLOR =
             new SaveButtonColorSetting("hushpinterest_save_button_color");
+    /** The dot on Notifications, in the bottom bar and at the top of Home (#48). */
+    public static final SaveButtonColorSetting NAV_BADGE_COLOR =
+            new SaveButtonColorSetting("hushpinterest_nav_badge_color");
 
     SaveButtonColorSetting(String key) {
         super(key, "");

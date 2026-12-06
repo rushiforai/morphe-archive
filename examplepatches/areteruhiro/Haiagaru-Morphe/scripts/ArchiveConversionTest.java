@@ -15,6 +15,9 @@ public final class ArchiveConversionTest {
             byte[] result=(byte[])convert.invoke(null,Enum.valueOf((Class)route,format),target,html.getBytes(StandardCharsets.UTF_8));String dat=new String(result,"MS932");
             ok(dat.contains("&#120143; &#128512;"));ok(dat.contains("&#65039;")&&dat.contains("&#8205;"));ok(dat.contains("<br>二行目"));ok(dat.endsWith("<>題名&#120143;\n"));
         }
+        Method message=method(ArchivedThreadImporter.class,"datMessage",String.class);
+        ok("一行<br>二行".equals(message.invoke(null,"一行<br>\n二行")));
+        ok("一行<br><br>二行".equals(message.invoke(null,"一行<br><br>二行")));
         if(args.length>0){byte[] result=(byte[])convert.invoke(null,Enum.valueOf((Class)route,"KAKO"),target,Files.readAllBytes(Path.of(args[0])));String dat=new String(result,"MS932");ok(dat.contains("&#120143;の設定画面"));ok(dat.contains("ID:G5XCUTt1H"));ok(dat.contains("(JP 0H8a-nw5Y)"));}
         StringBuilder large=new StringBuilder("<h1 id=\"threadtitle\">大きな過去ログ</h1>");
         for(int n=1;n<=1000;n++)large.append("<div id=\"").append(n).append("\" class=\"post\"><div class=\"post-header\"><span class=\"postusername\">名前</span><span class=\"date\">2026/06/15</span></div><div class=\"post-content\">本文𝕏 😀</div></div>");

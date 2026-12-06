@@ -5,6 +5,9 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
+    private const val XRECORDER_CERT_SHA256 =
+        "11D5525D76147B28FC6D974ABC56710576CF14A7CE78CF8E75FD8A67E312CEC0"
+
     val COMPATIBILITY_17TRACK = Compatibility(
         name = "17TRACK",
         packageName = "yqtrack.app",
@@ -16,44 +19,52 @@ object Constants {
         )
     )
 
-    val COMPATIBILITY_WRESTLINGREVOLUTION = Compatibility(
-        name = "Wrestling Revolution",
-        packageName = "air.WRCareer",
+    val COMPATIBILITY_AUTOCLICKER = Compatibility(
+        name = "Auto Clicker",
+        packageName = "com.truedevelopersstudio.automatictap.autoclicker",
         apkFileType = ApkFileType.APK,
-        appIconColor = 0xD32F2F,
+        appIconColor = 0x2962FF,
+        signatures = setOf(
+            // SHA-256 do certificado lido de META-INF/GOOGPLAY.RSA com keytool -printcert.
+            "3978336c89d5429f50a756f68582160b0dc0332aa82f7056faa52bfc4fed35a2"
+        ),
         targets = listOf(
-            // Version analyzed and confirmed by reverse engineering of the APK.
-            AppTarget(version = "2.150.64")
+            // APK analisado: SHA-256 2A48AF68982BFF95588B740AAED2DE2994DD1A26A419CD66DB929B13CEBB3975.
+            AppTarget(version = "2.3.0", versionCode = 93)
         )
     )
 
-    val COMPATIBILITY_NEWSTARSOCER = Compatibility(
-        name = "New Star Soccer",
-        packageName = "com.newstargames.newstarsoccer",
+    val COMPATIBILITY_AUTOCLICKER_FOR_GAMES = Compatibility(
+        name = "Auto Clicker (for Games)",
+        packageName = "autoclicker.clicker.autoclickerapp.autoclickerforgames",
         apkFileType = ApkFileType.APKS,
-        appIconColor = 0x1B5E20,
+        appIconColor = 0xEF6C00,
         signatures = setOf(
-            // SHA-256 do certificado do base.apk analisado (v1/v2/v3 e Source Stamp).
-            "bec73a9ac3f4e7da49ab4f5ecc56fe3162011fe87d6eba0eb6454bd167dd8086"
+            // SHA-256 do certificado v3 do base.apk analisado (CN=Android do bundle
+            // APKCubed, com Source Stamp; builds de loja podem divergir).
+            "fa3a2c75b2a9abeb8c5acdd1bb83812fa566315792a132105311085937359b41"
         ),
         targets = listOf(
-            // APKS analisado: SHA-256 bc76b635a3ac82967e6973273485abb27796b67975653ad7827691211bb796c3.
-            AppTarget(version = "4.34", versionCode = 142)
+            // APKS analisado: SHA-256 57D8EC171F5208CCF7F5E4CA4F86C0AE20FD0C55D9CACD9DA462EB9DBC873D21.
+            // base.apk:          2D6D004FC1FB09D8A625CC864A768F94C0A461D32A2D0A7671CA48B522F6005E.
+            AppTarget(version = "1.4.9", versionCode = 54, minSdk = 29)
         )
     )
 
-    val COMPATIBILITY_MYTHERAPY = Compatibility(
-        name = "MyTherapy",
-        packageName = "eu.smartpatient.mytherapy",
+    val COMPATIBILITY_CLEANX = Compatibility(
+        name = "CleanX",
+        packageName = "com.xstudios.cleanx",
         apkFileType = ApkFileType.APKS,
-        appIconColor = 0x0F9D58,
+        appIconColor = 0x00897B,
         signatures = setOf(
-            // SHA-256 do certificado do base.apk analisado (v2/v3, Source Stamp à parte).
-            "3099a23a0569e918f79d43bc144622c245e18e8928f997a9a8c883c9348ed5f7"
+            // SHA-256 do certificado v3 do base.apk analisado (Play App Signing;
+            // o Source Stamp 3257d599... fica à parte, como nos demais alvos).
+            "06574eabea542aeaabb5c26ed2c0a9a5bb142146349dc4948eb5dda8f438eb1d"
         ),
         targets = listOf(
-            // APKS analisado: SHA-256 953265d0c5b12b3cc40ac81765acd3c0123b13369b820940352cc865e8a855a2.
-            AppTarget(version = "4.16.2", versionCode = 4016002)
+            // Bundle analisado: SHA-256 c51571ef74da203da7fc485afa48dc07d55ee812eb40c3349066c9135a5e617e.
+            // base.apk:          80d3de828e682e84d69a803c8e86c562dd4f4fda45dc137f9cec188e43fd9afa.
+            AppTarget(version = "1.0.10", versionCode = 37, minSdk = 32)
         )
     )
 
@@ -69,6 +80,52 @@ object Constants {
         targets = listOf(
             // APKS analisado: SHA-256 0FD4E0BC0E6A00331FEE7AE1DAC188A46F07935EE46CEB9A2F7CD43E6B57DE6E.
             AppTarget(version = "2.5.5", versionCode = 229)
+        )
+    )
+
+    val COMPATIBILITY_LIBRA = Compatibility(
+        name = "Libra Weight Manager",
+        packageName = "net.cachapa.libra",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x2196F3,
+        signatures = setOf(
+            // SHA-256 do certificado v2/v3 do base.apk analisado (Source Stamp 3257d599... à parte).
+            "2546053cee9013e04b2cd650d53e60dc757f0b48cd190ea47783da169cc05935"
+        ),
+        targets = listOf(
+            // Bundle analisado: SHA-256 FFD65D77227A545B879DD93F05A1294F5ECD96443F3F409EE3931255A2802CFA.
+            // base.apk: 0ACD47D2C877BC6CB71F1CC6590DC28E70426C6DF2DB32EEEAAFB213F1519672.
+            AppTarget(version = "4.9.17", versionCode = 1064, minSdk = 28)
+        )
+    )
+
+    val COMPATIBILITY_MYTHERAPY = Compatibility(
+        name = "MyTherapy",
+        packageName = "eu.smartpatient.mytherapy",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0F9D58,
+        signatures = setOf(
+            // SHA-256 do certificado do base.apk analisado (v2/v3, Source Stamp à parte).
+            "3099a23a0569e918f79d43bc144622c245e18e8928f997a9a8c883c9348ed5f7"
+        ),
+        targets = listOf(
+            // APKS analisado: SHA-256 0a0958266aa671454e32ab5cec6fc3bb80a0eb002634a096b8c9d525ff7ff302.
+            AppTarget(version = "4.18.3", versionCode = 4018003)
+        )
+    )
+
+    val COMPATIBILITY_NEWSTARSOCCER = Compatibility(
+        name = "New Star Soccer",
+        packageName = "com.newstargames.newstarsoccer",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x1B5E20,
+        signatures = setOf(
+            // SHA-256 do certificado do base.apk analisado (v1/v2/v3 e Source Stamp).
+            "bec73a9ac3f4e7da49ab4f5ecc56fe3162011fe87d6eba0eb6454bd167dd8086"
+        ),
+        targets = listOf(
+            // APKS analisado: SHA-256 bc76b635a3ac82967e6973273485abb27796b67975653ad7827691211bb796c3.
+            AppTarget(version = "4.34", versionCode = 142)
         )
     )
 
@@ -89,18 +146,66 @@ object Constants {
         )
     )
 
-    val COMPATIBILITY_AUTOCLICKER = Compatibility(
-        name = "Auto Clicker",
-        packageName = "com.truedevelopersstudio.automatictap.autoclicker",
+    val COMPATIBILITY_POCOLAUNCHER = Compatibility(
+        name = "POCO Launcher",
+        packageName = "com.mi.android.globallauncher",
         apkFileType = ApkFileType.APK,
-        appIconColor = 0x2962FF,
+        appIconColor = 0xFFD400,
         signatures = setOf(
-            // SHA-256 do certificado lido de META-INF/GOOGPLAY.RSA com keytool -printcert.
-            "3978336c89d5429f50a756f68582160b0dc0332aa82f7056faa52bfc4fed35a2"
+            // SHA-256 do certificado do APK analisado (v1/v2/v3 Xiaomi).
+            "c9009d01ebf9f5d0302bc71b2fe9aa9a47a432bba17308a3111b75d7b2149025"
         ),
         targets = listOf(
-            // APK analisado: SHA-256 2A48AF68982BFF95588B740AAED2DE2994DD1A26A419CD66DB929B13CEBB3975.
-            AppTarget(version = "2.3.0", versionCode = 93)
+            // APK analisado: SHA-256 6b7404669c2f5005d3a3e9e12a42fe9be5c92566730f7d7f94469d0fa87b5ace.
+            AppTarget(
+                version = "RELEASE-7.50.06.2599-10091027",
+                versionCode = 750062599,
+                minSdk = 34,
+            )
+        )
+    )
+
+    val COMPATIBILITY_RECOVER_DELETED_MESSAGES = Compatibility(
+        name = "Recover Deleted Messages",
+        packageName = "recover.deleted.messages.business.messagerecovery",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x8E24AA,
+        signatures = setOf(
+            // SHA-256 do certificado v2/v3 do base.apk analisado (CN=Android do bundle
+            // APKCubed, com Source Stamp; builds de loja podem divergir).
+            "0eeb6ad625718cdd69e1f65a1a74ac0bc84e409c106729551f4257240bc6da1e"
+        ),
+        targets = listOf(
+            // Bundle analisado: SHA-256 F636E2B4479C241D0F9DAE9B08506975012F3341591D865FC02C7F46865270EC.
+            // base.apk:          80FD14942727E1C4B9D6CC813714C4576CC77CEC3895B501CF36AB3B20D27C7B.
+            AppTarget(version = "1.0.30", versionCode = 30, minSdk = 24)
+        )
+    )
+
+    val COMPATIBILITY_VIDEODOWNLOADER = Compatibility(
+        name = "Video Downloader",
+        packageName = "video.downloader.videodownloader.tube",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x4CAF50,
+        signatures = setOf(
+            // SHA-256 do signer principal do base.apk analisado (v2/v3 + Source Stamp à parte).
+            "3d02743113dfa5cf13634dd9cc0494dfe5fa140ffd07265f8bbb831d1f6cc999"
+        ),
+        targets = listOf(
+            // Bundle analisado: SHA-256 6E40EFF01BBFB2D00012C7291DF53FD4C314D56993F2A50D2C9C16DE54B8AE6D.
+            // base.apk:          56BCC224730D845411989F8EB784AFBF0B6808E7A2BE5E0360CD2952825302C4.
+            AppTarget(version = "1.49.0", versionCode = 336, minSdk = 24)
+        )
+    )
+
+    val COMPATIBILITY_WRESTLINGREVOLUTION = Compatibility(
+        name = "Wrestling Revolution",
+        packageName = "air.WRCareer",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xD32F2F,
+        targets = listOf(
+            // Version analyzed and confirmed by reverse engineering of the APK.
+            AppTarget(version = "2.150.64")
         )
     )
 
@@ -118,6 +223,18 @@ object Constants {
         )
     )
 
-    private const val XRECORDER_CERT_SHA256 =
-        "11D5525D76147B28FC6D974ABC56710576CF14A7CE78CF8E75FD8A67E312CEC0"
+    /**
+     * Compatibilidade separada apenas para Disable receipt upload, o único patch
+     * ainda não testado em execução e marcado como experimental.
+     */
+    val COMPATIBILITY_XRECORDER_EXPERIMENTAL = Compatibility(
+        name = "XRecorder",
+        packageName = "videoeditor.videorecorder.screenrecorder",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x2962FF,
+        signatures = setOf(XRECORDER_CERT_SHA256),
+        targets = listOf(
+            AppTarget(version = "2.5.6.1", versionCode = 2561002, isExperimental = true)
+        )
+    )
 }

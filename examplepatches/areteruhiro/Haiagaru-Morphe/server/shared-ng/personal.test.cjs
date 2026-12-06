@@ -78,7 +78,7 @@ context.Utilities.base64Encode=v=>Buffer.from(v,'utf8').toString('base64');
 context.Utilities.base64Decode=v=>Buffer.from(v.replace(/\s/g,''),'base64');
 context.Utilities.newBlob=v=>({getBytes:()=>Array.from(Buffer.from(v)),getDataAsString:()=>Buffer.from(v).toString('utf8')});
 context.UrlFetchApp={fetch:(url,options)=>{
- check(locked,'publication lock held through GitHub read/write');calls.push({url,options});
+ check(!locked,'GitHub network I/O runs outside the review lock');calls.push({url,options});
  if(options.method==='put'){
   const payload=JSON.parse(options.payload);const feed=JSON.parse(Buffer.from(payload.content,'base64').toString('utf8'));
   check(feed.full===true&&feed.rules.every(r=>!r.reporter&&!r.sourceScope&&!r.operationId),'only public conditions uploaded');
@@ -90,6 +90,20 @@ context.UrlFetchApp={fetch:(url,options)=>{
 properties.set('GITHUB_FEED_TOKEN','synthetic-token');
 check(context.publishReviewedSharedNg()==='published','first GitHub publication');
 check(context.publishReviewedSharedNg()==='unchanged','unchanged snapshot skips write');
+const normalFetch=context.UrlFetchApp.fetch;
+const contentBytes=Buffer.from(existing,'base64');
+const fixtureSha=crypto.createHash('sha1').update('blob '+contentBytes.length+'\0').update(contentBytes).digest('hex');
+context.Utilities.DigestAlgorithm.SHA_1=2;
+const normalDigest=context.Utilities.computeDigest;
+context.Utilities.computeDigest=(algorithm,value)=>algorithm===2
+ ? Array.from(crypto.createHash('sha1').update(value,'utf8').digest())
+ : normalDigest(algorithm,value);
+context.UrlFetchApp.fetch=(url,options)=>{
+ assert.notEqual(options.method,'put');
+ return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sha:fixtureSha,content:''})};
+};
+check(context.publishReviewedSharedNg()==='unchanged','large-file Contents response compares blob SHA without inline content');
+context.UrlFetchApp.fetch=normalFetch;
 existing=null;putStatus=503;
 assert.throws(()=>context.publishReviewedSharedNg(),/GitHub publish failed: 503/);checks++;
 check(!locked,'export lock released after publication');

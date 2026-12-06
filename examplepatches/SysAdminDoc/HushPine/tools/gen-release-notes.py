@@ -10,6 +10,9 @@ Only the newest releases that fit BUDGET are embedded, counting each release's E
 of its translations. Every release's notes and nine tables went in once, and the class reached
 798 KB, about 14% of the bundle's extension. What's new links the full CHANGELOG for anything
 older. A repo with no release yet embeds nothing, and What's new has nothing to show.
+
+Bullets labeled **Tooling:** or **Docs:** are development-only, so What's new leaves them out and
+en.txt has no summary for them.
 """
 
 import re
@@ -24,6 +27,7 @@ LANGUAGES = ("az", "de", "es", "in", "it", "pt-rBR", "ru", "tr", "zh-Hans")
 # ReleaseNotesData under 150 KB. The newest release goes in even when it alone is larger.
 BUDGET = 140_000
 HEADING = re.compile(r"^## (\d+)\.(\d+)\.(\d+) \(", re.MULTILINE)
+DEV_ONLY = re.compile(r"^\* \*\*(?:Tooling|Docs):\*\* ")
 
 
 def published(text: str) -> str:
@@ -65,10 +69,11 @@ def summaries(english: str) -> str:
     sections = []
     for version, source in releases(english).items():
         summary = written.get(version)
-        if summary is None or bullets(summary) != bullets(source):
+        lines = source.split("\n")
+        shipped = [line for line in lines[1:] if line.startswith("* ") and not DEV_ONLY.match(line)]
+        if summary is None or bullets(summary) != len(shipped):
             print(f"warning: en.txt {name(version)} doesn't line up with the CHANGELOG, embedding the CHANGELOG's bullets")
-            lines = source.split("\n")
-            summary = lines[0] + "\n\n" + "\n".join(line for line in lines[1:] if line.startswith("* "))
+            summary = lines[0] + "\n\n" + "\n".join(shipped)
         sections.append(summary)
     return "\n\n".join(sections) + "\n"
 

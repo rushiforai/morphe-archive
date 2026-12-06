@@ -832,6 +832,7 @@ public final class HomeThreadOrder {
         }catch(Exception ignored){}return row.toString();
     }
     public static boolean click(Object fragment,int action){
+        if (HomeBoardFoldLabels.click(fragment, action)) return true;
         if(action==KEYWORD_DISPLAY_MENU){
             Activity activity=Haiagaru.toolbarActivity(fragment);
             if(activity==null||activity.isFinishing())return false;

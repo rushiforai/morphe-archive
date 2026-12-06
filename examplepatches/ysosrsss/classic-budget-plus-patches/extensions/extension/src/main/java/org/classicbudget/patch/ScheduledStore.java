@@ -89,6 +89,54 @@ public final class ScheduledStore {
         if(found.complex)throw new Exception("Linked transfers and splits are read-only in this TEST editor");
         if(found.transfer!=e.transfer || found.target!=e.target || found.account!=e.account)throw new Exception("Schedule changed during editing. Reopen it. / Zlecenie zmieniło się podczas edycji. Otwórz ponownie.");
     }
+    /**
+     * Enforces Plus end dates (ScheduleEnd) through the normal save path, so changes sync like a user edit:
+     * one occurrence left -> frequency "Once" (posted once and deleted by the desktop/original scheduler);
+     * next date after the end -> the definition is removed. Linked transfers and splits are read-only here:
+     * for them only the forecast stops at the end date. Returns one line per change or warning.
+     */
+    /** Before the original scheduler posts (SyncGate): same rules, for the budget being synced. */
+    public static List<String> beforeScheduler(android.content.Context context, Object budget) throws Exception {
+        return new ScheduledStore(context, budget).applyEndDates();
+    }
+    public List<String> applyEndDates() {
+        List<String> report=new ArrayList<String>();
+        for(Entry e:entries()){
+            String end=ScheduleEnd.parse(e.memo);
+            if(end==null)continue;
+            String action=ScheduleEnd.action(e.date,e.frequency,e.twiceDay,e.memo);
+            String name=(e.payeeName==null||e.payeeName.isEmpty())?ScheduleEnd.strip(e.memo):e.payeeName;
+            if(ScheduleEnd.KEEP.equals(action))continue;
+            if(e.complex){
+                report.add(PlusLang.tr("Not changed (linked transfer or split): ","Bez zmian (powiązany przelew lub podział): ")+name);
+                continue;
+            }
+            try{
+                if(ScheduleEnd.MAKE_ONCE.equals(action)){
+                    e.frequency="Once";
+                    save(e,false);
+                    report.add(PlusLang.tr("Last occurrence, set to Once: ","Ostatnie wystąpienie, ustawiono Jednorazowo: ")+name+" · "+e.date);
+                } else {
+                    save(e,true);
+                    report.add(PlusLang.tr("Ended, removed: ","Zakończone, usunięto: ")+name);
+                    int extra=postedAfter(end);
+                    if(extra>0)report.add(PlusLang.tr("Check: "+extra+" posted after the end date ","Sprawdź: "+extra+" zaksięgowane po dacie końca ")+end+" ("+name+")");
+                }
+            }catch(Exception problem){
+                DavProvider.diagnostic(problem);
+                report.add(PlusLang.tr("Could not update: ","Nie udało się zmienić: ")+name);
+            }
+        }
+        return report;
+    }
+    /** Occurrences the desktop posted after the end date: their memo carries the same marker. */
+    int postedAfter(String end){
+        String sql="SELECT COUNT(*) FROM txnTable WHERE deleted=0 AND dateEnteredFromSchedule IS NOT NULL AND substr(date,1,10)>?"
+            +" AND (memo LIKE ? OR memo LIKE ?)";
+        try(Cursor c=db.rawQuery(sql,new String[]{end,"%koniec "+end+"]%","%end "+end+"]%"})){
+            return c.moveToFirst()?c.getInt(0):0;
+        }
+    }
     static void set(Object b,String method,Class<?> type,Object value)throws Exception { call(b,method,new Class<?>[]{type},value); }
     /** Save or tombstone a definition atomically; version is allocated by the original Knowledge class. */
     public void save(final Entry e, final boolean remove) throws Exception {
@@ -158,7 +206,8 @@ public final class ScheduledStore {
         } catch(Exception syncError) {
             // The save already committed. Do not report a failed save or invite duplicate creation.
             DavProvider.diagnostic(syncError);
-            android.widget.Toast.makeText(context,PlusLang.tr("Saved locally. Open the budget home screen to retry sync.",
+            // Called from the sync thread too (end dates before the original scheduler): no Toast there.
+            if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())android.widget.Toast.makeText(context,PlusLang.tr("Saved locally. Open the budget home screen to retry sync.",
                 "Zapisano lokalnie. Otwórz ekran budżetu, aby ponowić synchronizację."),android.widget.Toast.LENGTH_LONG).show();
         }
     }

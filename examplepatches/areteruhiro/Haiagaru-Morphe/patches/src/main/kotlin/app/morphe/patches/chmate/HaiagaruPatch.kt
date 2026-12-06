@@ -542,6 +542,26 @@ private fun BytecodePatchContext.patchNgBoardScopes() {
         it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == lastParameter
     }.let { (it as ReferenceInstruction).reference as FieldReference }
     val store = mutableClassDefBy("Ljp/syoboi/a2chMate/ng/NGWord;")
+    // Recover null live entries left by old deletion calls without dropping valid rules.
+    store.methods.forEach methodLoop@ { method ->
+        val code = method.implementation?.instructions?.toList() ?: return@methodLoop
+        code.indices.filter { index ->
+            val previous = code.getOrNull(index - 2) as? ReferenceInstruction
+            val call = previous?.reference as? MethodReference
+            code[index].opcode == Opcode.CHECK_CAST &&
+                ((code[index] as ReferenceInstruction).reference as? TypeReference)?.type == itemType &&
+                code.getOrNull(index - 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                call?.definingClass == "Ljava/util/Iterator;" && call.name == "next"
+        }.reversed().forEach castLoop@ { index ->
+            val loop = (index - 1 downTo 0).firstOrNull { previous ->
+                val ref = (code[previous] as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.definingClass == "Ljava/util/Iterator;" && ref.name == "hasNext"
+            } ?: return@castLoop
+            val register = (code[index] as OneRegisterInstruction).registerA
+            method.addInstructionsWithLabels(index + 1, "if-eqz v$register, :haiagaru_next_ng",
+                ExternalLabel("haiagaru_next_ng", code[loop]))
+        }
+    }
     val filters = store.methods.filter {
         val p = it.parameterTypes.map(CharSequence::toString)
         it.returnType == itemType && p.size == 2 && p[0] == "Ljava/lang/String;"
@@ -1701,6 +1721,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchNativeImagePaging(packageMetadata.versionName)
         patchRadarScrollbarTouch(packageMetadata.versionName)
         patchUnreadToolbarCount(packageMetadata.versionName)
+        patchSync2chUnread(packageMetadata.versionName)
         patchHiddenNgUnread(packageMetadata.versionName)
         patchHiddenNgNewArrivalCount(packageMetadata.versionName)
         patchHomeBoardMultiSelect(packageMetadata.versionName, profile.homeFragmentClass)
@@ -2140,6 +2161,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchXVideoAttachmentProjection()
         patchHissiExternalIntentBoundaries()
         patchHttpsTransport()
+        patchBakusaiReadTimeout(packageMetadata.versionName)
         patchNativeUpdatePolicy(packageMetadata.versionName)
         patchThreadRefreshValidators(packageMetadata.versionName)
         patchPatrolImages(packageMetadata.versionName)
@@ -3490,6 +3512,25 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.patchXVideoAttachmentP
  * neither the forced sort nor the forced jump-to-bottom collector runs. */
 private fun BytecodePatchContext.patchPostEditorTextSize(version: String) {
     patchPostingIpWarning(version)
+    if (version == "0.8.10.242 dev") {
+        val editor = mutableClassDefBy("Ljp/syoboi/a2chMate/feature/resedit/ResEditFragment;")
+        val validator = editor.methods.single {
+            it.name == "h" && it.parameterTypes.isEmpty() && it.returnType == "Z"
+        }
+        val code = validator.implementation!!.instructions.toList()
+        val warning = code.indices.single {
+            (code[it] as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f10016a
+        }
+        val exit = code.indices.first { it > warning && code[it].opcode == Opcode.RETURN }
+        val result = (code[exit] as OneRegisterInstruction).registerA
+        val scratch = (code[warning] as OneRegisterInstruction).registerA
+        check(scratch != result && code[warning].opcode == Opcode.CONST)
+        validator.addInstructionsWithLabels(warning, """
+            invoke-static {}, $EXTENSION->hideDeviceInfoOnlyWarning()Z
+            move-result v$scratch
+            if-nez v$scratch, :skip_device_info_warning
+        """.trimIndent(), ExternalLabel("skip_device_info_warning", code[exit]))
+    }
     if(version=="0.8.10.242 dev"){
         val dialog=mutableClassDefBy("Lo/zzbgc;")
         check(dialog.superclass=="Landroid/widget/RelativeLayout;")
@@ -3572,7 +3613,51 @@ private fun BytecodePatchContext.patchPostingIpWarning(version: String) {
     owner.methods.remove(submit);owner.methods.add(delegate);owner.methods.add(wrapper);owner.methods.add(bridge)
     patchPostingErrorCallbacks(version)
     patchBackgroundPostingReload(version)
+    patchPostingProgress(version)
     println("IP posting confirmation: $type -> ${submit.name}; native body preserved")
+}
+
+private fun BytecodePatchContext.patchPostingProgress(version: String) {
+    if (version == "0.8.10.191 dev") {
+        val observer = mutableClassDefBy("Lo/p9ExternalSyntheticLambda6\$5;").methods.single {
+            it.name == "c" && it.parameterTypes == listOf("Ljava/lang/Object;") && it.returnType == "V"
+        }
+        val body = observer.implementation!!
+        val cast = body.instructions[0] as OneRegisterInstruction
+        check(body.instructions[0].opcode == Opcode.CHECK_CAST &&
+            (body.instructions[0] as ReferenceInstruction).reference.toString() == "Ljava/lang/String;" &&
+            body.instructions[1].opcode == Opcode.IF_EQZ && cast.registerA == body.registerCount - 1)
+        observer.addInstructions(1, """
+            iget-object v0, p0, Lo/p9ExternalSyntheticLambda6${'$'}5;->d:Lo/p9ExternalSyntheticLambda6;
+            invoke-static {v0, p1}, Lapp/morphe/extension/chmate/BackgroundPostingUi;->visibleProgress(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object p1
+        """.trimIndent())
+        return
+    }
+    val middle = version == "0.8.10.226 dev"
+    val renderer = if (middle) "Lo/commonReadInt;" else "Lo/RequestConfigurationMaxAdContentRating;"
+    val progressField = if (middle) "Lo/accessgetBACKSLASHp;->E:Lo/zzbp;"
+        else "Ljp/syoboi/a2chMate/feature/resedit/ResEditFragmentViewModel;->J:Lo/zzcpr;"
+    val method = mutableClassDefBy(renderer).methods.single { candidate ->
+        candidate.implementation?.instructions?.any {
+            (it as? ReferenceInstruction)?.reference.toString() == progressField
+        } == true
+    }
+    val instructions = method.implementation!!.instructions
+    val field = instructions.indexOfFirst {
+        (it as? ReferenceInstruction)?.reference.toString() == progressField
+    }
+    val source = instructions[field] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+    val cast = instructions[field + 5] as OneRegisterInstruction
+    val branch = instructions[field + if (middle) 7 else 6]
+    check(instructions[field + 5].opcode == Opcode.CHECK_CAST &&
+        (instructions[field + 5] as ReferenceInstruction).reference.toString() == "Ljava/lang/String;" &&
+        branch.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == cast.registerA &&
+        cast.registerA == source.registerA && cast.registerA != source.registerB)
+    method.addInstructions(field + 6, """
+        invoke-static {v${source.registerB}, v${cast.registerA}}, Lapp/morphe/extension/chmate/BackgroundPostingUi;->visibleProgress(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+        move-result-object v${cast.registerA}
+    """.trimIndent())
 }
 
 private fun BytecodePatchContext.patchBackgroundPostingReload(version: String) {
@@ -3664,6 +3749,15 @@ private fun BytecodePatchContext.patchPostingErrorCallbacks(version: String) {
         "0.8.10.242 dev" -> {
             val prefix = "Ljp/syoboi/a2chMate/feature/resedit/ResEditFragment\$"
             hookResult(prefix + "read;", "d", "Ljava/lang/Object;")
+            val errorModel = mutableClassDefBy("Ljp/syoboi/a2chMate/feature/resedit/ResEditFragmentViewModel;")
+            val errorDisplay = errorModel.methods.single {
+                it.name == "b" && it.parameterTypes == listOf("Ljava/lang/String;")
+                    && it.returnType == "Lo/getCurrentApplicationState;"
+            }
+            errorDisplay.addInstructionsWithLabels(0, """
+                invoke-static/range {p1 .. p1}, Lapp/morphe/extension/chmate/BePostingError;->displayMessage(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p1
+            """.trimIndent())
             val owner = mutableClassDefBy("Ljp/syoboi/a2chMate/feature/resedit/ResEditFragment;")
             val method = owner.methods.single {
                 it.name == "a" && it.parameterTypes == listOf(owner.type, "Ljava/lang/Throwable;")
@@ -5347,6 +5441,11 @@ val haiagaruPatch = resourcePatch(
                 directCopy.setAttributeNS("http://schemas.android.com/apk/res/android", "android:defaultValue", "0")
                 directCopy.setAttributeNS("http://schemas.android.com/apk/res/android", "android:summary", "ツールバーの長押しコピーと同じON／OFF切替です。初期は未割り当て。未使用のジェスチャーを割り当ててください")
                 anchor.parentNode.insertBefore(directCopy, quickFilters.nextSibling)
+                val tablet = directCopy.cloneNode(true) as org.w3c.dom.Element
+                tablet.setAttributeNS("http://schemas.android.com/apk/res/android", "android:title", "タブレットモード ON／OFF")
+                tablet.setAttributeNS("http://schemas.android.com/apk/res/android", "android:key", "haiagaruGestureTabletMode")
+                tablet.setAttributeNS("http://schemas.android.com/apk/res/android", "android:summary", "標準のスマホ／タブレット表示を切り替えます。折りたたみ自動切替はOFFにします。初期は未割り当てです")
+                anchor.parentNode.insertBefore(tablet, directCopy.nextSibling)
             }
         }
         if (replaceImageNgTflite && imageNgLibraryFile.value.orEmpty().isNotBlank() && packageMetadata.versionName == "0.8.10.191 dev") {

@@ -31,7 +31,7 @@ class AccountIdentityFixtureTest {
             val native = FixtureDex.classes(build, owners)
             val context = PatchContexts.of(ExtensionDex.classes() + native.values)
             val plan = context.resolveAccountIdentity()
-            assertEquals("$ACCOUNT_USER_INFO->A:Ljava/lang/String;", plan.uuidField)
+            assertEquals("$ACCOUNT_USER_INFO->B:Ljava/lang/String;", plan.uuidField)
             val oldPersist = plan.persist.instructionList().map { it.opcode }
             accountIdentityPatch.execute(context)
             val persist = plan.persist.instructionList()
@@ -70,7 +70,7 @@ class AccountIdentityFixtureTest {
             callback.replaceInstruction(1, "check-cast p1, Ljava/lang/String;")
             assertThrows(PatchException::class.java) { accountIdentityPatch.execute(context) }
             assertFalse(HUSH_ACCOUNT in context.mutableClassDefBy(ACCOUNT_USER_INFO).interfaces)
-            assertEquals(73, context.mutableClassDefBy(ACCOUNT_USER_INFO).methods.single { it.name == "M" }.instructionList().size)
+            assertEquals(75, context.mutableClassDefBy(ACCOUNT_USER_INFO).methods.single { it.name == "N" }.instructionList().size)
             assertEquals(3, context.mutableClassDefBy(ACCOUNT_REQUEST).methods.single { it.name == "<init>" }.instructionList().size)
         }
     }
@@ -79,11 +79,11 @@ class AccountIdentityFixtureTest {
     fun `an email field substituted for user_uuid refuses before the bridge is installed`() {
         for (build in Fixtures.declaredBuilds()) {
             val context = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, owners).values)
-            val persist = context.mutableClassDefBy(ACCOUNT_USER_INFO).methods.single { it.name == "M" }
-            persist.replaceInstruction(50, "iget-object v0, p0, $ACCOUNT_USER_INFO->E:Ljava/lang/String;")
+            val persist = context.mutableClassDefBy(ACCOUNT_USER_INFO).methods.single { it.name == "N" }
+            persist.replaceInstruction(52, "iget-object v0, p0, $ACCOUNT_USER_INFO->F:Ljava/lang/String;")
             assertThrows(PatchException::class.java) { accountIdentityPatch.execute(context) }
             assertFalse(HUSH_ACCOUNT in context.mutableClassDefBy(ACCOUNT_USER_INFO).interfaces)
-            assertEquals(73, persist.instructionList().size)
+            assertEquals(75, persist.instructionList().size)
         }
     }
 }

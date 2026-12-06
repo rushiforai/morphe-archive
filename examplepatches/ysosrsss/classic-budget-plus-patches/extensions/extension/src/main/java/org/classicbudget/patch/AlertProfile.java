@@ -1,0 +1,248 @@
+package org.classicbudget.patch;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.json.JSONTokener;
+
+/** Version 1 exchanges literal templates only. Imported text is never compiled as a regex. */
+final class AlertProfile {
+    static final int LIMIT = 65536;
+    static final String[] FIELDS = {"title", "body", "direction", "currency", "amount", "sign", "payee",
+        "stripPayee", "account", "memo", "date", "exclude", "symbol", "digits", "decimal"};
+    /** Not edited as a template: a masked example (lines) kept with a learned rule, for sharing and tests. */
+    static final String EXAMPLE = "example";
+    static final String[] ABOUT = {"app", "patch", "status"};
+    static final String[] BODIES = {"any", "text", "bigText", "textLines", "subText"};
+    static final String SLOT = "{value}";
+    static final String REST = "{rest}";
+    private static final Pattern MASK = Pattern.compile("([0-9]{2})?\\h*(?:\\.{2,}|…|•{2,}|\\*{2,})\\h*([0-9]{4})");
+    private static final Pattern MARKS = Pattern.compile("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]");
+    private static final Pattern LABEL = Pattern.compile("^[\\p{L}][\\p{L}\\p{M} 0-9-]{0,60}[:：].*");
+    static final String[] BANK_FIELDS = {"bank","purchaseCodes","genericPayees","blockedTransferCodes","typeLabels","remittancePayeeCodes"};
+    final JSONObject data;
+    final String source;
+    final String name;
+    final JSONArray rules;
+
+    AlertProfile(String text) throws JSONException {
+        if (text.length() > LIMIT) throw new JSONException("64 KiB");
+        JSONTokener input = new JSONTokener(text);
+        Object root = input.nextValue();
+        if (!(root instanceof JSONObject) || input.nextClean() != 0) throw new JSONException("JSON");
+        data = (JSONObject) root;
+        keys(data, new String[]{"version", "name", "package", "rules", "bankMatch", "about"});
+        if (!(data.get("version") instanceof Integer) || data.getInt("version") != 1) throw new JSONException("version");
+        name = string(data, "name", true);
+        source = string(data, "package", true);
+        if (!source.matches("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+")) throw new JSONException("package");
+        if (data.has("bankMatch")) {
+            JSONObject bank = data.getJSONObject("bankMatch");
+            keys(bank,BANK_FIELDS);
+            // Code lists and type names of one bank are longer than a notification template.
+            for (String key : BANK_FIELDS) string(bank,key,false,"typeLabels".equals(key) ? 2000 : 1000);
+            if (!BankProfiles.validLabels(bank.optString("typeLabels"))) throw new JSONException("typeLabels");
+        }
+        if (data.has("about")) {
+            JSONObject about = data.getJSONObject("about");
+            keys(about, ABOUT);
+            for (String key : ABOUT) string(about, key, false, 80);
+        }
+        rules = data.getJSONArray("rules");
+        if (rules.length() < 1 || rules.length() > 32) throw new JSONException("rules (1–32)");
+        for (int i = 0; i < rules.length(); i++) {
+            JSONObject rule = rules.getJSONObject(i);
+            String[] allowed = Arrays.copyOf(FIELDS, FIELDS.length + 1);
+            allowed[FIELDS.length] = EXAMPLE;
+            keys(rule, allowed);
+            if (rule.has(EXAMPLE)) {
+                JSONArray lines = rule.getJSONArray(EXAMPLE);
+                if (lines.length() > 20) throw new JSONException(EXAMPLE);
+                for (int k = 0; k < lines.length(); k++) {
+                    Object line = lines.get(k);
+                    if (!(line instanceof String) || ((String) line).length() > 240 || ((String) line).matches("(?s).*\\p{Cntrl}.*")) throw new JSONException(EXAMPLE);
+                }
+            }
+            for (String key : FIELDS) string(rule, key, Arrays.asList("title","amount","payee","currency","direction").contains(key));
+            if ("*".equals(rule.getString("title")) && rule.getString("amount").trim().startsWith(SLOT)) throw new JSONException("title / amount");
+            choice(rule, "body", "any", BODIES);
+            choice(rule, "direction", "", "out", "in");
+            choice(rule, "sign", "unsigned", "unsigned", "positive", "negative", "any");
+            if (!AlertMoney.supported(rule.getString("currency"))) throw new JSONException("currency");
+            choice(rule,"digits","auto","auto","0","1","2","3","4");
+            choice(rule,"decimal","auto","auto",".",",");
+            for (String key : new String[]{"amount","payee","account","memo","date"}) {
+                String pattern = rule.optString(key);
+                if (pattern.isEmpty()) continue;
+                if ("payee".equals(key) && "@title".equals(pattern)) continue;
+                if (pattern.indexOf(SLOT) < 0 || pattern.indexOf(SLOT) != pattern.lastIndexOf(SLOT)) throw new JSONException(key + " {value}");
+            }
+        }
+    }
+
+    private static void keys(JSONObject obj, String[] allowed) throws JSONException {
+        Set<String> valid = new HashSet<>(Arrays.asList(allowed));
+        Iterator<String> keys = obj.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (!valid.contains(key)) throw new JSONException(key);
+        }
+    }
+
+    private static String string(JSONObject obj, String key, boolean required) throws JSONException {
+        return string(obj, key, required, 240);
+    }
+
+    private static String string(JSONObject obj, String key, boolean required, int limit) throws JSONException {
+        if (!obj.has(key) && !required) return "";
+        Object value = obj.get(key);
+        if (!(value instanceof String)) throw new JSONException(key);
+        String s = (String) value;
+        if ((required && s.trim().isEmpty()) || s.length() > limit || s.matches("(?s).*\\p{Cntrl}.*")) throw new JSONException(key);
+        return s;
+    }
+
+    private static void choice(JSONObject r, String key, String fallback, String... options) throws JSONException {
+        if (!Arrays.asList(options).contains(r.optString(key, fallback))) throw new JSONException(key);
+    }
+
+    static String clean(String s) {
+        return MARKS.matcher(s).replaceAll("").replace('\u00a0', ' ').replace('\u202f', ' ').replace("\r","").trim();
+    }
+
+    /** Empty prefix means the first line. Wrapped values stop at the next labeled field. */
+    private static String field(String[] lines, String template, boolean wrap) {
+        if (template.isEmpty()) return "";
+        int pos = template.indexOf(SLOT);
+        String rawStart = template.substring(0, pos), rawEnd = template.substring(pos + SLOT.length());
+        // "{rest}sep{value}" / "{value}sep{rest}": the separator is kept exactly, spaces included (" w " is not
+        // "w" inside "WARSZAWA"); its first occurrence counts, on any line, and the value must be on one line only.
+        boolean before = rawStart.trim().startsWith(REST);
+        boolean after = rawEnd.trim().endsWith(REST);
+        String startSep = before ? rawStart.substring(rawStart.indexOf(REST) + REST.length()) : null;
+        String endSep = after ? rawEnd.substring(0, rawEnd.lastIndexOf(REST)) : null;
+        if (before && startSep.trim().isEmpty() || after && endSep.trim().isEmpty()) return null;
+        String value = null;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].trim();
+            String start = before ? "" : rawStart.trim();
+            String end = after ? "" : rawEnd.trim();
+            if (before) {
+                int at = line.toLowerCase(Locale.ROOT).indexOf(startSep.toLowerCase(Locale.ROOT));
+                if (at < 0) continue;
+                line = line.substring(at + startSep.length());
+            }
+            if (after) {
+                int at = line.toLowerCase(Locale.ROOT).indexOf(endSep.toLowerCase(Locale.ROOT));
+                if (at < 0) continue;
+                line = line.substring(0, at);
+            }
+            line = line.trim();
+            if (!line.regionMatches(true, 0, start, 0, start.length())) continue;
+            if (start.isEmpty() && !before && i != 0) continue;
+            String rest = line.substring(start.length()).trim();
+            if (end.length() > rest.length() || !rest.regionMatches(true, rest.length() - end.length(), end, 0, end.length())) continue;
+            if (value != null) return null;
+            value = rest.substring(0, rest.length() - end.length()).trim();
+            if (before || after) continue;
+            if (wrap && end.isEmpty()) {
+                StringBuilder whole = new StringBuilder(value);
+                for (int j = i + 1; j < lines.length; j++) {
+                    String more = lines[j].trim();
+                    if (more.isEmpty() || LABEL.matcher(more).matches()) break;
+                    whole.append(' ').append(more);
+                }
+                value = whole.toString().trim();
+            }
+        }
+        return value == null ? "" : value;
+    }
+
+    static final class Hit {
+        String amount, currency, payee, account, memo, date, direction;
+        int rule;
+        boolean same(Hit b) {
+            return amount.equals(b.amount) && currency.equals(b.currency) && payee.equals(b.payee)
+                && direction.equals(b.direction) && compatible(memo,b.memo) && compatible(date,b.date);
+        }
+        private static boolean compatible(String a, String b) { return a.isEmpty() || b.isEmpty() || a.equals(b); }
+    }
+
+    Hit read(String[] titles, String[] bodies) throws JSONException {
+        Hit result = null;
+        for (int i = 0; i < rules.length(); i++) {
+            JSONObject r = rules.getJSONObject(i);
+            for (String title : titles) {
+                if (!"*".equals(r.getString("title")) && !clean(title).equalsIgnoreCase(r.getString("title"))) continue;
+                String exclude = r.optString("exclude");
+                if (!exclude.isEmpty()) {
+                    for (String word : exclude.split("\\|")) {
+                        if (word.trim().isEmpty()) continue;
+                        for (String part : bodies)
+                            if (clean(part).toLowerCase(Locale.ROOT).contains(word.trim().toLowerCase(Locale.ROOT))) return null;
+                        for (String part : titles)
+                            if (clean(part).toLowerCase(Locale.ROOT).contains(word.trim().toLowerCase(Locale.ROOT))) return null;
+                    }
+                }
+                for (int k = 0; k < bodies.length; k++) {
+                    String kind = r.optString("body","any");
+                    if (!"any".equals(kind) && !BODIES[k + 1].equals(kind)) continue;
+                    if (bodies[k].isEmpty() || bodies[k].length() > 16384) continue;
+                    Hit hit = parse(r, clean(title), clean(bodies[k]));
+                    if (hit == null) continue;
+                    hit.rule = i;
+                    if (result != null) {
+                        if (!result.same(hit)) return null;
+                        if (!result.account.isEmpty() && !hit.account.isEmpty() && !result.account.equals(hit.account)) hit.account = "?";
+                        if (hit.account.isEmpty()) hit.account = result.account;
+                        if (hit.memo.isEmpty()) hit.memo = result.memo;
+                        if (hit.date.isEmpty()) hit.date = result.date;
+                    }
+                    result = hit;
+                }
+            }
+        }
+        return result;
+    }
+
+    static String maskedAccount(String account) {
+        if (account == null) return "?";
+        if (account.isEmpty()) return "";
+        Matcher mask = MASK.matcher(account);
+        if (!mask.matches()) return "?";
+        return (mask.group(1) == null ? "" : mask.group(1)) + ".." + mask.group(2);
+    }
+
+    private static Hit parse(JSONObject r, String title, String body) throws JSONException {
+        String[] lines = body.split("\\n");
+        String raw = field(lines,r.getString("amount"),false);
+        if (raw == null || raw.length() > 100) return null;
+        Hit h = new Hit();
+        h.currency = r.getString("currency");
+        h.amount = AlertMoney.read(raw,r);
+        if (h.amount == null) return null;
+        // Card verification (OpenAI, Mistral...): 0.00 moves no money, nothing to enter.
+        if (new java.math.BigDecimal(h.amount).signum() == 0) return null;
+        h.direction = r.getString("direction");
+        String template = r.getString("payee");
+        h.payee = template.equals("@title") ? title : field(lines,template,true);
+        if (h.payee == null) return null;
+        String strip = r.optString("stripPayee");
+        if (!strip.isEmpty() && h.payee.regionMatches(true,0,strip,0,strip.length())) h.payee = h.payee.substring(strip.length()).trim();
+        if (h.payee.isEmpty() || h.payee.length() > 240) return null;
+        String account = field(lines,r.optString("account"),false);
+        h.account = maskedAccount(account);
+        h.memo = field(lines,r.optString("memo"),true);
+        h.date = field(lines,r.optString("date"),false);
+        if (h.memo == null || h.date == null || h.memo.length() > 512 || h.date.length() > 80) return null;
+        if (!r.optString("memo").isEmpty() && h.memo.isEmpty()) return null;
+        return h;
+    }
+}

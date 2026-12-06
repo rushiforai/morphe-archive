@@ -9,15 +9,12 @@ package app.morphe.extension.youtube.settings.preference;
 
 import static app.morphe.extension.shared.StringRef.str;
 
-import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceManager;
 import android.util.AttributeSet;
-import android.util.Pair;
-import android.widget.LinearLayout;
 
 import java.text.NumberFormat;
 import java.util.Set;
@@ -135,18 +132,10 @@ public class ChannelBlacklistStatsPreferenceCategory extends PreferenceCategory 
     }
 
     private void showResetDialog(String title, Runnable onConfirm) {
-        Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                getContext(),
-                title,
-                null,
-                null,
-                null,
-                onConfirm,
-                () -> {},
-                null,
-                null,
-                true
-        );
-        dialogPair.first.show();
+        new CustomDialog.Builder(getContext())
+                .setTitle(title)
+                .setOkButton(onConfirm)
+                .setCancelButton()
+                .show();
     }
 }

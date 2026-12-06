@@ -118,7 +118,7 @@ internal fun initializeTransitHelper(method: MutableMethod, mapsApiKey: String, 
 
 internal fun initializeTransitBeforeProviders(app: MutableClass, mapsApiKey: String) {
     if (app.superclass != "Landroid/app/Application;" || app.methods.any { it.name == "attachBaseContext" }) {
-        throw PatchException("Transit Application attachment differs from the verified 6.3.7 layout.")
+        throw PatchException("Transit Application attachment differs from the verified 6.4.0 layout.")
     }
     val method = ImmutableMethod(
         app.type,

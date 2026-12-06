@@ -45,8 +45,9 @@ val commentSortControlsPatch = bytecodePatch(
 
         // The style the rollout hands out decides whether the full sheet or the cut-down row is
         // built, so the value is read on its way out of the settings lookup, in every method that
-        // looks it up (48.0.3 has a lazy read and an eager one). The extension call does not
-        // throw; the insert sits inside the lookup's own try or monitor block either way.
+        // looks it up (48.0.3 had a lazy read and an eager one, 48.0.4 only the lazy). The
+        // extension call does not throw; the insert sits inside the lookup's own try or monitor
+        // block either way.
         val styleReads = CommentSortOptionStyleFingerprint.matchAll().map { it.method }
         if (styleReads.isEmpty()) {
             throw PatchException("Comment sort controls: PineDrama's $COMMENT_SORT_STYLE_KEY read is not where it was.")

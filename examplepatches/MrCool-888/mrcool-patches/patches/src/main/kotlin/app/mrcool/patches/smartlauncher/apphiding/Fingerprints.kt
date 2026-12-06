@@ -23,20 +23,6 @@ internal object ComposeMenuSectionFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;"
 )
 
-internal object CategoryBarTouchFingerprint : Fingerprint(
-    definingClass = "Lginlemon/flower/panels/drawer/category/CategoryLayout;",
-    name = "onTouchEvent",
-    parameters = listOf("Landroid/view/MotionEvent;"),
-    returnType = "Z"
-)
-
-internal object CategoryHoldFingerprint : Fingerprint(
-    definingClass = "Lll1;",
-    name = "run",
-    parameters = listOf(),
-    returnType = "V"
-)
-
 internal object HiddenAppsActivityFingerprint : Fingerprint(
     definingClass = "Lginlemon/flower/preferences/activities/HiddenAppsActivity;",
     name = "onCreate",

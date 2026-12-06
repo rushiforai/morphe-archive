@@ -118,7 +118,7 @@ final class WebEditorDialog extends Dialog {
         super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         this.activity = activity;
         ytDark = isYouTubeDark(activity);
-        backdrop = ytDark ? 0xFF0F0F0F : 0xFFFFFFFF;
+        backdrop = themeBackground(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         root = new FrameLayout(activity);
@@ -301,7 +301,7 @@ final class WebEditorDialog extends Dialog {
         android.util.Log.i("MorpheVisualEditor", "ready after " + (SystemClock.uptimeMillis() - openedAt) + " ms");
         // Max, Nov 26: the fade and lift of the whole WebView here hitched. The window is shown at once
         // (the page is drawn but out of sight) and the page grows itself in on its compositor: the
-        // leave motion played backwards (app-post.js morpheEnter, 170 ms). Then the window turns dark
+        // leave motion played backwards (app-post.js morpheEnter, Android's 450 ms screen timing). Then the window turns dark
         // and the list hides, as before.
         root.setTranslationY(0f);
         root.setAlpha(1f);
@@ -318,8 +318,8 @@ final class WebEditorDialog extends Dialog {
         }, ENTER_MS + 30);
     }
 
-    /** Length of the page's own entering motion (app-post.js LEAVE_MS). */
-    private static final long ENTER_MS = 170;
+    /** Length of the page's own entering motion (app-post.js MOVE_MS: Android's 450 ms screen motion, Max, Dec 5). */
+    private static final long ENTER_MS = 450;
 
     // ------------------------------------------------------------------ files
 
@@ -488,6 +488,25 @@ final class WebEditorDialog extends Dialog {
                     if (key != null && key.contains("import_export")) importRan = true;
                     mirror.scanSoon();
                 } else Utils.showToastShort("Not available right now");
+            });
+        }
+
+        /**
+         * Opens YouTube's own settings, over the editor (a setting that works only with one of YouTube's own
+         * settings, such as Autoplay next video, leads there: its lock's "Take me"). The activity is named,
+         * not imported, so the editor needs no stub of YouTube's classes; Back returns to the editor.
+         */
+        @JavascriptInterface
+        public void ytSettings() {
+            Utils.runOnMainThread(() -> {
+                try {
+                    android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_MAIN);
+                    intent.setClassName(activity.getPackageName(), "com.google.android.apps.youtube.app.application.Shell_SettingsActivity");
+                    activity.startActivity(intent);
+                } catch (Exception ex) {
+                    Logger.printException(() -> "ytSettings failure", ex);
+                    Utils.showToastShort("Not available right now");
+                }
             });
         }
 
@@ -1015,7 +1034,22 @@ final class WebEditorDialog extends Dialog {
      * follows YouTube's Appearance setting), read by reflection so a Morphe without it still works;
      * otherwise the settings screen's own configuration, which YouTube's night mode sets.
      */
-    private static boolean isYouTubeDark(Activity activity) {
+    /**
+     * The background YouTube's settings have right now: Morphe's own colour for it (its light or dark theme colour
+     * setting) when this Morphe build offers it, else YouTube's plain light or dark. The page sends the exact one
+     * once it has loaded (MorpheApp.backdrop); until then everything behind it wears this one (Max, Dec 5: a black
+     * screen showed while the editor came in on a light YouTube).
+     */
+    static int themeBackground(Activity activity) {
+        try {
+            Object v = Utils.class.getMethod("getAppBackgroundColor").invoke(null);
+            if (v instanceof Integer c) return 0xFF000000 | c;
+        } catch (Throwable ignored) {
+        }
+        return isYouTubeDark(activity) ? 0xFF0F0F0F : 0xFFFFFFFF;
+    }
+
+    static boolean isYouTubeDark(Activity activity) {
         try {
             Object v = Utils.class.getMethod("isDarkModeEnabled").invoke(null);
             if (v instanceof Boolean b) return b;

@@ -1,0 +1,448 @@
+// extensions/extension/src/main/java/io/github/ryuuseiakira/locket/extension/LocketRemoteConfigStore.java
+// Java / Android API 26+ / Separate-prefs Firebase Remote Config override store & native/RNFB hook bridge
+
+package io.github.ryuuseiakira.locket.extension;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * Stores user-defined Firebase Remote Config overrides in an isolated {@code locket_patches_rc}
+ * {@link SharedPreferences} file, captures the live {@code FirebaseRemoteConfig} singleton without
+ * hardcoding R8 method names, and services both native getter hooks and RNFB's {@code values} map.
+ */
+@SuppressWarnings({"unused", "rawtypes", "unchecked"})
+public final class LocketRemoteConfigStore {
+
+    private static final String PREFS_NAME = "locket_patches_rc";
+
+    public enum ValueKind {
+        BOOL,
+        NUMBER,
+        JSON,
+        STRING
+    }
+
+    public static final class RcEntry {
+        public final String key;
+        public final String baseValue;
+        public final String overrideValue;
+        public final String effectiveValue;
+        public final String source;
+        public final ValueKind kind;
+        public final boolean modified;
+
+        public RcEntry(
+                String key,
+                String baseValue,
+                String overrideValue,
+                String source,
+                ValueKind kind
+        ) {
+            this.key = key;
+            this.baseValue = baseValue != null ? baseValue : "";
+            this.overrideValue = overrideValue;
+            this.modified = overrideValue != null;
+            this.effectiveValue = this.modified ? overrideValue : this.baseValue;
+            this.source = source != null ? source : "static";
+            this.kind = kind != null ? kind : ValueKind.STRING;
+        }
+    }
+
+    private static volatile Context appContext;
+    private static volatile SharedPreferences cachedPrefs;
+    private static volatile Object remoteConfigInstance;
+    private static volatile String getAllMethodName = "getAll";
+    private static volatile String getSourceMethodName = "getSource";
+
+    private LocketRemoteConfigStore() {
+    }
+
+    public static void init(Context context) {
+        if (context == null) {
+            return;
+        }
+        Context app = context.getApplicationContext();
+        appContext = app != null ? app : context;
+    }
+
+    /**
+     * Registers patch-time fingerprinted method names for obfuscated {@code FirebaseRemoteConfig.getAll()}
+     * and {@code FirebaseRemoteConfigValue.getSource()}. Called from {@code MainApplication.onCreate}.
+     */
+    public static void configureReflection(String getAllName, String getSourceName) {
+        if (getAllName != null && !getAllName.isEmpty()) {
+            getAllMethodName = getAllName;
+        }
+        if (getSourceName != null && !getSourceName.isEmpty()) {
+            getSourceMethodName = getSourceName;
+        }
+        LocketPatchesLogger.debug("RC", "Configured RC reflection: getAll="
+                + getAllMethodName + ", getSource=" + getSourceMethodName);
+    }
+
+    /** Single-register overload ({@code "getAll|getSource"}) for {@code MainApplication.onCreate}. */
+    public static void configureReflectionPacked(String spec) {
+        if (spec == null) {
+            return;
+        }
+        int sep = spec.indexOf('|');
+        if (sep <= 0 || sep >= spec.length() - 1) {
+            return;
+        }
+        configureReflection(spec.substring(0, sep), spec.substring(sep + 1));
+    }
+
+    /** Captures the live {@code FirebaseRemoteConfig} singleton for explorer enumeration. */
+    public static void captureInstance(Object instance) {
+        if (instance != null && remoteConfigInstance != instance) {
+            remoteConfigInstance = instance;
+            LocketPatchesLogger.debug("RC", "Captured FirebaseRemoteConfig singleton: "
+                    + instance.getClass().getName());
+        }
+    }
+
+    public static boolean isFeatureActive() {
+        return LocketPatchesSettings.isApplied(LocketPatchFeature.REMOTE_CONFIG_EXPLORER)
+                && LocketPatchesSettings.isActive(LocketPatchFeature.REMOTE_CONFIG_EXPLORER);
+    }
+
+    /** Native hook helper for {@code FirebaseRemoteConfig.getBoolean(String)}. Returns {@code null} to fall through. */
+    public static Boolean getBooleanOverride(String key) {
+        String raw = getActiveOverrideRaw(key);
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim().toLowerCase(Locale.US);
+        if ("true".equals(trimmed) || "1".equals(trimmed)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equals(trimmed) || "0".equals(trimmed)) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    /** Native hook helper for {@code FirebaseRemoteConfig.getString(String)}. Returns {@code null} to fall through. */
+    public static String getStringOverride(String key) {
+        return getActiveOverrideRaw(key);
+    }
+
+    /** Native hook helper for {@code FirebaseRemoteConfig.getLong(String)}. Returns {@code null} to fall through. */
+    public static Long getLongOverride(String key) {
+        String raw = getActiveOverrideRaw(key);
+        if (raw == null) {
+            return null;
+        }
+        try {
+            return Long.valueOf(Long.parseLong(raw.trim()));
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Rewrites {@code UniversalFirebaseConfigModule}'s {@code values} map in place with user
+     * overrides ({@code Bundle{value, source="remote"}}). Never touches top-level patch flags.
+     */
+    public static void applyOverridesToRNFBValuesMap(Map values) {
+        if (values == null || !isFeatureActive()) {
+            return;
+        }
+        Map<String, String> overrides = getAllOverrides();
+        if (overrides.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, String> entry : overrides.entrySet()) {
+            Bundle b = new Bundle();
+            b.putString("value", entry.getValue());
+            b.putString("source", "remote");
+            values.put(entry.getKey(), b);
+        }
+        LocketPatchesLogger.info("RC", "Applied " + overrides.size() + " Remote Config override(s) to RNFB values");
+    }
+
+    public static void setOverride(Context context, String key, String value) {
+        if (key == null || key.trim().isEmpty() || value == null) {
+            return;
+        }
+        init(context);
+        SharedPreferences prefs = preferences();
+        if (prefs != null && !prefs.edit().putString(key.trim(), value).commit()) {
+            LocketPatchesLogger.warn("RC", "Failed to save RC override for " + key);
+        }
+        LocketPatchesLogger.info("RC", "Set RC override: " + key.trim());
+    }
+
+    public static void removeOverride(Context context, String key) {
+        if (key == null || key.isEmpty()) {
+            return;
+        }
+        init(context);
+        SharedPreferences prefs = preferences();
+        if (prefs != null && prefs.contains(key)) {
+            if (!prefs.edit().remove(key).commit()) {
+                LocketPatchesLogger.warn("RC", "Failed to remove RC override for " + key);
+            }
+            LocketPatchesLogger.info("RC", "Removed RC override: " + key);
+        }
+    }
+
+    public static void clearAll(Context context) {
+        init(context);
+        SharedPreferences prefs = preferences();
+        if (prefs != null && !prefs.edit().clear().commit()) {
+            LocketPatchesLogger.warn("RC", "Failed to clear RC overrides");
+        }
+        LocketPatchesLogger.info("RC", "Cleared all RC overrides");
+    }
+
+    public static int getOverrideCount() {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return 0;
+        }
+        Map<String, ?> all = prefs.getAll();
+        return all == null ? 0 : all.size();
+    }
+
+    public static Map<String, String> getAllOverrides() {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) {
+            return Collections.emptyMap();
+        }
+        Map<String, ?> raw = prefs.getAll();
+        if (raw == null || raw.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<String, String> out = new HashMap<>(raw.size());
+        for (Map.Entry<String, ?> e : raw.entrySet()) {
+            if (e.getKey() != null && e.getValue() instanceof String) {
+                out.put(e.getKey(), (String) e.getValue());
+            }
+        }
+        return out;
+    }
+
+    /** Enumerates all live Firebase Remote Config keys merged with persisted local overrides. */
+    public static List<RcEntry> getAllEntries() {
+        Map<String, String> baseValues = new HashMap<>();
+        Map<String, String> baseSources = new HashMap<>();
+        Object rc = remoteConfigInstance;
+        if (rc != null) {
+            try {
+                Method getAll = rc.getClass().getMethod(getAllMethodName);
+                Object result = getAll.invoke(rc);
+                if (result instanceof Map) {
+                    Map<?, ?> map = (Map<?, ?>) result;
+                    for (Map.Entry<?, ?> e : map.entrySet()) {
+                        if (!(e.getKey() instanceof String) || e.getValue() == null) {
+                            continue;
+                        }
+                        String k = (String) e.getKey();
+                        Object rcVal = e.getValue();
+                        String strVal = invokeAsString(rcVal);
+                        String src = invokeSourceName(rcVal);
+                        baseValues.put(k, strVal);
+                        baseSources.put(k, src);
+                    }
+                }
+            } catch (Exception ex) {
+                LocketPatchesLogger.warn("RC", "Failed to enumerate FirebaseRemoteConfig keys: " + ex.getMessage());
+            }
+        }
+
+        Map<String, String> overrides = getAllOverrides();
+        TreeSet<String> allKeys = new TreeSet<>(baseValues.keySet());
+        allKeys.addAll(overrides.keySet());
+
+        List<RcEntry> entries = new ArrayList<>(allKeys.size());
+        for (String key : allKeys) {
+            String base = baseValues.get(key);
+            String ov = overrides.get(key);
+            String src = baseSources.containsKey(key) ? baseSources.get(key) : "override";
+            String sample = base != null && !base.isEmpty() ? base : (ov != null ? ov : "");
+            ValueKind kind = inferKind(sample);
+            entries.add(new RcEntry(key, base, ov, src, kind));
+        }
+        Collections.sort(entries, new Comparator<RcEntry>() {
+            @Override
+            public int compare(RcEntry a, RcEntry b) {
+                if (a.modified != b.modified) {
+                    return a.modified ? -1 : 1;
+                }
+                return a.key.compareToIgnoreCase(b.key);
+            }
+        });
+        return entries;
+    }
+
+    /** Infers the natural editor type for a Remote Config string value. */
+    public static ValueKind inferKind(String raw) {
+        if (raw == null) {
+            return ValueKind.STRING;
+        }
+        String t = raw.trim();
+        if (t.isEmpty()) {
+            return ValueKind.STRING;
+        }
+        if ("true".equalsIgnoreCase(t) || "false".equalsIgnoreCase(t)) {
+            return ValueKind.BOOL;
+        }
+        if ((t.startsWith("{") && t.endsWith("}")) || (t.startsWith("[") && t.endsWith("]"))) {
+            if (validateJson(t) == null) {
+                return ValueKind.JSON;
+            }
+        }
+        if (isValidNumber(t)) {
+            return ValueKind.NUMBER;
+        }
+        return ValueKind.STRING;
+    }
+
+    /** Validates [raw] for [kind]. Returns {@code null} when valid, else a human-readable error. */
+    public static String validateValue(ValueKind kind, String raw) {
+        if (raw == null) {
+            return "Value cannot be empty.";
+        }
+        String trimmed = raw.trim();
+        switch (kind) {
+            case BOOL:
+                if ("true".equalsIgnoreCase(trimmed) || "false".equalsIgnoreCase(trimmed)) {
+                    return null;
+                }
+                return "Enter true or false.";
+            case NUMBER:
+                if (trimmed.isEmpty() || !isValidNumber(trimmed)) {
+                    return "Enter a valid number (e.g. 42 or 3.14).";
+                }
+                return null;
+            case JSON:
+                return validateJson(trimmed);
+            case STRING:
+            default:
+                return null;
+        }
+    }
+
+    /** Strictly validates JSON objects or arrays via Android's {@code org.json} parser. */
+    public static String validateJson(String raw) {
+        if (raw == null) {
+            return "JSON cannot be empty.";
+        }
+        String t = raw.trim();
+        if (t.isEmpty()) {
+            return "JSON cannot be empty.";
+        }
+        try {
+            if (t.startsWith("{") && t.endsWith("}")) {
+                new JSONObject(t);
+                return null;
+            }
+            if (t.startsWith("[") && t.endsWith("]")) {
+                new JSONArray(t);
+                return null;
+            }
+            return "JSON must be a valid object or array.";
+        } catch (JSONException ex) {
+            return "Invalid JSON: " + ex.getMessage();
+        }
+    }
+
+    /** Formats a JSON string with 2-space indentation for readability, or returns raw on error. */
+    public static String prettyPrintJson(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String t = raw.trim();
+        try {
+            if (t.startsWith("{") && t.endsWith("}")) {
+                return new JSONObject(t).toString(2);
+            }
+            if (t.startsWith("[") && t.endsWith("]")) {
+                return new JSONArray(t).toString(2);
+            }
+        } catch (JSONException ignored) {
+            // Fall through to raw string.
+        }
+        return raw;
+    }
+
+    private static boolean isValidNumber(String trimmed) {
+        try {
+            double d = Double.parseDouble(trimmed);
+            return !Double.isNaN(d) && !Double.isInfinite(d);
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    private static String getActiveOverrideRaw(String key) {
+        if (key == null || !isFeatureActive()) {
+            return null;
+        }
+        SharedPreferences prefs = preferences();
+        if (prefs == null || !prefs.contains(key)) {
+            return null;
+        }
+        return prefs.getString(key, null);
+    }
+
+    private static String invokeAsString(Object rcVal) {
+        try {
+            Method m = rcVal.getClass().getMethod("asString");
+            Object res = m.invoke(rcVal);
+            return res instanceof String ? (String) res : "";
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    private static String invokeSourceName(Object rcVal) {
+        try {
+            Method m = rcVal.getClass().getMethod(getSourceMethodName);
+            Object res = m.invoke(rcVal);
+            if (res instanceof Integer) {
+                int code = ((Integer) res).intValue();
+                if (code == 2) {
+                    return "remote";
+                }
+                if (code == 1) {
+                    return "default";
+                }
+            }
+        } catch (Exception ignored) {
+            // Fallback to static.
+        }
+        return "static";
+    }
+
+    private static SharedPreferences preferences() {
+        SharedPreferences prefs = cachedPrefs;
+        if (prefs != null) {
+            return prefs;
+        }
+        Context ctx = appContext;
+        if (ctx == null) {
+            return null;
+        }
+        prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        cachedPrefs = prefs;
+        return prefs;
+    }
+}

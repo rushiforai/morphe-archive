@@ -45,7 +45,7 @@ let BASE = "", browser = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(page = "index.html", opts = {}) {
   // YouTube dark unless a check asks for light (Dec 1: the editor follows YouTube light or dark; "Device" follows the colour scheme)
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, colorScheme: opts.light ? "light" : "dark" });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, colorScheme: opts.light ? "light" : "dark", deviceScaleFactor: opts.dpr || 1 });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message));
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
@@ -1796,7 +1796,7 @@ const CHECKS = [
   },
   {
     name: "entering-is-leaving-reversed",
-    report: "Nov 26: leaving the redesign is smooth, make it 15% faster; entering was clunky with a hitch: make it the same animation in reverse, equally smooth",
+    report: "Nov 26: leaving the redesign is smooth; entering was clunky with a hitch: make it the same animation in reverse, equally smooth. Dec 5 (Max): the animation in and out matches the timing of the official YouTube app navigation (Android's screen motion: 450 ms fast_out_extra_slow_in, fade 83 ms from 50 ms in, out from 35 ms in)",
     async run() {
       const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
       const p = await ctx.newPage();
@@ -1804,21 +1804,46 @@ const CHECKS = [
       await p.addInitScript(() => {
         try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
         window.__anims = []; const real = Element.prototype.animate;
-        Element.prototype.animate = function (kf, o) { if (this.id === "app") window.__anims.push({ kf: JSON.parse(JSON.stringify(kf)), d: typeof o === "number" ? o : o && o.duration, e: o && o.easing }); return real.call(this, kf, o); };
+        Element.prototype.animate = function (kf, o) { if (this.id === "app") window.__anims.push({ kf: JSON.parse(JSON.stringify(kf)), d: typeof o === "number" ? o : o && o.duration, delay: (o && o.delay) || 0, e: o && o.easing }); return real.call(this, kf, o); };
       });
       await p.goto(BASE + "app/index.html"); await sleep(1500);
       const r = await p.evaluate(async () => {
-        const enter = window.__anims[0] || null;
+        const enter = window.__anims.slice();
         window.MorpheApp = Object.assign(window.MorpheApp || {}, { close() {} });
-        morpheBack(); await new Promise(r => setTimeout(r, 400));
-        return { enter, leave: window.__anims[window.__anims.length - 1] || null, n: window.__anims.length };
+        morpheBack(); await new Promise(r => setTimeout(r, 700));
+        return { enter, leave: window.__anims.slice(enter.length) };
       });
-      ok(r.enter && r.leave && r.n >= 2, `entering or leaving did not animate the editor: ${JSON.stringify(r)}`);
-      const a = r.enter.kf, b = r.leave.kf, last = b[b.length - 1];
-      ok(a[0].opacity === 0 && /scale\(\.9\)|scale\(0\.9\)/.test(a[0].transform) && a[0].borderRadius === last.borderRadius, `entering does not start where leaving ends: ${JSON.stringify(a[0])} vs ${JSON.stringify(last)}`);
-      ok(+a[a.length - 1].opacity === 1 && /scale\(1\)/.test(a[a.length - 1].transform), `entering does not end on the editor: ${JSON.stringify(a[a.length - 1])}`);
-      ok(r.leave.d === 170 && r.enter.d === r.leave.d, `durations: leave ${r.leave.d} ms (170, 15% faster than 200), enter ${r.enter.d} ms (the same)`);
-      ok(r.enter.e === "cubic-bezier(0, 0, .6, 1)" && r.leave.e === "cubic-bezier(.4, 0, 1, 1)", `curves are not mirrored: enter ${r.enter.e}, leave ${r.leave.e}`);
+      const mv = l => l.find(a => a.kf.some(k => k.transform)), fd = l => l.find(a => a.kf.every(k => "opacity" in k && !k.transform));
+      const em = mv(r.enter), ef = fd(r.enter), lm = mv(r.leave), lf = fd(r.leave);
+      ok(em && ef && lm && lf, `entering or leaving did not animate the editor: ${JSON.stringify(r)}`);
+      const a = em.kf, b = lm.kf, last = b[b.length - 1];
+      ok(/scale\(\.9\)|scale\(0\.9\)/.test(a[0].transform) && a[0].borderRadius === last.borderRadius && a[0].transform === last.transform, `entering does not start where leaving ends: ${JSON.stringify(a[0])} vs ${JSON.stringify(last)}`);
+      ok(/scale\(1\)/.test(a[a.length - 1].transform) && +ef.kf[0].opacity === 0 && +ef.kf[ef.kf.length - 1].opacity === 1, `entering does not end on the editor: ${JSON.stringify([a[a.length - 1], ef.kf])}`);
+      ok(em.d === 450 && lm.d === 450, `the move is not Android's 450 ms: enter ${em.d}, leave ${lm.d}`);
+      ok(/^linear\(/.test(em.e) && em.e === lm.e, `the move is not on fast_out_extra_slow_in both ways: ${em.e} / ${lm.e}`);
+      // fast_out_extra_slow_in passes 0.4 at 16.7% and is near its end by half way
+      const pts = em.e.slice(7, -1).split(",").map(x => x.trim().split(" ").map(parseFloat)), at = x => { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= x * 100) { const [y0, x0] = pts[i - 1], [y1, x1] = pts[i]; return y0 + (y1 - y0) * (x * 100 - x0) / ((x1 - x0) || 1); } return 1; };
+      ok(Math.abs(at(.166666) - .4) < .02 && at(.5) > .9, `the curve is not fast_out_extra_slow_in: ${at(.166666).toFixed(3)} at 16.7%, ${at(.5).toFixed(3)} at 50%`);
+      ok(ef.d === 83 && ef.delay === 50 && lf.d === 83 && lf.delay === 35, `fades are not Android's: in ${ef.d} ms from ${ef.delay}, out ${lf.d} ms from ${lf.delay}`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "entering-shows-youtubes-background-not-black",
+    report: "Dec 5 (Max): in light mode there's a black screen flash when entering the redesign menu; it should adapt to the theme so it's seamless",
+    async run() {
+      // native code (no headless run): the settings screen hidden before the editor comes in shows its window's
+      // background, which must take YouTube's colour, and the editor's first backdrop is that same colour
+      const J = path.join(VE, "..", "extensions", "visualeditor", "src", "main", "java", "app", "morphe", "extension", "youtube", "visualeditor");
+      const entry = fs.readFileSync(path.join(J, "VisualEditorEntry.java"), "utf8"), dlg = fs.readFileSync(path.join(J, "WebEditorDialog.java"), "utf8");
+      const pre = entry.slice(entry.indexOf("private static void preHide"), entry.indexOf("static View takePreHidden"));
+      ok(/setVisibility\(View\.INVISIBLE\)/.test(pre) && /getDecorView\(\)[\s\S]*setBackgroundColor\(WebEditorDialog\.themeBackground\(activity\)\)/.test(pre), "preHide hides the settings screen without giving the window behind it YouTube's background");
+      ok(/backdrop = themeBackground\(activity\);/.test(dlg), "the editor's first backdrop is not YouTube's background");
+      ok(/decor\.setBackground\(preHiddenOldBg\)/.test(entry), "the window's own background is not put back when no editor opens");
+      // the page: in a light YouTube everything behind the editor while it comes in is light
+      const { p, ctx } = await open("app/index.html", { light: true });
+      const bg = await p.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor]);
+      ok(bg.every(c => { const m = c.match(/\d+/g).map(Number); return m[0] + m[1] + m[2] > 600; }), `behind the editor in a light YouTube: ${bg.join(", ")}`);
       await ctx.close();
     },
   },
@@ -3920,7 +3945,7 @@ const CHECKS = [
         let closes = 0; const close = MorpheApp.close; MorpheApp.close = () => { closes++; };
         const before = document.documentElement.classList.contains("menupage");
         window.morpheBack(); await wait(40); window.morpheBack(); await wait(20);
-        const running = document.getElementById("app").getAnimations().filter(a => a.playState === "running").length;
+        const running = document.getElementById("app").getAnimations().filter(a => a.playState === "running" && a.effect.getKeyframes().some(k => k.transform)).length; // (a leave is one move and its fade, Dec 5)
         await wait(400); MorpheApp.close = close;
         return { before, running, closes };
       });
@@ -5933,7 +5958,7 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
-      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable"); if (process.env.THROTTLE) await cdp.send("Emulation.setCPUThrottlingRate", { rate: +process.env.THROTTLE });
       const m = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x => [x.name, x.value]));
       const out = [];
       for (const id of ["snackbar", "misc", "look"]) {
@@ -6035,7 +6060,10 @@ const CHECKS = [
     name: "spam-tapping-niconico-comments-stays-responsive",
     report: "Dec 2 (Max, liquid glass round 2): \"'Niconico comments' I was randomly spam testing this toggle in web/app view. it locks up the UI and has frequent freezes as the animation activates continuously\", then \"likely a general global problem, not specific to it\". Each tap unlocks or locks its dozen sub-settings, and the glass doors of every unlock were measured right after the last one was written: the page was laid out about 25 more times per tap",
     async run() {
-      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      // (also on a narrower phone, where many of the sub-settings' titles wrap: each tap fitted every one of them anew, and the
+      // page was laid out 62 to 69 times per tap, as on GitHub's machines with their font metrics. Dec 4)
+      for (const width of [412, 360]) {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width, height: 915 }, touch: true });
       const K = "morphe_niconico_comments";
       await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1800)); }, K);
       const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, K);
@@ -6048,7 +6076,7 @@ const CHECKS = [
       const m1 = await met(), after = await p.evaluate(K => state[K], K), perTap = (m1.LayoutCount - m0.LayoutCount) / N;
       ok(after === before, `setup: ${N} taps did not bring the toggle back (taps lost): ${JSON.stringify({ before, after })}`);
       // (before the fix about 62 to 69 layouts per tap, after it about 40; counted, not timed, so a slow machine passes too)
-      ok(perTap < 52, `each tap lays the page out too often (${perTap.toFixed(1)} times): the sub-settings' unlock doors are measured one by one again`);
+      ok(perTap < 52, `${width} px: each tap lays the page out too often (${perTap.toFixed(1)} times): the sub-settings' unlock doors are measured one by one again, or their titles fitted anew`);
       // (Max: "likely a general global problem": a :has() rule on the page's root, body:has(#app.vediting), made every
       // change anywhere in the page restyle the whole page, about 40 % of each tap on any toggle)
       const rootHas = await p.evaluate(() => { const out = [], walk = rules => { for (const r of rules) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.selectorText.split(",").some(x => /^\s*(html|body|:root)[^\s>+~]*:has\(/.test(x))) out.push(r.selectorText); } };
@@ -6056,6 +6084,7 @@ const CHECKS = [
       ok(!rootHas.length, `a :has() rule on the page's root restyles the whole page on every change: ${rootHas.join(" | ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
+      }
     },
   },
   {
@@ -8743,16 +8772,17 @@ const CHECKS = [
         select("morphe_hide_end_screen_cards"); await wait(900);
         const u = row(); out.shownAfter = !!u && !u.closest(".gone") && u.offsetHeight > 0;
         out.upNextBefore = !!document.querySelector('#stage [data-k="morphe_hide_autoplay_preview"]');
-        row().querySelector("[data-ytapp]").click(); await wait(1200);
-        out.disAfter = !!row()?.classList.contains("dis");
-        out.suggestedAfter = !!document.querySelector(`#stage [data-k="${K}"]`);
+        // "Take me" leads to YouTube's own setting (Max, Dec 5: "there's no button to take the user to the correct setting");
+        // the web can only say where it is (the app opens YouTube's settings)
+        const tk = row().querySelectorAll(".side button[data-ytgo]"); out.take = tk.length; tk[0]?.click(); await wait(400);
+        out.said = document.querySelector("#snack, .snack")?.textContent || "";
         return out;
       }, K);
       ok(r.found.includes(K), `the YouTube app dependency was not found from Morphe's description: ${JSON.stringify(r.found)}`);
-      ok(r.dis && /YouTube/.test(r.short) && /Autoplay next video/.test(r.short) && r.btn, `the card is not locked on YouTube's Autoplay next video: ${JSON.stringify(r)}`);
+      ok(r.dis && /YouTube/.test(r.short) && /Autoplay next video/.test(r.short), `the card is not locked on YouTube's Autoplay next video: ${JSON.stringify(r)}`);
       ok(r.shownAfter, "the locked card was hidden once another setting was selected (it stays shown)");
       ok(r.upNextBefore, "with YouTube's autoplay on (its default) the end screen should show Up next");
-      ok(!r.disAfter && r.suggestedAfter, `"It's off" did not unlock the card and show the suggested video: ${JSON.stringify(r)}`);
+      ok(r.take === 1 && /Autoplay next video/.test(r.said), `the lock's "Take me" should lead to YouTube's Autoplay next video (here: say where it is): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -8814,6 +8844,12 @@ const CHECKS = [
           for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_shorts_remember_playback_speed", "morphe_video_quality_dialog_button_resolution"]) {
             setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1100));
             const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis") } : null;
+            // (wrapped only where one line would come within the 6 px gap of the toggle: a machine's font metrics can leave
+            // Remember playback speed on Shorts 1 px short, as on GitHub's runners, Dec 4)
+            if (row) { const t = row.querySelector(":scope > .txt > .ttl"), c = row.querySelector(":scope > .side > :is(.lt7, .sw)"), g = document.createRange(); g.selectNodeContents(t); const p = t.querySelector(".tico"); if (p) g.setEndBefore(p);
+              const n = t.cloneNode(true); n.querySelectorAll(".tico").forEach(e => e.remove()); n.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;width:max-content"; t.parentNode.appendChild(n); const w = n.getBoundingClientRect().width; n.remove();
+              out.named[k].tight = !!c && t.getBoundingClientRect().left + w + 6 > c.getBoundingClientRect().left;
+              const kb = t.querySelector(".tico > .kidbtn:last-child"); out.named[k].tightPill = !!c && !!kb && t.getBoundingClientRect().left + w + 6 > c.getBoundingClientRect().right - kb.offsetWidth; }
             if (row && row.classList.contains("dis")) {
               // one lock (the control's cover), and the "Needs ..." line and Take me centred under the control
               const sd = row.querySelector(":scope > .side"), c = sd.querySelector(":scope > .lt7, :scope > .sw"), cx = q => (q.left + q.right) / 2, h = c.getBoundingClientRect(), rr = row.getBoundingClientRect();
@@ -8830,14 +8866,15 @@ const CHECKS = [
         // (the App view's page asks for no web font, so headless it draws in this machine's own sans-serif, wider than the
         // phone's Roboto: Remember playback speed on Shorts, and Auto-hide navigation bar on car displays beside its corner pill,
         // are a few px too long there, and are checked on the web page only)
-        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && v.oneLine && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
+        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && (v.oneLine || (k === "morphe_shorts_remember_playback_speed" && v.tight)) && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
         ok(r.named.morphe_video_quality_dialog_button_resolution.locked, `${page}: setup: Resolution on Quality button is shown locked`);
         // Dec 4 (Max, 16:33): "the 2 lock icons, redundant. remove the one inside the title"; "the orange/yellow text is poorly
-        // positioned/alligned"; the sub-options pill "should move too" (the card one line shorter, not the pill on a line of its own)
+        // positioned/alligned"; the sub-options pill "should move too" (the card one line shorter, not the pill on a line of its own;
+        // unless the words would come within the gap of the corner pill, as with GitHub's font metrics)
         const res = r.named.morphe_video_quality_dialog_button_resolution;
         ok(res.titleLocks === 0, `${page}: a locked card shows its lock on its control only, not again in the title: ${JSON.stringify(res)}`);
         ok(res.offAxis.every(d => d <= 1.5), `${page}: the "Needs ..." line and Take me are centred under the locked control: ${JSON.stringify(res)}`);
-        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok(r.named[k].lines === 1 && r.named[k].pillUp, `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok((r.named[k].lines === 1 && r.named[k].pillUp) || (r.named[k].tightPill && !r.named[k].overlap), `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
         ok(!r.overlap.length, `${page}: no card title runs over its toggle, lock or "Needs ..." line: ${r.overlap.join(", ")}`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
@@ -9007,6 +9044,167 @@ const CHECKS = [
       ok(sh.h < r.shelvesEven[0] && sh.wraps < r.shelvesEven[1], `packing makes the list shorter with fewer shelves on two lines than review 1's even columns beside the toggle (${JSON.stringify(r.shelvesEven)} px, wrapped): ${JSON.stringify(r.shelves)}`);
       ok(r.chapter === "The two-finger double-tap gesture that skips chapters. May be accidentally triggered with one finger", `Double-tap chapter skip: the warning after "which may" is its own sentence (review 3): ${JSON.stringify(r.chapter)}`);
       ok(r.fullTitle[0] === null && r.fullTitle[1] === "Long video titles below the player on two lines instead of one", `Show full video title: a comparison keeps today's clean words, without "Shows" put back (review 2): ${JSON.stringify(r.fullTitle)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-held-has-no-seam-and-tabs-swell-less",
+    report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
+    async run() {
+      // The seam: a part narrower than its two rim bands (RIM_BAND each side, a toggle's half, an icon button) had its
+      // sideways bend start at a third of its strength right at the middle, pushing left on one side and right on the
+      // other. Every width a glass can have: the bend's two columns either side of the middle stay together.
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
+      const seams = await p.evaluate(() => { const out = [];
+        for (const h of [28, 32, 36, 40, 48]) for (let w = 20; w <= 200; w += 3) {
+          const cv = lqBendMap(w, h, h / 2, 0).cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, m = Math.floor(W / 2);
+          const jump = Math.abs(d[(m - 2) * 4] - d[(m + 1) * 4]); if (jump > 8) out.push(`${w}x${h}: ${jump}`); }
+        return out; });
+      ok(!seams.length, `the glass's bend jumps at its middle (a seam down a held glass) at ${seams.length} sizes: ${seams.slice(0, 8).join(", ")}`);
+      // and the glass held on a toggle and on the search button really uses such a map, with no jump at its middle
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const hold = async (sel, fx, read) => {
+        const xy = await p.evaluate(([sel, fx]) => { const t = document.querySelector(sel); if (!t) return null; if ($("list").contains(t)) { const sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), q = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (q.top + q.height / 2 - (st.bottom + sr.bottom) / 2) / k; } else t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
+        if (!xy) return { miss: sel }; await sleep(700);
+        const xy2 = await p.evaluate(([sel, fx]) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
+        const hit = await p.evaluate(([sel, xy]) => document.querySelector(sel).contains(document.elementFromPoint(xy[0], xy[1])), [sel, xy2]);
+        if (!hit) return { miss: sel, xy: xy2 };
+        await p.mouse.move(xy2[0], xy2[1]); await p.mouse.down(); await sleep(450);
+        const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
+      const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true, n: liquidSessions.size }; const all = [...liquidSessions].map(x => x.kind.name).join(); const m = s.maps; if (!m || !m.cv) return { kind: s.kind.name, caps: true, all };
+        const cv = m.cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, k = Math.floor(W / 2);
+        // (and how far it bends for its swell: the warp pass's scale over 2 x swell x press x WARP_PX)
+        const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(), sc = (b.width / f.width + b.height / f.height) / 2, dm = s.filter.d, ws = +dm[dm.length === 3 ? 1 : 0].getAttribute("scale");
+        return { kind: s.kind.name, all, w: s.mw, jump: Math.abs(d[(k - 2) * 4] - d[(k + 1) * 4]), bend: +(ws / (2 * sc * Math.max(0, s.p) * WARP_PX)).toFixed(2) }; };
+      const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
+      ok(tg.kind && tg.jump <= 8, `a toggle's held glass bends with a jump at its middle: ${JSON.stringify(tg)}`);
+      await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
+      const ic = await hold("#btnSearch", .5, mapJump);
+      ok(ic.kind && ic.jump <= 8, `the search button's held glass bends with a jump at its middle: ${JSON.stringify(ic)}`);
+      // the buttons' glass bends 1.5 times as far as a toggle's (Max, Dec 5: pills like buttons and icons, not toggles or tabs)
+      ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
+      ok(Math.abs(ic.bend - 1.5) < .15, `the search button's held glass does not bend 1.5 times as far as a toggle's: ${JSON.stringify(ic)}`);
+      await p.keyboard.press("Escape"); await sleep(600);
+      // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
+      const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };
+      const tab = await p.evaluate(() => { const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy")); if (!row) return null; const t = row.querySelector('.tab7[aria-selected="true"]'); t.id = t.id || "rgTabHeld"; return "#" + t.id; });
+      ok(tab, "setup: no tab row in view");
+      const ts = await hold(tab, .5, swellOf);
+      ok(ts && ts.kind === "tabs" && ts.k !== null && Math.abs(ts.k - .3 * .85) < .02, `the tabs' held pill does not swell 15% less than SWELL (.3 x .85 = .255): ${JSON.stringify(ts)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-lens-words-keep-their-colour-and-place",
+    report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone; then (Dec 5, 17:13) the words the tap leaves shifted with the target",
+    async run() {
+      // Light mode, a 2x screen (the README films; a phone of 3x and more draws the words unzoomed anyway), Full and
+      // Light glass: a tap on Hide | Show, filmed frame by frame. The words the glass's copy draws must keep the toggle's
+      // own grey (the three colour passes were joined with a screen blend, which joins their alphas: .76 grey came out
+      // black) and, once the glass is calm, its own place (the copy zoomed for sharpness drew them a pixel lower).
+      const bad = [];
+      for (const tier of [2, 1]) {
+        const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true, dpr: 2 });
+        await p.evaluate(() => { for (const k of ["tut-tabs", "tut-clean", "tut-grouped", "tut-groups"]) localStorage.setItem("morphe-visual-editor-v1-" + k, "1"); });
+        await p.evaluate(t => { uiPick("glass"); glassForced = t; glassTierApply(); design = "clean"; setPicker(false); renderAll(); }, tier); await sleep(800);
+        await p.evaluate(() => goToSetting("morphe_hide_cast_button")); await sleep(1500);
+        const sel = '#list .lt7[data-sw="morphe_hide_cast_button"]';
+        await p.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: "center" }), sel); await sleep(700);
+        const geo = await p.evaluate(([s, t]) => { const b = document.querySelector(s); if (!b || $("phone").dataset.gt !== String(t) || !document.querySelector(".theme-glass")) return null;
+          const r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(":scope > span")], txt = e => { const q = document.createRange(); q.selectNodeContents(e); const x = q.getBoundingClientRect(); return [x.left - r.left, x.right - r.left]; };
+          return { clip: { x: r.left, y: r.top - 6, width: r.width, height: r.height + 12 }, words: sp.map(txt), at: b.dataset.at, tap: [r.left + r.width * (b.dataset.at === "r" ? .27 : .73), r.top + r.height / 2] }; }, [sel, tier]);
+        if (!geo) { bad.push(`tier ${tier}: setup: no Glass toggle at that level`); await ctx.close(); continue; }
+        const shot = async () => (await p.screenshot({ clip: geo.clip })).toString("base64");
+        const before = await shot();
+        // each frame: the picture, whether the copy draws each word, how pressed the glass is, where it is
+        const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lenscopy.lqcopy"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
+          return { st: ss ? `${ss.zoomed ? "zoomed" : "plain"} p${ss.p.toFixed(2)} copy:${ss.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${c && c.style.filter && c.style.filter !== "none" ? "+filter" : ""}${ss.zc ? ` zoomed copy:${ss.zc.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${ss.zc.el.style.filter && ss.zc.el.style.filter !== "none" ? "+filter" : ""}` : ""}` : "", copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
+        await p.touchscreen.tap(geo.tap[0], geo.tap[1]);
+        const frames = [];
+        for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > 4) break; }
+        await sleep(600); const after = await shot();
+        // per picture: the darkest pixel, and each word's ink centre (device pixels), read in the page
+        const m = await p.evaluate(async ([list, words]) => {
+          const imgs = await Promise.all(list.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = "data:image/png;base64," + u; })));
+          const W = imgs[0].width, H = imgs[0].height, k = W / (words[1][1] + 8), cv = document.createElement("canvas"); cv.width = W; cv.height = H; const cx = cv.getContext("2d", { willReadFrequently: true });
+          return imgs.map(im => { cx.clearRect(0, 0, W, H); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, W, H).data; let min = 255;
+            const L = i => .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+            for (let i = 0; i < d.length; i += 4) min = Math.min(min, L(i));
+            const cy = words.map(([a, b]) => { let sw = 0, sy = 0; for (let y = 0; y < H; y++) for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } return sw ? sy / sw : -1; });
+            // (and each word's ink column by column, CSS px: the words the tap leaves are measured only where the glass is not)
+            const col = words.map(([a, b]) => { const out = []; for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { let sw = 0, sy = 0; for (let y = 0; y < H; y++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } out.push([(x + .5) / k, sw, sy]); } return out; });
+            return { min, cy, col }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
+        const [mb, ma] = m, fm = m.slice(2), rest = Math.min(mb.min, ma.min);
+        if (!frames.some(f => f.copy)) bad.push(`tier ${tier}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
+        // colour: no frame darker than the words at rest (the glass's rim and the thumb are lighter than the grey words)
+        const dark = fm.map((x, i) => [Math.round(x.min), i]).filter(([v]) => v < rest - 25);
+        if (dark.length) bad.push(`tier ${tier}: the words went darker than their own grey (${Math.round(rest)} at rest) in ${dark.length} frames: ${dark.slice(0, 6).map(([v, i]) => `frame ${i}: ${v}`).join(", ")}`);
+        // place: a word the copy draws while the glass is calm and clear of that word sits where it rests
+        const moved = [];
+        frames.forEach((f, i) => { if (!f.copy || f.p === null || Math.abs(f.p) > .15) return;
+          geo.words.forEach(([a, b], w) => { if (!f.lensin[w] || f.glass && f.glass[1] > a - 2 && f.glass[0] < b + 2) return;
+            const ref = ma.cy[w], d = fm[i].cy[w] - ref; if (ref > 0 && fm[i].cy[w] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${w + 1}: ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); }); });
+        // and the words the tap leaves keep their place all along, while the glass is away from them: only the part the
+        // glass goes to may move (Max, Dec 5: "it should only do this for 1 toggle option at a time, the target, not both")
+        // (measured on the columns of the word the glass is not over, its rim and 3 px around it left out: a rim over
+        // the first letter hides that letter's top and moved the whole word's ink centre down by 2 px on GitHub's runners)
+        const left = geo.at === "r" ? 1 : 0;
+        const cyOn = (cols, keep) => { let sw = 0, sy = 0; cols.forEach((c, j) => { if (keep[j]) { sw += c[1]; sy += c[2]; } }); return sw ? sy / sw : -1; };
+        frames.forEach((f, i) => { if (!f.copy || !f.lensin[left]) return;
+          const keep = ma.col[left].map(([x]) => !f.glass || x < f.glass[0] - 3 || x > f.glass[1] + 3), n = keep.filter(Boolean).length;
+          if (n < keep.length * .5) return; // (the glass is over most of it: there it bends it)
+          const ref0 = cyOn(ma.col[left], keep), now = cyOn(fm[i].col[left], keep), d = now - ref0;
+          if (ref0 > 0 && now > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
+        const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
+        if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
+        if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);
+        if (errors.length) bad.push(`tier ${tier}: ${errors.join("; ")}`);
+        await ctx.close();
+      }
+      // the same three-pass split bends the glass wheel's numbers and the unlock doors (layout.js lensInstance, split):
+      // grey words bent by it by next to nothing keep their own grey
+      { const { p, ctx } = await open("app/index.html", { light: true, dpr: 2 });
+        const clip = await p.evaluate(() => { const e = document.createElement("div"); e.id = "lsTest"; e.style.cssText = "position:fixed;left:20px;top:200px;width:160px;height:44px;line-height:44px;font:600 26px sans-serif;color:rgba(20,24,34,.76);background:transparent;z-index:2147483647";
+          e.textContent = "Show 12"; const w = document.createElement("div"); w.style.cssText = "position:fixed;left:0;top:180px;width:220px;height:90px;background:#fff;z-index:2147483646"; document.body.append(w, e); return { x: 10, y: 190, width: 190, height: 66 }; });
+        await sleep(200); const plain = (await p.screenshot({ clip })).toString("base64");
+        await p.evaluate(() => { const e = $("lsTest"); window.__ls = lensInstance(e, lensMap(160, 44, 12, LENS_MOTION), 160, 44, { split: .3 }); window.__ls.place(0, 0); window.__ls.set(.0001); });
+        await sleep(200); const bent = (await p.screenshot({ clip })).toString("base64");
+        const mins = await p.evaluate(async list => { const imgs = await Promise.all(list.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = "data:image/png;base64," + u; })));
+          const cv = document.createElement("canvas"); cv.width = imgs[0].width; cv.height = imgs[0].height; const cx = cv.getContext("2d", { willReadFrequently: true });
+          return imgs.map(im => { cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height).data; let m = 255; for (let i = 0; i < d.length; i += 4) m = Math.min(m, .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]); return Math.round(m); }); }, [plain, bent]);
+        if (mins[1] < mins[0] - 12) bad.push(`the split bend (glass wheel, unlock doors) draws grey words darker: darkest ${mins[1]} against ${mins[0]} unbent`);
+        await ctx.close(); }
+      ok(!bad.length, "Hide Cast button toggle, light mode: " + bad.join("; "));
+    },
+  },
+  {
+    name: "locked-card-shows-no-value-as-chosen",
+    report: "Dec 5 (Max): \"in the demo the locked setting is set to show which makes no sense\" (End screen suggested video, locked: its Hide/Show toggle sat on Show under the see-through Glass lock); the same for every locked card",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const bad = [];
+      for (const d of ["glass", "yt"]) {
+        const r = await p.evaluate(async d => {
+          uiPick(d); await new Promise(r => setTimeout(r, 700));
+          const out = []; let rows = 0;
+          for (const sec of SECTIONS.map(x => x.id)) {
+            switchSection(sec); await new Promise(r => setTimeout(r, 120));
+            for (const row of document.querySelectorAll("#list .row.dis[data-row]")) {
+              rows++;
+              const lit = [...row.querySelectorAll(".side > .lt7 > i, .seg3-th")].filter(e => getComputedStyle(e).visibility !== "hidden");
+              const sw = row.querySelector(".side > .sw[aria-checked=true]"), swOn = sw && getComputedStyle(sw, "::after").visibility !== "hidden";
+              const opt = [...row.querySelectorAll(".ctl .opt[aria-pressed=true]")].filter(e => !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor));
+              if (lit.length || swOn || opt.length) out.push(row.dataset.row);
+            }
+          }
+          return { rows, out: [...new Set(out)] };
+        }, d);
+        if (!r.rows) bad.push(`${d}: no locked card seen`);
+        if (r.out.length) bad.push(`${d}: ${r.out.length} locked cards show a value as chosen: ${r.out.slice(0, 6).join(", ")}`);
+      }
+      ok(!bad.length, bad.join("; "));
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

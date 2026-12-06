@@ -14,4 +14,6 @@ android {
 dependencies {
     compileOnly(project(":stubs:earth"))
     compileOnly(project(":stubs:moon"))
+    compileOnly(project(":stubs:superwallpaper"))
+    compileOnly(project(":stubs:mars"))
 }

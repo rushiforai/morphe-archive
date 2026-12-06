@@ -2,7 +2,7 @@
 
 **YNAB Plus** is the app installed by the **Classic Budget Plus** Morphe bundle. Start with the [installation steps](../README.md#install-with-morphe). The blue **Plus** button on the budget screen opens the everyday tools, and **Plus settings** holds the options for this phone.
 
-[Add a transaction](#add-a-transaction) · [Search and save filters](#search-and-save-filters) · [Payee rules and nearby payees](#payee-rules-and-nearby-payees) · [Budgeting](#budgeting) · [Scheduled transactions](#scheduled-transactions) · [Reports](#reports) · [Sync and budget copies](#sync-and-budget-copies) · [Appearance and widgets](#appearance-and-widgets)
+[Add a transaction](#add-a-transaction) · [Search and save filters](#search-and-save-filters) · [Payee rules and nearby payees](#payee-rules-and-nearby-payees) · [Budgeting](#budgeting) · [Scheduled transactions](#scheduled-transactions) · [Reports](#reports) · [Sync and budget copies](#sync-and-budget-copies) · [Bank notifications](#bank-notifications) · [Appearance and widgets](#appearance-and-widgets)
 
 ## Add a transaction
 
@@ -64,9 +64,25 @@ Open **Plus → Reports**. Use the filters at the top to choose dates and, where
 - To switch Dropbox folders after setup, use **Plus settings → Budget and sync → Dropbox folder**. Send any pending changes first. YNAB Plus reloads the selected location and keeps the Dropbox sign-in.
 - For a fallback, enable **Sync: Koofr, WebDAV and Syncthing folder** in Morphe. In the app, **Koofr** and **Other WebDAV** use server connections. **Folder (Syncthing)** selects a directory on your phone and Syncthing handles copying it. Use **Change sync method** for the switch and make sure the current connection has sent its changes. Try the full round trip with Windows on a separate budget copy before using a new provider for daily work.
 - **Sync status** shows pending changes and conflicts. Open **Diagnostics** to capture a short recording or export the app log. Review logs before sharing them.
-- **Devices** shows letters in use and the remaining slots. The optional **Recover a device letter (advanced)** patch is for people who need to reuse an old slot during registration.
+- **Devices** shows letters in use and the remaining slots. The optional **Recover a device letter (advanced)** patch lets you reuse a previous letter during registration. If the same-model registration changed in the last 60 days or has an unknown date, Plus asks for an extra confirmation. Choose the new letter if the previous installation may still sync this budget.
 
 [Example of a typed Dropbox path](screenshots/dropbox-folder.png)
+
+## Bank notifications
+
+Pre-release, in the optional **Notification profiles** patch. Plus reads notifications from banking apps on the phone and turns recognized purchases into prefilled expenses. Nothing is sent anywhere.
+
+1. Open **Plus settings → Notification profiles → Manage profiles…** and tap **Android notification access**. Allow it for YNAB Plus. On Android 13 and later you may first need **App info → ⋮ → Allow restricted settings**.
+2. Tap **Learn from a notification…**, pick your banking app and wait for its next notification. Press and hold the amount, then tap **Selected = amount**; do the same for the payee and, optionally, the card or account ending. Plus shows how it reads the notification before you tap **Save rule**.
+3. New purchases appear in **To review** in the navigation drawer. **Add expense** opens Add Transaction with the amount, payee, date and account filled in. **Account and payee…** remembers which account a card ending belongs to and which payee to use.
+
+A notification from a profiled app that no rule reads, such as a refund, also waits in **To review** when it shows an amount next to a currency. **Create a rule** opens the wizard on it, and once the rule is saved the notification becomes a normal card to enter; **Ignore** dismisses it once or always for that title. Plus keeps at most 20 of these for 7 days, on the phone only.
+
+**Import profile from file** and **Paste a shared profile** add profiles made by others; the first notification read with an imported profile asks you to confirm it. **Share or save the profile** replaces example amounts, shops and numbers before sharing. You can send it to the [profile catalog](https://github.com/ysosrsss/classic-budget-patterns) by e-mail or through its GitHub form.
+
+[Learning a notification](screenshots/learn-notification.png) · [To review](screenshots/to-review.png)
+
+The same patch includes a bank import through your own Enable Banking registration (EU banks only). Its screens follow the Plus language, English or Polish.
 
 ## Appearance and widgets
 

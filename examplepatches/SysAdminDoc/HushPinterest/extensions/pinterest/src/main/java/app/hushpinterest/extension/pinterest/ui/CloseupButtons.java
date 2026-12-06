@@ -255,6 +255,19 @@ public final class CloseupButtons {
     }
 
     /**
+     * A pin you open is about to test its own answer for whether it was remixed from another pin,
+     * non-zero for yes, and adds its Remixed from row under the picture only on a yes. With Hide
+     * Remixed from on the answer is no, so the row is never added and leaves no space behind. The
+     * answer was already handed to Pinterest's other remix steps, which keep it. Off or paused,
+     * Pinterest's answer goes through. Never throws.
+     */
+    public static int remixedFrom(int remixed) {
+        if (!UiHooks.enabled(FamilyNames.HIDE_CLOSEUP_BUTTONS, Settings.HIDE_CLOSEUP_REMIXED_FROM) || remixed == 0) return remixed;
+        HookStatus.counted(FamilyNames.HIDE_CLOSEUP_BUTTONS, "Remixed from left off");
+        return 0;
+    }
+
+    /**
      * Every Gestalt button, right after Pinterest applies a new look to it: its colors, text and
      * icon. Only the closeup's Save button is changed. With its switch on it's drawn at
      * {@link #SMALLER} of its size, anchored at the end of its row, and a color saved for it

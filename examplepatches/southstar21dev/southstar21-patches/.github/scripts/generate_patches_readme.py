@@ -50,7 +50,6 @@ FORM_FACTORS = {
 APP_LOGOS = {
     "com.instagram.android":                 "instagram",
     "com.google.android.apps.youtube.music": "youtubemusic",
-    "com.spotify.music":                     "spotify",
 }
 
 BADGE_COLOR       = "0B0B0F"
@@ -100,7 +99,7 @@ def anchor(name):
 
 
 # Patch names used by more than one app (e.g. "Liquid Glass navigation bar" for Instagram and
-# Spotify) link to "<name> (<app>)" sections, so each row reaches its own app's section.
+# YouTube Music) link to "<name> (<app>)" sections, so each row reaches its own app's section.
 _name_apps = {}
 for _entry in by_pkg.values():
     for _name in _entry["patches"]:

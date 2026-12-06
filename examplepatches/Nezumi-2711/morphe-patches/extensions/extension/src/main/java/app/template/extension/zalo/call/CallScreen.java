@@ -12,7 +12,7 @@ import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /**
- * Whether the 1-1 in-call screen (ZmInCallActivity) is currently shown full screen: resumed, not in
+ * Whether the in-call screen (1-1 ZmInCallActivity or GroupCallActivity) is currently shown full screen: resumed, not in
  * Android picture-in-picture, and the display on. Tracked with Application activity-lifecycle
  * callbacks, so it covers the floating bubble, Home, app switch, another Zalo screen opened over
  * the call (ZmInCallActivity is singleInstance, so it is paused) and screen off/lock.
@@ -22,6 +22,7 @@ final class CallScreen {
 
     private static final String TAG = "CallScreen";
     static final String IN_CALL_ACTIVITY = "zm.voip.ui.incall.ZmInCallActivity";
+    static final String GROUP_CALL_ACTIVITY = "zm.voip.ui.incall.GroupCallActivity";
 
     private static volatile boolean registered;
     private static volatile boolean resumed;
@@ -76,7 +77,19 @@ final class CallScreen {
     }
 
     private static boolean isCallScreen(Activity activity) {
-        return activity != null && IN_CALL_ACTIVITY.equals(activity.getClass().getName());
+        if (activity == null) return false;
+        String name = activity.getClass().getName();
+        return IN_CALL_ACTIVITY.equals(name) || GROUP_CALL_ACTIVITY.equals(name);
+    }
+
+    /** The group call screen (GroupCallActivity), which only exists during group calls. */
+    static boolean isGroupCallScreen(Activity activity) {
+        return activity != null && GROUP_CALL_ACTIVITY.equals(activity.getClass().getName());
+    }
+
+    /** The current in-call activity (1-1 or group), or null. */
+    static Activity currentActivity() {
+        return current.get();
     }
 
     /** True while the call screen is visible full screen. Call on the main thread. */

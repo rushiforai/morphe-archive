@@ -3,6 +3,7 @@
 
 package io.github.ryuuseiakira.locket.patches.shared.hermes
 
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_ADD
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL1
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL2
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL3
@@ -10,6 +11,8 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CALL4
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CATCH
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_CLOSURE_LONG_INDEX
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_CREATE_ENVIRONMENT
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEC
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_DEFINE_OWN_BY_INDEX
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_ID
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_ID_LONG
@@ -17,6 +20,12 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_BY_VAL
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_ENVIRONMENT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_GET_GLOBAL_OBJECT
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_INC
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JEQUAL_LONG
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JGREATER_EQUAL_LONG
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JGREATER_LONG
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JLESS_EQUAL_LONG
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JLESS_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_FALSE_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_JMP_TRUE_LONG
@@ -33,13 +42,19 @@ import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FR
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_FROM_ENVIRONMENT_L
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_LOAD_PARAM
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_MOV
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_MUL
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_NEW_ARRAY
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_NEW_OBJECT
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_BY_VAL
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_BY_ID
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_LONG
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_PUT_NEW_OWN_BY_ID_SHORT
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_REIFY_ARGUMENTS
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_RET
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_STORE_TO_ENVIRONMENT_L
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_SUB
+import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes.OP_TYPEOF
 
 /**
  * Symbolic bytecode builder for Hermes HBC v96.
@@ -103,6 +118,66 @@ internal class HbcAssembler(
         buf.addByte(src)
     }
 
+    fun typeOf(dst: Int, src: Int) {
+        checkReg8(dst, "dst")
+        checkReg8(src, "src")
+        buf.addByte(OP_TYPEOF)
+        buf.addByte(dst)
+        buf.addByte(src)
+    }
+
+    fun add(dst: Int, lhs: Int, rhs: Int) {
+        checkReg8(dst, "dst")
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        buf.addByte(OP_ADD)
+        buf.addByte(dst)
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
+    fun sub(dst: Int, lhs: Int, rhs: Int) {
+        checkReg8(dst, "dst")
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        buf.addByte(OP_SUB)
+        buf.addByte(dst)
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
+    fun mul(dst: Int, lhs: Int, rhs: Int) {
+        checkReg8(dst, "dst")
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        buf.addByte(OP_MUL)
+        buf.addByte(dst)
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
+    fun inc(dst: Int, src: Int) {
+        checkReg8(dst, "dst")
+        checkReg8(src, "src")
+        buf.addByte(OP_INC)
+        buf.addByte(dst)
+        buf.addByte(src)
+    }
+
+    fun dec(dst: Int, src: Int) {
+        checkReg8(dst, "dst")
+        checkReg8(src, "src")
+        buf.addByte(OP_DEC)
+        buf.addByte(dst)
+        buf.addByte(src)
+    }
+
+    fun reifyArguments(dst: Int) {
+        checkReg8(dst, "dst")
+        buf.addByte(OP_REIFY_ARGUMENTS)
+        buf.addByte(dst)
+    }
+
     fun newObject(dst: Int) {
         checkReg8(dst, "dst")
         buf.addByte(OP_NEW_OBJECT)
@@ -133,6 +208,29 @@ internal class HbcAssembler(
         buf.addByte(OP_GET_ENVIRONMENT)
         buf.addByte(dst)
         buf.addByte(level)
+    }
+
+    fun createEnvironment(dst: Int) {
+        checkReg8(dst, "dst")
+        buf.addByte(OP_CREATE_ENVIRONMENT)
+        buf.addByte(dst)
+    }
+
+    fun storeToEnv(envReg: Int, slot: Int, valReg: Int) {
+        checkReg8(envReg, "envReg")
+        checkReg8(valReg, "valReg")
+        require(slot in 0..0xffff) { "Environment slot $slot out of 16-bit range." }
+        if (slot <= 0xff) {
+            buf.addByte(OP_STORE_TO_ENVIRONMENT)
+            buf.addByte(envReg)
+            buf.addByte(slot)
+            buf.addByte(valReg)
+        } else {
+            buf.addByte(OP_STORE_TO_ENVIRONMENT_L)
+            buf.addByte(envReg)
+            buf.addU16Le(slot)
+            buf.addByte(valReg)
+        }
     }
 
     fun loadParam(dst: Int, paramIdx: Int) {
@@ -420,11 +518,61 @@ internal class HbcAssembler(
         buf.addByte(rhs)
     }
 
+    fun jEqual(lhs: Int, rhs: Int, target: Label) {
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        val instrOff = buf.size
+        buf.addByte(OP_JEQUAL_LONG)
+        buf.addI32Le(resolveOrDefer(target, instrOff))
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
     fun jNotEqual(lhs: Int, rhs: Int, target: Label) {
         checkReg8(lhs, "lhs")
         checkReg8(rhs, "rhs")
         val instrOff = buf.size
         buf.addByte(OP_JNOT_EQUAL_LONG)
+        buf.addI32Le(resolveOrDefer(target, instrOff))
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
+    fun jLess(lhs: Int, rhs: Int, target: Label) {
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        val instrOff = buf.size
+        buf.addByte(OP_JLESS_LONG)
+        buf.addI32Le(resolveOrDefer(target, instrOff))
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
+    fun jLessEqual(lhs: Int, rhs: Int, target: Label) {
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        val instrOff = buf.size
+        buf.addByte(OP_JLESS_EQUAL_LONG)
+        buf.addI32Le(resolveOrDefer(target, instrOff))
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
+    fun jGreater(lhs: Int, rhs: Int, target: Label) {
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        val instrOff = buf.size
+        buf.addByte(OP_JGREATER_LONG)
+        buf.addI32Le(resolveOrDefer(target, instrOff))
+        buf.addByte(lhs)
+        buf.addByte(rhs)
+    }
+
+    fun jGreaterEqual(lhs: Int, rhs: Int, target: Label) {
+        checkReg8(lhs, "lhs")
+        checkReg8(rhs, "rhs")
+        val instrOff = buf.size
+        buf.addByte(OP_JGREATER_EQUAL_LONG)
         buf.addI32Le(resolveOrDefer(target, instrOff))
         buf.addByte(lhs)
         buf.addByte(rhs)

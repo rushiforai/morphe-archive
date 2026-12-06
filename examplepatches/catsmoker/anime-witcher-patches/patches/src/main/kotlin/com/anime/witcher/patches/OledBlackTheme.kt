@@ -23,7 +23,7 @@ import org.w3c.dom.Element
 val oledBlackThemePatch = resourcePatch(
     name = "AMOLED black theme",
     description = "Sets the dark theme backgrounds (window, toolbars, cards, dialogs) to pure black (#000000) so OLED and AMOLED screens turn those pixels off and battery is saved. Light appearance is unchanged. Original APK: https://www.animewitcher.com/",
-    default = false
+    default = true
 ) {
     compatibleWith(COMPATIBILITY_ANIME_WITCHER)
 

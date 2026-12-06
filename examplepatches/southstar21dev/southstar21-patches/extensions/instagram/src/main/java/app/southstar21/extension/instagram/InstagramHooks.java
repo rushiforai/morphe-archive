@@ -13,9 +13,12 @@ import java.util.WeakHashMap;
 
 import app.southstar21.extension.instagram.compat.Compatibility;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch;
+import app.southstar21.extension.instagram.mascot.MascotPatch;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.settings.ProfileSettingsButton;
+import app.southstar21.extension.instagram.settings.RestartSplash;
 import app.southstar21.extension.instagram.settings.Settings;
+import app.southstar21.extension.instagram.settings.WhatsNew;
 
 /**
  * Shared entry point, called from InstagramMainActivity.onWindowFocusChanged by the
@@ -63,6 +66,8 @@ public final class InstagramHooks {
             app.unregisterActivityLifecycleCallbacks(this);
             try {
                 Settings.init(activity);
+                // Restarted from the splash: it carries on over the first frames, then fades.
+                RestartSplash.continueAfterRestart(activity);
                 if (LiquidGlassNavBarPatch.SETTINGS.isActive()) {
                     LiquidGlassNavBarPatch.installBeforeFirstDraw(activity);
                 }
@@ -112,8 +117,13 @@ public final class InstagramHooks {
             if (ConsciousGatePatch.SETTINGS.isActive()) {
                 ConsciousGatePatch.onMainActivityFocusChanged(activity);
             }
+            if (MascotPatch.SETTINGS.isIncluded()) {
+                MascotPatch.onMainActivityFocusChanged(activity);
+            }
             Compatibility.checkOnLaunch(activity);
             Compatibility.onFocus(activity);
+            // Once: thanks on the first launch, or what's new after an update.
+            WhatsNew.onLaunch(activity);
         } catch (Throwable t) {
             // Never take the app down over a patch.
             Log.e(TAG, "Main activity hook failed", t);

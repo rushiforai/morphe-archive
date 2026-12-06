@@ -11,15 +11,17 @@ import app.mix.patches.reddit.customclients.INSTALL_NEW_CLIENT_METHOD
 import app.mix.patches.reddit.customclients.fixRedgifsApiPatch
 import app.mix.patches.reddit.sync.extension.sharedExtensionPatch
 import app.mix.patches.reddit.sync.shared.Constants.COMPATIBILITY_SYNC
+import app.mix.patches.reddit.sync.shared.CreateOkHttpClientFingerprint
+import app.mix.patches.reddit.sync.shared.OriginalUserAgentFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.util.getReference
+import app.morphe.patcher.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/mix/extension/syncforreddit/FixRedgifsApiPatch;"
+internal const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/mix/extension/syncforreddit/media/providers/RedgifsMedia;"
 
 @Suppress("unused")
 val fixRedgifsApi = fixRedgifsApiPatch(
@@ -30,7 +32,7 @@ val fixRedgifsApi = fixRedgifsApiPatch(
     execute {
         // region Patch Redgifs OkHttp3 client.
 
-        createOkHttpClientFingerprint.method.apply {
+        CreateOkHttpClientFingerprint.method.apply {
             val index = indexOfFirstInstructionOrThrow {
                 val reference = getReference<MethodReference>()
                 reference?.name == "build" && reference.definingClass == "Lokhttp3/OkHttpClient\$Builder;"
@@ -44,13 +46,13 @@ val fixRedgifsApi = fixRedgifsApiPatch(
             )
         }
 
-        getDefaultUserAgentFingerprint.method.apply {
+        GetDefaultUserAgentFingerprint.method.apply {
             addInstructions(
                 0,
                 """
-                invoke-static { }, ${getOriginalUserAgentFingerprint.method}
-                move-result-object v0
-                return-object v0
+                invoke-static { }, ${OriginalUserAgentFingerprint.method}
+                move-result-object t0
+                return-object t0
                 """
             )
         }
@@ -61,7 +63,7 @@ val fixRedgifsApi = fixRedgifsApiPatch(
 
         // Redirect the extractor to the corrected extension implementation. The injected return
         // makes the original body unreachable without depending on its obfuscated symbol names.
-        linkHandlerGetGfycatIdFingerprint.method.addInstructions(
+        LinkHandlerGetGfycatIdFingerprint.method.addInstructions(
             0,
             """
             invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->extractGifId(Ljava/lang/String;)Ljava/lang/String;

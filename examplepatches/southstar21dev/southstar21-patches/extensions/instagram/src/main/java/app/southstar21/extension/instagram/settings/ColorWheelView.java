@@ -15,9 +15,9 @@ import android.view.View;
  * An HSV color wheel: hue around the circle, saturation from the white middle out to the rim.
  * Brightness is picked with a {@link BrightnessBar} under it.
  */
-final class ColorWheelView extends View {
+public final class ColorWheelView extends View {
 
-    interface Listener {
+    public interface Listener {
         /** @param fromUser false when set from code */
         void onColorChanged(int color, boolean fromUser);
     }
@@ -33,7 +33,7 @@ final class ColorWheelView extends View {
     private Listener listener;
     private BrightnessBar bar;
 
-    ColorWheelView(Context context) {
+    public ColorWheelView(Context context) {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
         thumbRing.setStyle(Paint.Style.STROKE);
@@ -43,22 +43,22 @@ final class ColorWheelView extends View {
         setLayerType(LAYER_TYPE_SOFTWARE, null); // for the thumb's shadow
     }
 
-    void setListener(Listener listener) {
+    public void setListener(Listener listener) {
         this.listener = listener;
     }
 
     /** Links the brightness bar, which then follows the wheel's hue and saturation. */
-    void attach(BrightnessBar bar) {
+    public void attach(BrightnessBar bar) {
         this.bar = bar;
         bar.wheel = this;
         bar.invalidate();
     }
 
-    int getColor() {
+    public int getColor() {
         return Color.HSVToColor(hsv);
     }
 
-    void setColor(int color) {
+    public void setColor(int color) {
         Color.colorToHSV(color, hsv);
         changed(false);
     }
@@ -133,7 +133,7 @@ final class ColorWheelView extends View {
     }
 
     /** A bar from black to the wheel's color at full brightness. */
-    static final class BrightnessBar extends View {
+    public static final class BrightnessBar extends View {
         private final float density;
         private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint thumbFill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -141,7 +141,7 @@ final class ColorWheelView extends View {
         private final float[] scratch = new float[3];
         private ColorWheelView wheel;
 
-        BrightnessBar(Context context) {
+        public BrightnessBar(Context context) {
             super(context);
             density = context.getResources().getDisplayMetrics().density;
             thumbRing.setStyle(Paint.Style.STROKE);

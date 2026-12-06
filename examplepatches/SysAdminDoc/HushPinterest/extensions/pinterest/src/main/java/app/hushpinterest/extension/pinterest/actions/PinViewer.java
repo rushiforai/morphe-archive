@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -19,7 +20,10 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -31,24 +35,38 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
 import java.io.File;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushpinterest.extension.pinterest.actions.CopyImage.Result;
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
+import app.hushpinterest.extension.pinterest.settings.PatchFamily;
+import app.hushpinterest.extension.pinterest.settings.Settings;
+import app.hushpinterest.extension.pinterest.ui.ArrowMark;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 
 /**
- * Long-press View (#37): a pin's full-size picture full screen over Pinterest, without opening the
- * pin. The screen opens at the tap with a spinner. The picture is fetched the way Copy image fetches
- * it, into its own cache folder, decoded no larger than {@link #MAX_SIDE} on a side, and its file is
- * deleted as soon as it's decoded, so nothing of it stays on the disk. Pinch or double-tap to zoom.
- * Back or the X closes it, and a picture that lands after that is dropped quietly.
+ * Long-press View (#37, #48): a pin's full-size picture full screen over Pinterest, without opening
+ * the pin. The screen opens at once on the picture Pinterest already shows (the grid cell's, or the
+ * pinched copy), and the full-size one takes its place where it sits when it lands. That one is
+ * fetched the way Copy image fetches it, into its own cache folder, decoded no larger than
+ * {@link #MAX_SIDE} on a side, and its file is deleted as soon as it's decoded, so nothing of it
+ * stays on the disk. Pinch or double-tap to zoom. Swiping sideways moves to the pin before or after
+ * it in the grid it was opened from, and swiping up or down closes it, as do Back and the X.
+ * Open pin opens the pin's own page. A picture that lands after the screen closed, or after it
+ * moved on, is dropped quietly.
  */
 final class PinViewer {
     private PinViewer() {}
@@ -56,7 +74,13 @@ final class PinViewer {
     /** The longest side a decoded picture may have. Android won't draw a much larger bitmap. */
     static final int MAX_SIDE = 4096;
 
-    /** One picture at a time: a second tap while the first fetches is told so. */
+    /** The longest side of the picture copied off the screen to show while the full one loads. */
+    static final int PREVIEW_SIDE = 2048;
+
+    /** How many times the viewer scrolls the grid under it to reach a pin past the ones it read. */
+    static final int FEED_SCROLLS = 2;
+
+    /** One fetch at a time: a second tap while the first fetches is told so. */
     private static final AtomicBoolean RUNNING = new AtomicBoolean();
 
     /** True when [media] is a picture View can show. Videos aren't. */
@@ -65,46 +89,71 @@ final class PinViewer {
                 && !media.source.mime.startsWith("video/");
     }
 
+    /** True when the viewer shows its previous and next arrows. They start off. */
+    static boolean arrows() {
+        try {
+            return Utils.settingsReady() && PatchFamily.Capability.LONG_PRESS_VIEW.installed()
+                    && Settings.VIEWER_ARROWS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer arrows switch read", failure);
+            return false;
+        }
+    }
+
+    /**
+     * What Pinterest showed of the picture when the viewer was asked for: a copy of it, and where
+     * it sat on the screen. Either can be missing.
+     */
+    static final class Start {
+        @Nullable final Bitmap preview;
+        @Nullable final RectF at;
+
+        Start(@Nullable Bitmap preview, @Nullable RectF at) {
+            this.preview = preview;
+            this.at = at;
+        }
+    }
+
     /**
      * Opens the screen for the picture [pin] carries, read again now, and starts fetching it. True
-     * when the screen opened. A fetch that fails closes the screen and says why in a toast.
+     * when the screen opened. The grid [pin] sits in gives the screen its first picture and the pins
+     * a swipe moves to. A first fetch that fails with nothing on the screen closes it and says why
+     * in a toast.
      */
     static boolean open(@Nullable Object pin, @Nullable Context context) {
+        return openScreen(pin, context, null);
+    }
+
+    /**
+     * Opens the screen from a pinch on the pin's own page: it starts on [start], the copy Pinterest
+     * zoomed, at its size and place. There's no grid to move through there, and no pin to open.
+     */
+    static boolean pinched(@Nullable Object pin, @Nullable Start start) {
+        return openScreen(pin, null, start == null ? new Start(null, null) : start);
+    }
+
+    private static boolean openScreen(@Nullable Object pin, @Nullable Context context, @Nullable Start start) {
         try {
             PinMedia.Resolution media = PinMedia.resolve(pin);
             if (!offered(media)) return false;
             Activity activity = activity(context);
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
-            if (!RUNNING.compareAndSet(false, true)) {
+            if (RUNNING.get()) {
                 report(Result.BUSY);
                 return false;
             }
-            Screen screen;
-            try {
-                screen = new Screen(activity);
-                screen.show();
-            } catch (Throwable failure) {
-                RUNNING.set(false);
-                throw failure;
-            }
-            Context app = activity.getApplicationContext();
-            boolean queued = Utils.runOnBackgroundThread(() -> {
-                Loaded made = load(app, media);
-                Utils.runOnMainThread(() -> {
-                    RUNNING.set(false);
-                    try {
-                        screen.landed(made.bitmap, made.result);
-                    } catch (Throwable failure) {
-                        HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "show viewed picture", failure);
-                    }
-                });
-            });
-            if (!queued) {
-                RUNNING.set(false);
+            boolean fromGrid = start == null;
+            Feed feed = fromGrid ? Feed.around(pin) : null;
+            Bitmap preview = fromGrid ? (feed == null ? null : feed.preview(pin)) : start.preview;
+            Screen screen = new Screen(activity, feed, fromGrid);
+            screen.show();
+            if (!screen.begin(pin, media, preview, fromGrid ? null : start.at)) {
                 screen.dismiss();
                 report(Result.FAILED);
+                return false;
             }
-            return queued;
+            if (preview != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer opened on the picture already shown");
+            return true;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "open viewed picture", failure);
             report(Result.FAILED);
@@ -209,14 +258,159 @@ final class PinViewer {
         }
     }
 
-    /** The full-screen window: the picture, a spinner until it lands, and an X to close. */
-    static final class Screen extends Dialog {
+    /**
+     * The pins of the grid the viewer opened from, in the grid's order, read off the cells it shows.
+     * Nothing is fetched for it. When a swipe runs past the last pin read, the grid under the
+     * viewer scrolls on and is read again, so the pins Pinterest loads next come along too.
+     */
+    static final class Feed {
+        private final WeakReference<ViewGroup> grid;
+        private final List<String> ids = new ArrayList<>();
+        private final List<Object> pins = new ArrayList<>();
+        private final Map<String, WeakReference<View>> cells = new HashMap<>();
+
+        Feed(ViewGroup grid) {
+            this.grid = new WeakReference<>(grid);
+        }
+
+        /** The grid on the screen that shows [pin], or null when there's none or more than one. */
+        @Nullable
+        static Feed around(@Nullable Object pin) {
+            String id = PinMedia.id(pin);
+            if (id == null) return null;
+            try {
+                ViewGroup grid = GridDownloads.grid(null, pin);
+                if (grid == null) return null;
+                Feed feed = new Feed(grid);
+                feed.read(true);
+                return feed.ids.contains(id) ? feed : null;
+            } catch (RuntimeException failure) {
+                HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "read the viewer's grid", failure);
+                return null;
+            }
+        }
+
+        /** The ids read so far, in the grid's order. */
+        List<String> ids() {
+            return new ArrayList<>(ids);
+        }
+
+        /** Reads the cells the grid shows now into the order known so far. */
+        private void read(boolean forward) {
+            ViewGroup at = grid.get();
+            if (at == null) return;
+            Map<String, View> seen = new LinkedHashMap<>();
+            merge(GridDownloads.snapshot(at, seen), forward);
+            for (Map.Entry<String, View> cell : seen.entrySet()) cells.put(cell.getKey(), new WeakReference<>(cell.getValue()));
+        }
+
+        /**
+         * Puts [visible], pins in the grid's order, into the order known so far. A pin already known
+         * keeps its place, a new one goes right after the known pin before it, and new pins ahead of
+         * the first known one go in front of it. With nothing in common, they go on the end a
+         * [forward] scroll reached.
+         */
+        void merge(List<Object> visible, boolean forward) {
+            List<Object> ahead = new ArrayList<>();
+            int cursor = -1;
+            for (Object pin : visible) {
+                String id = PinMedia.id(pin);
+                if (id == null) continue;
+                int known = ids.indexOf(id);
+                if (known < 0) {
+                    if (cursor < 0) {
+                        ahead.add(pin);
+                    } else {
+                        cursor++;
+                        ids.add(cursor, id);
+                        pins.add(cursor, pin);
+                    }
+                    continue;
+                }
+                if (cursor < 0) {
+                    for (Object early : ahead) {
+                        ids.add(known, PinMedia.id(early));
+                        pins.add(known, early);
+                        known++;
+                    }
+                    ahead.clear();
+                }
+                pins.set(known, pin);
+                cursor = known;
+            }
+            int at = forward ? ids.size() : 0;
+            for (Object pin : ahead) {
+                ids.add(at, PinMedia.id(pin));
+                pins.add(at, pin);
+                at++;
+            }
+        }
+
+        /**
+         * The next pin with a picture after the one with [id], or before it for a negative [step].
+         * Videos are passed over. Null at the end of the grid.
+         */
+        @Nullable
+        Object next(String id, int step) {
+            int direction = step < 0 ? -1 : 1;
+            for (int scrolls = 0; ; scrolls++) {
+                int at = ids.indexOf(id);
+                if (at < 0) return null;
+                for (int i = at + direction; i >= 0 && i < ids.size(); i += direction) {
+                    if (offered(PinMedia.resolve(pins.get(i)))) return pins.get(i);
+                }
+                if (scrolls >= FEED_SCROLLS || !scroll(direction)) return null;
+            }
+        }
+
+        /** Scrolls the grid half a screen on, or back, and reads it again. False when it can't move. */
+        private boolean scroll(int direction) {
+            ViewGroup at = grid.get();
+            if (at == null || !at.isAttachedToWindow() || !at.canScrollVertically(direction)) return false;
+            at.scrollBy(0, direction * Math.max(1, at.getHeight() / 2));
+            read(direction > 0);
+            return true;
+        }
+
+        /** A copy of the picture [pin]'s cell shows now, or null when its cell is gone or shows another pin. */
+        @Nullable
+        Bitmap preview(@Nullable Object pin) {
+            String id = PinMedia.id(pin);
+            WeakReference<View> held = id == null ? null : cells.get(id);
+            View cell = held == null ? null : held.get();
+            if (cell == null || !cell.isAttachedToWindow() || !id.equals(PinMedia.id(PinDownloads.cellPin(cell)))) return null;
+            return GridDownloads.thumbnail(cell, PREVIEW_SIDE);
+        }
+    }
+
+    /**
+     * The full-screen window: the picture, a spinner while there's none, an X to close, Open pin,
+     * and with their switch on, arrows to the pins before and after it.
+     */
+    static final class Screen extends Dialog implements ZoomView.Moves {
         final ZoomView picture;
         final ProgressBar spinner;
         final View close;
+        /** Null on a pin's own page, which a pinch opened from. */
+        @Nullable final TextView openPin;
+        /** Null with their switch off, or with no grid to move through. */
+        @Nullable final View previous;
+        @Nullable final View next;
+        @Nullable private final Feed feed;
+        @Nullable private Object pin;
+        @Nullable private PinMedia.Resolution media;
+        /** Where the full picture goes when it lands with nothing on the screen yet. */
+        @Nullable private RectF landAt;
+        /** Bumps with each pin shown, so a picture fetched for an earlier one is dropped. */
+        private int shown;
+        /** The shown pin's fetch waits for an earlier pin's to land. */
+        private boolean waiting;
+        /** The screen has left the pin it opened on. */
+        private boolean moved;
 
-        Screen(Activity activity) {
+        Screen(Activity activity, @Nullable Feed feed, boolean offerPin) {
             super(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            this.feed = feed;
             float density = activity.getResources().getDisplayMetrics().density;
             FrameLayout root = new FrameLayout(activity);
             root.setBackgroundColor(Color.BLACK);
@@ -224,6 +418,7 @@ final class PinViewer {
 
             picture = new ZoomView(activity);
             picture.setContentDescription(L10n.t("Pin image"));
+            picture.setMoves(this);
             root.addView(picture, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -232,32 +427,73 @@ final class PinViewer {
             root.addView(spinner, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
+            int side = Math.round(48 * density);
+            int margin = Math.round(8 * density);
             close = new CloseMark(activity, density);
             close.setContentDescription(L10n.t("Close"));
             close.setOnClickListener(clicked -> dismiss());
-            int side = Math.round(48 * density);
-            int margin = Math.round(8 * density);
             FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(side, side, Gravity.TOP | Gravity.END);
             corner.setMargins(margin, margin, margin, margin);
             root.addView(close, corner);
 
-            // Pinterest's windows are edge to edge, and a cutout can sit where the X goes.
+            if (offerPin) {
+                openPin = new TextView(activity);
+                openPin.setText(L10n.t("Open pin"));
+                openPin.setTextColor(Color.WHITE);
+                openPin.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                openPin.setGravity(Gravity.CENTER);
+                openPin.setMinHeight(side);
+                openPin.setPadding(Math.round(20 * density), 0, Math.round(20 * density), 0);
+                GradientDrawable pill = new GradientDrawable();
+                pill.setColor(0x99000000);
+                pill.setCornerRadius(side / 2f);
+                openPin.setBackground(pill);
+                openPin.setClickable(true);
+                openPin.setFocusable(true);
+                openPin.setOnClickListener(clicked -> openPin());
+                FrameLayout.LayoutParams bottom = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                bottom.setMargins(margin, margin, margin, margin * 3);
+                root.addView(openPin, bottom);
+            } else {
+                openPin = null;
+            }
+
+            if (feed != null && arrows()) {
+                previous = new ArrowMark(activity, density, false);
+                previous.setContentDescription(L10n.t("Previous pin"));
+                previous.setOnClickListener(clicked -> step(-1));
+                root.addView(previous, edge(side, margin, Gravity.START));
+                next = new ArrowMark(activity, density, true);
+                next.setContentDescription(L10n.t("Next pin"));
+                next.setOnClickListener(clicked -> step(1));
+                root.addView(next, edge(side, margin, Gravity.END));
+            } else {
+                previous = null;
+                next = null;
+            }
+
+            // Pinterest's windows are edge to edge, and a cutout or the navigation bar can sit
+            // where the buttons go.
             root.setOnApplyWindowInsetsListener((view, insets) -> {
-                int left, top, right;
+                int left, top, right, bottom;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     android.graphics.Insets bars = insets.getInsets(
                             WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                     left = bars.left;
                     top = bars.top;
                     right = bars.right;
+                    bottom = bars.bottom;
                 } else {
                     left = insets.getSystemWindowInsetLeft();
                     top = insets.getSystemWindowInsetTop();
                     right = insets.getSystemWindowInsetRight();
+                    bottom = insets.getSystemWindowInsetBottom();
                 }
-                FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) close.getLayoutParams();
-                at.setMargins(margin + left, margin + top, margin + right, margin);
-                close.setLayoutParams(at);
+                inset(close, margin + left, margin + top, margin + right, margin);
+                if (openPin != null) inset(openPin, margin + left, margin, margin + right, margin * 3 + bottom);
+                if (previous != null) inset(previous, margin + left, margin, margin + right, margin);
+                if (next != null) inset(next, margin + left, margin, margin + right, margin);
                 return insets;
             });
 
@@ -270,16 +506,147 @@ final class PinViewer {
             }
         }
 
-        /** The fetch is done. A closed screen drops it; a missing picture closes the screen and says why. */
-        void landed(@Nullable Bitmap bitmap, Result result) {
+        private static FrameLayout.LayoutParams edge(int side, int margin, int gravity) {
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(side, side, Gravity.CENTER_VERTICAL | gravity);
+            at.setMargins(margin, margin, margin, margin);
+            return at;
+        }
+
+        private static void inset(View view, int left, int top, int right, int bottom) {
+            FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) view.getLayoutParams();
+            at.setMargins(left, top, right, bottom);
+            view.setLayoutParams(at);
+        }
+
+        /** The pin shown now. */
+        @Nullable
+        Object pin() {
+            return pin;
+        }
+
+        /**
+         * Shows [pin], on [preview] when there is one, and starts fetching its full picture. With
+         * no preview, the full picture lands [at] that place on the screen. False when the fetch
+         * couldn't start.
+         */
+        boolean begin(Object pin, PinMedia.Resolution media, @Nullable Bitmap preview, @Nullable RectF at) {
+            this.pin = pin;
+            this.media = media;
+            shown++;
+            if (preview != null) {
+                picture.setPicture(preview, at);
+                spinner.setVisibility(View.GONE);
+                landAt = null;
+            } else {
+                landAt = at;
+            }
+            return fetch();
+        }
+
+        /** Starts the shown pin's fetch, or leaves it waiting for the one in flight. False when it couldn't start. */
+        private boolean fetch() {
+            PinMedia.Resolution wanted = media;
+            if (wanted == null) return false;
+            if (!RUNNING.compareAndSet(false, true)) {
+                waiting = true;
+                return true;
+            }
+            waiting = false;
+            int mine = shown;
+            Context app = getContext().getApplicationContext();
+            boolean queued = Utils.runOnBackgroundThread(() -> {
+                Loaded made = load(app, wanted);
+                Utils.runOnMainThread(() -> {
+                    RUNNING.set(false);
+                    try {
+                        landed(mine, made);
+                    } catch (Throwable failure) {
+                        HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "show viewed picture", failure);
+                    }
+                });
+            });
+            if (!queued) RUNNING.set(false);
+            return queued;
+        }
+
+        /**
+         * A fetch is done. A closed screen drops it, and so does one that moved on, which fetches
+         * the pin it shows now instead. A missing picture keeps a preview that's showing; with none,
+         * the first pin closes the screen and says why, and a later one says why and stays.
+         */
+        private void landed(int mine, Loaded made) {
             if (!isShowing()) return;
-            if (bitmap == null) {
-                dismiss();
-                report(result);
+            if (mine != shown) {
+                if (waiting && !fetch()) failed(Result.FAILED);
                 return;
             }
+            if (made.bitmap != null) {
+                spinner.setVisibility(View.GONE);
+                if (picture.bitmap() == null) picture.setPicture(made.bitmap, landAt);
+                else picture.replacePicture(made.bitmap);
+                landAt = null;
+                return;
+            }
+            failed(made.result);
+        }
+
+        private void failed(Result result) {
             spinner.setVisibility(View.GONE);
-            picture.setPicture(bitmap);
+            if (picture.bitmap() != null) {
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer kept the picture already shown");
+                return;
+            }
+            if (!moved) dismiss();
+            report(result);
+        }
+
+        /** Moves to the pin after the shown one in the grid, or before it for a negative [direction]. */
+        @Override
+        public void step(int direction) {
+            try {
+                String id = PinMedia.id(pin);
+                Object to = feed == null || id == null ? null : feed.next(id, direction);
+                PinMedia.Resolution resolved = PinMedia.resolve(to);
+                if (to == null || !offered(resolved)) {
+                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer at the end of its grid");
+                    return;
+                }
+                moved = true;
+                Bitmap preview = feed.preview(to);
+                if (preview == null) {
+                    picture.clearPicture();
+                    spinner.setVisibility(View.VISIBLE);
+                }
+                if (!begin(to, resolved, preview, null)) failed(Result.FAILED);
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer moved to another pin");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "move the viewer", failure);
+            }
+        }
+
+        /** A swipe up or down. */
+        @Override
+        public void close() {
+            HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer closed by a swipe");
+            dismiss();
+        }
+
+        /** Opens the shown pin's page in Pinterest, and the screen closes for it. */
+        void openPin() {
+            String url = PinMedia.pinUrl(pin);
+            if (url == null) return;
+            Context context = getContext();
+            try {
+                context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(context.getPackageName())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException failure) {
+                HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "open the viewed pin", failure);
+                Utils.showToastLong(L10n.t("Couldn't open this pin."));
+                return;
+            }
+            HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer opened the pin");
+            dismiss();
         }
     }
 
@@ -309,19 +676,36 @@ final class PinViewer {
     }
 
     /**
-     * The picture, fitted and centered. Pinching zooms up to {@link #MOST} times that, a drag pans
-     * without pulling an edge into the screen, and a double tap zooms in or fits it again.
+     * The picture, fitted and centered, or started where Pinterest showed it. Pinching zooms up to
+     * {@link #MOST} times fitted, a drag pans without pulling an edge into the screen, and a double
+     * tap zooms in or fits it again. While it's fitted, a sideways swipe asks for another pin and a
+     * swipe up or down closes.
      */
     static final class ZoomView extends ImageView {
         static final float MOST = 6f;
         static final float DOUBLE_TAP = 2.5f;
+        /** How far a finger has to travel, in dp, for a fling to count as a swipe. */
+        static final int SWIPE_DP = 48;
+
+        /** What a swipe on a fitted picture asks of the screen. */
+        interface Moves {
+            /** The pin after the shown one, or before it for a negative [direction]. */
+            void step(int direction);
+
+            void close();
+        }
 
         private final Matrix matrix = new Matrix();
         private final float[] values = new float[9];
         private final ScaleGestureDetector pinch;
         private final GestureDetector gestures;
         @Nullable private Bitmap bitmap;
+        /** Where on the screen the picture starts, until it's laid out there. */
+        @Nullable private RectF startAt;
+        @Nullable private Moves moves;
         private float fit = 1f;
+        /** Two fingers touched since the last finger came down, so the lift isn't a swipe. */
+        private boolean pinched;
 
         ZoomView(Context context) {
             super(context);
@@ -351,13 +735,58 @@ final class PinViewer {
                     toggle(e.getX(), e.getY());
                     return true;
                 }
+
+                @Override
+                public boolean onFling(@Nullable MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
+                    if (pinched || e1 == null) return false;
+                    return swiped(e2.getX() - e1.getX(), e2.getY() - e1.getY(), velocityX, velocityY);
+                }
             });
         }
 
+        void setMoves(@Nullable Moves moves) {
+            this.moves = moves;
+        }
+
         void setPicture(Bitmap picture) {
+            setPicture(picture, null);
+        }
+
+        /** Shows [picture], laid over [onScreen] when that's given, or fitted. */
+        void setPicture(Bitmap picture, @Nullable RectF onScreen) {
             bitmap = picture;
+            startAt = onScreen == null || onScreen.isEmpty() ? null : new RectF(onScreen);
             setImageBitmap(picture);
             fitPicture();
+        }
+
+        /** Shows nothing, as while the next pin's picture loads. */
+        void clearPicture() {
+            bitmap = null;
+            startAt = null;
+            setImageDrawable(null);
+        }
+
+        /**
+         * Swaps in [larger], the same picture with more pixels. A fitted picture stays fitted; a
+         * zoomed one keeps its size and center on the screen, so it only gets sharper.
+         */
+        void replacePicture(Bitmap larger) {
+            Bitmap was = bitmap;
+            if (was == null || startAt != null || getWidth() <= 0 || getHeight() <= 0 || !zoomed()) {
+                RectF at = startAt;
+                setPicture(larger, at);
+                return;
+            }
+            RectF now = shown();
+            bitmap = larger;
+            setImageBitmap(larger);
+            fitPicture();
+            float scale = Math.max(fit, Math.min(fit * MOST, now.width() / larger.getWidth()));
+            matrix.reset();
+            matrix.postScale(scale, scale);
+            matrix.postTranslate(now.centerX() - larger.getWidth() * scale / 2f, now.centerY() - larger.getHeight() * scale / 2f);
+            keepInside();
         }
 
         @Nullable
@@ -372,6 +801,11 @@ final class PinViewer {
             RectF rect = new RectF(0, 0, at.getWidth(), at.getHeight());
             matrix.mapRect(rect);
             return rect;
+        }
+
+        /** True when the picture is larger than fitted. */
+        boolean zoomed() {
+            return bitmap != null && scale() > fit * 1.01f;
         }
 
         @Override
@@ -390,6 +824,28 @@ final class PinViewer {
             matrix.postTranslate((w - at.getWidth() * scale) / 2f, (h - at.getHeight() * scale) / 2f);
             fit = scale;
             setImageMatrix(matrix);
+            RectF onScreen = startAt;
+            if (onScreen != null) {
+                startAt = null;
+                placeAt(onScreen);
+            }
+        }
+
+        /**
+         * Lays the picture over [onScreen], a place in screen pixels: its width sets the zoom, kept
+         * between fitted and {@link #MOST} times that, and its center stays where it was.
+         */
+        private void placeAt(RectF onScreen) {
+            Bitmap at = bitmap;
+            if (at == null) return;
+            int[] origin = new int[2];
+            getLocationOnScreen(origin);
+            float scale = Math.max(fit, Math.min(fit * MOST, onScreen.width() / at.getWidth()));
+            matrix.reset();
+            matrix.postScale(scale, scale);
+            matrix.postTranslate(onScreen.centerX() - origin[0] - at.getWidth() * scale / 2f,
+                    onScreen.centerY() - origin[1] - at.getHeight() * scale / 2f);
+            keepInside();
         }
 
         private float scale() {
@@ -421,6 +877,28 @@ final class PinViewer {
             keepInside();
         }
 
+        /**
+         * A fling that moved the finger (dx, dy) pixels. On a picture that isn't zoomed, a mostly
+         * sideways one moves to the next pin the way it went, mirrored right to left, and a mostly
+         * upright one closes. True when it did either.
+         */
+        boolean swiped(float dx, float dy, float velocityX, float velocityY) {
+            Moves to = moves;
+            if (to == null || zoomed()) return false;
+            float least = SWIPE_DP * getResources().getDisplayMetrics().density;
+            if (Math.abs(dx) >= least && Math.abs(dx) > Math.abs(dy) * 1.5f && Math.abs(velocityX) > Math.abs(velocityY)) {
+                int direction = dx < 0 ? 1 : -1;
+                if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) direction = -direction;
+                to.step(direction);
+                return true;
+            }
+            if (Math.abs(dy) >= least && Math.abs(dy) > Math.abs(dx) * 1.5f && Math.abs(velocityY) > Math.abs(velocityX)) {
+                to.close();
+                return true;
+            }
+            return false;
+        }
+
         /** Centers a side smaller than the screen, and closes any gap at the edges of a larger one. */
         private void keepInside() {
             RectF at = shown();
@@ -439,7 +917,8 @@ final class PinViewer {
         @SuppressLint("ClickableViewAccessibility")
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (bitmap == null) return super.onTouchEvent(event);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) pinched = false;
+            if (event.getPointerCount() > 1) pinched = true;
             pinch.onTouchEvent(event);
             gestures.onTouchEvent(event);
             return true;

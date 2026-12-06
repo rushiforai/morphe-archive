@@ -68,12 +68,14 @@ public final class NezumiPrefs {
     /** Lens press depth and drop lift on touch. */
     public static final String LIQUID_GLASS_PRESS = "liquid_glass_press";
     public static final String CALL_RECORDING = "call_recording_button";
-    /** Start recording every 1-1 call automatically once it connects. Independent of the button toggle. */
+    /** Start recording calls automatically once they connect (1-1 by voice/video child, group by its own child). Independent of the button toggle. */
     public static final String CALL_RECORDING_AUTO = "call_recording_auto";
     /** Auto-record applies to voice calls (child of {@link #CALL_RECORDING_AUTO}); default on. */
     public static final String CALL_RECORDING_AUTO_VOICE = "call_recording_auto_voice";
     /** Auto-record applies to video calls (child of {@link #CALL_RECORDING_AUTO}); default on. */
     public static final String CALL_RECORDING_AUTO_VIDEO = "call_recording_auto_video";
+    /** Auto-record applies to group calls (child of {@link #CALL_RECORDING_AUTO}); default off. */
+    public static final String CALL_RECORDING_AUTO_GROUP = "call_recording_auto_group";
     /** Record video calls as mp4 (remote video + local picture-in-picture); default on. Off = audio only. */
     public static final String CALL_RECORDING_VIDEO = "call_recording_video";
     /** Video quality of {@link #CALL_RECORDING_VIDEO}: 0 low (480p 15 fps), 1 standard (720p 20 fps, default), 2 high (720p 30 fps). */

@@ -10,6 +10,7 @@ package app.morphe.patches.protonvpn.shared.fingerprints
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patches.protonvpn.shared.anchors.ToStringFingerprint
@@ -22,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 internal const val SERVER = "Lcom/protonvpn/android/servers/Server;"
 internal const val SERVER_MANAGER = "Lcom/protonvpn/android/utils/ServerManager;"
 internal const val PROTOCOL_SELECTION = "Lcom/protonvpn/android/vpn/ProtocolSelection;"
+private const val OBJECT = "Ljava/lang/Object;"
 
 internal object VpnCountryToStringFingerprint : ToStringFingerprint("VpnCountry(flag=")
 
@@ -71,7 +73,32 @@ internal fun bestServerForConnectIntentCallFingerprint(): Fingerprint {
     )
 }
 
-// ── Smali descriptor helpers ─────────────────────────────────────────────────
+internal fun bestServerSelectionFingerprint(): Fingerprint {
+    val excludedLocations = ExcludedLocationsToStringFingerprint.originalClassDef.type
+    return Fingerprint(
+        parameters = listOf("L", vpnUserType, PROTOCOL_SELECTION, excludedLocations, "L"),
+        filters = listOf(
+            anyInstruction(
+                methodCall(
+                    name = "<init>",
+                    parameters = listOf(OBJECT, OBJECT, OBJECT, OBJECT, "B"),
+                    opcodes = listOf(Opcode.INVOKE_DIRECT_RANGE),
+                ),
+                methodCall(
+                    name = "<init>",
+                    parameters = listOf(OBJECT, OBJECT, OBJECT, OBJECT, "I"),
+                    opcodes = listOf(Opcode.INVOKE_DIRECT_RANGE),
+                ),
+            ),
+            methodCall(
+                definingClass = SERVER_MANAGER,
+                parameters = listOf("L", OBJECT, excludedLocations, "L"),
+                returnType = OBJECT,
+            ),
+            opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        ),
+    )
+}
 
 internal fun MethodReference.smaliDescriptor(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 

@@ -2,6 +2,10 @@
 
 [READMEへ戻る](../README.md)
 
+DeepWikiを利用してAIに質問ができます。
+
+[![DeepWikiを利用してAIに質問ができます](https://deepwiki.com/badge.svg)](https://deepwiki.com/areteruhiro/Haiagaru-Morphe)
+
 ## パッチ適用時にエラーが発生して適用できない
 
 Morpheでパッチを適用しようとした際にエラーが発生する場合は、Morphe右下の設定から以下のように変更してください。

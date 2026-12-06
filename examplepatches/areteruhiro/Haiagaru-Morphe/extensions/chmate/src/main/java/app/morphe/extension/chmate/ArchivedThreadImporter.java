@@ -633,7 +633,7 @@ final class ArchivedThreadImporter {
                     String id = sanitizeField(plainText(uid.html()));
                     if (!id.isEmpty()) dat.append(' ').append(id);
                 }
-                dat.append("<>").append(datMessage(body.html())).append("<>");
+                dat.append("<>").append(datMessage(compactHtml(body))).append("<>");
                 if (count == 0) dat.append(sanitizeField(title));
                 dat.append('\n'); count++;
             }
@@ -741,9 +741,21 @@ final class ArchivedThreadImporter {
         return ArchiveHttpRead.read(url, MAX_RESPONSE_BYTES);
     }
 
+    private static String compactHtml(org.jsoup.nodes.Element body) {
+        org.jsoup.nodes.Element copy = body.clone();
+        org.jsoup.nodes.Document document = new org.jsoup.nodes.Document("");
+        document.outputSettings().prettyPrint(false);
+        document.appendChild(copy);
+        return copy.html();
+    }
+
     private static String datMessage(String html) {
         String value = SCRIPT.matcher(html).replaceAll("");
+        // HTML source wrapping is whitespace, not a rendered line break. Explicit BRs
+        // are protected below, so consecutive intentional blank lines survive.
+        value = value.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ');
         value = IMAGE.matcher(value).replaceAll("sssp://$1");
+        value = value.replaceAll("(?i)(<br\\b[^>]*>)[ \\t]+", "$1");
         value = BREAK.matcher(value).replaceAll(LINE_BREAK_MARKER);
         value = plainText(value);
         return value.replace("\r\n", "\n")

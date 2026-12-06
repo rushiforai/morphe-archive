@@ -24,59 +24,63 @@
 # redoing that patch's lines.
 
 [HushTumblr settings]
-method Lapp/hushtumblr/extension/tumblr/settings/SettingsHubRow;->titleOf(Ljava/lang/Object;)I 321332d35ed669c814a9e4328d38c07848521d30055fda29d495430fd79a1817
+method Lapp/hushtumblr/extension/tumblr/settings/SettingsHubRow;->titleOf(Ljava/lang/Object;)I 0db59687850fa17fd3fe873a3eb877239a538d2eb37a1a270d3f5239a2e33704
 
 [Hide reblogs of your posts | Mute posts locally | Reveal allowed mature content | Show mutual markers]
 implements Lcom/tumblr/UserInfo; Lapp/hushtumblr/extension/tumblr/rootmute/HushAccountIdentity;
-method Lcom/tumblr/UserInfo;->hushAccountId()Ljava/lang/String; 7ddf84b382aecf3aa277bbb3a89141d858d7bc1027c0ff08f4ec48bd90311fed
+method Lcom/tumblr/UserInfo;->hushAccountId()Ljava/lang/String; 24340c6ae9fd3fa76cc08d5cde0999e3230f2b10412b40c8304382b9e935c2da
 
-[Hide ads | Hide Featured posts | Hide followed blogs in For you | Hide reblogs of your posts | Hide your own reblogs | Mute posts locally]
+[Hide ads | Hide Featured posts | Hide followed blogs in For you | Hide reblogs of your posts | Hide text posts | Hide your own reblogs | Mute posts locally]
 field Lcom/tumblr/rumblr/model/post/Post;->hushPaidContextKnown:Z 65ff3748645d34f8d3dcdebe39b70efe464ec5875cb9d4e0a0f1e75310cc9884
 field Lcom/tumblr/rumblr/model/post/Post;->hushRootTrailPresent:Z 65ff3748645d34f8d3dcdebe39b70efe464ec5875cb9d4e0a0f1e75310cc9884
-method Lcom/tumblr/rumblr/model/post/Post;->hushSetJsonPresence(II)V 86723271decc7319912a31885f9fa313cd79f702c6480bbc948e15f61a685a23
+method Lcom/tumblr/rumblr/model/post/Post;->hushSetJsonPresence(II)V 5b390f9da4bef8a68eda984d5f7302468444593be3cf79b1755504b50e09da12
 
-[Hide ads | Hide Featured posts | Hide followed blogs in For you | Hide reblogs of your posts | Hide your own reblogs]
+[Hide ads | Hide Featured posts | Hide followed blogs in For you | Hide reblogs of your posts | Hide text posts | Hide your own reblogs]
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushPaidPost;
-method Lcom/tumblr/rumblr/model/post/Post;->hushCanEdit()Z 76a1a339c40ab73ebaead0fd8a2d92b0bc17ecd4db9b8684b17abfa7388f2cf2
-method Lcom/tumblr/rumblr/model/post/Post;->hushFollowed()Z 653e0c99bcf99f278a16dea0ba832b653643afb390be16ad08cc4132d0875e02
-method Lcom/tumblr/rumblr/model/post/Post;->hushHeaderIcon()Ljava/lang/String; 61d154a76d231a4e1f64a0f6b80dea1c6969336d7e4189fdf125f07b269bcb18
+method Lcom/tumblr/rumblr/model/post/Post;->hushCanEdit()Z 472b5c9095c29dab5a45d78e5dcc5de51a9c7190ba910b07fb5e039fbbfc3581
+method Lcom/tumblr/rumblr/model/post/Post;->hushFollowed()Z 3585e037d5904b97c43be49ab267419b0cecbdc7ddb65a68e5297c77fee449f7
+method Lcom/tumblr/rumblr/model/post/Post;->hushHeaderIcon()Ljava/lang/String; fe5e33f4008f634b91d279910b4f72be12aef7b43d236896f93b0e29d6549e59
 method Lcom/tumblr/rumblr/model/post/Post;->hushPaidContextKnown()Z 6ddc4d8f16f370011fa2803f73833c55efeba31f1d128019db61f827f271ed4d
 
 [Hide photo posts | Hide posts with these words | Hide reblogs | Hide text posts | Hide video posts | Hide your own reblogs]
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushPost;
 implements Lcom/tumblr/rumblr/model/post/ReblogTrail; Lapp/hushtumblr/extension/tumblr/timeline/HushTrail;
 implements Lcom/tumblr/rumblr/model/post/blocks/TextBlock; Lapp/hushtumblr/extension/tumblr/timeline/HushText;
-method Lcom/tumblr/rumblr/model/post/Post;->hushContent()Ljava/util/List; abcaa6efbd0f413b87ae85144af9692f6868e8395d2e114f167601d3d44d5170
-method Lcom/tumblr/rumblr/model/post/Post;->hushRebloggedFrom()Ljava/lang/String; a435fbc749727a795f4cb0e0afaf24078362ef47f2f79cf6adb7997fa4a03572
-method Lcom/tumblr/rumblr/model/post/Post;->hushSummary()Ljava/lang/String; a68e1258bf65323cd52807bbe86df57055543d608309d974e98b87fb3cb0b34a
-method Lcom/tumblr/rumblr/model/post/Post;->hushTags()Ljava/util/List; 50bba72279a5f621dabc92449614cbc464c72822eed3828a3245316fbe4f7cdd
-method Lcom/tumblr/rumblr/model/post/Post;->hushTrail()Ljava/util/List; 32f7003a99ef3b481dcd397e55a3ac392eb2a5fc9ad3560ffe6eb53d34a0e5fe
+method Lcom/tumblr/rumblr/model/post/Post;->hushContent()Ljava/util/List; 054d7a353a1e2a605356f60ab25b648f943acdd75e0492cd8a8f874acee8ddc2
+method Lcom/tumblr/rumblr/model/post/Post;->hushRebloggedFrom()Ljava/lang/String; 8ac55baadb653ea82c8a7c61808de92cb530f90477c85e47da241d01df66446e
+method Lcom/tumblr/rumblr/model/post/Post;->hushSummary()Ljava/lang/String; 95f30fb6159d81224ece1b481e596013f7c57aa471873147baae0432bc3797b6
+method Lcom/tumblr/rumblr/model/post/Post;->hushTags()Ljava/util/List; e4da1f2b8b296f8f544426bffea7ab6db5f5e5368b779b39c6114b52aa183504
+method Lcom/tumblr/rumblr/model/post/Post;->hushTrail()Ljava/util/List; b1c1c3a88a2ea07089572853571943944b24f4c4341e807e0e7c079a5f347b7f
 method Lcom/tumblr/rumblr/model/post/ReblogTrail;->hushContent()Ljava/util/List; f761d433ef31c4ad01990439b7814dd4d249c1dbe2b5889d8cd72f090a247282
-method Lcom/tumblr/rumblr/model/post/blocks/TextBlock;->hushText()Ljava/lang/String; 9bfcf36dcdadb50ebcee345b471484cc57c6c0ba6216aeabf5fa321ae297160e
+method Lcom/tumblr/rumblr/model/post/blocks/TextBlock;->hushText()Ljava/lang/String; 67123ab9d5d09e99fe2b8e01a9c7fa9cbcc5f939676fb929f04a2765bfeff79c
 
 [Hide filtered posts]
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushFilteredPost;
 implements Lcom/tumblr/rumblr/model/post/asset/Filtered; Lapp/hushtumblr/extension/tumblr/timeline/HushFiltered;
-method Lcom/tumblr/rumblr/model/post/Post;->hushFiltered()Ljava/lang/Object; 074041f984c1f8c9071acce7ea2c6eb3dfb04a91ea5d8dfaf4840417e842473b
+method Lcom/tumblr/rumblr/model/post/Post;->hushFiltered()Ljava/lang/Object; 5a979151cc66cbafdfccad129b5884c1ee59294440d5408b739dc7f04763fc63
 method Lcom/tumblr/rumblr/model/post/asset/Filtered;->hushFilteredContent()Ljava/util/List; ed795cdfaa71d86145ae42a48258012ca9a3cf7960a1d1ad514674573b6390fa
 method Lcom/tumblr/rumblr/model/post/asset/Filtered;->hushFilteredTags()Ljava/util/List; 675a397245038dedffc47bb2f60e3d55640602d13bfcbfb4757d9a2ff8723fb8
 
 [Hide liked posts]
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushLikedPost;
-method Lcom/tumblr/rumblr/model/post/Post;->hushLiked()Z bb172904658cdf5b2829ac6667310b6791b43544fc48ef0c368d225825a44c22
+method Lcom/tumblr/rumblr/model/post/Post;->hushLiked()Z a45033b2d0cec44251f94d1d3082a82b0676dd643130f2c112a2f98ff84aa32d
 
-[Hide reblogs]
+[Hide reblogs | Hide suggested communities | Hide text posts]
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushCommunityPost;
-method Lcom/tumblr/rumblr/model/post/Post;->hushCommunity()Ljava/lang/Object; 50177a0c917ea7d6e31eafe882725925c58dd2b5f79115cca597bd63076b1d46
+method Lcom/tumblr/rumblr/model/post/Post;->hushCommunity()Ljava/lang/Object; bd34f4a0919dfa10e302c28efd8fce040263a4b058d12731c255d7d1c0d87b93
+
+[Hide suggested communities | Hide text posts]
+implements Lcom/tumblr/rumblr/communities/ShortCommunityInfo; Lapp/hushtumblr/extension/tumblr/timeline/HushCommunityInfo;
+method Lcom/tumblr/rumblr/communities/ShortCommunityInfo;->hushCommunityMember()Z ed9624ef1aa2b3da72d2fdfeeb2d6864f8750598bd471d97523a389fc895faae
 
 [Hide reblogs of your posts]
 implements Lcom/tumblr/UserInfo; Lapp/hushtumblr/extension/tumblr/timeline/HushAccountBlogs;
 implements Lcom/tumblr/rumblr/model/blog/ShortBlogInfo; Lapp/hushtumblr/extension/tumblr/timeline/HushAccountBlog;
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushReblogSource;
-method Lcom/tumblr/UserInfo;->hushAccountBlogs()Ljava/util/List; bed187eade6ddbf1d42f5d75f5114d385e37a09ef07d96c236b743c95ef0cc03
+method Lcom/tumblr/UserInfo;->hushAccountBlogs()Ljava/util/List; 60cfb2f7a05b9d2af2ff7ec916c9a5b12fc0eda9f54e28ba5ef4420db3c005ea
 method Lcom/tumblr/rumblr/model/blog/ShortBlogInfo;->hushAccountBlogName()Ljava/lang/String; 14425975a1fe1dd8a95a9ee7486f492cdfbdef2a954a30b86268e21af9f491da
-method Lcom/tumblr/rumblr/model/post/Post;->hushRebloggedFromName()Ljava/lang/String; 8ac55baadb653ea82c8a7c61808de92cb530f90477c85e47da241d01df66446e
-method Lcom/tumblr/rumblr/model/post/Post;->hushRebloggedRootName()Ljava/lang/String; 3a8f359131736b3aba2761cdcc382389a21a7d4252cd5f72724e11a72a3a3fab
+method Lcom/tumblr/rumblr/model/post/Post;->hushRebloggedFromName()Ljava/lang/String; eea5868cf750a029d899660fbc9c572284fe06c2c36df5ea0dafe0adf78f3bbc
+method Lcom/tumblr/rumblr/model/post/Post;->hushRebloggedRootName()Ljava/lang/String; c8402438d7ec28c0878bf0b7f2be2e217dab41c2727544430482cdf5b5c9ad61
 
 [Hide suggested blogs | Hide suggested communities | Hide suggested tags | Hide Watch it rows]
 method Lapp/hushtumblr/extension/tumblr/timeline/TimelineFilter;->carouselItems(Ljava/lang/Object;)Ljava/util/List; 2dc1b723104c35f6e3838b1abf38b7a3b90fed8a1f8a66d9c763620f651fffee
@@ -90,42 +94,42 @@ implements Lcom/tumblr/ui/widget/t$b; Lapp/hushtumblr/extension/tumblr/ui/HushTa
 method Lcom/tumblr/ui/widget/t$b;->hushTagBlogName()Ljava/lang/String; bbc5d2f0fddcd9949aeb3ae865168c24390d43ed6642fa352741108562b70a3d
 
 [Tap to play feed videos]
-implements Lc1m; Lapp/hushtumblr/extension/tumblr/ui/HushFeedVideo;
-method Lc1m;->hushPlayInPlace()I 61a8b3b9ad59cb1e35a1afd696fbb04d5eb528a13bb261456af679c53ca338b8
-method Lc1m;->hushPausePlayback()V 8fc3510655d31438c99617da141c6f4ca4c5ffae3e95106f24de5c476051258c
+implements Lbbm; Lapp/hushtumblr/extension/tumblr/ui/HushFeedVideo;
+method Lbbm;->hushPlayInPlace()I 6eda9fc825b2a2e6d1e46778330d2a26581392d71858ca4e6a67746bdffa85ab
+method Lbbm;->hushPausePlayback()V 2f32afd5049b4d65a9f848308d525e9095cc9fcd6e715546cf983d6e4b44bffc
 
 [Visible image descriptions]
 implements Lcom/tumblr/rumblr/model/post/blocks/ImageBlock; Lapp/hushtumblr/extension/tumblr/ui/HushImageDescription;
 implements Lcom/tumblr/ui/widget/graywater/viewholder/PhotoContainer; Lapp/hushtumblr/extension/tumblr/ui/HushImageContainer;
-implements Le4f; Lapp/hushtumblr/extension/tumblr/ui/HushImageRow;
+implements Lzcf; Lapp/hushtumblr/extension/tumblr/ui/HushImageRow;
 method Lcom/tumblr/rumblr/model/post/blocks/ImageBlock;->hushAltText()Ljava/lang/String; 04a588f0e1b7a19c365fd618e68ae1bbbda988a10418dc5d856bf0dba21ac866
 method Lcom/tumblr/ui/widget/graywater/viewholder/PhotoContainer;->hushImageFrame()Landroid/view/View; fab44fc68e03c79d1260eacc9324b331dacbe3c79023fb54db3408beff40a557
-method Le4f;->hushImageItems()[Ljava/lang/Object; 6b2ca841d9e15979017e8c43c22bba023a16dc5bfe118dfee5344e0f6aa8d662
+method Lzcf;->hushImageItems()[Ljava/lang/Object; f9119cd3df4b2b728b1e3d010068db92ca207122e35359c7fe8da57ba052b25f
 
 [Sharper images]
 implements Lcom/tumblr/imageinfo/PhotoSize; Lapp/hushtumblr/extension/tumblr/ui/HushPhotoSize;
 
 [Collapse long posts]
-implements Lb5k; Lapp/hushtumblr/extension/tumblr/timeline/HushTimelineItem;
+implements Lnek; Lapp/hushtumblr/extension/tumblr/timeline/HushTimelineItem;
 implements Lcom/tumblr/ui/fragment/TimelineFragment; Lapp/hushtumblr/extension/tumblr/timeline/HushExpandingTimeline;
-implements Lb1h; Lapp/hushtumblr/extension/tumblr/timeline/HushReadMoreBinder;
-implements Lnj2; Lapp/hushtumblr/extension/tumblr/timeline/HushBlockRow;
-method Lb5k;->hushPost()Ljava/lang/Object; eea3252512b0dd77e21febf00931fffc5d8436464e8d87756c908e209521a509
-method Lcom/tumblr/ui/fragment/TimelineFragment;->hushExpandPost(Ljava/lang/Object;)Z 768cad4e91ee93dfde5fbb97eb0cf818f68005151ae6757455b21c09d6c3743a
-method Lb1h;->hushReadMoreScreen()Ljava/lang/Object; f795d2151abd592befa5e7430ca81712aeecbde14006a4455eb32ddd0c4cb260
-method Lnj2;->hushBlocks()Ljava/util/List; d42a27de2a92f72d48b53ef88873a54c4638d938da12853bc19dbf9f10d7c22d
+implements Lm9h; Lapp/hushtumblr/extension/tumblr/timeline/HushReadMoreBinder;
+implements Loj2; Lapp/hushtumblr/extension/tumblr/timeline/HushBlockRow;
+method Lnek;->hushPost()Ljava/lang/Object; 119964246d7939ac6d4658d4759b03c7e350c570e7d83a099a5ae4a65f8eec84
+method Lcom/tumblr/ui/fragment/TimelineFragment;->hushExpandPost(Ljava/lang/Object;)Z 61e0b6544cbb5a3acb23f80e04d41ed6bd545a1a4a14d6101277ef6ce7c144d0
+method Lm9h;->hushReadMoreScreen()Ljava/lang/Object; ff50802dddfb52bf2a9883b98b90f35dd26cf87e310b2fa951868ee925578cd9
+method Loj2;->hushBlocks()Ljava/util/List; 227b3f52ad34edd40a0d03c0b85da64c60074a2f41c41ccca1b96f2bdc15051f
 
 [Reveal allowed mature content]
-implements Lapp/hushtumblr/extension/tumblr/mature/NativeMatureContinuation; Lhz5;
+implements Lapp/hushtumblr/extension/tumblr/mature/NativeMatureContinuation; Lc36;
 implements Lcom/tumblr/UserInfo; Lapp/hushtumblr/extension/tumblr/mature/HushMatureAccount;
 implements Lcom/tumblr/communitylabel/data/settings/CommunityLabelUserConfigResponse; Lapp/hushtumblr/extension/tumblr/mature/HushMaturePermission;
 implements Lcom/tumblr/rumblr/model/AgeVerification; Lapp/hushtumblr/extension/tumblr/mature/HushAgeVerification;
 implements Lcom/tumblr/rumblr/response/ApiResponse; Lapp/hushtumblr/extension/tumblr/mature/HushMatureResponse;
-method Lapp/hushtumblr/extension/tumblr/mature/NativeMatureContinuation;->getContext()Lea6; c59e768addc3b106b05275f90db352b2f401666ef6d1feac0a08e7ba320aa1ed
-method Lapp/hushtumblr/extension/tumblr/mature/NativeMatureService;->hushFetchMaturePermission(Ljava/lang/Object;)V 28e58f404c20a8f98e9eb2fbb9c36b41790bdae2fa8b37d12cb2f8c25001cefd
-method Lcom/tumblr/UserInfo;->hushAge()I 3b5fcdae071f7058a50d0bb20ee50b68537d8d0324527076af3df376fb9f8503
-method Lcom/tumblr/UserInfo;->hushAgeVerification()Ljava/lang/Object; 2d752836121947a83c6a4042b476a095316fe2bdbcfaeab34b715b0110ee7185
-method Lcom/tumblr/UserInfo;->hushCanModifySafeMode()Z f5ae600639f8638438d4266c1c4541448e7cb845a29bb8ff0aa8b3beca649da5
+method Lapp/hushtumblr/extension/tumblr/mature/NativeMatureContinuation;->getContext()Lzd6; 64a6937b50c26f54d599c73ce904243b048ef945e3aaf0726ae67ee70ad70d92
+method Lapp/hushtumblr/extension/tumblr/mature/NativeMatureService;->hushFetchMaturePermission(Ljava/lang/Object;)V 370e37d32e5fe692cec3f00ca9f38e939fcf24ab316ba5d926d2499f12fc50dc
+method Lcom/tumblr/UserInfo;->hushAge()I 3cf68e0d2afdd3c930f3012fbca3bb73452a5ceb2acc4520007681fd26996a4a
+method Lcom/tumblr/UserInfo;->hushAgeVerification()Ljava/lang/Object; 8e0a4020c97634a5596ecff3360855502e931d48f9955fe08fe50d1bcefb76dd
+method Lcom/tumblr/UserInfo;->hushCanModifySafeMode()Z 482da1af609eba783244f1d74b4a5e3ba3b7677717e313ba80d92d26ad23eb19
 method Lcom/tumblr/communitylabel/data/settings/CommunityLabelUserConfigResponse;->hushCanEditMatureContent()Ljava/lang/Boolean; 816e11716e72332dd7c55efac79b6ca173a5a9c7874e58d5d499ae4894788ff8
 method Lcom/tumblr/communitylabel/data/settings/CommunityLabelUserConfigResponse;->hushShowMatureContent()Ljava/lang/Boolean; fb156bf8c4256c969ead5a505ac736d4cb586e1c9f27a6d52029993cf948a4b3
 method Lcom/tumblr/rumblr/model/AgeVerification;->hushBlockApp()Z a6c7ca1fc2f6243fe57c4a51b2f830f69c5d186122e45ca12b93985db623ad24
@@ -144,10 +148,10 @@ implements Lcom/tumblr/rumblr/response/ApiResponse; Lapp/hushtumblr/extension/tu
 implements Lcom/tumblr/rumblr/response/FollowerResponse; Lapp/hushtumblr/extension/tumblr/mutual/HushMutualPage;
 implements Lcom/tumblr/ui/widget/PostCardHeader; Lapp/hushtumblr/extension/tumblr/mutual/HushMutualHeader;
 method Lapp/hushtumblr/extension/tumblr/mutual/NativeMutualSource;->cancel(Ljava/lang/Object;)V 16aa8adaa2895fccd8490f00f859d2faf5a4db9b0f6014707ad474f1fde61911
-method Lapp/hushtumblr/extension/tumblr/mutual/NativeMutualSource;->execute(Ljava/lang/Object;J)Ljava/lang/Object; 1b16fd6164a5d0681cc5f4dd5570f40a7b08ddaff904628663d90c64b3da0769
+method Lapp/hushtumblr/extension/tumblr/mutual/NativeMutualSource;->execute(Ljava/lang/Object;J)Ljava/lang/Object; 988a83c5fdc584bf242479ad2fea29d7c7001ba2b21c153d092c6420e9ac0254
 method Lapp/hushtumblr/extension/tumblr/mutual/NativeMutualSource;->first(Ljava/lang/String;)Ljava/lang/Object; 13acbb9bc5453d6e95d5aeb29b5299904880af9da92cd0835dd285332cc90136
 method Lapp/hushtumblr/extension/tumblr/mutual/NativeMutualSource;->next(Ljava/lang/String;)Ljava/lang/Object; e2fed13fc8d8ec9483ae15a4d80d9730df4b1ca1d92d7729af83c76d6fa7c52e
-method Lcom/tumblr/UserInfo;->hushMutualBlogs()Ljava/util/List; bed187eade6ddbf1d42f5d75f5114d385e37a09ef07d96c236b743c95ef0cc03
+method Lcom/tumblr/UserInfo;->hushMutualBlogs()Ljava/util/List; 60cfb2f7a05b9d2af2ff7ec916c9a5b12fc0eda9f54e28ba5ef4420db3c005ea
 method Lcom/tumblr/bloginfo/BlogInfo;->hushMutualName()Ljava/lang/String; 2a3f78342d4c3f7793bcb1bc518e177ce18ea8d87f23df3c739a986d87a1465d
 method Lcom/tumblr/bloginfo/BlogInfo;->hushMutualUuid()Ljava/lang/String; 0cecb9af043f30d5ff98af5b4709cd9905519ad35cdab5b8fa468ee57df72943
 method Lcom/tumblr/rumblr/model/PaginationLink;->hushMutualNext()Ljava/lang/Object; ebf16e50155e6d985989fd79fc9c0c116ae43ba64caa9a3f21bae982e661ae0f
@@ -164,32 +168,32 @@ method Lcom/tumblr/rumblr/response/FollowerResponse;->hushMutualPagination()Ljav
 method Lcom/tumblr/rumblr/response/FollowerResponse;->hushMutualUsers()Ljava/util/List; 9ba8576d3ec242d4813be4215cf54d0fb522d72af7b2b0fe9c2c05af471816a3
 method Lcom/tumblr/ui/widget/PostCardHeader;->hushMutualNameView()Ljava/lang/Object; 80276fbf09a745b64838235d9f03ad6d1b9f255f344addf48bcfe905e5a2011d
 
-[Hide followed blogs in For you | Hide liked posts | Hide reblogs of your posts | Hide your own reblogs | Mute posts locally]
-field Lze1;->hushPostFacts:I 01c2987b059c8dfc765747cac1285e595dd25e11018464cb658a52de0f6134b5
+[Hide followed blogs in For you | Hide liked posts | Hide reblogs of your posts | Hide suggested communities | Hide text posts | Hide your own reblogs | Mute posts locally]
+field Laf1;->hushPostFacts:I 01c2987b059c8dfc765747cac1285e595dd25e11018464cb658a52de0f6134b5
 implements Lcom/tumblr/ui/fragment/GraywaterDashboardFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushDashboardTimeline;
 implements Lcom/tumblr/tabbeddashboard/fragments/GraywaterTabFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushDashboardTimeline;
-implements Lze1; Lapp/hushtumblr/extension/tumblr/timeline/HushPostFacts;
-method Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMenu;->cardPayload(Ljava/lang/Object;)Ljava/lang/Object; a9911bf8dbcaa5f2f2ca3f43746cf24b6eb7668546b8e8eda2f41b0dd8cb5d2a
+implements Laf1; Lapp/hushtumblr/extension/tumblr/timeline/HushPostFacts;
+method Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMenu;->cardPayload(Ljava/lang/Object;)Ljava/lang/Object; cfd7e71a34eed74de07d1211ad6572eebac7b31c645c453b83b4e5f2e038b391
 method Lcom/tumblr/ui/fragment/GraywaterDashboardFragment;->hushDashboard()Z 835cc2ae076f871e7f673ac68937ff2e22349569aa3897d5521301fb486637bc
 method Lcom/tumblr/tabbeddashboard/fragments/GraywaterTabFragment;->hushDashboard()Z ab69202946c77dc9f8b6ddd5ea05e96dce6c9e48506cbb7dfbf733858baa7688
-method Lze1;->hushPostFacts()I f156a52b7d5cfdc727f50caa9c3128cfac5d37e139857116f253f07acaecf3f0
+method Laf1;->hushPostFacts()I a351cc7d3602a9238352842a0731d35320605a35a4b0a33774e6b1a6be3a24a9
 
 [Mute posts locally]
-field Lze1;->hushCanonicalRoot:Ljava/lang/String; 01c2987b059c8dfc765747cac1285e595dd25e11018464cb658a52de0f6134b5
-field Lze1;->hushBlogRule:Ljava/lang/String; 01c2987b059c8dfc765747cac1285e595dd25e11018464cb658a52de0f6134b5
-implements Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMuteAction; Lyh9;
+field Laf1;->hushCanonicalRoot:Ljava/lang/String; 01c2987b059c8dfc765747cac1285e595dd25e11018464cb658a52de0f6134b5
+field Laf1;->hushBlogRule:Ljava/lang/String; 01c2987b059c8dfc765747cac1285e595dd25e11018464cb658a52de0f6134b5
+implements Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMuteAction; Lzl9;
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushRootPost;
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/rootmute/HushBlogRulePost;
 implements Lcom/tumblr/ui/fragment/TimelineFragment$a; Lapp/hushtumblr/extension/tumblr/rootmute/HushRootMenuHost;
 implements Lcom/tumblr/ui/fragment/TimelineFragment; Lapp/hushtumblr/extension/tumblr/rootmute/HushLocalTimeline;
-implements Lze1; Lapp/hushtumblr/extension/tumblr/timeline/HushRootPost;
-implements Lze1; Lapp/hushtumblr/extension/tumblr/rootmute/HushBlogRulePost;
-method Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMenu;->addNative(Ljava/lang/Object;Ljava/lang/String;Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMuteAction;)V d388eac2e384144c8edde6bcad33cdbfe57e39141934af7e088713c43737f60c
-method Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMenu;->unit()Ljava/lang/Object; ab3aa7c88abc38b67e0a6df44668de2f724164924d7308edb4268ae5d75596a1
-method Lcom/tumblr/rumblr/model/post/Post;->hushRootId()Ljava/lang/String; 1b9f236a5d2623970dca810391fd339ebc98d19e901a283f214e0b0fe6cbda32
-method Lcom/tumblr/rumblr/model/post/Post;->hushBlogRule()Ljava/lang/String; 2ff2e1c941b7b35acac0a49471bf5fe2ebb39ee757b4b66e5a201c3c9c94ddf9
+implements Laf1; Lapp/hushtumblr/extension/tumblr/timeline/HushRootPost;
+implements Laf1; Lapp/hushtumblr/extension/tumblr/rootmute/HushBlogRulePost;
+method Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMenu;->addNative(Ljava/lang/Object;Ljava/lang/String;Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMuteAction;)V a8f4393a2206df3a9a3e44f0b35b392564789673171537252d7167a6b1fa7c28
+method Lapp/hushtumblr/extension/tumblr/rootmute/RootPostMenu;->unit()Ljava/lang/Object; 97e770af1db18af368d097ffe28443ee85f879529b14ee65f0567c7214a5ef9f
+method Lcom/tumblr/rumblr/model/post/Post;->hushRootId()Ljava/lang/String; 8205ed820016aff3a27d52662fad14d4f262762300de6b011f497e4ed4d7161e
+method Lcom/tumblr/rumblr/model/post/Post;->hushBlogRule()Ljava/lang/String; f008253d1fb121751540937c805f9b419a6c49b8bd304b698e789a5709f3eec8
 method Lcom/tumblr/ui/fragment/TimelineFragment$a;->hushTimelineOwner()Lapp/hushtumblr/extension/tumblr/rootmute/HushLocalTimeline; 035e4b19d1373f474089d03aebdbec3b57fa49134f06f3802f1993da10a3514b
-method Lcom/tumblr/ui/fragment/TimelineFragment;->hushApplyTimelineItems(Ljava/util/List;)V 52c25e0a504340b9dff6ce256cfbc8a59ae80c5855297f7f797f34c8727f1126
+method Lcom/tumblr/ui/fragment/TimelineFragment;->hushApplyTimelineItems(Ljava/util/List;)V 43d5c314994a00ff3ca9b84c08fc8950c3e787e3d650815a4621ce33277d93e2
 method Lcom/tumblr/ui/fragment/TimelineFragment;->hushTimelineItems()Ljava/util/List; b9cee394d308a3a03268954a237d6769dc56b4a07d8ecc8779072ee4e1a063a6
-method Lze1;->hushRootId()Ljava/lang/String; 605a054fae087e45f43ad948b98660292ec068255642169b8e63c3b727da2864
-method Lze1;->hushBlogRule()Ljava/lang/String; b171dc77e91400b02a7649b3aee60f1e7781701d15d49a9aebf3e6fdb00909b5
+method Laf1;->hushRootId()Ljava/lang/String; d6e7e188f37d469e52fa281b3ba4c2fd9a171f0169bedc89a325f8c0c53fe9ff
+method Laf1;->hushBlogRule()Ljava/lang/String; 3be50a04cd52378afda6e198e580cd20bc5dfb1d4d83be2369adb1df5833d1e2

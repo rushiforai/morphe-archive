@@ -16,14 +16,14 @@ local.properties
 *.reseam
 # Local Reseam bundle signing key
 bundle-signing.key
-# The Morphe bundle signing key (morphe/morphe-signing.pub is public and committed)
+# The Morphe bundle signing key (keys/morphe-signing.pub is public and committed)
 morphe-signing.key
 *.bks
 *.p12
 *.keystore
 *.jks
 
-# rea install (just setup-rea) and local tools (just revanced-patch, just device)
+# rea install (just setup-rea) and local tools (just morphe-patch, just device)
 /.rea/install/
 /.tools/
 

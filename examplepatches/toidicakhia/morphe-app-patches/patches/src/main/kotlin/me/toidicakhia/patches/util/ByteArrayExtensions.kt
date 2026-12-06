@@ -23,6 +23,10 @@ internal fun ByteArray.uniqueOffset(pattern: ByteArray, label: String): Int {
     return offset
 }
 
+internal fun ByteArray.readUInt16(offset: Int): Int =
+    (this[offset].toInt() and 0xFF) or
+        ((this[offset + 1].toInt() and 0xFF) shl 8)
+
 internal fun ByteArray.readUInt32(offset: Int): Int =
     (this[offset].toInt() and 0xFF) or
         ((this[offset + 1].toInt() and 0xFF) shl 8) or

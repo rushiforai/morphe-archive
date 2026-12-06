@@ -14,7 +14,7 @@ import app.morphe.patcher.util.getReference
 import app.morphe.patches.protonvpn.shared.anchors.VpnUserIsFreeUserFingerprint
 import app.morphe.patches.protonvpn.shared.anchors.isFreeUserCall
 import app.morphe.patches.protonvpn.shared.fingerprints.ConnectionPreferencesToStringFingerprint
-import app.morphe.patches.protonvpn.shared.fingerprints.RecentsListViewStateFlowFingerprint
+import app.morphe.patches.protonvpn.shared.fingerprints.RecentsDataToStringFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.addExcludedLocationFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.connectionCardLabelFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.defaultConnectionRecentsFingerprint
@@ -25,13 +25,14 @@ import app.morphe.patches.protonvpn.shared.fingerprints.inlinedConnectionCardFin
 import app.morphe.patches.protonvpn.shared.fingerprints.inlinedDefaultConnectionSettingFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.quickConnectIntentFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.recentsDaoReference
+import app.morphe.patches.protonvpn.shared.fingerprints.recentsListFreeUserCheckFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.recentsRecordingFingerprint
 import app.morphe.patches.protonvpn.shared.fingerprints.removeExcludedLocationFingerprint
 import app.morphe.patches.protonvpn.shared.helpers.injectExcludedLocationsHelper
 import app.morphe.patches.protonvpn.shared.helpers.wireBestServerExclusionCheck
 import app.morphe.patches.protonvpn.shared.restrictions.clearConstructorProperty
 import app.morphe.patches.protonvpn.shared.restrictions.clearFreeUserCheck
-import app.morphe.patches.protonvpn.shared.restrictions.clearFreeUserCheckInLambdaOf
+import app.morphe.patches.protonvpn.shared.restrictions.clearFreeUserCheckOrSkip
 import app.morphe.patches.protonvpn.shared.restrictions.keepUserSetting
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -43,9 +44,8 @@ internal fun unlockConnectionPreferences() {
     clearConstructorProperty(ConnectionPreferencesToStringFingerprint, "isFreeUser")
     keepUserSetting(defaultConnectionRestrictionFingerprint())
     clearRecentsRecordingFreeUserCheck()
-    clearFreeUserCheckInLambdaOf(RecentsListViewStateFlowFingerprint)
-    clearLastFreeUserCheckBefore(defaultConnectionRecentsFingerprint().match())
-    clearFreeUserCheck(quickConnectIntentFingerprint())
+    clearRecentsListFreeUserCheck()
+    clearDefaultConnectionRecentsFreeUserCheck()
     clearFreeUserCheck(addExcludedLocationFingerprint())
     clearFreeUserCheck(removeExcludedLocationFingerprint())
     clearFreeUserCheck(excludedLocationsFlowFingerprint())
@@ -102,6 +102,26 @@ private fun clearRecentsRecordingFreeUserCheck() {
         )
     val register = (instructions[site + 1] as OneRegisterInstruction).registerA
     method.addInstruction(site + 2, "const/16 v$register, 0x0")
+}
+
+// Ported from hxreborn/morphe-patches (protonvpn/misc/connectionpreferences/UnlockConnectionPreferencesPatch.kt).
+private fun clearRecentsListFreeUserCheck() {
+    if (RecentsDataToStringFingerprint.matchOrNull() == null) {
+        println("[protonvpn] connectionpreferences: skipped the recents free-user checks (no recents data class)")
+        return
+    }
+    clearFreeUserCheckOrSkip(recentsListFreeUserCheckFingerprint(), "the recents list free-user check")
+    clearFreeUserCheckOrSkip(quickConnectIntentFingerprint(), "the quick connect free-user check")
+}
+
+// Ported from hxreborn/morphe-patches (protonvpn/misc/connectionpreferences/UnlockConnectionPreferencesPatch.kt).
+private fun clearDefaultConnectionRecentsFreeUserCheck() {
+    val anchor = defaultConnectionRecentsFingerprint().matchOrNull()
+    if (anchor == null) {
+        println("[protonvpn] connectionpreferences: skipped the default connection recents free-user check (no call site)")
+        return
+    }
+    clearLastFreeUserCheckBefore(anchor)
 }
 
 private fun clearLastFreeUserCheckBefore(anchor: Match) {

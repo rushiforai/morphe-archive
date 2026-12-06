@@ -318,7 +318,8 @@ public class HushPinterestPreferenceFragmentTest {
                         Preference row = page.findPreference(other.getValue().key);
                         assertTrue(other.getKey().label + " was disabled", row.isEnabled());
                         String kept = String.valueOf(row.getSummary());
-                        assertTrue(kept, kept.startsWith("In dark mode, paints "));
+                        assertTrue(kept, kept.startsWith(other.getValue() == Settings.TRANSPARENT_GESTURE_BAR
+                                ? "Lets the page show through " : "In dark mode, paints "));
                         assertFalse(kept, kept.contains("This build"));
                     }
                     continue;
@@ -402,6 +403,65 @@ public class HushPinterestPreferenceFragmentTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             assertEquals(indexOfKey(rows, Settings.HIDE_AI_PINS.key) + 1, indexOfKey(rows, Settings.HIDE_AI_SELF_DESCRIBED.key));
+        }
+    }
+
+    /**
+     * Hide Creator Hub and board suggestions (#62) has its own hooks, so its row shows only when they
+     * went in, right under Hide header buttons. Both start off.
+     */
+    @Test
+    public void creatorHubShowsOnlyWhereItsHooksWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.CREATOR_HUB);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.HIDE_CREATOR_HUB.key));
+            assertNotNull(page.findPreference(Settings.HIDE_HEADER_BUTTONS.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.HIDE_CREATOR_HUB.key);
+            assertNotNull(row);
+            assertEquals("Hide Creator Hub and board suggestions", String.valueOf(row.getTitle()));
+            assertFalse("Hide Creator Hub and board suggestions starts off", row.isChecked());
+            SwitchPreference header = (SwitchPreference) page.findPreference(Settings.HIDE_HEADER_BUTTONS.key);
+            assertFalse("Hide header buttons starts off", header.isChecked());
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            assertEquals(indexOfKey(rows, Settings.HIDE_HEADER_BUTTONS.key) + 1, indexOfKey(rows, Settings.HIDE_CREATOR_HUB.key));
+        }
+    }
+
+    /**
+     * Hide Paid link pins (#6) rides Hide shopping's list hook, so its row shows only when that hook
+     * went in, right under Hide shopping. Both start off.
+     */
+    @Test
+    public void paidLinksShowsOnlyWhereTheShoppingListHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.FEED_SHOPPING);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.HIDE_PAID_LINKS.key));
+            assertNotNull(page.findPreference(Settings.HIDE_SHOPPING.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.HIDE_PAID_LINKS.key);
+            assertNotNull(row);
+            assertEquals("Hide Paid link pins", String.valueOf(row.getTitle()));
+            assertFalse("Hide Paid link pins starts off", row.isChecked());
+            assertFalse("Hide shopping starts off", ((SwitchPreference) page.findPreference(Settings.HIDE_SHOPPING.key)).isChecked());
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            assertEquals(indexOfKey(rows, Settings.HIDE_SHOPPING.key) + 1, indexOfKey(rows, Settings.HIDE_PAID_LINKS.key));
         }
     }
 
@@ -578,7 +638,7 @@ public class HushPinterestPreferenceFragmentTest {
     }
 
     /**
-     * The row under the picture, Remix, Made with Shuffles and Visit site each have a hand-over of
+     * The row under the picture, Remix, Made with Shuffles, Remixed from and Visit site each have a hand-over of
      * their own, so a build missing one keeps the others' rows. Each row starts off, and they follow
      * the label row in the order the pin shows them.
      */
@@ -590,6 +650,7 @@ public class HushPinterestPreferenceFragmentTest {
                 Settings.HIDE_CLOSEUP_COMMENTS, Settings.HIDE_CLOSEUP_SHARE, Settings.HIDE_CLOSEUP_MORE));
         rowsOf.put(PatchFamily.Capability.CLOSEUP_REMIX, Collections.singletonList(Settings.HIDE_CLOSEUP_REMIX));
         rowsOf.put(PatchFamily.Capability.CLOSEUP_SHUFFLES, Collections.singletonList(Settings.HIDE_CLOSEUP_SHUFFLES));
+        rowsOf.put(PatchFamily.Capability.CLOSEUP_REMIXED_FROM, Collections.singletonList(Settings.HIDE_CLOSEUP_REMIXED_FROM));
         rowsOf.put(PatchFamily.Capability.CLOSEUP_VISIT_SITE, Collections.singletonList(Settings.HIDE_CLOSEUP_VISIT_SITE));
         rowsOf.put(PatchFamily.Capability.CLOSEUP_SAVE_BUTTON, Arrays.asList(Settings.SMALLER_SAVE_BUTTON,
                 Settings.SAVE_COLOR_ON_RED_BUTTONS));
@@ -618,10 +679,10 @@ public class HushPinterestPreferenceFragmentTest {
             int at = indexOfKey(rows, Settings.HIDE_CLOSEUP_SEARCH_LABEL.key);
             String[] titles = {"Hide like button on pins", "Hide comment button on pins", "Hide share button on pins",
                     "Hide more button on pins", "Hide Remix button on pins", "Hide Made with Shuffles",
-                    "Hide Visit site button on pins", "Smaller Save button on pins"};
+                    "Hide Remixed from", "Hide Visit site button on pins", "Smaller Save button on pins"};
             BooleanSetting[] settings = {Settings.HIDE_CLOSEUP_LIKE, Settings.HIDE_CLOSEUP_COMMENTS, Settings.HIDE_CLOSEUP_SHARE,
                     Settings.HIDE_CLOSEUP_MORE, Settings.HIDE_CLOSEUP_REMIX, Settings.HIDE_CLOSEUP_SHUFFLES,
-                    Settings.HIDE_CLOSEUP_VISIT_SITE, Settings.SMALLER_SAVE_BUTTON};
+                    Settings.HIDE_CLOSEUP_REMIXED_FROM, Settings.HIDE_CLOSEUP_VISIT_SITE, Settings.SMALLER_SAVE_BUTTON};
             for (int i = 0; i < settings.length; i++) {
                 SwitchPreference row = (SwitchPreference) page.findPreference(settings[i].key);
                 assertNotNull(settings[i].key, row);
@@ -635,6 +696,44 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Save color on other red buttons", String.valueOf(red.getTitle()));
             assertFalse("Save color on other red buttons starts off", red.isChecked());
             assertEquals(at + 2 + settings.length, indexOfKey(rows, Settings.SAVE_COLOR_ON_RED_BUTTONS.key));
+        }
+    }
+
+    /**
+     * Hide Notifications dot and its color row follow the second Search tap's row, and Hide tips and
+     * tooltips follows Hide offline banner (#48). Each starts off and shows only where its hook went in.
+     */
+    @Test
+    public void theNotificationsDotAndTipsRowsShowOnlyWhereTheirHooksWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            int keyboard = indexOfKey(rows, Settings.SEARCH_TAB_KEYBOARD.key);
+            SwitchPreference dot = (SwitchPreference) page.findPreference(Settings.HIDE_NAV_BADGE.key);
+            assertEquals("Hide Notifications dot", String.valueOf(dot.getTitle()));
+            assertFalse("Hide Notifications dot starts off", dot.isChecked());
+            assertEquals(keyboard + 1, indexOfKey(rows, Settings.HIDE_NAV_BADGE.key));
+            assertEquals(keyboard + 2, indexOfKey(rows, "action_nav_badge_color"));
+            assertEquals("Notifications dot color", String.valueOf(page.findPreference("action_nav_badge_color").getTitle()));
+            SwitchPreference tips = (SwitchPreference) page.findPreference(Settings.HIDE_TIPS.key);
+            assertEquals("Hide tips and tooltips", String.valueOf(tips.getTitle()));
+            assertFalse("Hide tips and tooltips starts off", tips.isChecked());
+            assertEquals(indexOfKey(rows, Settings.HIDE_OFFLINE_BANNER.key) + 1, indexOfKey(rows, Settings.HIDE_TIPS.key));
+        }
+        Set<PatchFamily.Capability> without = EnumSet.allOf(PatchFamily.Capability.class);
+        without.remove(PatchFamily.Capability.NAV_BADGE);
+        without.remove(PatchFamily.Capability.TIPS);
+        PatchFamily.capabilitiesForTests = without;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.HIDE_NAV_BADGE.key));
+            assertNull(page.findPreference("action_nav_badge_color"));
+            assertNull(page.findPreference(Settings.HIDE_TIPS.key));
+            assertNotNull(page.findPreference(Settings.SEARCH_TAB_KEYBOARD.key));
+            assertNotNull(page.findPreference(Settings.HIDE_OFFLINE_BANNER.key));
         }
     }
 
@@ -749,7 +848,8 @@ public class HushPinterestPreferenceFragmentTest {
                 assertNotNull(row);
                 assertEquals(titles[n], String.valueOf(row.getTitle()));
                 assertFalse(titles[n] + " starts off", row.isChecked());
-                assertEquals(indexOfKey(rows, Settings.LONG_PRESS_DOWNLOAD.key) + 2 + n, indexOfKey(rows, longPressHides()[n].key));
+                // After Long-press view, Arrows in View and Keep the long-press menu open.
+                assertEquals(indexOfKey(rows, Settings.LONG_PRESS_DOWNLOAD.key) + 4 + n, indexOfKey(rows, longPressHides()[n].key));
             }
         }
     }
@@ -764,6 +864,7 @@ public class HushPinterestPreferenceFragmentTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull(page.findPreference(Settings.LONG_PRESS_VIEW.key));
+            assertNull("its arrows go with it", page.findPreference(Settings.VIEWER_ARROWS.key));
             assertNotNull(page.findPreference(Settings.LONG_PRESS_HIDE_SAVE.key));
         }
         PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
@@ -776,6 +877,61 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Long-press view", String.valueOf(row.getTitle()));
             assertFalse("Long-press view starts off", row.isChecked());
             assertEquals(indexOfKey(rows, Settings.LONG_PRESS_DOWNLOAD.key) + 1, indexOfKey(rows, Settings.LONG_PRESS_VIEW.key));
+            SwitchPreference arrows = (SwitchPreference) page.findPreference(Settings.VIEWER_ARROWS.key);
+            assertNotNull(arrows);
+            assertEquals("Arrows in View", String.valueOf(arrows.getTitle()));
+            assertFalse("the viewer's arrows start off (#48)", arrows.isChecked());
+            assertEquals(indexOfKey(rows, Settings.LONG_PRESS_VIEW.key) + 1, indexOfKey(rows, Settings.VIEWER_ARROWS.key));
+        }
+    }
+
+    /** Keep the long-press menu open (#48) sits under Arrows in View, starts off, and shows only where its hook went in. */
+    @Test
+    public void keepTheLongPressMenuOpenShowsOnlyWhereItsHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.LONG_PRESS_STAYS);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.LONG_PRESS_STAYS.key));
+            assertNotNull(page.findPreference(Settings.LONG_PRESS_VIEW.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.LONG_PRESS_STAYS.key);
+            assertNotNull(row);
+            assertEquals("Keep the long-press menu open", String.valueOf(row.getTitle()));
+            assertFalse("it starts off", row.isChecked());
+            assertEquals(indexOfKey(rows, Settings.VIEWER_ARROWS.key) + 1, indexOfKey(rows, Settings.LONG_PRESS_STAYS.key));
+        }
+    }
+
+    /** Arrows on pin pages (#48) sits under Swipe down to close pins, starts off, and shows only where its hook went in. */
+    @Test
+    public void arrowsOnPinPagesShowOnlyWhereTheirHookWentIn() {
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        Set<PatchFamily.Capability> withoutIt = EnumSet.allOf(PatchFamily.Capability.class);
+        withoutIt.remove(PatchFamily.Capability.PIN_PAGE_ARROWS);
+        PatchFamily.capabilitiesForTests = withoutIt;
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            assertNull(page.findPreference(Settings.PIN_PAGE_ARROWS.key));
+            assertNotNull("the pull-down keeps its row", page.findPreference(Settings.SWIPE_TO_CLOSE_PINS.key));
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushPinterestPreferenceFragment page = pageOf(controller);
+            List<Preference> rows = new ArrayList<>();
+            collect(page.getPreferenceScreen(), rows);
+            SwitchPreference row = (SwitchPreference) page.findPreference(Settings.PIN_PAGE_ARROWS.key);
+            assertNotNull(row);
+            assertEquals("Arrows on pin pages", String.valueOf(row.getTitle()));
+            assertFalse("they start off", row.isChecked());
+            assertEquals(indexOfKey(rows, Settings.SWIPE_TO_CLOSE_PINS.key) + 1, indexOfKey(rows, Settings.PIN_PAGE_ARROWS.key));
         }
     }
 
@@ -843,6 +999,7 @@ public class HushPinterestPreferenceFragmentTest {
         barOnly.remove(PatchFamily.Capability.BLACK_SEARCH_GUIDES);
         barOnly.remove(PatchFamily.Capability.BLACK_SETTINGS_CARD);
         barOnly.remove(PatchFamily.Capability.BLACK_SEARCH_BUBBLES);
+        barOnly.remove(PatchFamily.Capability.TRANSPARENT_GESTURE_BAR);
         PatchFamily.capabilitiesForTests = barOnly;
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
@@ -853,7 +1010,9 @@ public class HushPinterestPreferenceFragmentTest {
             assertNull(page.findPreference(Settings.BLACK_BOARDS.key));
             assertNull(page.findPreference(Settings.BLACK_TOASTS.key));
             assertNull(page.findPreference(Settings.BLACK_BUTTONS.key));
+            assertNull("no see-through navigation check in Pinterest", page.findPreference(Settings.TRANSPARENT_GESTURE_BAR.key));
             assertNotNull(page.findPreference(Settings.BLACK_BOTTOM_BAR.key));
+            assertNotNull("the strip rides on the bar's hook", page.findPreference(Settings.BLACK_GESTURE_STRIP.key));
         }
         // Black buttons paints the buttons, the chips over search results, the settings account card
         // and the Refine your search rows, each with its own hook, and any one of them keeps the row.
@@ -873,34 +1032,42 @@ public class HushPinterestPreferenceFragmentTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             int bar = indexOfKey(rows, Settings.BLACK_BOTTOM_BAR.key);
+            SwitchPreference strip = (SwitchPreference) page.findPreference(Settings.BLACK_GESTURE_STRIP.key);
+            assertEquals("Black gesture strip", String.valueOf(strip.getTitle()));
+            assertFalse("Black gesture strip starts off", strip.isChecked());
+            assertEquals("right under Black bottom bar", bar + 1, indexOfKey(rows, Settings.BLACK_GESTURE_STRIP.key));
             SwitchPreference comments = (SwitchPreference) page.findPreference(Settings.BLACK_COMMENTS.key);
             SwitchPreference menu = (SwitchPreference) page.findPreference(Settings.BLACK_PIN_MENU.key);
             assertEquals("Black comments", String.valueOf(comments.getTitle()));
             assertEquals("Black pin menu", String.valueOf(menu.getTitle()));
             assertFalse("Black comments starts off", comments.isChecked());
             assertFalse("Black pin menu starts off", menu.isChecked());
-            assertEquals(bar + 1, indexOfKey(rows, Settings.BLACK_COMMENTS.key));
-            assertEquals(bar + 2, indexOfKey(rows, Settings.BLACK_PIN_MENU.key));
+            assertEquals(bar + 2, indexOfKey(rows, Settings.BLACK_COMMENTS.key));
+            assertEquals(bar + 3, indexOfKey(rows, Settings.BLACK_PIN_MENU.key));
             SwitchPreference save = (SwitchPreference) page.findPreference(Settings.BLACK_SAVE_SHEET.key);
             assertEquals("Black Save to sheet", String.valueOf(save.getTitle()));
             assertFalse("Black Save to sheet starts off", save.isChecked());
-            assertEquals(bar + 3, indexOfKey(rows, Settings.BLACK_SAVE_SHEET.key));
+            assertEquals(bar + 4, indexOfKey(rows, Settings.BLACK_SAVE_SHEET.key));
             SwitchPreference sheets = (SwitchPreference) page.findPreference(Settings.BLACK_SHEETS.key);
             SwitchPreference boards = (SwitchPreference) page.findPreference(Settings.BLACK_BOARDS.key);
             assertEquals("Black menus and sheets", String.valueOf(sheets.getTitle()));
             assertEquals("Black board and profile buttons", String.valueOf(boards.getTitle()));
             assertFalse("Black menus and sheets starts off", sheets.isChecked());
             assertFalse("Black board and profile buttons starts off", boards.isChecked());
-            assertEquals(bar + 4, indexOfKey(rows, Settings.BLACK_SHEETS.key));
-            assertEquals(bar + 5, indexOfKey(rows, Settings.BLACK_BOARDS.key));
+            assertEquals(bar + 5, indexOfKey(rows, Settings.BLACK_SHEETS.key));
+            assertEquals(bar + 6, indexOfKey(rows, Settings.BLACK_BOARDS.key));
             SwitchPreference toasts = (SwitchPreference) page.findPreference(Settings.BLACK_TOASTS.key);
             assertEquals("Black toasts", String.valueOf(toasts.getTitle()));
             assertFalse("Black toasts starts off", toasts.isChecked());
-            assertEquals(bar + 6, indexOfKey(rows, Settings.BLACK_TOASTS.key));
+            assertEquals(bar + 7, indexOfKey(rows, Settings.BLACK_TOASTS.key));
             SwitchPreference buttons = (SwitchPreference) page.findPreference(Settings.BLACK_BUTTONS.key);
             assertEquals("Black buttons", String.valueOf(buttons.getTitle()));
             assertFalse("Black buttons starts off", buttons.isChecked());
-            assertEquals(bar + 7, indexOfKey(rows, Settings.BLACK_BUTTONS.key));
+            assertEquals(bar + 8, indexOfKey(rows, Settings.BLACK_BUTTONS.key));
+            SwitchPreference gestureBar = (SwitchPreference) page.findPreference(Settings.TRANSPARENT_GESTURE_BAR.key);
+            assertEquals("Transparent gesture bar", String.valueOf(gestureBar.getTitle()));
+            assertFalse("Transparent gesture bar starts off", gestureBar.isChecked());
+            assertEquals(bar + 9, indexOfKey(rows, Settings.TRANSPARENT_GESTURE_BAR.key));
         }
     }
 
@@ -918,6 +1085,7 @@ public class HushPinterestPreferenceFragmentTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull("a switch with no hook behind it", page.findPreference(Settings.BLACK_BOTTOM_BAR.key));
+            assertNull("the strip's switch goes with the bar's hook", page.findPreference(Settings.BLACK_GESTURE_STRIP.key));
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             int comments = indexOfKey(rows, Settings.BLACK_COMMENTS.key);
@@ -940,6 +1108,7 @@ public class HushPinterestPreferenceFragmentTest {
         // Search's other words for the bar name the two sheets as well, so a build without the bar still finds them.
         Map<String, String> words = SettingsNavigation.localizedSearchAliases();
         assertNotNull(words.get(Settings.BLACK_BOTTOM_BAR.key));
+        assertEquals(words.get(Settings.BLACK_BOTTOM_BAR.key), words.get(Settings.BLACK_GESTURE_STRIP.key));
         assertEquals(words.get(Settings.BLACK_BOTTOM_BAR.key), words.get(Settings.BLACK_COMMENTS.key));
         assertEquals(words.get(Settings.BLACK_BOTTOM_BAR.key), words.get(Settings.BLACK_PIN_MENU.key));
         assertEquals(words.get(Settings.BLACK_BOTTOM_BAR.key), words.get(Settings.BLACK_SAVE_SHEET.key));
@@ -963,6 +1132,7 @@ public class HushPinterestPreferenceFragmentTest {
         rows.put(PatchFamily.Capability.BLACK_SEARCH_GUIDES, Settings.BLACK_BUTTONS);
         rows.put(PatchFamily.Capability.BLACK_SETTINGS_CARD, Settings.BLACK_BUTTONS);
         rows.put(PatchFamily.Capability.BLACK_SEARCH_BUBBLES, Settings.BLACK_BUTTONS);
+        rows.put(PatchFamily.Capability.TRANSPARENT_GESTURE_BAR, Settings.TRANSPARENT_GESTURE_BAR);
         return rows;
     }
 

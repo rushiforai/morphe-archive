@@ -1,3 +1,139 @@
+# Changelog
+
+## [0.30.74] (2026-12-06)
+
+**5.29.0.0 is a normal target now, and the audio rows stopped being twins.**
+
+- **Nothing is experimental any more.** 5.29.0.0 is listed first and 5.28.4.900 right after it, both
+  without the flag, so nobody has to turn on *Pre-release patches* and *Experimental app versions* to
+  see the newer build. Both keep 38 rows; the only single-build rows are `Car alerts as notifications`
+  on 5.28 and `No duplicate car alerts` on 5.29.
+- **One audio-partner row per feature again.** The `(5.29)` twins are gone: the row detects which
+  partner model the APK carries and registers there - `aw.h` with the `h()` append on 5.29,
+  `SdkConfiguration` on 5.28. Two rows for one feature meant people could enable both and get the
+  registration twice; now there is nothing to double.
+- 39 patches in the bundle, 38 selectable per build.
+- Verified: the audio row and the YouTube Music row each apply `rc=0` on 5.28.4.900 and on 5.29.0.0,
+  with the 5.29 runs logging `appended to h() output`.
+
+## [0.30.73] (2026-12-06)
+
+The audio-partner rows on 5.29 now fill the list the screen actually reads.
+
+- **Why the list stayed empty.** Registration was not the problem: on a real phone the scopes
+  preference carried `com.music.bitchord` = `0x10200000` and `com.google.android.apps.youtube.music`
+  = `0x10200001`, both with the partner-tested bit. The audio screen does not read that map, it calls
+  `aw.h(Context, boolean)`, which rebuilds the list and re-filters every entry - the config gate, the
+  audio-extension flag, `t(scope, package)` and `av.g(context)`. Our entries passed the map and died
+  in that filter.
+- **The row appends after the filter.** Each partner is looked up with `aw.c(package)` - the same map
+  the scopes came from - and added to the list `h()` is about to return, skipped when it is already
+  there. The 5.29 twin and the plain audio row both do it.
+- Verified: both rows patch `rc=0`, `1 partner(s) appended to h() output` and
+  `2 partner(s) appended to h() output`; the patched 5.29 build installs and launches on the API 35
+  AVD with an empty crash buffer and no `VerifyError`/`IllegalAccessError`/`NoSuchMethodError`.
+  The dex carries the block inside `h(Context, boolean)`, checked with `dexdump`.
+- Still open: the partner screen on a device that has BitChord and YouTube Music installed.
+
+## [0.30.72] (2026-12-06)
+
+Two fixes on the 5.29 audio rows, both from a real patch run that failed.
+
+- **The 5.29 row has its gear icon back.** Splitting the row into per-build twins dropped its
+  `audioApp` and `audioAppName` option declarations, so the Manager had nothing to put behind a gear
+  and the body had no values to read. Both keys are declared again; `options-create` lists them on
+  both audio rows.
+- **A mislabelled APK can no longer kill the run.** The plain 5.28 row was applied to a 5.29 APK and
+  died at `Could not find class: Lcom/waze/sdk/SdkConfiguration;`. It now registers through the 5.29
+  partner model when the APK has it, and only the 5.29 twin keeps the hard refusal.
+- Verified: plain row on 5.29, twin on 5.29, plain on 5.28 all `rc=0`; twin forced onto 5.28 aborts
+  with the pinned-version message.
+
+## [0.30.71] (2026-12-05)
+
+Rows that need different bytecode now ship as different rows, in the same bundle and under the same
+version number.
+
+- **Two audio-partner rows, one per build.** `Any audio app as a Waze audio partner` and
+  `YouTube Music as a Waze audio partner` keep the 5.28 `SdkConfiguration` path; the `(5.29)` twins
+  require the `aw.h` partner model and throw when it is missing instead of writing 5.28 appends into
+  a build that cannot take them. `Car alerts as notifications` (5.28) and `No duplicate car alerts`
+  (5.29) stay single, pinned rows.
+- 41 rows in the bundle, 38 selectable on each version, three exclusive per side. Each version's
+  selection skips the other's rows with `incompatible with com.waze <version>`.
+- Verified: full row set on each APK `rc=0`; forcing either twin onto the wrong build aborts with an
+  explicit exception.
+
+## [0.30.70] (2026-12-05)
+
+One bundle, both Waze builds: **5.28.4.900 stays the recommended target, 5.29.0.0 is offered as
+experimental beside it.** No more choosing between two bundles to get both.
+
+- **5.28 support restored inside the same bundle.** The rows are still anchored on 5.29, but every
+  one of them was probed row by row against a clean 5.28.4.900 APK and applies there: 38 rows on
+  5.28, 38 on 5.29, one version-specific row skipped on each side.
+- **Fixed: the 5.29 partner path hijacked 5.28.** `hasPartnerModel529()` checked only for the class
+  `Lcom/waze/sdk/aw;`, and 5.28 ships a class of that name for something else, so every 5.28 patch
+  run died at "no method in Lcom/waze/sdk/aw; reads the partner input list". The check now requires
+  the partner input list `aw.h` to actually be read inside a method, which is what 5.29 added and
+  5.28 does not have. With that, the audio rows fall through to their 5.28 `SdkConfiguration` path
+  again.
+- **"Car alerts as notifications" is back, pinned to 5.28.** 5.29 removed
+  `CONFIG_VALUE_CAR_LIB_ALERTS_USING_NOTIFICATION`, so the row is declared for 5.28 only and is
+  skipped, with a reason, on 5.29. It was dropped from the 5.29-only bundles; it was never broken on
+  the build it was written for.
+- Verified: 0.30.70 applies 38/38 selectable rows on both 5.28.4.900 and 5.29.0.0, `rc=0`, with the
+  one expected `Skipping ... incompatible` line per version. 5.28 has the bundle from 0.30.67's row
+  set; 5.29 keeps the dev.7 row set.
+
+## [0.30.69-dev.7] (2026-12-05)
+
+A row that forces a config key this build does not declare now fails the patch run instead of
+installing and changing nothing. No row behaviour changed for builds where the keys exist.
+
+- **Config overrides fail loudly when a row goes dead.** `configOverridesPatch` already skipped keys
+  missing from `ConfigValues` (that is what stopped the 5.25.90.900 `NoSuchFieldError`), but a row
+  whose *entire* key set had been dropped still reported `Applied` and did nothing. Any row that
+  reaches the override registry with zero surviving keys now throws
+  `PatchException: row '<id>' forces N config key(s) and none of them exist on this build`,
+  naming the row and the keys. Partial matches still apply and still log what was missing.
+- **Per-row key manifest.** Every row now emits
+  `configOverridesPatch: manifest <id> -> KEY1,KEY2,...` in addition to the `n/n written` line.
+  That is what the dex audit compares against: an optional row that is off contributes no keys, so
+  an audit that reads the sources alone reports false holes (it reported four on dev.6 that were
+  options nobody had enabled).
+- Verified on 5.29.0.0 dev.7: 38 rows applied, 0 failed, all 33 recorded config keys present as
+  injected force-return stanzas in the getters.
+
+## [0.30.69-dev.6] (2026-12-04)
+
+Launch crash fixed, reproduced and verified on an Android 15 emulator.
+
+- **Fixed: `ClassCastException` on the first server config sync.** "New alert icons" injected
+  `check-cast p0, Lcom/waze/ConfigManager;` at the tail of
+  `ConfigManagerBase.onConfigSyncedFromServerJNI()`, assuming the callback receiver is a
+  `ConfigManager`. On 5.29.0.0 it is not:
+  `java.lang.ClassCastException: com.waze.native_managers.j cannot be cast to com.waze.ConfigManager`.
+  The row now only registers its key in the shared override registry; the existing, tested native
+  writer emits the call. No bespoke smali in that callback any more.
+- **Fixed: `VerifyError` from the stopgap version of the same row.** Resolving the singleton instead
+  of casting still appended a block with an `if-eqz` whose target landed inside an earlier
+  instruction once the block shifted; ART then rejected `ConfigManagerBase` and with it
+  `ConfigManager`. Emission through `configOverridesPatch` avoids appending to that method at all.
+- The row now appears in the per-row accounting (`New alert icons -> 1/1 key(s) written`) instead of
+  silently writing through a path nobody measured.
+
+Verified: merged 5.29.0.0 APK (base + arm64_v8a + xxhdpi + en), 38 rows applied / 0 failed, patched
+and signed, installed on API 35 `google_apis_ps16k` (arm64 translation); three cold starts, live pid
+each time, empty crash buffer, 462,993 methods scanned with 0 broken branch targets. A control build
+without this row also launches clean, so the crash is attributable to this row alone.
+
+> **Dev builds withdrawn (2026-12-04, superseded by dev.7).** The 0.30.69-dev.0 to dev.5 builds
+> crashed on launch and were pulled from the served channel. The crash was a `ClassCastException` in
+> the new alert-icon row and is fixed from dev.6 onward. dev.7 is re-verified on an API 35 emulator
+> (3 cold starts, 4-minute soak, 0 FATAL/ANR, live map) but has **not** been retested on a physical
+> device. **0.30.67** remains the stable for 5.28.4.900.
+
 ## [0.30.67](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.67) (2026-11-27)
 
 Stable build for Waze **5.28.4.900**. Both additions are off by default, so an existing setup

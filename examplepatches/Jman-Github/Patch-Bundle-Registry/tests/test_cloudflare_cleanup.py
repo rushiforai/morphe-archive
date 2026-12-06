@@ -151,17 +151,18 @@ def test_cleanup_matches_unbounded_sql_using_fixed_rowid_pages(
     assert all(bindings[:-1] == list(params) and len(bindings) < 100 for _, bindings in mutations)
     selects = [(query, bindings) for query, bindings in calls
                if query.startswith("SELECT rowid")]
+    projection = f"SELECT rowid, CASE WHEN ({predicate}) THEN 1 END AS action FROM catalog_records"  # noqa: S608
     assert selects == [
-        ("SELECT rowid, (" + predicate + ") AS matches FROM catalog_records"  # noqa: S608
-         + " ORDER BY rowid LIMIT ?", [*params, 5]),
-        *[("SELECT rowid, (" + predicate + ") AS matches FROM catalog_records"  # noqa: S608
-           + " WHERE rowid>? ORDER BY rowid LIMIT ?", [*params, page[-1][0], 5])
+        (projection + " ORDER BY rowid LIMIT ?", [*params, 5]),
+        *[(projection + " WHERE rowid>? ORDER BY rowid LIMIT ?", [*params, page[-1][0], 5])
           for page in scanned_pages[:-1]],
     ]
     assert len(calls) == len(mutations) + len(selects)
     assert memory.transfers().metrics["d1_cleanup_batches"] == len(pages)
     plan = memory.sql("EXPLAIN QUERY PLAN " + mutations[0][0], mutations[0][1])
-    assert any("SEARCH catalog_records USING INTEGER PRIMARY KEY" in row["detail"] for row in plan)
+    # Either the table key or the partial index can seek directly to each fixed rowid.
+    assert any(row["detail"].startswith("SEARCH catalog_records ") and "rowid=?" in row["detail"]
+               for row in plan)
     assert not any("SCAN catalog_records" in row["detail"] for row in plan)
 
 
@@ -170,11 +171,34 @@ def test_empty_cleanup_does_not_issue_mutations(memory, monkeypatch, statement, 
     calls = capture_sql(memory, monkeypatch)
     memory.cleanup_records(statement, params)
     assert calls == [
-        ("SELECT rowid, (" + statement.split(" WHERE ", 1)[1]  # noqa: S608
-         + ") AS matches FROM catalog_records ORDER BY rowid LIMIT ?",
+        ("SELECT rowid, CASE WHEN (" + statement.split(" WHERE ", 1)[1]  # noqa: S608
+         + ") THEN 1 END AS action FROM catalog_records ORDER BY rowid LIMIT ?",
          [*params, cloud.D1_CLEANUP_SCAN_SIZE])
     ]
     assert memory.transfers().metrics.get("d1_cleanup_batches", 0) == 0
+
+
+@pytest.mark.parametrize("legacy_index", [True, False])
+def test_purge_discards_and_repairs_in_one_rowid_scan(memory, monkeypatch, legacy_index):
+    if legacy_index:
+        memory.database.execute(
+            "CREATE INDEX catalog_closed_to_seq ON catalog_records(to_seq) WHERE to_seq IS NOT NULL"
+        )
+    monkeypatch.setattr(cloud, "D1_CLEANUP_BATCH_SIZE", 2)
+    monkeypatch.setattr(cloud, "D1_CLEANUP_SCAN_SIZE", 5)
+    seed_versions(memory)
+    expected = [{**row, "to_seq": None} for row in memory.sql(
+        "SELECT rowid,* FROM catalog_records WHERE from_seq<=3 AND (to_seq IS NULL OR to_seq>3)"
+        " ORDER BY rowid"
+    )]
+    calls = capture_sql(memory, monkeypatch)
+    memory.purge_record_versions(3)
+    assert record_versions(memory.database) == expected
+    reads = [args for sql, args in calls if sql.startswith("SELECT rowid")]
+    assert reads == [[3, 3, 3, 5], [3, 3, 3, 15, 5], [3, 3, 3, 1007, 5]]
+    calls.clear()
+    memory.purge_record_versions(3)
+    assert all(sql.startswith("SELECT") for sql, _ in calls)
 
 
 def test_cleanup_default_batch_size_stays_below_d1_binding_limit(memory, monkeypatch):
@@ -302,6 +326,7 @@ def test_publication_cleans_abandoned_staging_rows_and_boundaries_in_batches(
     memory.publish()
     abandoned = add_staging_versions(memory, memory.active())
     monkeypatch.setattr(cloud, "D1_CLEANUP_BATCH_SIZE", 3)
+    monkeypatch.setattr(cloud, "D1_CLEANUP_SCAN_SIZE", 5)
     statements = [CLEANUPS[index].values[0] for index in (0, 1)]
     targets = [
         {row["rowid"] for row in memory.sql(query, [abandoned])}
@@ -314,6 +339,10 @@ def test_publication_cleans_abandoned_staging_rows_and_boundaries_in_batches(
     calls = capture_sql(memory, monkeypatch)
     memory.publish()
     assert memory.active()["seq"] == abandoned + 1
+    # Both cleanup operations should share one rowid cursor, even across pages.
+    first_pages = [query for query, _ in calls if query.startswith("SELECT rowid,")
+                   and "FROM catalog_records ORDER BY rowid LIMIT ?" in query]
+    assert len(first_pages) == 1
     for statement, rowids in zip(statements, targets, strict=True):
         mutations = [bindings for query, bindings in calls if query == statement + RESTRICTION]
         pages = [json.loads(bindings[-1]) for bindings in mutations]

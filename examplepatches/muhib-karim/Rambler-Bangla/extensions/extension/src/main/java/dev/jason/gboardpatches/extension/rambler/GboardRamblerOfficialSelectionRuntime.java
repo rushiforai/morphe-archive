@@ -32,11 +32,13 @@ public final class GboardRamblerOfficialSelectionRuntime {
     }
 
     /**
-     * Whether Rambler was the selected voice input when this process first asked. The answer is
-     * kept for the whole process: Gboard builds its dictation stack once, so following a later
-     * switch would leave that stack half enabled and the microphone key unhandled. An unknown
-     * selection counts as not Rambler. Inside the voice settings page this stays false, so the
-     * page still sees every voice option it can switch to.
+     * Whether Rambler was the selected voice input when this process first obtained a real reading.
+     * The answer is kept for the whole process once known: Gboard builds its dictation stack once,
+     * so following a later switch would leave that stack half enabled and the microphone key
+     * unhandled. An unknown ({@code null}) reading during early boot or before the application
+     * context is ready returns {@code false} without permanently latching, so a later valid reading
+     * can still take effect. Inside the voice settings page this stays false, so the page still
+     * sees every voice option it can switch to.
      */
     public static boolean isRamblerSelectedForProcess() {
         if (isVoiceSettingsScopeActive()) {
@@ -50,9 +52,11 @@ public final class GboardRamblerOfficialSelectionRuntime {
         if (selected == null) {
             selected = readOfficialSelection();
         }
-        boolean value = Boolean.TRUE.equals(selected);
-        ramblerSelectedForProcess = Boolean.valueOf(value);
-        return value;
+        if (selected == null) {
+            return false;
+        }
+        ramblerSelectedForProcess = selected;
+        return selected.booleanValue();
     }
 
     public static void enterVoiceSettingsScope() {

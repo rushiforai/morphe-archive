@@ -54,16 +54,18 @@ public final class SettingsProfiles {
         booleanKey(StockChmatePosting.SHOW_MENU);defaultValue(StockChmatePosting.SHOW_MENU,true);
         numberKey(StockChmatePosting.DISPLAY_MODE,0,1);defaultValue(StockChmatePosting.DISPLAY_MODE,1);
         booleanKey(ThreadPostingNames.ENABLED);defaultValue(ThreadPostingNames.ENABLED,false);
-        for(String key:new String[]{"settingsOptionLinksEnabled","reporterSearchEnabled"}){
+        for(String key:new String[]{"settingsOptionLinksEnabled",ReporterSearchUi.ENABLED}){
             booleanKey(key);defaultValue(key,true);
         }
         booleanKey(ExternalBoardGroups.KEY);defaultValue(ExternalBoardGroups.KEY,false);
+        booleanKey(FiveChPostingHelp.ENABLED);defaultValue(FiveChPostingHelp.ENABLED,false);
         booleanKey(BrowserUaTemplates.ENABLED);defaultValue(BrowserUaTemplates.ENABLED,false);
         booleanKey(ResponseMultiSelection.COPY_POPUP);defaultValue(ResponseMultiSelection.COPY_POPUP,false);
         booleanKey(DirectCopyGesture.KEY);defaultValue(DirectCopyGesture.KEY,false);
         booleanKey(WacchoiClipboard.STRIP_PARENTHESES);defaultValue(WacchoiClipboard.STRIP_PARENTHESES,false);
         booleanKey("videoLandscapeImmersive");defaultValue("videoLandscapeImmersive",false);
         booleanKey(BoardCookies.KEY);defaultValue(BoardCookies.KEY,false);
+        booleanKey(TemporaryIdNg.SHOW_OPTION);defaultValue(TemporaryIdNg.SHOW_OPTION,TemporaryIdNg.DEFAULT);
         booleanKey(FirstResponseNg.KEY);defaultValue(FirstResponseNg.KEY,FirstResponseNg.DEFAULT);
         booleanKey(MediaViewerBackGesture.DOUBLE_BACK);
         booleanKey(NativeImagePaging.ENABLED);defaultValue(NativeImagePaging.ENABLED,false);
@@ -182,6 +184,13 @@ public final class SettingsProfiles {
         numberKey("hissiViewerTextZoom",100,130);
         booleanKey(PopularReplies.CUSTOM_THRESHOLD);defaultValue(PopularReplies.CUSTOM_THRESHOLD,false);
         booleanKey(PostEditorLimits.KEY);defaultValue(PostEditorLimits.KEY,true);
+        for (String key : new String[]{"notesShowImages", "notesShowVideos", "notesShowGifs",
+                "notesShowLinkCards", "notesOpenLinksInChMate"}) {
+            booleanKey(key);
+            defaultValue(key,true);
+        }
+        booleanKey(Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING);
+        defaultValue(Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING,true);
         booleanKey("chtoio");defaultValue("chtoio",true);
         booleanKey(SiteCards.LONG_PRESS);defaultValue(SiteCards.LONG_PRESS,true);
         booleanKey(SiteCards.EXPLICIT_ONLY);defaultValue(SiteCards.EXPLICIT_ONLY,true);
@@ -193,6 +202,12 @@ public final class SettingsProfiles {
         booleanKey(ThreadTitleActions.SHOW_REPORTER);defaultValue(ThreadTitleActions.SHOW_REPORTER,true);
         booleanKey(EdgeReporterOptions.COPY_SUFFIX);defaultValue(EdgeReporterOptions.COPY_SUFFIX,true);
         booleanKey(SelectionMenuPriority.KEY);defaultValue(SelectionMenuPriority.KEY,false);
+        booleanKey(MediaCacheMaintenance.INCLUDE_NATIVE);defaultValue(MediaCacheMaintenance.INCLUDE_NATIVE,true);
+        booleanKey(MediaCacheMaintenance.MANUAL_FETCH);defaultValue(MediaCacheMaintenance.MANUAL_FETCH,false);
+        choiceKey(MediaCacheMaintenance.LIMIT_MB,new HashSet<>(Arrays.asList(0,128,256,512,1024,2048,4096)));
+        defaultValue(MediaCacheMaintenance.LIMIT_MB,0);
+        booleanKey(MediaCacheMaintenance.NATIVE_ONLY);defaultValue(MediaCacheMaintenance.NATIVE_ONLY,false);
+        choiceKey(MediaCacheMaintenance.DAYS,new HashSet<>(Arrays.asList(0,1,3,7,30)));defaultValue(MediaCacheMaintenance.DAYS,0);
         numberKey("previewFileLimitMb",0,1024);
         for(String key:new String[]{MobileMediaPolicy.IMAGE,MobileMediaPolicy.LIST,MobileMediaPolicy.WEB,MobileMediaPolicy.X}){choiceKey(key,new HashSet<>(MobileMediaPolicy.IMAGE.equals(key)?Arrays.asList(0,1,2,3):Arrays.asList(0,1,2)));defaultValue(key,MobileMediaPolicy.IMAGE.equals(key)?3:2);}
         choiceKey("urlVideoFetchMode",new HashSet<>(Arrays.asList(0,1,2,3,4,5)));defaultValue("urlVideoFetchMode",4);

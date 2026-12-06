@@ -6,6 +6,7 @@ package app.morphe.extension.pinedrama.settings.preference;
 
 import app.morphe.extension.pinedrama.settings.L10n;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -50,14 +51,26 @@ public final class SettingsMenuPreference extends PreferenceGroup {
         NEWS,
         ABOUT,
         REPORT,
-        SUPPORT
+        SUPPORT,
+        /** Colors and language: a painter's palette. */
+        PALETTE,
+        /** The view switches: a grid of nine tiles, and a list of three lines. */
+        GRID,
+        LIST,
+        /** If your account gets suspended: a ring with a bar through it. */
+        BLOCKED
     }
 
-    private static final int ACCESSORY_TAG = 0x4D4D454E;
     private final Icon menuIcon;
     private boolean compact;
     private boolean expandable;
     private boolean expanded;
+    /** The category colour its tile wears, or 0 for a row with a line icon. */
+    private int tileColor;
+    /** Whether a tap opens the row's own page rather than folding it open in place. */
+    private boolean opensPage;
+    /** Drawn as the head of its own open page: the large tile and the name, centred. */
+    private boolean hero;
 
     public SettingsMenuPreference(
             Context context,
@@ -93,6 +106,42 @@ public final class SettingsMenuPreference extends PreferenceGroup {
 
     public boolean isCompact() {
         return compact;
+    }
+
+    /** Leads the row with a 30 dp tile in [color], its glyph in white. 0 keeps the line icon. */
+    public void setTileColor(int color) {
+        if (tileColor == color) return;
+        tileColor = color;
+        notifyChanged();
+    }
+
+    /** The tile colour the row wears now: none while it heads its own page. */
+    public int tileColor() {
+        return hero ? 0 : tileColor;
+    }
+
+    /** The category colour, which its page's rows tint their icons with. */
+    public int pageColor() {
+        return tileColor;
+    }
+
+    public void setOpensPage(boolean opensPage) {
+        this.opensPage = opensPage;
+    }
+
+    public boolean opensPage() {
+        return opensPage;
+    }
+
+    /** Heads the row's open page, or goes back to being its row on the main page. */
+    public void setHero(boolean hero) {
+        if (this.hero == hero) return;
+        this.hero = hero;
+        notifyChanged();
+    }
+
+    public boolean isHero() {
+        return hero;
     }
 
     public void setExpandable(boolean expandable) {
@@ -141,19 +190,21 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                 SettingsUi.dp(context, compact ? 6 : 12)
         );
 
+        // A 24 dp icon in a 38 dp frame, so the text starts 14 dp after it, as on every other row.
         FrameLayout iconFrame = new FrameLayout(context);
         iconFrame.setId(android.R.id.icon_frame);
+        iconFrame.setPaddingRelative(0, 0, SettingsUi.dp(context, 14), 0);
         ImageView icon = new ImageView(context);
         icon.setId(android.R.id.icon);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         iconFrame.addView(icon, new FrameLayout.LayoutParams(
-                SettingsUi.dp(context, compact ? 24 : 40),
-                SettingsUi.dp(context, compact ? 24 : 40),
-                Gravity.CENTER
+                SettingsUi.dp(context, 24),
+                SettingsUi.dp(context, 24),
+                Gravity.CENTER_VERTICAL | Gravity.START
         ));
         row.addView(iconFrame, new LinearLayout.LayoutParams(
-                SettingsUi.dp(context, compact ? 24 : 40),
-                SettingsUi.dp(context, compact ? 24 : 40)
+                SettingsUi.dp(context, 24 + 14),
+                SettingsUi.dp(context, 24)
         ));
 
         LinearLayout labels = new LinearLayout(context);
@@ -173,9 +224,8 @@ public final class SettingsMenuPreference extends PreferenceGroup {
         labels.addView(summary, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1);
-        // Start and end rather than left and right: in an RTL layout the icon is on the right
-        // and this gap belongs between the icon and the text, not stranded on the far side.
-        labelParams.setMarginStart(SettingsUi.dp(context, 16));
+        // End rather than right: in an RTL layout the chevron is on the left and this gap
+        // belongs between it and the text. The icon's frame holds the gap before the text.
         labelParams.setMarginEnd(SettingsUi.dp(context, 10));
         row.addView(labels, labelParams);
 
@@ -190,21 +240,120 @@ public final class SettingsMenuPreference extends PreferenceGroup {
     protected void onBindView(View view) {
         super.onBindView(view);
         SettingsUi.styleTitleAndSummary(view);
+        if (hero) {
+            bindHero(view);
+            return;
+        }
+        unbindHero(view);
         view.setMinimumHeight(SettingsUi.dp(getContext(), compact ? 52 : 80));
         styleText(view);
         styleIcon(view);
-        addAccessory(view);
+        ScreenColors.current().paintChevron(view, this);
         bindExpansionAccessibility(view);
+        // A category's row on the main page is its tile and its name, as in every Hush package.
+        TextView summary = view.findViewById(android.R.id.summary);
+        if (summary != null && tileColor != 0) summary.setVisibility(View.GONE);
+    }
+
+    /**
+     * The head of an open page: a 44 dp tile in the category's colour with the glyph 10 dp in, and
+     * the name at 22 sp in bold on one line beside it, both centred on the page, 6 dp of air over
+     * and 8 under. A screen reader hears it as the page's heading. Follows HushGram's PageHero.
+     */
+    private void bindHero(View view) {
+        Context context = getContext();
+        ScreenColors colors = ScreenColors.current();
+        view.setBackground(null);
+        if (view instanceof LinearLayout) ((LinearLayout) view).setGravity(Gravity.CENTER);
+        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
+        view.setPaddingRelative(side, SettingsUi.dp(context, 6), side, SettingsUi.dp(context, 8));
+        view.setMinimumHeight(SettingsUi.dp(context, 64));
+        int size = SettingsUi.dp(context, CategoryTiles.HERO_TILE_DP);
+        int gap = SettingsUi.dp(context, 12);
+        View frame = view.findViewById(android.R.id.icon_frame);
+        if (frame != null) {
+            frame.setVisibility(View.VISIBLE);
+            frame.setPaddingRelative(0, 0, gap, 0);
+            ViewGroup.LayoutParams room = frame.getLayoutParams();
+            if (room != null) {
+                room.width = size + gap;
+                room.height = size;
+                frame.setLayoutParams(room);
+            }
+        }
+        ImageView icon = view.findViewById(android.R.id.icon);
+        if (icon != null) {
+            ViewGroup.LayoutParams params = icon.getLayoutParams();
+            if (params != null) {
+                params.width = size;
+                params.height = size;
+                icon.setLayoutParams(params);
+            }
+            int inset = SettingsUi.dp(context, CategoryTiles.HERO_INSET_DP);
+            icon.setPadding(inset, inset, inset, inset);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setImageTintList(android.content.res.ColorStateList.valueOf(android.graphics.Color.WHITE));
+            icon.setBackground(CategoryTiles.tile(context,
+                    tileColor != 0 ? tileColor : colors.heading, CategoryTiles.HERO_RADIUS_DP));
+            icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        TextView title = view.findViewById(android.R.id.title);
+        if (title != null) {
+            title.setTextColor(colors.title);
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22);
+            title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            title.setSingleLine(true);
+            title.setMaxLines(1);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if (title.getParent() instanceof View) {
+                View labels = (View) title.getParent();
+                ViewGroup.LayoutParams room = labels.getLayoutParams();
+                if (room instanceof LinearLayout.LayoutParams) {
+                    LinearLayout.LayoutParams fit = (LinearLayout.LayoutParams) room;
+                    fit.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+                    fit.weight = 0;
+                    fit.setMarginEnd(0);
+                    labels.setLayoutParams(fit);
+                }
+            }
+        }
+        TextView summary = view.findViewById(android.R.id.summary);
+        if (summary != null) summary.setVisibility(View.GONE);
+        View widget = view.findViewById(android.R.id.widget_frame);
+        if (widget != null) widget.setVisibility(View.GONE);
+        view.setAccessibilityDelegate(null);
+        view.setContentDescription(null);
+        if (Build.VERSION.SDK_INT >= 28) view.setAccessibilityHeading(true);
+        if (Build.VERSION.SDK_INT >= 30) view.setStateDescription(null);
+    }
+
+    /** A view a page's head was drawn into, given back the shape of an ordinary row. */
+    private void unbindHero(View view) {
+        if (view instanceof LinearLayout) ((LinearLayout) view).setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = view.findViewById(android.R.id.title);
+        if (title == null || !(title.getParent() instanceof View)) return;
+        View labels = (View) title.getParent();
+        ViewGroup.LayoutParams room = labels.getLayoutParams();
+        if (room instanceof LinearLayout.LayoutParams && ((LinearLayout.LayoutParams) room).weight == 0) {
+            LinearLayout.LayoutParams fill = (LinearLayout.LayoutParams) room;
+            fill.width = 0;
+            fill.weight = 1;
+            fill.setMarginEnd(SettingsUi.dp(getContext(), 10));
+            labels.setLayoutParams(fill);
+        }
     }
 
     private void bindExpansionAccessibility(View view) {
-        if (Build.VERSION.SDK_INT >= 28) view.setAccessibilityHeading(expandable);
+        // A row that opens its page is a link to it; one that folds open says whether it's open.
+        boolean folds = expandable && !opensPage;
+        // A page shown open in the list view can't be tapped, and heads the rows under it.
+        if (Build.VERSION.SDK_INT >= 28) view.setAccessibilityHeading(folds || !isSelectable());
         if (Build.VERSION.SDK_INT >= 30) {
-            view.setStateDescription(expandable ? expansionState() : null);
+            view.setStateDescription(folds ? expansionState() : null);
         }
         // The same native view type also draws ordinary links after recycling.
         view.setContentDescription(null);
-        if (!expandable) {
+        if (!folds) {
             view.setAccessibilityDelegate(null);
             return;
         }
@@ -294,57 +443,13 @@ public final class SettingsMenuPreference extends PreferenceGroup {
         }
     }
 
+    /** The page's icon at the row icon size, in the heading colour and dimmed with its row. */
     private void styleIcon(View view) {
         ImageView icon = view.findViewById(android.R.id.icon);
         if (icon == null) {
             return;
         }
-        int size = SettingsUi.dp(getContext(), compact ? 24 : 40);
-        View iconFrame = view.findViewById(android.R.id.icon_frame);
-        if (iconFrame != null) {
-            ViewGroup.LayoutParams frameParams = iconFrame.getLayoutParams();
-            frameParams.width = size;
-            frameParams.height = size;
-            iconFrame.setLayoutParams(frameParams);
-        }
-        ViewGroup.LayoutParams params = icon.getLayoutParams();
-        params.width = size;
-        params.height = size;
-        if (params instanceof FrameLayout.LayoutParams) {
-            ((FrameLayout.LayoutParams) params).gravity = Gravity.CENTER;
-        }
-        icon.setLayoutParams(params);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-    }
-
-    private void addAccessory(View view) {
-        View widget = view.findViewById(android.R.id.widget_frame);
-        if (!(widget instanceof ViewGroup)) {
-            return;
-        }
-
-        ViewGroup frame = (ViewGroup) widget;
-        frame.setVisibility(View.VISIBLE);
-        View previous = frame.findViewWithTag(ACCESSORY_TAG);
-        if (previous != null) {
-            frame.removeView(previous);
-        }
-
-        LinearLayout accessory = new LinearLayout(getContext());
-        accessory.setTag(ACCESSORY_TAG);
-        accessory.setGravity(Gravity.CENTER_VERTICAL);
-        accessory.setOrientation(LinearLayout.HORIZONTAL);
-
-        ImageView chevron = new ImageView(getContext());
-        chevron.setImageDrawable(new ChevronDrawable(getContext(), expandable ? (expanded ? -1 : 1) : 0));
-        // Decorative, like the one the list adapter adds to every other row.
-        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(
-                SettingsUi.dp(getContext(), 18),
-                SettingsUi.dp(getContext(), 18)
-        );
-        accessory.addView(chevron, chevronParams);
-        frame.addView(accessory);
+        ScreenColors.current().paintIcon(icon, SettingsUi.dp(getContext(), 24));
     }
 
     public static final class ChevronDrawable extends Drawable {
@@ -436,6 +541,13 @@ public final class SettingsMenuPreference extends PreferenceGroup {
 
         /** Tiles take their corner from the radius scale, by size, rather than a fifth of their width. */
         private final float density;
+        /** The mark's own colour, for when nothing tints it. */
+        private final int lineColor;
+        /**
+         * The row's tint for the mark. ImageView tints through the drawable, and a drawable of its
+         * own that ignores it kept the accent mark on the heading-coloured rows.
+         */
+        private ColorStateList tint;
 
         MenuIconDrawable(Context context, Icon icon) {
             this(context, icon, false);
@@ -449,7 +561,8 @@ public final class SettingsMenuPreference extends PreferenceGroup {
             border.setColor(SettingsUi.border());
             border.setStyle(Paint.Style.STROKE);
             border.setStrokeWidth(SettingsUi.strokePx(context, 1f));
-            line.setColor(icon == Icon.SEARCH ? SettingsUi.textSecondary() : SettingsUi.accent());
+            lineColor = icon == Icon.SEARCH ? SettingsUi.textSecondary() : SettingsUi.accent();
+            line.setColor(lineColor);
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(SettingsUi.strokePx(context, 1.8f));
             line.setStrokeCap(Paint.Cap.ROUND);
@@ -497,6 +610,19 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                             bounds.width() * 0.18f, line);
                     canvas.drawLine(cx + bounds.width() * 0.08f, cy + bounds.height() * 0.08f,
                             right, bottom, line);
+                    break;
+                case GRID:
+                    // Nine small tiles, so it isn't Feed navigation's four.
+                    float cell = (right - left) / 3f;
+                    float inset = bounds.width() * 0.025f;
+                    for (int column = 0; column < 3; column++) {
+                        for (int tileRow = 0; tileRow < 3; tileRow++) {
+                            float x = left + column * cell;
+                            float y = top + tileRow * cell;
+                            canvas.drawRoundRect(new RectF(x + inset, y + inset, x + cell - inset,
+                                    y + cell - inset), 1, 1, line);
+                        }
+                    }
                     break;
                 case TABS:
                     float gap = bounds.width() * 0.05f;
@@ -688,7 +814,55 @@ public final class SettingsMenuPreference extends PreferenceGroup {
                     canvas.drawArc(new RectF(cupRight - bounds.width() * 0.06f, rim + bounds.height() * 0.06f,
                             right + bounds.width() * 0.04f, cy + bounds.height() * 0.08f), -90, 180, false, line);
                     break;
+                case PALETTE:
+                    // A round board with three dots of paint on it.
+                    canvas.drawCircle(cx, cy, bounds.width() * 0.23f, line);
+                    float daub = bounds.width() * 0.03f;
+                    canvas.drawCircle(cx - bounds.width() * 0.09f, cy - bounds.height() * 0.07f, daub, line);
+                    canvas.drawCircle(cx + bounds.width() * 0.06f, cy - bounds.height() * 0.1f, daub, line);
+                    canvas.drawCircle(cx + bounds.width() * 0.1f, cy + bounds.height() * 0.05f, daub, line);
+                    break;
+                case LIST:
+                    // Three rows, each a dot and a line.
+                    float bullet = bounds.width() * 0.025f;
+                    float text = left + bounds.width() * 0.13f;
+                    for (float rowY : new float[]{top + bounds.height() * 0.04f, cy, bottom - bounds.height() * 0.04f}) {
+                        canvas.drawCircle(left + bullet, rowY, bullet, line);
+                        canvas.drawLine(text, rowY, right, rowY, line);
+                    }
+                    break;
+                case BLOCKED:
+                    float ring = bounds.width() * 0.23f;
+                    canvas.drawCircle(cx, cy, ring, line);
+                    float slash = ring * 0.7071f;
+                    canvas.drawLine(cx - slash, cy - slash, cx + slash, cy + slash, line);
+                    break;
             }
+        }
+
+        @Override
+        public void setTintList(ColorStateList tint) {
+            this.tint = tint;
+            tintFor(getState());
+        }
+
+        @Override
+        public boolean isStateful() {
+            return tint != null && tint.isStateful();
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            return tintFor(state);
+        }
+
+        /** Colours the mark for [state] from the tint; false when that changed nothing. */
+        private boolean tintFor(int[] state) {
+            int color = tint == null ? lineColor : tint.getColorForState(state, tint.getDefaultColor());
+            if (line.getColor() == color) return false;
+            line.setColor(color);
+            invalidateSelf();
+            return true;
         }
 
         @Override

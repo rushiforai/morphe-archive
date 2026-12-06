@@ -126,6 +126,7 @@ public class OriginalSoundTest {
     public void setUp() {
         Utils.setContext(RuntimeEnvironment.getApplication());
         Settings.FORCE_ORIGINAL_DUB.save(false);
+        Settings.ORIGINAL_SOUND_TRACK.save(false);
         OriginalSound.forget();
         TrackPreference.forgetDubs();
     }
@@ -133,13 +134,41 @@ public class OriginalSoundTest {
     @After
     public void tearDown() {
         Settings.FORCE_ORIGINAL_DUB.resetToDefault();
+        Settings.ORIGINAL_SOUND_TRACK.resetToDefault();
         OriginalSound.forget();
         TrackPreference.forgetDubs();
     }
 
+    /** Force original dub with the track turned on beside it. */
+    private static void withTrack() {
+        Settings.FORCE_ORIGINAL_DUB.save(true);
+        Settings.ORIGINAL_SOUND_TRACK.save(true);
+    }
+
+    /**
+     * #8 on 0.4.0: the added track made many localized copies stutter or stall behind the muted
+     * icon. Force original dub alone plays what the server sends again, as it did on 0.2.0.
+     */
+    @Test
+    public void forceOriginalDubAloneAddsNoTrack() {
+        Settings.FORCE_ORIGINAL_DUB.save(true);
+        Aweme bare = new Aweme("7020", localized());
+        assertNull(bare.getAudio());
+        assertFalse(OriginalSound.carries(bare));
+        assertFalse(TrackPreference.dubForced(bare));
+        assertEquals("", TrackPreference.dubTarget(bare, "vi"));
+        assertEquals(-1, TrackPreference.dubTrack("7020", Map.of("vi", 1, "original", 2), TrackPreference.AUDIO, 1));
+
+        Aweme dubbed = new Aweme("7021", localized());
+        Audio own = aiDub("vi");
+        dubbed.audio = own;
+        assertSame("the server's audio comes through as it is", own, dubbed.getAudio());
+        assertEquals("", TrackPreference.dubTarget(dubbed, "vi"));
+    }
+
     @Test
     public void aLocalizedCopyGetsTheDownloadFileAsAnAudioTrack() throws Exception {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+        withTrack();
         Aweme aweme = new Aweme("7001", localized());
 
         Audio audio = aweme.getAudio();
@@ -170,7 +199,7 @@ public class OriginalSoundTest {
 
     @Test
     public void aCopyWithoutRenditionsIsComparedByItsPlayAddress() {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+        withTrack();
         Video video = localized();
         video.gears.clear();
         video.downloadNoWatermarkAddr = null;
@@ -194,6 +223,7 @@ public class OriginalSoundTest {
 
     @Test
     public void nothingIsAddedWithoutForceOriginalDub() {
+        Settings.ORIGINAL_SOUND_TRACK.save(true);
         Aweme off = new Aweme("7003", localized());
         assertNull(off.getAudio());
         assertFalse(OriginalSound.carries(off));
@@ -211,9 +241,8 @@ public class OriginalSoundTest {
      */
     @Test
     public void aLocalizedCopyWithAnAiDubGetsTheOriginalBesideIt() {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+        withTrack();
         Video video = localized();
-        video.dash = true;
         Aweme aweme = new Aweme("7010", video);
         Audio own = aiDub("vi");
         aweme.audio = own;
@@ -239,24 +268,32 @@ public class OriginalSoundTest {
     }
 
     /**
-     * #8 in Vietnamese: a copy with split tracks lists no dub, and its renditions are the dubbed
-     * copy with the dub mixed in, so it gets the original track like any other copy.
+     * #8 on 0.4.0: a split-track copy given the whole file as a track showed the muted icon and
+     * never played. It keeps what the server sends, listed dub included, even with the track on.
      */
     @Test
-    public void aSplitTrackCopyGetsTheOriginalToo() {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+    public void aSplitTrackCopyGetsNoTrack() {
+        withTrack();
         Video dash = localized();
         dash.dash = true;
-        Aweme aweme = new Aweme("7006", dash);
-        Audio audio = aweme.getAudio();
-        assertNotNull(audio);
-        assertEquals("v1c025g50000source", ((TtsInfos) audio.TtsInfos.get(0)).playAddress.uri);
-        assertEquals("original", TrackPreference.dubTarget(aweme, "vi"));
+        Aweme bare = new Aweme("7006", dash);
+        assertNull(bare.getAudio());
+        assertFalse(OriginalSound.carries(bare));
+        assertEquals("", TrackPreference.dubTarget(bare, "vi"));
+
+        Video dubbedDash = localized();
+        dubbedDash.dash = true;
+        Aweme dubbed = new Aweme("7012", dubbedDash);
+        Audio own = aiDub("vi");
+        dubbed.audio = own;
+        assertSame(own, dubbed.getAudio());
+        assertFalse(TrackPreference.dubForced(dubbed));
+        assertEquals(-1, TrackPreference.dubTrack("7012", Map.of("vi", 1, "original", 2), TrackPreference.AUDIO, 1));
     }
 
     @Test
     public void pineDramasOwnFileIsLeftAlone() {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+        withTrack();
         Video same = localized();
         same.downloadNoWatermarkAddr = new Address("v1c836g5000cdubbed", "https://example.com/clean");
         same.downloadAddr = null;
@@ -271,7 +308,7 @@ public class OriginalSoundTest {
 
     @Test
     public void forceOriginalDubPicksThatTrackAtEveryStep() {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+        withTrack();
         Aweme aweme = new Aweme("7007", localized());
 
         assertTrue("the decision's switches let the track play", TrackPreference.dubForced(aweme));
@@ -284,14 +321,14 @@ public class OriginalSoundTest {
 
     @Test
     public void aHandChoiceStillWins() {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+        withTrack();
         Aweme aweme = new Aweme("7008", localized());
         assertEquals("vi", TrackPreference.dubLanguage(aweme, "vi", Choice.ORIGINAL));
     }
 
     @Test
     public void aVideoWithoutThatTrackStillPlaysItsOwnAudio() {
-        Settings.FORCE_ORIGINAL_DUB.save(true);
+        withTrack();
         Video same = localized();
         same.downloadNoWatermarkAddr = null;
         same.downloadAddr = null;

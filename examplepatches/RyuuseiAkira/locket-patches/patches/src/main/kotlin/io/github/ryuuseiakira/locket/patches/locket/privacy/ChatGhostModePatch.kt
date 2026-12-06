@@ -14,15 +14,17 @@ import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainAppl
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 
 /**
- * Attachment: `ConversationScreen` DM `markAsRead` effect (`t7`) and Group Chat `markAsRead` generator.
- * Mechanism: Suppresses outbound 1-on-1 DM `markAsRead` calls and bypasses the remote Group Chat
- * `groupChatOp` RPC while preserving local `storage.setLastRead` so your unread badge still clears.
+ * Attachment: `ConversationScreen` DM `markAsRead` effect (`t7`), Group Chat `markAsRead` generator,
+ * and `ConversationHeader`/`ConversationBaseHeader`/`ExistingGroupHeader` top-right header slots.
+ * Mechanism: Suppresses automatic outbound 1-on-1 DM and Group Chat read receipts while clearing
+ * local unread badges, and renders a manual Mark-as-Read eye icon (`ic_eye_slash` -> `ic_eye`) in
+ * the chat header when active.
  * Constraint: Defaults OFF in `Locket Patches` Settings (Restart), matching History Ghost mode.
  */
 @Suppress("unused")
 val chatGhostModePatch = patch(
     name = "Chat ghost mode",
-    description = "Suppresses read receipts in 1-on-1 DMs and Group Chats while still clearing your local unread badge. [Toggle in Settings: Restart (defaults OFF)]",
+    description = "Suppresses read receipts in 1-on-1 DMs and Group Chats (while clearing local badges) and adds a manual mark-as-read eye icon in chat headers. [Toggle in Settings: Restart (defaults OFF)]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

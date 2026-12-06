@@ -4,4 +4,27 @@ extension {
 
 android {
     namespace = "app.bin0culars.extension"
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles("proguard-rules.pro")
+            optimization {
+                keepRules {
+                    ignoreFromAllExternalDependencies(true)
+                }
+            }
+        }
+    }
+}
+
+dependencies {
+    implementation(libs.mlkit.genai.prompt) {
+        exclude(group = "androidx.appcompat")
+    }
+    implementation(libs.concurrent.futures)
 }

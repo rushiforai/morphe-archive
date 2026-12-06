@@ -1,0 +1,220 @@
+/*
+ * Original HushPinterest implementation, 2026.
+ * Copyright 2026 HushPinterest contributors
+ * https://github.com/SysAdminDoc/HushPinterest
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package app.hushpinterest.extension.pinterest.ui;
+
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+
+import androidx.annotation.Nullable;
+
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import app.hushpinterest.extension.pinterest.settings.FamilyNames;
+import app.hushpinterest.extension.shared.ResourceType;
+import app.hushpinterest.extension.shared.ResourceUtils;
+import app.hushpinterest.extension.shared.Utils;
+import app.hushpinterest.extension.shared.diagnostics.HookStatus;
+import app.hushpinterest.extension.shared.settings.StringSetting;
+
+/**
+ * How far Expand board list opens the Save to sheet (#33): the whole screen, or just tall enough
+ * for your boards and Profile, never past the screen.
+ *
+ * <p>The list sheet people with more than three boards get sits in a box as tall as the sheet, and
+ * the sheet already fills the screen when it's all the way up. Both sizes make the box the screen's
+ * height so the sheet sits at the bottom whatever its height. Full screen then makes the sheet the
+ * box's height. Fit your boards makes it as tall as the header plus every row the list holds, Create
+ * board's space included, each time the list lays out. It only grows while the sheet is open, so
+ * typing in the search box doesn't make it jump around.
+ */
+public final class BoardSheet {
+    private BoardSheet() {}
+
+    public static final String FULL = "full";
+    public static final String FIT = "fit";
+    /** Every size, in the order the choice lists them. */
+    public static final String[] SIZES = {FULL, FIT};
+
+    /** The size Expand board list opens the sheet at. Full screen, the switch's old behavior, until another is picked. */
+    public static final StringSetting SIZE = new StringSetting("hushpinterest_expand_board_list_size", FULL, false, false);
+
+    /** BottomSheetBehavior's state for all the way up. */
+    static final int EXPANDED = 3;
+    /** BottomSheetBehavior's state for part way up, at the height Pinterest picks. */
+    static final int COLLAPSED = 4;
+
+    /** The list sheet's own view, the one its bottom sheet behavior moves. */
+    static final String SHEET = "board_picker_bottom_sheet_view";
+
+    /** The sheet's id in a test's views, which have no Pinterest resources to name it. */
+    static volatile Integer sheetIdForTests;
+
+    /** The sheets being fitted, so a sheet shown again doesn't get a second fitter. */
+    private static final Map<View, Fitter> FITTERS = new WeakHashMap<>();
+
+    /** The picked size, Full screen for anything else. */
+    public static String size() {
+        try {
+            String saved = Utils.settingsReady() ? SIZE.get() : FULL;
+            return FIT.equals(saved) ? FIT : FULL;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "sheet size read", failure);
+            return FULL;
+        }
+    }
+
+    /**
+     * Sizes the list sheet the fragment shows, on its way all the way up. Nothing changes when the
+     * fragment has no view yet or the sheet isn't in it.
+     */
+    static void open(Object fragment, String size) {
+        View sheet = sheet(fragment);
+        if (sheet == null) {
+            HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "list sheet not found, opened at its own height");
+            return;
+        }
+        ViewParent parent = sheet.getParent();
+        if (!(parent instanceof View)) return;
+        View box = (View) parent;
+        height(box, ViewGroup.LayoutParams.MATCH_PARENT);
+        if (FIT.equals(size)) {
+            fit(sheet, box);
+            return;
+        }
+        Fitter fitter = FITTERS.remove(sheet);
+        if (fitter != null) sheet.removeOnLayoutChangeListener(fitter);
+        height(sheet, ViewGroup.LayoutParams.MATCH_PARENT);
+        HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "list sheet full screen");
+    }
+
+    private static void fit(View sheet, View box) {
+        Fitter fitter = FITTERS.get(sheet);
+        if (fitter == null) {
+            fitter = new Fitter(sheet, box);
+            FITTERS.put(sheet, fitter);
+            sheet.addOnLayoutChangeListener(fitter);
+        }
+        fitter.run();
+        HookStatus.counted(FamilyNames.EXPAND_BOARD_LIST, "list sheet fitted to the boards");
+    }
+
+    /** The fragment's list sheet, or null. */
+    @Nullable
+    static View sheet(Object fragment) {
+        if (fragment == null) return null;
+        try {
+            Method getter = fragment.getClass().getMethod("getView");
+            Object root = getter.invoke(fragment);
+            if (!(root instanceof View)) return null;
+            View view = (View) root;
+            Integer forced = sheetIdForTests;
+            int id = forced != null ? forced : ResourceUtils.getIdentifier(view.getContext(), ResourceType.ID, SHEET);
+            return id == 0 ? null : view.findViewById(id);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "list sheet lookup", failure);
+            return null;
+        }
+    }
+
+    /**
+     * The height that shows the sheet's header and every row of its list, or 0 while the list holds
+     * nothing yet. The list's scroll range is the height of all its rows, measured once they all fit
+     * and estimated from the rows it laid out before that.
+     */
+    static int needed(View sheet) {
+        View list = list(sheet);
+        if (list == null || list.getHeight() <= 0) return 0;
+        int range = range(list);
+        if (range <= 0) return 0;
+        return sheet.getHeight() - list.getHeight() + list.getPaddingTop() + range + list.getPaddingBottom();
+    }
+
+    /** The first list in the sheet, the one Pinterest's boards are rows of. */
+    @Nullable
+    static View list(View root) {
+        if (isList(root)) return root;
+        if (!(root instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) root;
+        for (int index = 0; index < group.getChildCount(); index++) {
+            View found = list(group.getChildAt(index));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static boolean isList(View view) {
+        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
+            if (type.getName().equals("androidx.recyclerview.widget.RecyclerView")) return true;
+        }
+        return false;
+    }
+
+    /** The list's whole scroll range in pixels, which RecyclerView makes public, or -1. */
+    private static int range(View list) {
+        try {
+            Object range = list.getClass().getMethod("computeVerticalScrollRange").invoke(list);
+            return range instanceof Integer ? (Integer) range : -1;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "list height", failure);
+            return -1;
+        }
+    }
+
+    private static void height(View view, int height) {
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (params == null || params.height == height) return;
+        params.height = height;
+        view.setLayoutParams(params);
+    }
+
+    /** Keeps one sheet as tall as its rows, up to the box it sits in. */
+    static final class Fitter implements View.OnLayoutChangeListener, Runnable {
+        private final View sheet;
+        private final View box;
+        /** The tallest the rows have needed while this sheet was open. */
+        private int tallest;
+        private boolean posted;
+
+        Fitter(View sheet, View box) {
+            this.sheet = sheet;
+            this.box = box;
+        }
+
+        @Override
+        public void onLayoutChange(View view, int left, int top, int right, int bottom,
+                                   int oldLeft, int oldTop, int oldRight, int oldBottom) {
+            // A size change inside a layout pass waits for the next one, so it goes after this pass.
+            if (posted) return;
+            posted = true;
+            Utils.runOnMainThread(this);
+        }
+
+        @Override
+        public void run() {
+            posted = false;
+            try {
+                tallest = Math.max(tallest, needed(sheet));
+                if (tallest <= 0) return;
+                int room = box.getHeight() - box.getPaddingTop() - box.getPaddingBottom() - margins(sheet);
+                if (room <= 0) return;
+                height(sheet, Math.min(tallest, room));
+            } catch (RuntimeException failure) {
+                HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "list sheet fit", failure);
+            }
+        }
+
+        private static int margins(View view) {
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (!(params instanceof ViewGroup.MarginLayoutParams)) return 0;
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+            return margins.topMargin + margins.bottomMargin;
+        }
+    }
+}

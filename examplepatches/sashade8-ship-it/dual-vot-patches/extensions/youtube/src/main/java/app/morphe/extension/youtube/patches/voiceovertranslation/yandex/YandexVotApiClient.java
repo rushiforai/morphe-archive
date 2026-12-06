@@ -72,7 +72,7 @@ import javax.net.ssl.SSLException;
 
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.YandexVoTSettings;
 
 public class YandexVotApiClient {
 
@@ -129,13 +129,13 @@ public class YandexVotApiClient {
      * @return proxied URL, or originalUrl on error
      */
     private static boolean isProxyEnabled() {
-        return Settings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED.get()
-                && !Settings.DUAL_VOT_YANDEX_PROXY_URL.get().trim().isEmpty();
+        return YandexVoTSettings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED.get()
+                && !YandexVoTSettings.DUAL_VOT_YANDEX_PROXY_URL.get().trim().isEmpty();
     }
 
     @NonNull
     private static String getProxyBaseUrl() {
-        String configuredUrl = Settings.DUAL_VOT_YANDEX_PROXY_URL.get().trim();
+        String configuredUrl = YandexVoTSettings.DUAL_VOT_YANDEX_PROXY_URL.get().trim();
         if (!configuredUrl.matches("(?i)^https?://.*")) {
             configuredUrl = "https://" + configuredUrl;
         }
@@ -283,7 +283,7 @@ public class YandexVotApiClient {
             String videoTitle
     ) {
         return requestTranslation(videoUrl, duration, sourceLang, targetLang, videoTitle,
-                Settings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.get(), true);
+                YandexVoTSettings.DUAL_VOT_YANDEX_USE_LIVE_VOICES.get(), true);
     }
 
     public static TranslationResult requestTranslation(
@@ -317,14 +317,14 @@ public class YandexVotApiClient {
         }
 
         // Resolve OAuth token once (may be null if not configured)
-        String oauthToken = useLiveVoices ? Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get() : null;
+        String oauthToken = useLiveVoices ? YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get() : null;
         if (oauthToken != null && oauthToken.isEmpty()) {
             oauthToken = null;
         }
         // Validate OAuth token before using it (makes a lightweight API call, cached per process).
         if (oauthToken != null && !isValidOAuthToken(oauthToken)) {
             Logger.printDebug(() -> "VOT OAuth token is invalid, clearing and falling back");
-            Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.save("");
+            YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.save("");
             // Return a special result — caller will show "auth required" toast.
             return new TranslationResult(STATUS_SESSION_REQUIRED, null, 0, null, null);
         }

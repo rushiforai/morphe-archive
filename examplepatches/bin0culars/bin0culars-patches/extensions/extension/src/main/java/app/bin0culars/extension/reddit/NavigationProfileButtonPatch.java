@@ -30,7 +30,7 @@ public final class NavigationProfileButtonPatch {
         @Override
         public Object invoke() {
             try {
-                NavigationBarEditorPatch.openProfileTab();
+                NavigationBarEditorPatch.openProfileScreen();
             } catch (Exception ex) {
                 Log.e(TAG, "Profile button click failure", ex);
             }

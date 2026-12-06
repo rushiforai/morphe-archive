@@ -3,7 +3,9 @@ package app.morphe.patches.all.screenrecording
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -51,7 +53,7 @@ private fun forceFalse(method: MutableMethod, invokeIndex: Int, reg: Int) {
 }
 
 @Suppress("unused")
-val allowScreenRecordingPatch = bytecodePatch(
+val allowScreenRecordingPatch = patch(
     name = "Allow screen recording",
     description = "Clears FLAG_SECURE and disables secure surfaces so the app can be screen-recorded.",
     default = false,

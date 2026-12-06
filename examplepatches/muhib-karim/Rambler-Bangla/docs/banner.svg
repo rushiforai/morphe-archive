@@ -1,96 +1,117 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="340" viewBox="0 0 1280 340" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla — Unified 60-Patch Morphe Suite for Gboard 18.5.4</title>
-  <desc id="desc">Banner: Rambler Bangla v36.0.0, Bengali-first 3-mode voice typing, SwiftKey Mode, instant @mention/email/digit personalized strip, and 60-patch Morphe suite for Gboard 18.5.4.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-labelledby="title desc">
+  <title id="title">Rambler Bangla v37.2.0 — 3-Mode Bangla &amp; Mixed Voice Engine &amp; 60-Patch Morphe Suite for Gboard 18.5.4</title>
+  <desc id="desc">Banner for Rambler Bangla v37.2.0 featuring a zero-hallucination 150,230-word Bangla lexicon, RBLM v3 Context LM (160,000 bigrams, 64,000 skip-bigrams, 104k trigrams, 1,663 merges, and 42 BanglaBERT-calibrated zero-FP edges), Pure-Java RBCS v1 Code-Switch and RBPN v1 Auto-Punctuation CRFs, Live Dictation Playground, Personalized Strip 2.0, Calculator 2.0, Reorganized Settings, and 60 Morphe patches for Gboard 18.5.4.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#061224"/>
-      <stop offset="0.52" stop-color="#0B1F3B"/>
-      <stop offset="1" stop-color="#173E66"/>
+      <stop offset="0" stop-color="#040B16"/>
+      <stop offset="0.55" stop-color="#08182E"/>
+      <stop offset="1" stop-color="#102C4F"/>
     </linearGradient>
-    <linearGradient id="wave" gradientUnits="userSpaceOnUse" x1="912" y1="0" x2="1044" y2="0">
-      <stop offset="0" stop-color="#F6B13E"/>
-      <stop offset="1" stop-color="#5FA3DA"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.82" cy="0.5" r="0.42">
-      <stop offset="0" stop-color="#2D6FA3" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#2D6FA3" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="glow2" cx="0.12" cy="0.2" r="0.35">
-      <stop offset="0" stop-color="#F6B13E" stop-opacity="0.12"/>
+    <radialGradient id="amberGlow" cx="0.16" cy="0.22" r="0.46">
+      <stop offset="0" stop-color="#F6B13E" stop-opacity="0.20"/>
       <stop offset="1" stop-color="#F6B13E" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="blueGlow" cx="0.82" cy="0.52" r="0.48">
+      <stop offset="0" stop-color="#2D6FA3" stop-opacity="0.44"/>
+      <stop offset="1" stop-color="#2D6FA3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="waveGrad" gradientUnits="userSpaceOnUse" x1="650" y1="0" x2="730" y2="0">
+      <stop offset="0" stop-color="#F6B13E"/>
+      <stop offset="1" stop-color="#8BE3A8"/>
+    </linearGradient>
+    <linearGradient id="iconGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2D6FA3"/>
+      <stop offset="1" stop-color="#0B1F3B"/>
+    </linearGradient>
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B1F3B" stop-opacity="0.96"/>
+      <stop offset="1" stop-color="#050F1F" stop-opacity="0.98"/>
+    </linearGradient>
+    <linearGradient id="accentRule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F6B13E"/>
+      <stop offset="0.7" stop-color="#F6B13E" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#2D6FA3" stop-opacity="0"/>
+    </linearGradient>
   </defs>
 
-  <rect width="1280" height="340" rx="16" fill="url(#bg)"/>
-  <rect width="1280" height="340" rx="16" fill="url(#glow)"/>
-  <rect width="1280" height="340" rx="16" fill="url(#glow2)"/>
+  <!-- Canvas -->
+  <rect width="1280" height="360" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="18" fill="url(#amberGlow)"/>
+  <rect width="1280" height="360" rx="18" fill="url(#blueGlow)"/>
+  <rect x="0.75" y="0.75" width="1278.5" height="358.5" rx="17.25" fill="none" stroke="#1E3D61" stroke-width="1.5"/>
 
-  <!-- subtle grid -->
-  <g stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1">
-    <path d="M0 85H1280M0 170H1280M0 255H1280"/>
-    <path d="M160 0V340M320 0V340M480 0V340M640 0V340M800 0V340M960 0V340M1120 0V340"/>
+  <!-- Architectural hairline grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.035" stroke-width="1">
+    <path d="M0 90H1280M0 180H1280M0 270H1280"/>
+    <path d="M160 0V360M320 0V360M480 0V360M640 0V360M800 0V360M960 0V360M1120 0V360"/>
   </g>
 
-  <!-- top pill -->
-  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
-    <rect x="76" y="40" width="372" height="32" rx="16" fill="#10304F" stroke="#2D6FA3" stroke-width="1.2"/>
-    <circle cx="98" cy="56" r="4.5" fill="#9BE0B0"/>
-    <text x="114" y="61" font-size="13" font-weight="600" fill="#B3C9E2" letter-spacing="0.6">v36.0.0  ·  MORPHE 2.1  ·  60 PATCHES</text>
+  <!-- Subtle Bengali watermark glyph -->
+  <text x="580" y="330" font-family="Noto Sans Bengali, Hind Siliguri, Kohinoor Bangla, sans-serif" font-size="310" font-weight="700" fill="#FFFFFF" fill-opacity="0.025" text-anchor="middle">র</text>
 
-    <!-- main wordmark -->
-    <text x="76" y="146" font-size="68" font-weight="700" fill="#FFFFFF" letter-spacing="-1.2">Rambler <tspan fill="#F6B13E">Bangla</tspan></text>
-    <rect x="78" y="164" width="112" height="5" rx="2.5" fill="#F6B13E"/>
+  <!-- Left editorial masthead -->
+  <g font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+    <!-- Brand mark + release line -->
+    <g transform="translate(64 46)">
+      <rect width="46" height="46" rx="12" fill="url(#iconGrad)" stroke="#3B7BB5" stroke-width="1.2"/>
+      <text x="23" y="31" text-anchor="middle" font-family="Noto Sans Bengali, Kohinoor Bangla, sans-serif" font-size="25" font-weight="700" fill="#FFFFFF">র</text>
+      <rect x="12" y="36" width="22" height="3.2" rx="1.6" fill="#F6B13E"/>
+      <text x="62" y="20" font-size="13" font-weight="700" fill="#F6B13E" letter-spacing="0.8">v37.2.0  ·  RBLM v3 + RBCS/RBPN CRFs  ·  60 PATCHES</text>
+      <text x="62" y="40" font-size="13" font-weight="500" fill="#AFC5DF">100% On-Device · Zero Downloads · Gboard 18.5.4 · GPL-3.0</text>
+    </g>
 
-    <!-- subtitle -->
-    <text x="76" y="212" font-size="21.5" font-weight="500" fill="#E4EFFA">Bengali-first voice typing, SwiftKey Mode &amp; 60-patch Morphe suite for Gboard 18.5.4</text>
+    <!-- Primary wordmark -->
+    <text x="64" y="170" font-size="66" font-weight="800" fill="#F2F6FC" letter-spacing="-1.6">Rambler <tspan fill="#F6B13E">Bangla</tspan></text>
+    <rect x="66" y="188" width="280" height="4" rx="2" fill="url(#accentRule)"/>
 
-    <!-- capability pills -->
+    <!-- Concise subtitle -->
+    <text x="64" y="232" font-size="20" font-weight="500" fill="#D8E6F5">Dictate in Bangla, English, or both in one sentence.</text>
+    <text x="64" y="260" font-size="16" font-weight="400" fill="#AFC5DF">Zero API keys. Zero extra model downloads. Zero hallucinations.</text>
+
+    <!-- Bottom key facts hairline row (explicit dx="6" so SVG renderers never collapse leading tspan space) -->
+    <line x1="64" y1="292" x2="636" y2="292" stroke="#1E3D61" stroke-width="1"/>
     <g font-size="13" font-weight="600">
-      <rect x="76" y="246" width="128" height="32" rx="16" fill="#10304F" stroke="#2B5379"/>
-      <text x="140" y="266" text-anchor="middle" fill="#F6B13E">3-Mode Voice</text>
-
-      <rect x="214" y="246" width="136" height="32" rx="16" fill="#10304F" stroke="#2B5379"/>
-      <text x="282" y="266" text-anchor="middle" fill="#9BE0B0">SwiftKey Mode</text>
-
-      <rect x="360" y="246" width="152" height="32" rx="16" fill="#10304F" stroke="#2B5379"/>
-      <text x="436" y="266" text-anchor="middle" fill="#D6E4F2">@ &amp; Digit Strip</text>
-
-      <rect x="522" y="246" width="132" height="32" rx="16" fill="#10304F" stroke="#2B5379"/>
-      <text x="588" y="266" text-anchor="middle" fill="#D6E4F2">Drag Clipboard</text>
-
-      <rect x="664" y="246" width="144" height="32" rx="16" fill="#10304F" stroke="#2B5379"/>
-      <text x="736" y="266" text-anchor="middle" fill="#9BE0B0">In-App Updates</text>
+      <text x="64" y="318"><tspan fill="#8BE3A8" font-weight="700">150k</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">Lexicon</tspan></text>
+      <text x="176" y="318"><tspan fill="#F6B13E" font-weight="700">RBLM v3</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">104k Tri</tspan></text>
+      <text x="314" y="318"><tspan fill="#8BE3A8" font-weight="700">RBCS/RBPN</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">CRFs</tspan></text>
+      <text x="466" y="318"><tspan fill="#F2F6FC" font-weight="700">&lt;5 ms</tspan><tspan dx="6" fill="#AFC5DF" font-weight="400">60 Patches</tspan></text>
     </g>
   </g>
 
-  <!-- microphone -->
-  <g transform="translate(866 118)">
-    <rect x="-22" y="0" width="44" height="76" rx="22" fill="#2D6FA3" stroke="#9CC4E8" stroke-width="3"/>
-    <path d="M-34 46 A34 34 0 0 0 34 46" fill="none" stroke="#9CC4E8" stroke-width="4" stroke-linecap="round"/>
-    <path d="M0 80V102M-18 102H18" stroke="#9CC4E8" stroke-width="4" stroke-linecap="round"/>
+  <!-- Vertical acoustic waveform bridge -->
+  <g stroke="url(#waveGrad)" stroke-width="4.5" stroke-linecap="round">
+    <path d="M664 166V194"/>
+    <path d="M678 148V212"/>
+    <path d="M692 126V234"/>
+    <path d="M706 142V218"/>
+    <path d="M720 158V202"/>
   </g>
 
-  <!-- sound wave -->
-  <g stroke="url(#wave)" stroke-width="8" stroke-linecap="round">
-    <path d="M926 156V164"/>
-    <path d="M948 144V176"/>
-    <path d="M970 124V196"/>
-    <path d="M992 138V182"/>
-    <path d="M1014 114V206"/>
-    <path d="M1036 134V186"/>
-    <path d="M1058 148V172"/>
-  </g>
+  <!-- Right dictation preview stage -->
+  <g transform="translate(756 38)" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+    <rect width="464" height="284" rx="16" fill="url(#cardBg)" stroke="#294F79" stroke-width="1.4"/>
+    <!-- Stage header -->
+    <rect x="0" y="0" width="464" height="42" rx="16" fill="#0E233E"/>
+    <rect x="0" y="28" width="464" height="14" fill="#0E233E"/>
+    <line x1="0" y1="42" x2="464" y2="42" stroke="#1E3D61" stroke-width="1"/>
+    <circle cx="22" cy="21" r="4.5" fill="#8BE3A8"/>
+    <text x="36" y="25" font-size="12.5" font-weight="700" fill="#F2F6FC" letter-spacing="0.4">Rambler 3-Mode Bangla Engine</text>
+    <text x="444" y="25" text-anchor="end" font-size="11.5" font-weight="700" fill="#8BE3A8">v37.2.0</text>
 
-  <!-- keyboard + native @ strip illustration -->
-  <g transform="translate(1088 94)">
-    <!-- native suggestion strip pill -->
-    <rect x="0" y="0" width="126" height="28" rx="8" fill="#07152B" stroke="#2D6FA3" stroke-width="1.5"/>
-    <text x="63" y="19" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#F6B13E">@username · @team</text>
-    <!-- keys -->
-    <rect x="0" y="38" width="58" height="40" rx="8" fill="#12304F" stroke="#5FA3DA" stroke-width="2"/>
-    <rect x="68" y="38" width="58" height="40" rx="8" fill="#12304F" stroke="#5FA3DA" stroke-width="2"/>
-    <rect x="0" y="88" width="126" height="40" rx="8" fill="#F6B13E" fill-opacity="0.92"/>
-    <path d="M16 58H42M84 58H110" stroke="#9CC4E8" stroke-width="3" stroke-linecap="round"/>
-    <path d="M28 108H98" stroke="#0B1F3B" stroke-width="4" stroke-linecap="round"/>
+    <!-- Mode 0 block -->
+    <text x="22" y="70" font-size="11.5" font-weight="700" fill="#F6B13E" letter-spacing="0.5">MODE 0 · PURE BANGLA (বাংলা)</text>
+    <text x="22" y="92" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="13" fill="#8AA6C4">se sokale chole jay, 100% ready.</text>
+    <text x="22" y="122" font-family="Noto Sans Bengali, Kohinoor Bangla, sans-serif" font-size="21" font-weight="700" fill="#F2F6FC">সে সকালে চলে যায়, ১০০% রেডি।</text>
+
+    <line x1="22" y1="142" x2="442" y2="142" stroke="#1A3555" stroke-width="1"/>
+
+    <!-- Mode 1 block -->
+    <text x="22" y="168" font-size="11.5" font-weight="700" fill="#8BE3A8" letter-spacing="0.5">MODE 1 · TRUE MIXED (abc → বাংলা)</text>
+    <text x="22" y="190" font-family="ui-monospace, SF Mono, Menlo, Consolas, monospace" font-size="13" fill="#8AA6C4">Ami new dark mode update test korbo.</text>
+    <text x="22" y="220" font-family="Noto Sans Bengali, Kohinoor Bangla, sans-serif" font-size="19" font-weight="700" fill="#F2F6FC">আমি new dark mode update test করবো।</text>
+
+    <!-- Footer strip -->
+    <rect x="16" y="240" width="432" height="28" rx="8" fill="#0A1B33" stroke="#1E3D61" stroke-width="1"/>
+    <text x="232" y="258" text-anchor="middle" font-size="10.2" font-weight="600" fill="#AFC5DF">RBLM v3 (104k Tri · 1,663 Merges · 42 BERT) · RBCS v1 · RBPN v1</text>
   </g>
 </svg>

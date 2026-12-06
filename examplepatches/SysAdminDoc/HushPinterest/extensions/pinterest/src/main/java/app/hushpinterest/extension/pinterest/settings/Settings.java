@@ -61,6 +61,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_SHOPPING =
             new BooleanSetting("hushpinterest_hide_shopping", FALSE);
     /**
+     * Pins Pinterest tags Paid link, whose links earn their creator a commission, leave the same lists
+     * on Hide shopping's hook but their own switch (#6). Off to start.
+     */
+    public static final BooleanSetting HIDE_PAID_LINKS =
+            new BooleanSetting("hushpinterest_hide_paid_links", FALSE);
+    /**
      * Video pins leave the same lists, on Filter feed's switch: a pin Pinterest marks as video, gives
      * a video list or calls an idea pin with running time. GIFs and photos stay. Off to start.
      */
@@ -172,6 +178,12 @@ public class Settings extends BaseSettings {
     /** View in the long-press menu (#37): the pin's picture full screen, without opening the pin. */
     public static final BooleanSetting LONG_PRESS_VIEW =
             new BooleanSetting("hushpinterest_long_press_view", FALSE);
+    /** Arrows in View's full-screen picture to the pins before and after it in the grid (#48). Starts off. */
+    public static final BooleanSetting VIEWER_ARROWS =
+            new BooleanSetting("hushpinterest_viewer_arrows", FALSE);
+    /** The round long-press menu stays open after a lift on no button, so a button can be tapped (#48). Starts off. */
+    public static final BooleanSetting LONG_PRESS_STAYS =
+            new BooleanSetting("hushpinterest_long_press_menu_stays", FALSE);
     /** Pinterest's own long-press buttons, each taken out of the menu by its switch. All start off. */
     public static final BooleanSetting LONG_PRESS_HIDE_SAVE =
             new BooleanSetting("hushpinterest_long_press_hide_save", FALSE);
@@ -204,14 +216,24 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_hide_nav_search", FALSE);
     public static final BooleanSetting HIDE_HEADER_BUTTONS =
             new BooleanSetting("hushpinterest_hide_header_buttons", FALSE);
+    public static final BooleanSetting HIDE_CREATOR_HUB =
+            new BooleanSetting("hushpinterest_hide_creator_hub", FALSE);
     public static final BooleanSetting HIDE_HOME_TABS =
             new BooleanSetting("hushpinterest_hide_home_tabs", FALSE);
     public static final BooleanSetting SEARCH_TAB_KEYBOARD =
             new BooleanSetting("hushpinterest_search_tab_keyboard", FALSE);
+    /**
+     * The red dot on Notifications, in the bottom bar and at the top of Home, isn't drawn (#48).
+     * Hide navigation buttons' patch, its own switch. Your notifications still come in. Off to start.
+     */
+    public static final BooleanSetting HIDE_NAV_BADGE =
+            new BooleanSetting("hushpinterest_hide_nav_badge", FALSE);
     public static final BooleanSetting HIDE_ASSISTANT =
             new BooleanSetting("hushpinterest_hide_assistant", FALSE);
     public static final BooleanSetting BLACK_BOTTOM_BAR =
             new BooleanSetting("hushpinterest_black_bottom_bar", FALSE);
+    public static final BooleanSetting BLACK_GESTURE_STRIP =
+            new BooleanSetting("hushpinterest_black_gesture_strip", FALSE);
     public static final BooleanSetting BLACK_COMMENTS =
             new BooleanSetting("hushpinterest_black_comments", FALSE);
     public static final BooleanSetting BLACK_PIN_MENU =
@@ -226,6 +248,8 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_black_toasts", FALSE);
     public static final BooleanSetting BLACK_BUTTONS =
             new BooleanSetting("hushpinterest_black_buttons", FALSE);
+    public static final BooleanSetting TRANSPARENT_GESTURE_BAR =
+            new BooleanSetting("hushpinterest_transparent_gesture_bar", FALSE);
     public static final BooleanSetting HIDE_CLOSEUP_BACK =
             new BooleanSetting("hushpinterest_hide_closeup_back", FALSE);
     public static final BooleanSetting HIDE_CLOSEUP_LENS =
@@ -245,6 +269,9 @@ public class Settings extends BaseSettings {
     /** #48: the Made with Shuffles chip on a pin made with Pinterest's Shuffles app. */
     public static final BooleanSetting HIDE_CLOSEUP_SHUFFLES =
             new BooleanSetting("hushpinterest_hide_closeup_shuffles", FALSE);
+    /** #48: the Remixed from line under a remixed pin's picture. */
+    public static final BooleanSetting HIDE_CLOSEUP_REMIXED_FROM =
+            new BooleanSetting("hushpinterest_hide_closeup_remixed_from", FALSE);
     public static final BooleanSetting HIDE_CLOSEUP_VISIT_SITE =
             new BooleanSetting("hushpinterest_hide_closeup_visit_site", FALSE);
     public static final BooleanSetting SMALLER_SAVE_BUTTON =
@@ -282,6 +309,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_OFFLINE_BANNER =
             new BooleanSetting("hushpinterest_hide_offline_banner", FALSE);
+    /**
+     * Pinterest's how-to tips and the first-run tours it shows again are turned down before they
+     * show (#48). Hide pop-up banners' patch, its own switch. Off to start.
+     */
+    public static final BooleanSetting HIDE_TIPS =
+            new BooleanSetting("hushpinterest_hide_tips", FALSE);
     public static final BooleanSetting HIDE_RELATED_PINS =
             new BooleanSetting("hushpinterest_hide_related_pins", FALSE);
     public static final BooleanSetting HIDE_CREATOR_NAME =
@@ -301,6 +334,9 @@ public class Settings extends BaseSettings {
     /** #48: Pinterest's own pull-down that closes a pin, kept behind an experiment. */
     public static final BooleanSetting SWIPE_TO_CLOSE_PINS =
             new BooleanSetting("hushpinterest_swipe_to_close_pins", FALSE);
+    /** #48: arrow buttons on a pin page to the pin before and after it, the way a sideways swipe moves. Starts off. */
+    public static final BooleanSetting PIN_PAGE_ARROWS =
+            new BooleanSetting("hushpinterest_pin_page_arrows", FALSE);
     /** #48: someone else's profile photo opens full size when tapped, kept behind an experiment. */
     public static final BooleanSetting FULL_SIZE_PROFILE_PHOTOS =
             new BooleanSetting("hushpinterest_full_size_profile_photos", FALSE);
@@ -349,6 +385,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_hide_suggested_boards", FALSE);
     public static final BooleanSetting EXPAND_BOARD_LIST =
             new BooleanSetting("hushpinterest_expand_board_list", FALSE);
+    /** #48: a board tapped on the Save to sheet gets the pin without Pinterest's short pause first. */
+    public static final BooleanSetting SAVE_RIGHT_AWAY =
+            new BooleanSetting("hushpinterest_save_right_away", FALSE);
     /** #48: the Save to sheet lists your boards in your profile's order instead of A to Z. */
     public static final BooleanSetting BOARD_ORDER_WHEN_SAVING =
             new BooleanSetting("hushpinterest_board_order_when_saving", FALSE);

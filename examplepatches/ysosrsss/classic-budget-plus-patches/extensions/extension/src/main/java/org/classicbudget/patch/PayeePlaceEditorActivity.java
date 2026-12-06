@@ -82,7 +82,7 @@ public final class PayeePlaceEditorActivity extends Activity {
         page.addView(notice);
         save = button(page, tr("Save new location", "Zapisz nowe położenie"), this::save);
         save.setEnabled(false);
-        button(page, getString(android.R.string.cancel), this::onBackPressed);
+        button(page, tr("Cancel", "Anuluj"), this::onBackPressed);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(page);
         setContentView(scroll);

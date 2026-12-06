@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,15 +8,23 @@ plugins {
 
 group = "app.morphe"
 
+val dualVoTIdentity = providers.fileContents(layout.projectDirectory.file("dual-vot.properties")).asText.map { text ->
+    Properties().apply { load(text.reader()) }
+}
+
 patches {
     about {
         // Pull request builds pass -PpatchesName to tell test builds apart from releases.
-        name = providers.gradleProperty("patchesName").getOrElse("Dual VoT Patches")
-        description = "Morphe patches with Google/other and Yandex voice-over translation"
-        source = "https://github.com/sashade8-ship-it/dual-vot-patches.git"
-        author = "sashade8-ship-it"
-        contact = "https://github.com/sashade8-ship-it"
-        website = "https://github.com/sashade8-ship-it/dual-vot-patches"
+        val identity = dualVoTIdentity.get()
+        fun field(key: String) = requireNotNull(identity.getProperty(key)?.takeIf(String::isNotBlank)) {
+            "Missing '$key' in dual-vot.properties"
+        }
+        name = providers.gradleProperty("patchesName").getOrElse(field("name"))
+        description = field("description")
+        source = field("source")
+        author = field("author")
+        contact = field("contact")
+        website = field("website")
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
     }
 }

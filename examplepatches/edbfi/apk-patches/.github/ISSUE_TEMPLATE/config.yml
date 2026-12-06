@@ -7,6 +7,3 @@ contact_links:
   - name: Reseam Manager, the Reseam CLI or Reseam's own patches
     url: https://github.com/Reseam
     about: Report problems with those to Reseam. This repo covers only the edbfi patches.
-  - name: ReVanced Manager, the ReVanced CLI or ReVanced's own patches
-    url: https://github.com/ReVanced
-    about: Report problems with those to ReVanced. This repo covers only the edbfi patches.

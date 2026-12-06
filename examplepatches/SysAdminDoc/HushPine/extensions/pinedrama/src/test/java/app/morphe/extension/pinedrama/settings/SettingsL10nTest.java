@@ -4361,14 +4361,16 @@ public class SettingsL10nTest {
             // Navigation labels are built outside the leaf categories.
             for (String section : new String[]{"Feed filter", "Feed screen",
                     "Playback", "Comments", "Downloads", "Share sheet", "Inbox",
-                    "Privacy", "Region", "App", "Diagnostics", "Backup and restore", "Settings",
+                    "Privacy", "Region", "App", "Pause and diagnostics", "Backup and restore", "Settings",
+                    "Content", "Media and storage", "Look",
                     "Choose what reaches your feed",
                     "Buttons, profile grids and gestures", "Quality, speed and auto-advance",
                     "Filters, translation and copy options",
                     "Quality, files, sounds and hand-off", "Duet, Stitch and Add to Story",
                     "Choose which rows and controls appear", "Tracking, device access and links",
                     "Country and network preferences", "Appearance, search, profile and system",
-                    "Logging, hook status and reports", "Save, restore, reset and undo your settings"}) {
+                    "Pause HushPine, logging, hook status and reports",
+                    "Save, restore, reset and undo your settings"}) {
                 strings.add(L10n.t(activity, section));
             }
             for (String text : QUIET_INDEX_COPY) strings.add(L10n.t(activity, text));

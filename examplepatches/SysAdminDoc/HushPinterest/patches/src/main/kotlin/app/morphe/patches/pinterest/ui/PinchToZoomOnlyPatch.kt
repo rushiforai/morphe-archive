@@ -74,8 +74,8 @@ internal fun BytecodePatchContext.pinchHandler(): PinchHandler {
 @Suppress("unused")
 val pinchToZoomOnlyPatch = bytecodePatch(
     name = PATCH,
-    description = "Pinching a pin's picture opens it full screen to zoom and drag, instead of loading pins that look like it. " +
-        "Starts off. Turn it on in HushPinterest settings > Interface.",
+    description = "Pinching a pin's picture opens it full screen to zoom and drag, at the size and place your fingers " +
+        "left it, instead of loading pins that look like it. Starts off. Turn it on in HushPinterest settings > Interface.",
 ) {
     category("Navigation")
     dependsOn(settingsPatch, pinterestExtensionPatch)

@@ -1,0 +1,236 @@
+package org.classicbudget.patch;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.database.Cursor;
+import android.widget.Toast;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
+/** Bridges a profiled notification to the original Android transaction editor. */
+public final class NotificationEntry {
+    private static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
+    private static final String EDITOR = "com.youneedabudget.ynab.app.edit.TxnEntryActivity";
+    private static final String RECEIPT = "org.classicbudget.patch.RECEIPT_ID";
+    private static final String BUDGET = "org.classicbudget.patch.RECEIPT_BUDGET";
+    private static final int SUGGEST_DIRECTION_FROM_CATEGORY = 0x400;
+    private static final Set<String> saving = new HashSet<>();
+
+    private NotificationEntry() { }
+
+    static void show(Activity activity, MerchantNames.Seen entry) {
+        try {
+            BankImportStore store = BankImportStore.open(activity);
+            store.units(entry.amount,entry.currency);
+            if (alreadySaved(store, entry.id)) {
+                MerchantStore.markReviewed(activity, entry.id);
+                message(activity, tr("This transaction is already in this budget.", "Ta operacja została już dodana do tego budżetu."));
+                return;
+            }
+            Intent editor = new Intent().setClassName(activity.getPackageName(), EDITOR)
+                .putExtra(RECEIPT, entry.id).putExtra(BUDGET, store.key);
+            activity.startActivity(editor);
+        } catch (Exception failure) {
+            message(activity, error(failure));
+        }
+    }
+
+    /** Called after the original editor binds the budget and before it creates the entry view. */
+    public static boolean prefill(Object budgetCallback, boolean originalShowAmount) {
+        Activity activity = null;
+        try {
+            activity = (Activity) field(budgetCallback, "a");
+            String id = activity.getIntent().getStringExtra(RECEIPT);
+            if (id == null) return originalShowAmount;
+            BankImportStore store = selectedBudget(activity);
+            if (alreadySaved(store, id)) {
+                MerchantStore.markReviewed(activity, id);
+                Toast.makeText(activity, tr("This transaction is already in the budget.", "Ta operacja jest już w budżecie."), Toast.LENGTH_SHORT).show();
+                activity.finish();
+                return false;
+            }
+            MerchantNames.Seen entry = receipt(activity, id);
+            long units = store.units(entry.amount,entry.currency);
+            Object state = field(activity, "m");
+            BankImportStore.call(state, "e", new Class<?>[] {long.class}, entry.inflow ? units : -units);
+            if (entry.inflow) {
+                // This is the bit the native editor clears after a person chooses a direction.
+                // Keep the deposit positive even when it is assigned to an ordinary category.
+                Field suggestible = activity.getClass().getDeclaredField("x");
+                suggestible.setAccessible(true);
+                suggestible.setInt(activity, suggestible.getInt(activity) & ~SUGGEST_DIRECTION_FROM_CATEGORY);
+            }
+            BankImportStore.date(state, entry.date);
+            PayeeRules.Rule rule = PayeeRules.find(entry.name, RuleDialog.load(activity));
+            String payee = BankImportCore.safePayee(rule == null ? entry.name : rule.payee);
+            BankImportStore.call(state, "b", new Class<?>[] {String.class}, payee);
+            BankImportStore.call(state, "a", new Class<?>[] {int.class}, 0);
+            BankImportStore.Account account = NotificationRules.account(store, entry);
+            // The native setter keeps the explicitly mapped account or leaves the field for manual selection.
+            Method chooseAccount = activity.getClass().getDeclaredMethod("a", long.class);
+            chooseAccount.setAccessible(true);
+            chooseAccount.invoke(activity, account == null ? -1L : account.id);
+            long category = store.notificationCategory(payee, account, entry.inflow);
+            if (category > 0) BankImportStore.call(state, "c", new Class<?>[] {long.class}, category);
+            return false; // The amount is ready. Tapping the amount still opens the native keypad.
+        } catch (Exception failure) {
+            if (activity != null && activity.getIntent().hasExtra(RECEIPT)) {
+                Toast.makeText(activity, error(failure), Toast.LENGTH_LONG).show();
+                activity.finish();
+                return false;
+            }
+            return originalShowAmount;
+        }
+    }
+
+    /** Called after native validation. Read-only budgets still use the original editor's response. */
+    public static boolean beforeSave(Activity activity) {
+        String id = activity.getIntent().getStringExtra(RECEIPT);
+        if (id == null) return true;
+        try {
+            Object nativeBudget = field(activity, "q");
+            if (!Boolean.TRUE.equals(BankImportStore.no(nativeBudget, "m"))) return true;
+            BankImportStore store = selectedBudget(activity);
+            if (alreadySaved(store, id)) {
+                MerchantStore.markReviewed(activity, id);
+                message(activity, tr("This transaction is already in this budget.", "Ta operacja została już dodana do tego budżetu."));
+                return false;
+            }
+            if (saving.contains(saveKey(activity, id))) return false;
+            MerchantNames.Seen entry = receipt(activity, id);
+            store.units(entry.amount, entry.currency);
+            Object state = field(activity, "m");
+            long accountId = (Long) BankImportStore.no(state, "u");
+            long amount = (Long) BankImportStore.no(state, "y");
+            String payee = (String) BankImportStore.no(state, "m");
+            boolean wrongDirection = entry.inflow ? amount <= 0 : amount >= 0;
+            if (accountId <= 0 || wrongDirection || payee == null || payee.trim().isEmpty()) {
+                message(activity, entry.inflow ? tr("Check the account, the payee and a positive inflow amount.", "Sprawdź konto, płatnika i dodatnią kwotę wpływu.")
+                    : tr("Check the account, the payee and the expense amount.", "Sprawdź konto, płatnika i kwotę wydatku."));
+                return false;
+            }
+            if (store.onBudget(accountId) && (Long) BankImportStore.no(state, "v") <= 0
+                && !payee.startsWith("Transfer : ")) {
+                message(activity, entry.inflow ? tr("Choose a category for the inflow.", "Wybierz kategorię wpływu.") : tr("Choose a category for the expense.", "Wybierz kategorię wydatku."));
+                return false;
+            }
+            boolean confirmed = takeConfirmation(activity);
+            if (!confirmed && similarTransaction(store, accountId, amount, date(state), payee)) {
+                new AlertDialog.Builder(activity).setTitle(entry.inflow ? tr("A similar inflow is already in the budget", "Podobny wpływ jest już w budżecie")
+                    : tr("A similar expense is already in the budget", "Podobny wydatek jest już w budżecie"))
+                    .setMessage(tr("Check whether it is a separate transaction on this account.", "Sprawdź, czy to osobna operacja na tym koncie."))
+                    .setNegativeButton(tr("Cancel", "Anuluj"), null)
+                    .setPositiveButton(tr("Add anyway", "Dodaj mimo to"), (dialog, button) -> confirmSave(activity)).show();
+                return false;
+            }
+            String memo = (String) BankImportStore.no(state, "A");
+            String marker = marker(id);
+            if (memo == null || memo.isEmpty()) memo = marker;
+            else if (!memo.contains(marker)) memo += " " + marker;
+            BankImportStore.call(state, "d", new Class<?>[] {String.class}, memo);
+            BankImportStore.call(state, "a", new Class<?>[] {boolean.class}, true);
+            saving.add(saveKey(activity, id));
+            return true;
+        } catch (Exception failure) {
+            message(activity, error(failure));
+            return false;
+        }
+    }
+
+    /** A save result alone can also represent a rejection. Check the real ledger before reviewing. */
+    public static void afterSave(Activity activity) {
+        String id = activity.getIntent().getStringExtra(RECEIPT);
+        if (id == null) return;
+        saving.remove(saveKey(activity, id));
+        try {
+            if (alreadySaved(selectedBudget(activity), id)) MerchantStore.markReviewed(activity, id);
+        } catch (Exception ignored) {
+            // Opening the same notification again checks the persistent marker before it offers a draft.
+        }
+    }
+
+    private static final String CONFIRMED = "org.classicbudget.patch.RECEIPT_CONFIRMED";
+
+    private static void confirmSave(Activity activity) {
+        activity.getIntent().putExtra(CONFIRMED, true);
+        try {
+            BankImportStore.no(activity, "b_");
+        } catch (Exception failure) {
+            message(activity, error(failure));
+        } finally {
+            activity.getIntent().removeExtra(CONFIRMED);
+        }
+    }
+
+    private static boolean takeConfirmation(Activity activity) {
+        Intent intent = activity.getIntent();
+        boolean confirmed = intent.getBooleanExtra(CONFIRMED, false);
+        intent.removeExtra(CONFIRMED);
+        return confirmed;
+    }
+
+    private static BankImportStore selectedBudget(Activity activity) throws Exception {
+        BankImportStore store = BankImportStore.open(activity);
+        if (!store.key.equals(activity.getIntent().getStringExtra(BUDGET)) || store.budget != field(activity, "q")) {
+            throw new EnableBankingCore.BankException(tr("Another budget is open now. Open the transaction again.", "Otwarty jest już inny budżet. Otwórz transakcję ponownie."));
+        }
+        return store;
+    }
+
+    private static MerchantNames.Seen receipt(Activity activity, String id) throws EnableBankingCore.BankException {
+        for (MerchantNames.Seen entry : MerchantStore.list(activity)) {
+            if (entry.id.equals(id)) return entry;
+        }
+        throw new EnableBankingCore.BankException(tr("This notification is no longer in the drawer.", "Nie ma już tego powiadomienia w szufladzie."));
+    }
+
+    private static boolean alreadySaved(BankImportStore store, String id) {
+        // Tombstones with a memo also count, so explicitly deleted expenses are not restored by mistake.
+        try (Cursor rows = store.db.rawQuery("SELECT 1 FROM txnTable WHERE instr(memo, ?) > 0 OR instr(memo, ?) > 0 LIMIT 1", new String[] {marker(id), "[iko:" + id + "]"})) {
+            return rows.moveToFirst();
+        }
+    }
+
+    private static boolean similarTransaction(BankImportStore store, long account, long amount, String date, String payee) {
+        String sql = "SELECT 1 FROM txnTable t LEFT JOIN payeeTable p ON p._id=t.payeeId"
+            + " WHERE t.accountId=? AND t.amount=? AND t.deleted=0 AND t.parentId IS NULL AND (substr(t.date,1,10)=?"
+            + " OR (p.name=? COLLATE NOCASE AND substr(t.date,1,10) BETWEEN date(?, '-1 day') AND date(?, '+3 days'))) LIMIT 1";
+        String[] params = {Long.toString(account), Long.toString(amount), date, payee, date, date};
+        try (Cursor rows = store.db.rawQuery(sql, params)) {
+            return rows.moveToFirst();
+        }
+    }
+
+    private static String date(Object state) throws Exception {
+        return String.format(Locale.ROOT, "%04d-%02d-%02d", BankImportStore.no(state, "r"),
+            BankImportStore.no(state, "l"), BankImportStore.no(state, "h"));
+    }
+
+    private static String saveKey(Activity activity, String id) {
+        return activity.getIntent().getStringExtra(BUDGET) + "|" + id;
+    }
+
+    private static String marker(String id) {
+        if (id == null || !id.matches("[0-9a-f]{16}")) throw new IllegalArgumentException("Invalid notification id");
+        return "[alert:" + id + "]";
+    }
+
+    private static Object field(Object value, String name) throws ReflectiveOperationException {
+        Field field = value.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(value);
+    }
+
+    private static void message(Activity activity, String explanation) {
+        new AlertDialog.Builder(activity).setMessage(explanation).setPositiveButton("OK", null).show();
+    }
+
+    private static String error(Exception failure) {
+        if (failure instanceof EnableBankingCore.BankException) return failure.getMessage();
+        return tr("Could not open or save the transaction. Check that the budget is open.", "Nie udało się otworzyć lub zapisać transakcji. Sprawdź, czy budżet jest otwarty.");
+    }
+}

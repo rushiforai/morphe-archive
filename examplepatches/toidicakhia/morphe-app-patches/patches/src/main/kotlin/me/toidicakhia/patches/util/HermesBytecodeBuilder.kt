@@ -72,6 +72,38 @@ internal class HermesBytecodeBuilder {
         byte(slot)
     }
 
+    fun getEnvironment(register: Int, depth: Int) {
+        opcode(0x29)
+        byte(register)
+        byte(depth)
+    }
+
+    fun createEnvironment(register: Int) {
+        opcode(0x32)
+        byte(register)
+    }
+
+    fun createClosure(register: Int, environment: Int, functionIndex: Int) {
+        opcode(0x64)
+        byte(register)
+        byte(environment)
+        short(functionIndex)
+    }
+
+    fun startGenerator() {
+        opcode(0x86)
+    }
+
+    fun resumeGenerator(result: Int, isReturn: Int) {
+        opcode(0x87)
+        byte(result)
+        byte(isReturn)
+    }
+
+    fun completeGenerator() {
+        opcode(0x88)
+    }
+
     fun loadParam(register: Int, index: Int) {
         opcode(0x6C)
         byte(register)
@@ -147,6 +179,13 @@ internal class HermesBytecodeBuilder {
         opcode(0x0B)
         byte(dst)
         byte(src)
+    }
+
+    fun call1(result: Int, callee: Int, thisRegister: Int) {
+        opcode(0x51)
+        byte(result)
+        byte(callee)
+        byte(thisRegister)
     }
 
     fun call2(result: Int, callee: Int, thisRegister: Int, argument: Int) {
@@ -270,6 +309,11 @@ internal class HermesBytecodeBuilder {
         val addressOffset = output.size()
         int(0)
         longBranchFixups.add(addressOffset to label)
+    }
+
+    /** Appends already-encoded bytecode, such as a copy of an existing body. */
+    fun append(bytes: ByteArray) {
+        output.write(bytes)
     }
 
     private fun opcode(value: Int) = byte(value)

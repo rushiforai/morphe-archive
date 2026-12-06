@@ -39,13 +39,26 @@ public final class LibraryMenu {
         }
     }
 
+    private static boolean isLibrarySelected(Activity activity) throws ReflectiveOperationException {
+        var resources = activity.getResources();
+        String pkg = activity.getPackageName();
+        int libraryId = resources.getIdentifier("top_level_library_page", "id", pkg);
+        if (libraryId == 0) return false;
+        int useDrawer = resources.getIdentifier("useNavigationDrawer", "bool", pkg);
+        if (useDrawer != 0 && resources.getBoolean(useDrawer)) {
+            View drawer = activity.findViewById(resources.getIdentifier("drawer_nav_view", "id", pkg));
+            if (drawer == null) return false;
+            MenuItem checked = (MenuItem) MusicReflection.call(drawer, "getCheckedItem");
+            return checked != null && checked.getItemId() == libraryId;
+        }
+        View tab = activity.findViewById(libraryId);
+        return tab != null && tab.isSelected();
+    }
+
     public static List<?> withTools(List<?> items, Context context) {
-        if (!(context instanceof Activity)) return items;
-        Activity activity = (Activity) context;
-        int id = context.getResources().getIdentifier("top_level_library_page", "id", context.getPackageName());
-        View tab = activity.findViewById(id);
-        if (tab == null || !tab.isSelected()) return items;
+        if (!(context instanceof Activity activity)) return items;
         try {
+            if (!isLibrarySelected(activity)) return items;
             Object menuState = items instanceof MenuEntries ? ((MenuEntries) items).state : null;
             WeakReference<Activity> owner = new WeakReference<>(activity);
             Object callback = MusicReflection.action(() -> {

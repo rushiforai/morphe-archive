@@ -13,6 +13,7 @@ object Constants {
     const val CATEGORY_GOLD_APPEARANCE = "Gold & Appearance"
     const val CATEGORY_CAMERA_MEDIA = "Camera & Media"
     const val CATEGORY_FEED_PRIVACY = "Feed & Privacy"
+    const val CATEGORY_SYSTEM_TOOLS = "Widgets & Tools"
 
     val COMPATIBILITY_LOCKET = Compatibility(
         name = "Locket Widget",

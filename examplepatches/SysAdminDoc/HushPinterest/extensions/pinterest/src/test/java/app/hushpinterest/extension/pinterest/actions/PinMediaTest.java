@@ -114,14 +114,19 @@ public class PinMediaTest {
         assertTrue(PinMedia.originals(null).isEmpty());
     }
 
-    @Test public void largestPlayableMp4WinsOverPreviewsAndPlaylists() {
+    @Test public void theLargestPictureWinsAndAnMp4OnlyBreaksATie() {
         Pin pin = new Pin();
         pin.isVideo = true;
         pin.videos = new Video();
         pin.videos.list.put("small", new Image("https://v.pinimg.com/videos/small.mp4", 640, 360));
         pin.videos.list.put("large", new Image("https://v.pinimg.com/videos/large.mp4", 1920, 1080));
+        pin.videos.list.put("hls", new Image("https://v.pinimg.com/videos/master.m3u8", 1920, 1080));
+        assertEquals("an MP4 as large as the stream", "https://v.pinimg.com/videos/large.mp4", PinMedia.source(pin).url);
+        // A stream larger than every MP4 is the one saved, joined into one file (#58).
         pin.videos.list.put("hls", new Image("https://v.pinimg.com/videos/master.m3u8", 3840, 2160));
-        assertEquals("https://v.pinimg.com/videos/large.mp4", PinMedia.source(pin).url);
+        PinMedia.Source larger = PinMedia.source(pin);
+        assertEquals("https://v.pinimg.com/videos/master.m3u8", larger.url);
+        assertTrue(larger.stream);
         pin.videos.list.clear();
         pin.images.put("orig", new Image("https://i.pinimg.com/originals/thumbnail.jpg", 2000, 2000));
         assertNull(PinMedia.source(pin));
@@ -175,7 +180,7 @@ public class PinMediaTest {
         assertEquals("image/png", image.urlType);
         pin.videos = new Video();
         pin.videos.list.put("mp4", new Image("https://v.pinimg.com/source.mp4", 1920, 1080));
-        pin.videos.list.put("adaptive", new Image("https://v.pinimg.com/master.m3u8", 3840, 2160));
+        pin.videos.list.put("adaptive", new Image("https://v.pinimg.com/master.m3u8", 1280, 720));
         PinMedia.Resolution video = PinMedia.resolve(pin);
         assertEquals(Integer.valueOf(1920), video.width);
         assertEquals(Integer.valueOf(1080), video.height);
@@ -368,6 +373,75 @@ public class PinMediaTest {
         // Off the media host, a playlist is no source.
         assertNull(PinMedia.resolve(Map.of("id", "123", "videos", Map.of("video_list", Map.of(
                 "hls", Map.of("url", "https://outside.example/master.m3u8"))))).source);
+    }
+
+    private static final String HLS_AVC = "https://v1.pinimg.com/videos/iht/hls/aa/bb/cc/aabbcc.m3u8";
+    private static final String HLS_HEVC = "https://v1.pinimg.com/videos/iht/hevc/aa/bb/cc/aabbcc.m3u8";
+    private static final String MP4_T1 = "https://v1.pinimg.com/videos/iht/hevcMp4V2/t1/aa/bb/cc/aabbcc.mp4";
+    private static final String MP4_T4 = "https://v1.pinimg.com/videos/iht/hevcMp4V2/t4/aa/bb/cc/aabbcc.mp4";
+    private static final String DASH = "https://v1.pinimg.com/videos/iht/dash/aa/bb/cc/aabbcc.mpd";
+
+    /**
+     * #58: the pin came with 720p as H.264 and HEVC streams and only a 360p HEVC MP4 tier, the
+     * shape 14.45.0's video field set asks for. The 360p MP4 used to win because it was an MP4.
+     */
+    private static Map<String, Object> issue58Videos() {
+        Map<String, Object> list = new HashMap<>();
+        list.put("V_HLSV3_MOBILE", rendition(HLS_AVC, 720, 1280));
+        list.put("V_HLS_HEVC", rendition(HLS_HEVC, 720, 1280));
+        list.put("V_DASH_HEVC", rendition(DASH, 720, 1280));
+        list.put("V_HEVC_MP4_T1_V2", rendition(MP4_T1, 360, 640));
+        return list;
+    }
+
+    @Test public void issue58TheLargestVideoIsSavedNotTheOnlyMp4() {
+        PinMedia.Resolution media = PinMedia.resolve(Map.of("id", "604045368818809323", "is_video", true,
+                "images", COVER, "videos", Map.of("video_list", issue58Videos())));
+        assertEquals("720p H.264 stream over the 360p MP4 and the HEVC stream", HLS_AVC, media.source.url);
+        assertTrue(media.source.stream);
+        assertEquals(Integer.valueOf(720), media.width);
+        assertEquals(Integer.valueOf(1280), media.height);
+        assertEquals(PinMedia.Kind.VIDEO, PinMedia.kind(media));
+
+        // Pinterest's own model classes, not maps, choose the same way.
+        Pin pin = new Pin();
+        pin.isVideo = true;
+        pin.videos = new Video();
+        pin.videos.list.put("V_HEVC_MP4_T1_V2", new Image(MP4_T1, 360, 640));
+        pin.videos.list.put("V_HLS_HEVC", new Image(HLS_HEVC, 720, 1280));
+        pin.videos.list.put("V_HLSV3_MOBILE", new Image(HLS_AVC, 720, 1280));
+        assertEquals(HLS_AVC, PinMedia.source(pin).url);
+
+        // An idea pin's page and a video block go through the same chooser.
+        assertEquals(HLS_AVC, ideaPin(Map.of("total_video_duration", "0:15",
+                "pages", List.of(Map.of("video", Map.of("video_list", issue58Videos()))))).source.url);
+        assertEquals(HLS_AVC, ideaPin(Map.of("pages", List.of(Map.of("blocks", List.of(
+                Map.of("image", COVER), Map.of("video", Map.of("video_list", issue58Videos()))))))).source.url);
+    }
+
+    @Test public void atTheSameSizeAnMp4WinsThenH264BeforeHevcBeforeAv1() {
+        Map<String, Object> list = issue58Videos();
+        list.put("V_HEVC_MP4_T4_V2", rendition(MP4_T4, 720, 1280));
+        assertEquals("an MP4 as large as the streams", MP4_T4, PinMedia.source(Map.of("id", "1", "images", COVER,
+                "videos", Map.of("video_list", list))).url);
+        String av1 = "https://v1.pinimg.com/videos/iht/av1Mp4V2/t4/aa/bb/cc/aabbcc.mp4";
+        String avc = "https://v1.pinimg.com/videos/iht/720p/aa/bb/cc/aabbcc.mp4";
+        list.put("V_AV1_V2_MP4_T4", rendition(av1, 720, 1280));
+        assertEquals("HEVC before AV1", MP4_T4, PinMedia.source(Map.of("id", "1", "images", COVER,
+                "videos", Map.of("video_list", list))).url);
+        list.put("V_720P", rendition(avc, 720, 1280));
+        assertEquals("H.264 before both", avc, PinMedia.source(Map.of("id", "1", "images", COVER,
+                "videos", Map.of("video_list", list))).url);
+        list.put("V_AV1_V2_MP4_T5", rendition(av1.replace("/t4/", "/t5/"), 1080, 1920));
+        assertEquals("a larger picture still wins whatever its codec", av1.replace("/t4/", "/t5/"),
+                PinMedia.source(Map.of("id", "1", "images", COVER, "videos", Map.of("video_list", list))).url);
+
+        assertEquals(PinMedia.AVC, PinMedia.codec("V_HLSV3_MOBILE", HLS_AVC));
+        assertEquals(PinMedia.HEVC, PinMedia.codec("V_HLS_HEVC", HLS_HEVC));
+        assertEquals(PinMedia.HEVC, PinMedia.codec("V_HEVC_MP4_T1_V2", MP4_T1));
+        assertEquals("the folder alone names it", PinMedia.HEVC, PinMedia.codec("other", MP4_T1));
+        assertEquals(PinMedia.AV1, PinMedia.codec("V_AV1_V2_MP4_T1", av1));
+        assertEquals(PinMedia.AVC, PinMedia.codec("V_720P", null));
     }
 
     @Test public void unknownModelsDoNotGetAResolutionOrRefusal() {

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/stivencop414-bot/PatchLab/releases/latest"><img src="https://img.shields.io/github/v/release/stivencop414-bot/PatchLab?label=release&color=746bff" alt="Latest release"></a>
+  <a href="https://github.com/stivencop-lab/PatchLab/releases/latest"><img src="https://img.shields.io/github/v/release/stivencop-lab/PatchLab?label=release&color=746bff" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-4388c7" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android-3bba81" alt="Platform: Android">
   <img src="https://img.shields.io/badge/works%20with-Morphe-26a99b" alt="Works with Morphe">
@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <a href="https://morphe.software/add-source?github=stivencop414-bot%2FPatchLab"><img src="https://img.shields.io/badge/Add%20to-Morphe-7769ff?style=for-the-badge" alt="Add PatchLab to Morphe"></a>
+  <a href="https://morphe.software/add-source?github=stivencop-lab%2FPatchLab"><img src="https://img.shields.io/badge/Add%20to-Morphe-7769ff?style=for-the-badge" alt="Add PatchLab to Morphe"></a>
   &nbsp;
-  <a href="https://github.com/stivencop414-bot/PatchLab/releases/latest"><img src="https://img.shields.io/badge/View%20latest-release-26364e?style=for-the-badge" alt="View the latest release"></a>
+  <a href="https://github.com/stivencop-lab/PatchLab/releases/latest"><img src="https://img.shields.io/badge/View%20latest-release-26364e?style=for-the-badge" alt="View the latest release"></a>
 </p>
 
 ## What is PatchLab?
@@ -31,15 +31,15 @@ PatchLab is an independent community project. It is not affiliated with Morphe o
 The list below is generated from the current release and will grow as new apps and patches are added.
 
 <!-- PATCHES_START -->
-> **[v0.13.3](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.13.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**37 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v0.17.0](https://github.com/stivencop-lab/PatchLab/releases/tag/v0.17.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**96 patches** across **5 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Ditu**](PATCHES.md#ditu-comcaracolstreaming) | 7 | `2.8.1` | [`com.caracol.streaming`](https://play.google.com/store/apps/details?id=com.caracol.streaming) |
-| 2 | [**Meitu**](PATCHES.md#meitu-commtmtxxmtxx) | 1 | `12.23.3` | [`com.mt.mtxx.mtxx`](https://play.google.com/store/apps/details?id=com.mt.mtxx.mtxx) |
+| 2 | [**Obsidian**](PATCHES.md#obsidian-mdobsidian) | 56 | `1.15.1` | [`md.obsidian`](https://play.google.com/store/apps/details?id=md.obsidian) |
 | 3 | [**TV Colombia Play**](PATCHES.md#tv-colombia-play-colombiatvplus) | 3 | `1016` | [`colombia.tv.plus`](https://play.google.com/store/apps/details?id=colombia.tv.plus) |
-| 4 | [**ViX**](PATCHES.md#vix-comunivisionprendetv) | 8 | `4.52.1_mobile` | [`com.univision.prendetv`](https://play.google.com/store/apps/details?id=com.univision.prendetv) |
-| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 18 | `21.46.523`, `21.46.524` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
+| 4 | [**ViX**](PATCHES.md#vix-comunivisionprendetv) | 11 | `4.53.0_mobile` | [`com.univision.prendetv`](https://play.google.com/store/apps/details?id=com.univision.prendetv) |
+| 5 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 19 | `21.46.523`, `21.46.524` | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
 <!-- PATCHES_END -->
 
 Each patch is intended for the versions and original signing certificates listed in its compatibility details. Other versions or distributions may not work.
@@ -49,12 +49,12 @@ Each patch is intended for the versions and original signing certificates listed
 1. Install **Morphe Manager 2.6.0 or newer**.
 2. Tap **Add to Morphe** above, or add this repository under **Sources**:
 
-   `https://github.com/stivencop414-bot/PatchLab`
+   `https://github.com/stivencop-lab/PatchLab`
 
 3. Choose a compatible, original APK or XAPK obtained through authorized means.
 4. Select your patches and build the patched app on your device.
 
-[Browse all patches and compatibility details](PATCHES.md) · [Download the latest bundle](https://github.com/stivencop414-bot/PatchLab/releases/latest)
+[Browse all patches and compatibility details](PATCHES.md) · [Download the latest bundle](https://github.com/stivencop-lab/PatchLab/releases/latest)
 
 > Patches change app behavior on the client; they do not grant paid subscriptions or DRM licenses. Ads embedded in a broadcast may remain, and protected video surfaces can still block screenshots.
 

@@ -43,7 +43,7 @@ import android.view.ViewGroup;
  */
 @SuppressLint("NewApi")
 final class ShareGlassDrawable extends Drawable {
-    /** iOS 26's sheet corner. */
+    /** iOS 26's sheet corner (GlassLook's default roundness). */
     static final float CORNER_DP = 30f;
     /** A thick frosted material: the feed behind shows as soft color only. */
     private static final float BLUR_DP = 44f;
@@ -55,6 +55,14 @@ final class ShareGlassDrawable extends Drawable {
 
     private final View host;
     private final float density;
+    /**
+     * This sheet's look (see GlassLook): the blur, the material's alpha, the rim and sheen
+     * alphas, and the top corners. Read again when GlassLook's version changes.
+     */
+    private int part;
+    private float frost = 1f, cornerPx;
+    float milk = 1f, rim = 1f;
+    private int lookVersion;
     private View skip;
     private boolean dark;
 
@@ -82,10 +90,44 @@ final class ShareGlassDrawable extends Drawable {
     private final java.util.ArrayList<SurfaceView> surfaces = new java.util.ArrayList<>();
     private long surfacesAt = -SURFACE_SCAN_MS;
 
+    /** The share menu's glass. */
     ShareGlassDrawable(View host, float density) {
+        this(host, density, GlassLook.SHARE);
+    }
+
+    /** @param part {@link GlassLook#SHARE} or {@link GlassLook#COMMENTS} */
+    ShareGlassDrawable(View host, float density, int part) {
         this.host = host;
         this.density = density;
+        this.part = part;
+        readLook();
         rimPaint.setStyle(Paint.Style.STROKE);
+    }
+
+    /** Which sheet's look it wears: {@link GlassLook#SHARE} or {@link GlassLook#COMMENTS}. */
+    void setPart(int part) {
+        if (this.part == part) return;
+        this.part = part;
+        readLook();
+        invalidateSelf();
+    }
+
+    /** Reads the look again if GlassLook changed since: a cheap int compare otherwise. */
+    void syncLook() {
+        if (lookVersion != GlassLook.version()) readLook();
+    }
+
+    private void readLook() {
+        lookVersion = GlassLook.version();
+        frost = GlassLook.frost(part);
+        milk = GlassLook.milk(part);
+        float r = GlassLook.rim(part);
+        // The sheen and rim gradients are made again for a new Rim light, the outline for new corners.
+        if (r != rim) sheenShader = null;
+        rim = r;
+        float corner = (part == GlassLook.COMMENTS ? GlassLook.commentsCornerDp() : GlassLook.shareCornerDp()) * density;
+        if (corner != cornerPx) outlineW = -1;
+        cornerPx = corner;
     }
 
     /** @param skip a view below the sheet that the glass must not show (the dimmer) */
@@ -100,7 +142,8 @@ final class ShareGlassDrawable extends Drawable {
     }
 
     float cornerPx() {
-        return CORNER_DP * density;
+        syncLook();
+        return cornerPx;
     }
 
     /** The glass as last drawn, in the host's coordinates, or null before the first draw. */
@@ -113,14 +156,22 @@ final class ShareGlassDrawable extends Drawable {
      * host draws what lies inside it, the {@link Strip} what lies below the container.
      */
     private int visibleHeight(Rect b) {
+        // A preview's sheet is all there is: it ends at the preview's bottom.
+        if (inPreview()) return b.height();
         host.getLocationInWindow(loc);
         return Math.max(0, host.getRootView().getHeight() - (loc[1] + b.top));
+    }
+
+    /** Whether the sheet is a preview's (the menu's demos, the Glass studio), not Instagram's. */
+    private boolean inPreview() {
+        return host.getParent() instanceof NavbarPreview;
     }
 
     @Override
     public void draw(Canvas canvas) {
         Rect b = getBounds();
         if (b.isEmpty()) return;
+        syncLook();
         int h = visibleHeight(b);
         if (h <= 0) {
             drawnH = 0;
@@ -147,7 +198,7 @@ final class ShareGlassDrawable extends Drawable {
     }
 
     private int materialAlpha() {
-        return dark ? 0xB8 : 0xC4;
+        return GlassLook.alpha((dark ? 0xB8 : 0xC4) * milk);
     }
 
     /** Records the blurred backdrop and the finished glass, {@code w} by {@code h} at the host's top. */
@@ -156,13 +207,18 @@ final class ShareGlassDrawable extends Drawable {
             backdrop = new RenderNode("ShareGlassBackdrop");
             sheet = new RenderNode("ShareGlass");
         }
-        float blur = BLUR_DP * density;
+        float blur = BLUR_DP * frost * density;
         // What the blur reaches past the sheet's edges, limited to the window.
         View root = host.getRootView();
-        float left = Math.max(-blur, -loc[0]);
-        float top = Math.max(-blur, -loc[1]);
-        float right = Math.min(w + blur, root.getWidth() - loc[0]);
-        float bottom = Math.min(h + blur, root.getHeight() - loc[1]);
+        float left = -blur, top = -blur, right = w + blur, bottom = h + blur;
+        // In Instagram, only what's on screen. Not in a preview: the Glass studio's slide by and
+        // hold still once drawn, so a frame drawn mid-slide would keep the window's edge in it.
+        if (!inPreview()) {
+            left = Math.max(left, -loc[0]);
+            top = Math.max(top, -loc[1]);
+            right = Math.min(right, root.getWidth() - loc[0]);
+            bottom = Math.min(bottom, root.getHeight() - loc[1]);
+        }
         if (right <= left || bottom <= top) {
             left = 0;
             top = 0;
@@ -224,9 +280,11 @@ final class ShareGlassDrawable extends Drawable {
         if (sheenShader == null || shadersDark != dark) {
             shadersDark = dark;
             sheenShader = new LinearGradient(0, 0, 0, 1,
-                    Color.argb(dark ? 0x10 : 0x30, 0xFF, 0xFF, 0xFF), Color.TRANSPARENT, Shader.TileMode.CLAMP);
+                    Color.argb(GlassLook.alpha((dark ? 0x10 : 0x30) * rim), 0xFF, 0xFF, 0xFF), Color.TRANSPARENT,
+                    Shader.TileMode.CLAMP);
             rimShader = new LinearGradient(0, 0, 0, 1,
-                    Color.argb(dark ? 0x60 : 0xF0, 0xFF, 0xFF, 0xFF), Color.TRANSPARENT, Shader.TileMode.CLAMP);
+                    Color.argb(GlassLook.alpha((dark ? 0x60 : 0xF0) * rim), 0xFF, 0xFF, 0xFF), Color.TRANSPARENT,
+                    Shader.TileMode.CLAMP);
             sheenPaint.setShader(sheenShader);
             rimPaint.setShader(rimShader);
         }
@@ -242,7 +300,9 @@ final class ShareGlassDrawable extends Drawable {
         rimShader.setLocalMatrix(matrix);
         float half = stroke / 2f;
         rect.set(half, half, w - half, h + r);
-        c.drawRoundRect(rect, r - half, r - half, rimPaint);
+        // Square corners (Roundness 0) mustn't get a negative radius.
+        float rr = Math.max(0f, r - half);
+        c.drawRoundRect(rect, rr, rr, rimPaint);
     }
 
     /**
@@ -278,6 +338,9 @@ final class ShareGlassDrawable extends Drawable {
                 drawWithoutSurfaces(rc, child);
                 rc.restoreToCount(save);
             }
+            // A preview is a world of its own: what's around it (the studio's cards, the other
+            // previews) isn't behind the sheet, and is laid out at another scale.
+            if (p instanceof NavbarPreview) break;
             // Up a level: the host's position in the grandparent's coordinates.
             px += p.getLeft() + p.getTranslationX() - p.getScrollX();
             py += p.getTop() + p.getTranslationY() - p.getScrollY();

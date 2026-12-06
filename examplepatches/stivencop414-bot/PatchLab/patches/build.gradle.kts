@@ -4,10 +4,10 @@ patches {
     about {
         name = "PatchLab"
         description = "Community patches for Android apps compatible with Morphe."
-        source = "https://github.com/stivencop414-bot/PatchLab"
-        author = "stivencop414-bot"
-        contact = "https://github.com/stivencop414-bot/PatchLab/issues"
-        website = "https://github.com/stivencop414-bot/PatchLab"
+        source = "https://github.com/stivencop-lab/PatchLab"
+        author = "stivencop-lab"
+        contact = "https://github.com/stivencop-lab/PatchLab/issues"
+        website = "https://github.com/stivencop-lab/PatchLab"
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
     }
 }
@@ -22,6 +22,13 @@ dependencies {
     compileOnly(libs.morphe.patcher)
     implementation(libs.gson)
     implementation(libs.guava)
+}
+
+tasks.register<JavaExec>("checkExtensionSmali") {
+    description = "Assembles the smali of every extension, so a smali error fails the build instead of patching."
+    dependsOn(tasks.named("classes"))
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("app.morphe.util.smalicheck.ExtensionSmaliCheckKt")
 }
 
 tasks.register<JavaExec>("generatePatchesList") {

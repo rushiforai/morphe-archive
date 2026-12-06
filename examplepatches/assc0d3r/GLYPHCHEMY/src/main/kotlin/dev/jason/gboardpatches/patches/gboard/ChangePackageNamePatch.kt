@@ -53,7 +53,7 @@ val gboardChangePackageNamePatch = resourcePatch(
         "Off by default: Gboard features that are tied to the stock package name keep working only when the " +
         "package is left alone. Enabling it requires uninstalling the built-in Gboard first, because a patched " +
         "copy is not signed with Google's key.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboard)
     dependsOn(originalInput)
@@ -145,3 +145,4 @@ val gboardChangePackageNamePatch = resourcePatch(
         }
     }
 }
+

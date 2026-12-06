@@ -408,9 +408,21 @@ if (INAPP) {
   // over a dark screen (WebEditorDialog.leaveSettings). A Back swipe on the menu page (leavePeek below)
   // follows the finger the same way before it lets go.
   const phone = $("app"); // (#phone and #devwrap are pinned with transform: none !important in app.css)
-  // Max, Nov 26: leaving is smooth, 15% faster (200 -> 170 ms); entering is the same motion played backwards
-  // (it was the app fading and lifting the whole WebView, which hitched). Both run on the page's compositor.
-  const LEAVE_MS = 170, AWAY = { transform: "scale(.9)", opacity: 0, borderRadius: "28px" };
+  // Timing (Max, Dec 5: "match the official YouTube app navigation timing"): YouTube opens and closes its screens with
+  // Android's own activity motion (frameworks/base core/res/res/anim activity_open_enter / activity_close_exit): the
+  // move runs 450 ms on fast_out_extra_slow_in, and the screen fades in 50 to 133 ms in (out 35 to 118 ms in on
+  // closing), linearly. The editor keeps its own shape (it grows from 90% with round corners, shrinks back on
+  // leaving) on those clocks. Leaving hands over to the app once it has faded out: Android then closes the settings
+  // screen with that same close motion. (Before: 170 ms both ways.)
+  const MOVE_MS = 450, FADE_IN = { delay: 50, duration: 83 }, FADE_OUT = { delay: 35, duration: 83 };
+  // fast_out_extra_slow_in (Android's path interpolator, two cubic curves) as a CSS linear() curve, sampled
+  const EXTRA_SLOW_IN = (() => {
+    const segs = [[[0, 0], [.05, 0], [.133333, .06], [.166666, .4]], [[.166666, .4], [.208333, .82], [.25, 1], [1, 1]]], pts = [];
+    const bz = (q, t) => [0, 1].map(i => (1 - t) ** 3 * q[0][i] + 3 * (1 - t) ** 2 * t * q[1][i] + 3 * (1 - t) * t * t * q[2][i] + t ** 3 * q[3][i]);
+    segs.forEach((q, n) => { for (let i = n ? 1 : 0; i <= 24; i++) pts.push(bz(q, i / 24)); });
+    return "linear(" + pts.map(([x, y]) => `${+y.toFixed(4)} ${+(x * 100).toFixed(2)}%`).join(", ") + ")";
+  })();
+  const AWAY = { transform: "scale(.9)", opacity: 0, borderRadius: "28px" };
   // A second Back while the editor is already leaving (Back twice in quick succession) changes nothing: it
   // started a second shrink over the first and told the app to close twice (found by tools/fuzz, Dec 1).
   // (nav.js: the state is exiting until the app is told to close)
@@ -420,20 +432,23 @@ if (INAPP) {
     if (GLIDE_REDUCED.matches) { nav.go("menu", "the app closes it"); return done(); }
     const cur = getComputedStyle(phone).transform, from = cur && cur !== "none" ? cur : "scale(1)";
     phone.style.transformOrigin = "50% 50%";
-    const a = motion.play(phone, "inout", [{ transform: from, opacity: 1, borderRadius: getComputedStyle(phone).borderRadius }, AWAY], { duration: LEAVE_MS, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" });
+    motion.play(phone, "inout", [{ transform: from, borderRadius: getComputedStyle(phone).borderRadius }, { transform: AWAY.transform, borderRadius: AWAY.borderRadius }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN, fill: "forwards" });
+    const a = motion.play(phone, "inoutfade", [{ opacity: 1 }, { opacity: 0 }], { ...FADE_OUT, easing: "linear", fill: "both" });
     a.onfinish = () => { if (nav.is("exiting")) nav.go("menu", "the app closes it"); done(); };
   };
   // Entering: the page waits drawn but out of sight (AWAY) until the app shows its window
-  // (WebEditorDialog.reveal calls morpheEnter), then grows in: leaveOut reversed, same length, the
-  // mirrored curve. An app that never calls it (older build) gets it after 600 ms.
+  // (WebEditorDialog.reveal calls morpheEnter), then grows in on the same clocks. An app that never calls it (older
+  // build) gets it after 600 ms.
   let entered = GLIDE_REDUCED.matches;
   if (!entered) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
   window.morpheEnter = () => {
     if (entered) return; entered = true;
-    const a = motion.play(phone, "inout", [AWAY, { transform: "scale(1)", opacity: 1, borderRadius: "0px" }], { duration: LEAVE_MS, easing: "cubic-bezier(0, 0, .6, 1)" });
+    const a = motion.play(phone, "inout", [{ transform: AWAY.transform, borderRadius: AWAY.borderRadius }, { transform: "scale(1)", borderRadius: "0px" }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN });
+    motion.play(phone, "inoutfade", [{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, easing: "linear", fill: "backwards" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
     a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; };
   };
+  window.__inoutTiming = { MOVE_MS, FADE_IN, FADE_OUT, EXTRA_SLOW_IN }; // (the checks read it)
   setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
     if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list.js)

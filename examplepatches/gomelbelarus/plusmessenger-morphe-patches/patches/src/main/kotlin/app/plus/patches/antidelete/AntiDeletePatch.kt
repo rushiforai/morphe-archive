@@ -1,4 +1,4 @@
-// Anti-delete — автор: ЕгорКрон EgorKron (4PDA)
+// Anti-delete — автор: EgorKon (4PDA)
 // Сборка патчей Plus Messenger для Morphe: Айфона нет (4PDA)
 
 package app.plus.patches.antidelete
@@ -91,7 +91,7 @@ val antiDeletePatch = patch(
     name = "Anti-delete",
     description = "Вечное анти-удаление (по AntiDelete_PlusMessenger.txt): удалённые собеседником " +
             "сообщения остаются в чате с красной пометкой «удалено · ». Лимит 3000 ID. " +
-            "Собственное удаление работает как обычно. Автор: ЕгорКрон EgorKron (4PDA).",
+            "Собственное удаление работает как обычно. Автор: EgorKon (4PDA).",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PLUS)

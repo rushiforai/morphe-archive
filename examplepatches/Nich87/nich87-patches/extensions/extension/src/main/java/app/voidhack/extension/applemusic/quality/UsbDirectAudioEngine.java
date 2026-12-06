@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -60,6 +61,8 @@ public final class UsbDirectAudioEngine {
 
     private static final int QUEUE_CAPACITY = 128;
     private static final int QUEUE_BACKPRESSURE_THRESHOLD = 16;
+    private static final long DETACH_PAUSE_HOLD_MS = 600L;
+    private static final long RECENT_WORKER_FAILURE_WINDOW_MS = 2000L;
 
     private static final Object LOCK = new Object();
     private static final Object CTRL_LOCK = new Object();
@@ -98,6 +101,7 @@ public final class UsbDirectAudioEngine {
 
     // Active USB hardware connection & stream state (guarded by LOCK for mutation)
     private static volatile WeakReference<Object> activeSinkRef = new WeakReference<>(null);
+    private static volatile WeakReference<BroadcastReceiver> activeNoisyReceiverRef = new WeakReference<>(null);
     private static UsbDevice openDevice;
     private static UsbDeviceConnection openConnection;
     private static UsbInterface claimedAcInterface;
@@ -112,6 +116,9 @@ public final class UsbDirectAudioEngine {
     // Live telemetry & playback clock state
     private static volatile boolean claimingOrActive;
     private static volatile boolean reconnectingKernelDriver;
+    private static volatile long pausingAfterDetachUntilMs;
+    private static volatile long lastUnexpectedWorkerFailureAtMs;
+    private static volatile boolean lastUnexpectedWorkerFailureWasPlaying;
     private static volatile boolean streamActive;
     private static volatile boolean sinkPlaying;
     private static volatile int activeSampleRateHz;
@@ -242,18 +249,15 @@ public final class UsbDirectAudioEngine {
         }
         usbDirectEnabled = enabled;
         prefLoaded = true;
-        if (appContext != null) {
-            try {
-                SharedPreferences sp = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                sp.edit().putBoolean(KEY_USB_DIRECT_ENABLED, enabled).apply();
-            } catch (Throwable ignored) {
-            }
-        }
+        persistEnabled(appContext, enabled);
         nextRetryAtMs = 0L;
         lastErrorReason = ERR_NONE;
         lastErrorRateHz = 0;
+        lastUnexpectedWorkerFailureAtMs = 0L;
+        lastUnexpectedWorkerFailureWasPlaying = false;
 
         if (enabled) {
+            pausingAfterDetachUntilMs = 0L;
             // Avoid conflict with Android 14+ OS HAL preferred mixer when USB Direct is chosen.
             if (AudioQualityBitPerfect.isExclusiveUsbEnabled(appContext)) {
                 AudioQualityBitPerfect.setExclusiveUsbEnabled(appContext, false);
@@ -261,6 +265,16 @@ public final class UsbDirectAudioEngine {
             AudioQualityBitPerfect.requestReconfigure();
             AudioQualityMonitor.notifyUsbDirectStateChanged();
         } else {
+            boolean shouldReconnectKernel = (openConnection != null || streamActive || claimingOrActive)
+                    && findConnectedUsbAudioDevice(appContext) != null;
+            if (!shouldReconnectKernel) {
+                CTRL_EXECUTOR.execute(() -> {
+                    releaseAll(false);
+                    AudioQualityBitPerfect.requestReconfigure();
+                    AudioQualityMonitor.notifyUsbDirectStateChanged();
+                });
+                return;
+            }
             // Release userspace claim off the UI thread and briefly hold AudioTrack recreation
             // while kernel snd-usb-audio re-binds so playback resumes on the USB DAC without
             // leaking to the phone speaker.
@@ -279,21 +293,117 @@ public final class UsbDirectAudioEngine {
     }
 
     static UsbDevice findConnectedUsbAudioDevice(Context context) {
+        return probeUsbAudioHardware(context, null).device;
+    }
+
+    static void onAudioDevicesRemoved() {
+        Context ctx = appContext;
+        if (ctx == null || !usbDirectEnabled) return;
+        CTRL_EXECUTOR.execute(() -> {
+            if (reconcileSettingWithHardware(ctx, null)) {
+                AudioQualityMonitor.notifyUsbDirectStateChanged();
+            }
+        });
+    }
+
+    private static final class UsbHardwareProbe {
+        final boolean querySucceeded;
+        final UsbDevice device;
+        final boolean hasPermission;
+
+        UsbHardwareProbe(boolean querySucceeded, UsbDevice device, boolean hasPermission) {
+            this.querySucceeded = querySucceeded;
+            this.device = device;
+            this.hasPermission = hasPermission;
+        }
+    }
+
+    private static UsbHardwareProbe probeUsbAudioHardware(Context context, UsbDevice excludedDevice) {
         Context ctx = context != null ? context.getApplicationContext() : appContext;
-        if (ctx == null) return null;
+        if (ctx == null) return new UsbHardwareProbe(false, null, false);
         try {
             UsbManager um = (UsbManager) ctx.getSystemService(Context.USB_SERVICE);
-            if (um == null) return null;
+            if (um == null) return new UsbHardwareProbe(false, null, false);
             Map<String, UsbDevice> map = um.getDeviceList();
-            if (map == null || map.isEmpty()) return null;
+            if (map == null || map.isEmpty()) {
+                return new UsbHardwareProbe(true, null, false);
+            }
+            int excludedId = excludedDevice != null ? excludedDevice.getDeviceId() : Integer.MIN_VALUE;
+            UsbDevice firstAudio = null;
             for (UsbDevice dev : map.values()) {
+                if (dev == null) continue;
+                if (excludedDevice != null && dev.getDeviceId() == excludedId) continue;
                 if (isUsbAudioPlaybackDevice(dev)) {
-                    return dev;
+                    if (um.hasPermission(dev)) {
+                        return new UsbHardwareProbe(true, dev, true);
+                    }
+                    if (firstAudio == null) {
+                        firstAudio = dev;
+                    }
+                }
+            }
+            return new UsbHardwareProbe(true, firstAudio, false);
+        } catch (Throwable ignored) {
+            return new UsbHardwareProbe(false, null, false);
+        }
+    }
+
+    private static boolean isDeviceStillInList(Context context, int deviceId) {
+        Context ctx = context != null ? context.getApplicationContext() : appContext;
+        if (ctx == null) return false;
+        try {
+            UsbManager um = (UsbManager) ctx.getSystemService(Context.USB_SERVICE);
+            if (um == null) return false;
+            Map<String, UsbDevice> map = um.getDeviceList();
+            if (map == null || map.isEmpty()) return false;
+            for (UsbDevice dev : map.values()) {
+                if (dev != null && dev.getDeviceId() == deviceId) {
+                    return true;
                 }
             }
         } catch (Throwable ignored) {
         }
-        return null;
+        return false;
+    }
+
+    private static void persistEnabled(Context ctx, boolean enabled) {
+        if (ctx == null) return;
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            sp.edit().putBoolean(KEY_USB_DIRECT_ENABLED, enabled).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void disableUsbDirectSettingLocked() {
+        usbDirectEnabled = false;
+        prefLoaded = true;
+        nextRetryAtMs = 0L;
+        lastErrorReason = ERR_NONE;
+        lastErrorRateHz = 0;
+        persistEnabled(appContext, false);
+    }
+
+    private static boolean reconcileSettingWithHardware(Context context, UsbHardwareProbe existingProbe) {
+        Context ctx = context != null ? context.getApplicationContext() : appContext;
+        if (ctx == null || !usbDirectEnabled) return false;
+        synchronized (LOCK) {
+            if (!usbDirectEnabled) return false;
+            UsbHardwareProbe probe = existingProbe != null ? existingProbe : probeUsbAudioHardware(ctx, null);
+            if (UsbDirectLifecyclePolicy.shouldDisableOnStateCheck(
+                    usbDirectEnabled,
+                    probe.querySucceeded,
+                    probe.device != null,
+                    probe.hasPermission,
+                    streamActive,
+                    claimingOrActive,
+                    reconnectingKernelDriver)) {
+                Log.i(TAG, "USB DAC disconnected or permission missing; turning off USB Direct setting");
+                disableUsbDirectSettingLocked();
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean hasUsbPermission(Context context, UsbDevice device) {
@@ -395,9 +505,13 @@ public final class UsbDirectAudioEngine {
         Context ctx = context != null ? context.getApplicationContext() : appContext;
         loadPreferenceIfNeeded(ctx);
         boolean nativeOk = UsbDirectNative.isAvailable();
-        UsbDevice attached = findConnectedUsbAudioDevice(ctx);
+        UsbHardwareProbe probe = probeUsbAudioHardware(ctx, null);
+        if (probe.querySucceeded && usbDirectEnabled) {
+            reconcileSettingWithHardware(ctx, probe);
+        }
+        UsbDevice attached = probe.device;
         boolean hasDevice = attached != null;
-        boolean hasPerm = hasDevice && hasUsbPermission(ctx, attached);
+        boolean hasPerm = hasDevice && probe.hasPermission;
         boolean active;
         int measuredHz;
         synchronized (NATIVE_HANDLE_LOCK) {
@@ -477,6 +591,19 @@ public final class UsbDirectAudioEngine {
     // Bytecode Hook Entry Points (DefaultAudioSink & NoisyAudioReceiver)
     // =========================================================================
 
+    public static void onNoisyReceiverRegistered(BroadcastReceiver receiver) {
+        if (receiver != null) {
+            activeNoisyReceiverRef = new WeakReference<>(receiver);
+        }
+    }
+
+    public static void onNoisyReceiverUnregistered(BroadcastReceiver receiver) {
+        BroadcastReceiver current = activeNoisyReceiverRef.get();
+        if (current == null || current == receiver) {
+            activeNoisyReceiverRef = new WeakReference<>(null);
+        }
+    }
+
     /**
      * Hooked into NoisyAudioReceiver.onReceive().
      * Suppresses the spurious ACTION_AUDIO_BECOMING_NOISY triggered when
@@ -507,8 +634,8 @@ public final class UsbDirectAudioEngine {
      */
     public static int tryHandleBuffer(Object sink, ByteBuffer buffer, long presentationTimeUs) {
         if (sink == null || buffer == null) return -1;
-        if (reconnectingKernelDriver) {
-            return 0; // Hold playback briefly while kernel snd-usb-audio re-binds
+        if (reconnectingKernelDriver || isPausingAfterDetach()) {
+            return 0; // Hold playback briefly while kernel snd-usb-audio re-binds or unplug pause completes
         }
         Context ctx = appContext;
         if (ctx == null || !isEnabled(ctx)) {
@@ -531,13 +658,11 @@ public final class UsbDirectAudioEngine {
             return -1;
         }
 
-        // If the worker died unexpectedly (e.g. DAC unplugged mid-stream), clean up and fall back.
+        // If the worker died unexpectedly (e.g. DAC unplugged mid-stream), clean up and pause/fall back.
         StreamingWorker currentWorker = worker;
         if (isOwnedBy(sink) && streamActive && (currentWorker == null || currentWorker.hasFailed())) {
-            Log.w(TAG, "USB Direct streaming worker stopped/failed; falling back to standard AudioTrack");
-            releaseAll(false);
-            AudioQualityMonitor.notifyUsbDirectStateChanged();
-            return -1;
+            int writeErr = currentWorker != null ? currentWorker.lastWriteError() : 0;
+            return handleWorkerFailure(sink, writeErr) ? 0 : -1;
         }
 
         // Ensure native USB stream is open and configured for this format.
@@ -585,7 +710,7 @@ public final class UsbDirectAudioEngine {
             buffer.position(position);
             return 0;
         }
-        boolean isPlayingNow = Boolean.TRUE.equals(SINK_PLAYING.get(sink)) || sinkPlaying;
+        boolean isPlayingNow = isSinkPlaying(sink);
         w.setPaused(!isPlayingNow);
         return 1;
     }
@@ -639,6 +764,7 @@ public final class UsbDirectAudioEngine {
 
     public static void onSinkPlay(Object sink) {
         if (sink == null) return;
+        pausingAfterDetachUntilMs = 0L;
         SINK_PLAYING.put(sink, Boolean.TRUE);
         if (isOwnedBy(sink) || activeSinkRef.get() == null) {
             sinkPlaying = true;
@@ -651,9 +777,12 @@ public final class UsbDirectAudioEngine {
 
     public static void onSinkPause(Object sink) {
         if (sink == null) return;
+        pausingAfterDetachUntilMs = 0L;
         SINK_PLAYING.put(sink, Boolean.FALSE);
-        if (isOwnedBy(sink)) {
+        if (isOwnedBy(sink) || activeSinkRef.get() == null) {
             sinkPlaying = false;
+        }
+        if (isOwnedBy(sink)) {
             StreamingWorker w = worker;
             if (w != null) w.setPaused(true);
         }
@@ -675,11 +804,14 @@ public final class UsbDirectAudioEngine {
     }
 
     public static void onSinkReset(Object sink) {
+        pausingAfterDetachUntilMs = 0L;
         if (sink != null) {
             SINK_PLAYING.put(sink, Boolean.FALSE);
         }
+        if (isOwnedBy(sink) || activeSinkRef.get() == null) {
+            sinkPlaying = false;
+        }
         if (!isOwnedBy(sink)) return;
-        sinkPlaying = false;
         onSinkFlush(sink);
         if (!usbDirectEnabled) {
             releaseAll(true);
@@ -688,6 +820,68 @@ public final class UsbDirectAudioEngine {
             StreamingWorker w = worker;
             if (w != null) w.setPaused(true);
         }
+    }
+
+    private static boolean isSinkPlaying(Object sink) {
+        Boolean perSink = sink != null ? SINK_PLAYING.get(sink) : null;
+        return UsbDirectLifecyclePolicy.resolveSinkPlaying(perSink, sinkPlaying);
+    }
+
+    private static boolean isPausingAfterDetach() {
+        long until = pausingAfterDetachUntilMs;
+        return until > 0L && SystemClock.elapsedRealtime() < until;
+    }
+
+    private static void pausePlaybackAfterPhysicalDetach() {
+        BroadcastReceiver receiver = activeNoisyReceiverRef.get();
+        Context ctx = appContext;
+        if (receiver == null || ctx == null) {
+            pausingAfterDetachUntilMs = 0L;
+            return;
+        }
+        try {
+            receiver.onReceive(ctx, new Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+        } catch (Throwable t) {
+            pausingAfterDetachUntilMs = 0L;
+            Log.w(TAG, "Failed to pause playback after USB DAC detach", t);
+        }
+    }
+
+    private static boolean handleWorkerFailure(Object sink, int writeErr) {
+        boolean wasPlaying = isSinkPlaying(sink);
+        boolean shouldPause = false;
+        synchronized (LOCK) {
+            if (!isOwnedBy(sink) || !streamActive) {
+                return isPausingAfterDetach();
+            }
+            Context ctx = appContext;
+            UsbDevice open = openDevice;
+            UsbHardwareProbe probe = probeUsbAudioHardware(ctx, null);
+            boolean openStillPresent = open != null && isDeviceStillInList(ctx, open.getDeviceId());
+            boolean physicalDetach = UsbDirectLifecyclePolicy.isDisconnectWriteError(writeErr)
+                    || (probe.querySucceeded && (!openStillPresent || probe.device == null));
+            if (physicalDetach) {
+                shouldPause = UsbDirectLifecyclePolicy.shouldPauseOnPhysicalDetach(true, false, wasPlaying);
+                if (shouldPause && activeNoisyReceiverRef.get() != null) {
+                    pausingAfterDetachUntilMs = SystemClock.elapsedRealtime() + DETACH_PAUSE_HOLD_MS;
+                }
+                Log.w(TAG, "USB DAC disconnected mid-stream (err=" + writeErr + "); turning off USB Direct");
+                releaseAllLocked(false);
+                disableUsbDirectSettingLocked();
+                lastUnexpectedWorkerFailureAtMs = 0L;
+                lastUnexpectedWorkerFailureWasPlaying = false;
+            } else {
+                Log.w(TAG, "USB Direct streaming worker stopped/failed (err=" + writeErr + "); falling back to standard AudioTrack");
+                lastUnexpectedWorkerFailureAtMs = SystemClock.elapsedRealtime();
+                lastUnexpectedWorkerFailureWasPlaying = wasPlaying;
+                releaseAllLocked(false);
+            }
+        }
+        if (shouldPause) {
+            pausePlaybackAfterPhysicalDetach();
+        }
+        AudioQualityMonitor.notifyUsbDirectStateChanged();
+        return shouldPause && isPausingAfterDetach();
     }
 
     // =========================================================================
@@ -699,14 +893,14 @@ public final class UsbDirectAudioEngine {
             Context ctx = appContext;
             if (ctx == null || !usbDirectEnabled) return StreamPreparation.RETRY;
 
-            UsbDevice device = findConnectedUsbAudioDevice(ctx);
-            if (device == null) {
-                releaseAllLocked(false);
-                lastErrorReason = ERR_NONE;
+            UsbHardwareProbe probe = probeUsbAudioHardware(ctx, null);
+            if (!probe.querySucceeded) {
                 return StreamPreparation.RETRY;
             }
-            if (!hasUsbPermission(ctx, device)) {
-                lastErrorReason = ERR_NO_PERMISSION;
+            UsbDevice device = probe.device;
+            if (device == null || !probe.hasPermission) {
+                releaseAllLocked(false);
+                disableUsbDirectSettingLocked();
                 AudioQualityMonitor.notifyUsbDirectStateChanged();
                 return StreamPreparation.RETRY;
             }
@@ -842,7 +1036,7 @@ public final class UsbDirectAudioEngine {
             COMPLETED_FLUSH_SEQ.set(seq);
 
             StreamingWorker w = new StreamingWorker(h);
-            boolean playingNow = Boolean.TRUE.equals(SINK_PLAYING.get(sink)) || sinkPlaying;
+            boolean playingNow = isSinkPlaying(sink);
             sinkPlaying = playingNow;
             w.setPaused(!playingNow);
             w.start();
@@ -1489,23 +1683,62 @@ public final class UsbDirectAudioEngine {
                                 ? intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice.class)
                                 : intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
                         CTRL_EXECUTOR.execute(() -> {
+                            boolean shouldPause = false;
                             synchronized (LOCK) {
-                                if (openDevice != null && (detached == null
-                                        || openDevice.getDeviceId() == detached.getDeviceId())) {
+                                boolean matchedOpen = openDevice != null && (detached == null
+                                        || openDevice.getDeviceId() == detached.getDeviceId());
+                                boolean wasStreamingOrClaimed = matchedOpen && (streamActive || claimingOrActive);
+                                boolean wasPlaying = isSinkPlaying(activeSinkRef.get());
+                                long now = SystemClock.elapsedRealtime();
+                                boolean recentFailure = lastUnexpectedWorkerFailureAtMs > 0L
+                                        && (now - lastUnexpectedWorkerFailureAtMs) < RECENT_WORKER_FAILURE_WINDOW_MS;
+                                shouldPause = UsbDirectLifecyclePolicy.shouldPauseOnPhysicalDetach(
+                                        wasStreamingOrClaimed,
+                                        recentFailure,
+                                        wasPlaying || (recentFailure && lastUnexpectedWorkerFailureWasPlaying)
+                                );
+                                UsbHardwareProbe remaining = probeUsbAudioHardware(app, detached);
+                                boolean shouldDisable = remaining.querySucceeded
+                                        && UsbDirectLifecyclePolicy.shouldDisableOnDetach(
+                                                usbDirectEnabled,
+                                                remaining.device != null,
+                                                remaining.hasPermission
+                                        );
+                                if (shouldPause && activeNoisyReceiverRef.get() != null) {
+                                    pausingAfterDetachUntilMs = SystemClock.elapsedRealtime() + DETACH_PAUSE_HOLD_MS;
+                                }
+                                if (matchedOpen) {
                                     Log.i(TAG, "USB DAC detached; releasing USB Direct stream");
                                     releaseAllLocked(false);
-                                    AudioQualityBitPerfect.requestReconfigure();
                                 }
+                                if (shouldDisable) {
+                                    Log.i(TAG, "USB DAC detached; turning off USB Direct setting");
+                                    disableUsbDirectSettingLocked();
+                                }
+                                if (matchedOpen || shouldDisable) {
+                                    lastUnexpectedWorkerFailureAtMs = 0L;
+                                    lastUnexpectedWorkerFailureWasPlaying = false;
+                                    if (!shouldPause) {
+                                        AudioQualityBitPerfect.requestReconfigure();
+                                    }
+                                }
+                            }
+                            if (shouldPause) {
+                                pausePlaybackAfterPhysicalDetach();
                             }
                             AudioQualityMonitor.notifyUsbDirectStateChanged();
                         });
                     } else if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(action)) {
                         nextRetryAtMs = 0L;
                         lastErrorReason = ERR_NONE;
-                        if (usbDirectEnabled) {
-                            AudioQualityBitPerfect.requestReconfigure();
-                        }
-                        AudioQualityMonitor.notifyUsbDirectStateChanged();
+                        lastErrorRateHz = 0;
+                        CTRL_EXECUTOR.execute(() -> {
+                            reconcileSettingWithHardware(app, null);
+                            if (usbDirectEnabled) {
+                                AudioQualityBitPerfect.requestReconfigure();
+                            }
+                            AudioQualityMonitor.notifyUsbDirectStateChanged();
+                        });
                     }
                 }
             };
@@ -1608,13 +1841,18 @@ public final class UsbDirectAudioEngine {
 
     private static void loadPreferenceIfNeeded(Context ctx) {
         if (prefLoaded || ctx == null) return;
+        boolean loaded = false;
         try {
             SharedPreferences sp = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            usbDirectEnabled = sp.getBoolean(KEY_USB_DIRECT_ENABLED, false);
+            loaded = sp.getBoolean(KEY_USB_DIRECT_ENABLED, false);
         } catch (Throwable ignored) {
-            usbDirectEnabled = false;
+            loaded = false;
         }
+        usbDirectEnabled = loaded;
         prefLoaded = true;
+        if (loaded) {
+            reconcileSettingWithHardware(ctx, null);
+        }
     }
 
     private static void sleepQuietly(long ms) {
@@ -1668,6 +1906,7 @@ public final class UsbDirectAudioEngine {
         private volatile boolean running = true;
         private volatile boolean paused = false;
         private volatile boolean failed = false;
+        private volatile int lastWriteError = 0;
         private Thread thread;
 
         StreamingWorker(long handle) {
@@ -1725,6 +1964,10 @@ public final class UsbDirectAudioEngine {
 
         boolean hasFailed() {
             return failed;
+        }
+
+        int lastWriteError() {
+            return lastWriteError;
         }
 
         void requestStop() {
@@ -1833,6 +2076,7 @@ public final class UsbDirectAudioEngine {
                         if (written < 0) {
                             if (!running) return;
                             Log.e(TAG, "nativeWritePcm failed with err=" + written);
+                            lastWriteError = written;
                             failed = true;
                             eosDrained = true;
                             running = false;

@@ -309,6 +309,33 @@ class PrivacyFixtureTest {
         }
     }
 
+    /**
+     * Completable telemetry answers Completable.complete()'s singleton. 14.46.0 merged complete() and
+     * never() into one class behind a byte tag (`tna`: `b` completes, `c` never does), and never()
+     * would leave the caller waiting for good.
+     */
+    @Test
+    fun `completable telemetry stands in with the singleton that completes`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            val services = classes.flatMap { it.methods }.filter {
+                it.telemetryPath() != null && it.telemetryPath() != "log/" && it.returnType != "Ljava/lang/Object;"
+            }
+            assertTrue("${build.name}: no Completable telemetry", services.isNotEmpty())
+            val bodies = context.completedResponseFactories(services).values.toSet()
+            assertEquals(build.name, 1, bodies.size)
+            val read = Regex("""sget-object v0, (L[^;]+;)->(\w+):(L[^;]+;)\s+return-object v0""").matchEntire(bodies.single().trim())
+            assertTrue("${build.name}: ${bodies.single()}", read != null)
+            val (owner, _, type) = read!!.destructured
+            assertEquals(build.name, owner, type)
+            assertEquals(build.name, services.map { it.returnType }.toSet(), setOf(classes.single { it.type == owner }.superclass))
+            if (build.name.startsWith("pinterest-14.46.0-")) {
+                assertEquals(build.name, "sget-object v0, Ltna;->b:Ltna;\nreturn-object v0", bodies.single())
+            }
+        }
+    }
+
     private fun dexSnapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
@@ -392,7 +419,8 @@ class PrivacyFixtureTest {
         }
         FixtureDex.forEach(build) { dex ->
             for (owner in dex.classes) {
-                if (owner.type in wanted || owner.superclass in returns ||
+                // The Engage gateway's Task: 14.46.0 answers R8's subclass of Play services' Task.
+                if (owner.type in wanted || owner.superclass in returns || owner.superclass == "Lcom/google/android/gms/tasks/Task;" ||
                     (owner.fields.any { it.type == "Ljava/lang/Runnable;" } && owner.fields.any { it.type == tagType }) ||
                     owner.methods.any { method -> method.implementation?.instructions?.any {
                         it.callReference()?.identity() in serviceCalls

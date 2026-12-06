@@ -7,6 +7,7 @@ package app.morphe.extension.pinedrama.settings;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.pinedrama.featuregatelab.FeatureGateLabStore;
 import app.morphe.extension.pinedrama.privacy.DeviceIdentity;
+import app.morphe.extension.pinedrama.settings.preference.NewSettingDots;
 import app.morphe.extension.pinedrama.settings.preference.ReleaseNotes;
 
 import java.util.Arrays;
@@ -30,6 +31,7 @@ public final class LaunchCrashCleanup {
             DeviceIdentity.PREFERENCES,
             app.morphe.extension.pinedrama.inbox.GroupChats.PREFS_NAME,
             app.morphe.extension.pinedrama.comment.StickerRecents.PREFS_NAME,
+            NewSettingDots.FILE,
     };
 
     private LaunchCrashCleanup() {

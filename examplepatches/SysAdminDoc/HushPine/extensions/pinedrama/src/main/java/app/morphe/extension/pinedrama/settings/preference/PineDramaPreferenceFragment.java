@@ -97,7 +97,9 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     // Volatile: a file read or write's worker looks it up to report in the page open now.
     private static volatile PineDramaPreferenceFragment activeFragment;
     /** Pinned to the top of this page while a restart is owed; off the page otherwise. */
-    private RestartPendingPreference restartPending;
+    /** The green Tap to apply changes button's place under the list, and the button in it. */
+    private android.widget.FrameLayout restartSlot;
+    private android.widget.TextView restartButton;
     /** Rows on this page whose sentence was swapped for "Restart pending.", to swap back. */
     private final java.util.Set<Preference> pendingSummaries =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -132,10 +134,37 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private String shownSearch = "";
     private SettingsSearchInputPreference searchInput;
     private SettingsHeaderPreference masterHeader;
+    /** The icon, name and version over the rows. The bar above the list names the page once it's gone. */
+    private SettingsHeader pageHeader;
+    /** The bar pinned above the list: the main header, once the page it heads is fully built. */
+    private SettingsHeaderPreference barHeader;
+    private android.widget.FrameLayout barSlot;
     private SettingsSearchEntryPreference searchEntry;
+    private SettingsViewTogglePreference viewToggle;
     private final java.util.Map<Section, SettingsMenuPreference> sectionMenus =
             new java.util.EnumMap<>(Section.class);
     private SettingsMenuPreference aboutMenu;
+    /** Sections whose rows are built: each the first time it opens, Pause and the looks with the main page. */
+    private final java.util.Set<Section> builtSections = java.util.EnumSet.noneOf(Section.class);
+    /** The category whose page shows in place of the main page, or null on the main page. */
+    private Section openPage;
+    /** The chips pinned under the bar while a category's page is open. */
+    private android.widget.FrameLayout chipSlot;
+    private RiskNoticePreference riskNotice;
+    /** Reset to defaults, at the end of the open page. */
+    private Preference resetRow;
+    /** Rows of the main page's last part that each start a card of their own. */
+    private Preference reportRow, exportRow, suspendedMenu, supportRow;
+    static final String RESET_PAGE_KEY = "action_reset_page";
+    static final String EXPORT_KEY = "action_export_settings";
+    static final String IMPORT_KEY = "action_import_settings";
+    static final String SUSPENDED_KEY = "hushpine_suspended";
+    /**
+     * TikTok's help page for banned accounts. PineDrama has no help center of its own, and its
+     * in-app help links go to TikTok's (support.tiktok.com), which covers PineDrama accounts.
+     */
+    static final String SUSPENDED_HELP_URL =
+            "https://support.tiktok.com/en/safety-hc/account-and-user-safety/content-violations-and-bans";
     private static final String EXPANDED_STATE = "morphe_expanded_settings";
     private static final String SEARCH_ACTIVE_STATE = "morphe_inline_search_active";
     private static final String ARG_EXPANDED = "morphe_initial_expanded_settings";
@@ -170,7 +199,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         PRIVACY("Privacy", "Tracking, device access and links", SettingsMenuPreference.Icon.PRIVACY),
         REGION("Region", "Country and network preferences", SettingsMenuPreference.Icon.REGION),
         BEHAVIOR("App", "Appearance, search, profile and system", SettingsMenuPreference.Icon.BEHAVIOR),
-        DIAGNOSTICS("Diagnostics", "Logging, hook status and reports", SettingsMenuPreference.Icon.DIAGNOSTICS),
+        DIAGNOSTICS("Pause and diagnostics", "Pause HushPine, logging, hook status and reports", SettingsMenuPreference.Icon.DIAGNOSTICS),
         BACKUP("Backup and restore", "Save, restore, reset and undo your settings", SettingsMenuPreference.Icon.BACKUP);
 
         final String title;
@@ -198,10 +227,46 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 case PRIVACY: return PrivacyPreferenceCategory.isAvailable();
                 case REGION: return SimSpoofPreferenceCategory.isAvailable();
                 case BEHAVIOR: return ExtensionPreferenceCategory.isAvailable();
-                case DIAGNOSTICS: return DebugPreferenceCategory.isAvailable();
+                // Pause HushPine lives here, so the page is there whatever the bundle carries.
+                case DIAGNOSTICS:
                 case BACKUP:
                 default: return true;
             }
+        }
+
+        /** Its tile's colour, from the palette every Hush package shares (HushGram's CategoryTiles). */
+        int tile() {
+            switch (this) {
+                case PRIVACY: case FEED_NAVIGATION: case BEHAVIOR: return CategoryTiles.INDIGO;
+                case SCREEN_TIME: return CategoryTiles.PURPLE;
+                case INBOX: case DOWNLOADS: case DIAGNOSTICS: case BACKUP: return CategoryTiles.GREEN;
+                case FEED_FILTER: case COMMENTS: return CategoryTiles.CYAN;
+                case REGION: case SHARE: return CategoryTiles.TEAL;
+                case INTERFACE: return CategoryTiles.PINK;
+                case PLAYBACK: return CategoryTiles.ORANGE;
+                default: return CategoryTiles.INDIGO;
+            }
+        }
+    }
+
+    /**
+     * The main page's groups, by what the categories are for, each a name over one card. Privacy
+     * comes first, with Ghost mode on its page; the Feature Gate Lab and About close the App group.
+     */
+    private enum Group {
+        PRIVACY("Privacy", Section.PRIVACY, Section.REGION),
+        CONTENT("Content", Section.FEED_FILTER, Section.FEED_NAVIGATION, Section.COMMENTS,
+                Section.INBOX, Section.SHARE),
+        MEDIA("Media and storage", Section.PLAYBACK, Section.DOWNLOADS),
+        LOOK("Look", Section.INTERFACE),
+        APP("App", Section.BEHAVIOR, Section.SCREEN_TIME, Section.DIAGNOSTICS, Section.BACKUP);
+
+        final String title;
+        final Section[] sections;
+
+        Group(String title, Section... sections) {
+            this.title = title;
+            this.sections = sections;
         }
     }
 
@@ -540,6 +605,8 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     protected void initialize() {
         final var context = getActivity();
         activeFragment = this;
+        // Set again at the end. A page that fails to build shows its error rows with no bar.
+        barHeader = null;
 
         // Nothing sets one. The framework only raises that dialog for a setting carrying a
         // userDialogMessage, and no setting in this bundle has one, so this was a translated
@@ -608,6 +675,9 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         setPreferenceScreen(preferenceScreen);
 
         sectionMenus.clear();
+        builtSections.clear();
+        openPage = null;
+        resetRow = null;
         aboutMenu = null;
         searchScreen = null;
         searchInput = null;
@@ -620,7 +690,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 : arguments == null ? null : arguments.getStringArrayList(ARG_EXPANDED);
         restoreExpanded(expanded);
         if (!restoringState) {
-            expandSection(getRequestedSection());
+            openPage(getRequestedSection());
             if (getRequestedHub() == Hub.ABOUT) expandAbout();
             String row = getTargetKey();
             if (row == null && arguments != null) row = arguments.getString(ARG_RETURN_ROW);
@@ -630,8 +700,10 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 : arguments != null && arguments.getBoolean(ARG_SEARCH, false)) {
             createSearchMenu(context, preferenceScreen);
         }
-        restartPending = new RestartPendingPreference(context);
         refreshRestartPending();
+        barHeader = masterHeader;
+        pinBar();
+        showChips();
     }
 
     @Override
@@ -656,11 +728,6 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         super.updateListPreferenceSummary(list, setting);
     }
 
-    /**
-     * Pins the restart row while a restart is owed and takes it away when nothing is, and lets
-     * the rows that owe it say "Restart pending" in place of the sentence every restart-gated
-     * row carries, so the reader can see which of their changes are still waiting.
-     */
     /**
      * A row its parent has greyed says which switch would turn it on.
      *
@@ -712,19 +779,19 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         reasonSummaries.put(pref, reason);
     }
 
+    /**
+     * Shows the green button while a restart is owed and hides it when nothing is, and lets the
+     * rows that owe it say "Restart pending" in place of the sentence every restart-gated row
+     * carries, so the reader can see which of their changes are still waiting.
+     */
     private void refreshRestartPending() {
         PreferenceScreen screen = getPreferenceScreen();
         Context context = getActivity();
-        if (screen == null || restartPending == null || context == null) return;
+        if (screen == null || context == null) return;
         boolean owed = !restartPendingKeys().isEmpty();
-        boolean shown = screen.findPreference(RestartPendingPreference.KEY) != null;
-        // Only touched while something is owed or shown. removePreference notifies the
-        // hierarchy whether or not the row was there, which rebuilt every page's list once
-        // more at open and moved twenty captures by a switch frame. While owed, the row is
-        // taken out and put back so the list rebinds the count.
-        if (shown) screen.removePreference(restartPending);
-        if (owed) screen.addPreference(restartPending);
-        if (masterHeader != null) masterHeader.refreshStatus();
+        // The button under the list, not a row in it, so showing it never rebuilds the page.
+        if (restartSlot != null) restartSlot.setVisibility(owed ? View.VISIBLE : View.GONE);
+        if (owed && restartButton != null) RestartPendingPreference.refresh(restartButton);
 
         String generic = L10n.t(context, TogglePreference.RESTART_SENTENCE);
         // The sentence it replaces ends in a full stop and sits inside prose ("... Restart
@@ -779,12 +846,93 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
     }
 
+    /** The list under a bar that stays put: back, the page's name and the compact status. */
+    @Override
+    public View onCreateView(android.view.LayoutInflater inflater, android.view.ViewGroup container,
+                             Bundle savedInstanceState) {
+        View rows = super.onCreateView(inflater, container, savedInstanceState);
+        android.widget.LinearLayout page = new android.widget.LinearLayout(inflater.getContext());
+        page.setOrientation(android.widget.LinearLayout.VERTICAL);
+        barSlot = new android.widget.FrameLayout(inflater.getContext());
+        page.addView(barSlot, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        chipSlot = new android.widget.FrameLayout(inflater.getContext());
+        page.addView(chipSlot, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        page.addView(rows, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        page.addView(restartSlot(inflater.getContext()), new android.widget.LinearLayout.LayoutParams(-1, -2));
+        pinBar();
+        showChips();
+        return page;
+    }
+
+    /**
+     * The green Tap to apply changes button, pinned under the page on the cards' 18 dp line and
+     * hidden until a restart-gated value differs from the one PineDrama is running with.
+     */
+    private View restartSlot(Context context) {
+        restartSlot = new android.widget.FrameLayout(context);
+        restartSlot.setBackgroundColor(SettingsUi.background());
+        restartSlot.setClipToPadding(false);
+        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
+        int ends = SettingsUi.dp(context, 10);
+        restartSlot.setPaddingRelative(side, ends, side, ends);
+        restartButton = RestartPendingPreference.button(context,
+                view -> RestartPendingPreference.restart(view.getContext()));
+        restartSlot.addView(restartButton, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        restartSlot.setVisibility(restartPendingKeys().isEmpty() ? View.GONE : View.VISIBLE);
+        return restartSlot;
+    }
+
+    /** Whether the green button shows under the page. For tests. */
+    public boolean restartButtonShown() {
+        return restartSlot != null && restartSlot.getVisibility() == View.VISIBLE;
+    }
+
+    /** Puts the main header's bar in its slot, again if the page was built anew under it. */
+    private void pinBar() {
+        if (barSlot == null) return;
+        barSlot.removeAllViews();
+        if (barHeader == null) return;
+        barSlot.addView(barHeader.getView(null, barSlot), new android.widget.FrameLayout.LayoutParams(-1, -2));
+        showTitle();
+    }
+
+    /**
+     * The bar's title: Search settings while a search is typed, else HushPine, left off while the
+     * header's own name is on screen.
+     */
+    private void showTitle() {
+        if (barHeader == null) return;
+        boolean searching = searchScreen != null && !shownSearch.isEmpty();
+        barHeader.showTitle(searching ? L10n.t(getActivity(), "Search settings") : null, headerNameShown());
+    }
+
+    /**
+     * Whether some of the header's name is on screen. A search scrolls its field to the top and the
+     * header away, and so can a reader, and then the bar names the page.
+     */
+    private boolean headerNameShown() {
+        View view = getView();
+        ListView list = view == null ? null : view.findViewById(android.R.id.list);
+        if (list == null || pageHeader == null) return false;
+        View name = list.findViewWithTag(SettingsHeader.NAME);
+        return name != null && name.isShown() && name.getLocalVisibleRect(new android.graphics.Rect());
+    }
+
     @Override
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
         ListView list = view.findViewById(android.R.id.list);
         if (list != null) {
+            // A layout calls this too, so the bar learns when the header comes and goes as well as scrolls.
+            list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+                @Override public void onScrollStateChanged(android.widget.AbsListView view, int state) {
+                }
+
+                @Override public void onScroll(android.widget.AbsListView view, int first, int count, int total) {
+                    showTitle();
+                }
+            });
             SettingsUi.styleScrollableList(list);
             // Keep the inline editor focused when the list rebuilds its search results.
             list.setItemsCanFocus(true);
@@ -891,10 +1039,23 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 updateSearchResults(savedQuery);
             }
         }
+        // Before the rows bind, so the first frame already has its dots.
+        if (getActivity() != null) NewSettingDots.start(getActivity(), this::newSettingRows);
         ListView list = getView().findViewById(android.R.id.list);
         if (list != null && list.getAdapter() != null) {
-            styledAdapter = new SettingsListAdapter(list.getAdapter());
+            styledAdapter = new SettingsListAdapter(list.getAdapter(), searchRows);
+            styledAdapter.setCardBreaks(this::startsCard);
+            if (openPage != null) styledAdapter.setShown(this::shownOnPage);
             list.setAdapter(styledAdapter);
+            // The platform reads a tap's row from its own list, which an open page filters, so
+            // each tap goes on with the row's place in that list.
+            list.setOnItemClickListener((parent, row, position, id) -> {
+                PreferenceScreen screen = getPreferenceScreen();
+                SettingsListAdapter adapter = styledAdapter;
+                if (screen == null || adapter == null) return;
+                int headers = ((ListView) parent).getHeaderViewsCount();
+                screen.onItemClick(parent, row, adapter.rootPosition(position - headers) + headers, id);
+            });
             {
                 list.setOnItemLongClickListener((parent, row, position, id) -> {
                     if (row == null || row.getParent() != parent
@@ -1084,11 +1245,20 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
 
     private void createSearchMenu(Context context, PreferenceScreen screen) {
         if (searchScreen != null) return;
+        // The results show over every category, and ending the search goes back to the page it
+        // started on, as HushGram's does.
+        Section from = openPage;
+        closePage();
+        // The list view's pages are fixed open, so they fold first like every other page does.
+        if (settingsAsList()) showAsList(false);
         searchExpanded = expandedGroups();
+        if (from != null && !searchExpanded.contains(from.name())) searchExpanded.add(from.name());
         for (SettingsMenuPreference menu : sectionMenus.values()) menu.setExpanded(false);
         if (aboutMenu != null) aboutMenu.setExpanded(false);
         searchScreen = screen;
         screen.removePreference(searchEntry);
+        // The results come right under the field, and the view a tap gives means nothing there.
+        if (viewToggle != null) screen.removePreference(viewToggle);
         searchInput = new SettingsSearchInputPreference(context, this::updateSearchResults);
         searchInput.setKey("action_search_settings");
         searchInput.setOrder(-900);
@@ -1108,6 +1278,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         // empty as typed but folds away to nothing, and every setting contains "".
         String typed = query == null ? "" : query.trim();
         shownSearch = typed;
+        showTitle();
         String normalizedQuery = normalizeSearchText(typed);
         if (normalizedQuery.isEmpty()) {
             if (typed.isEmpty()) {
@@ -1147,6 +1318,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                             openSection(result.section, result.key);
                         });
                 toggle.setOrder(order++);
+                mark(toggle, resultIcon(result));
                 searchRows.add(toggle);
                 searchScreen.addPreference(toggle);
                 continue;
@@ -1155,21 +1327,34 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
             row.setTitle(result.title);
             row.setSummary(result.displaySummary());
             row.setOrder(order++);
+            mark(row, resultIcon(result));
             row.setOnPreferenceClickListener(preference -> {
                 app.morphe.extension.pinedrama.settings.SettingsSearchHistory.add(typed);
                 // A result's page can change what the rows show, so they read again on the way back.
                 // A dialog or a link can't, and a plain pause (the screen going off) leaves them be.
                 searchIndexStale = !LicensesPreference.KEY.equals(result.key)
-                        && !MorphePineDramaAboutPreference.KEY.equals(result.key);
+                        && !MorphePineDramaAboutPreference.KEY.equals(result.key)
+                        && !SUPPORT_KEY.equals(result.key);
                 if (FEATURE_GATE_LAB_KEY.equals(result.key)) {
                     FeatureGateLabFragment.open(getActivity());
                 } else if (LicensesPreference.KEY.equals(result.key)) {
                     LicensesPreference.show(getActivity());
                 } else if (MorphePineDramaAboutPreference.KEY.equals(result.key)) {
                     Utils.openLink(MorphePineDramaAboutPreference.SOURCE_URL);
-                } else if (BaseSettings.PAUSED.key.equals(result.key)) {
-                    // The home page, scrolled to the row, the way a section opens for its rows.
-                    openSection(null, result.key);
+                } else if (SUPPORT_KEY.equals(result.key)) {
+                    openWebPage(getActivity(), SUPPORT_URL);
+                } else if (EXPORT_KEY.equals(result.key) || IMPORT_KEY.equals(result.key)) {
+                    closeSearch();
+                    if (!SettingsBackupPreference.start(this, EXPORT_KEY.equals(result.key))) {
+                        openSection(Section.BACKUP);
+                    }
+                } else if (SUSPENDED_KEY.equals(result.key)) {
+                    // The main page at its card, opened, as a tap on the card itself would leave it.
+                    closeSearch();
+                    if (suspendedMenu instanceof SettingsMenuPreference) {
+                        ((SettingsMenuPreference) suspendedMenu).setExpanded(true);
+                    }
+                    revealInline(SUSPENDED_KEY);
                 } else if (BuildDetailsPreference.KEY.equals(result.key)
                         || ReleaseNotes.KEY.equals(result.key)) {
                     openHub(Hub.ABOUT, result.key);
@@ -1210,12 +1395,14 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                         updateSearchResults("");
                     });
             row.setOrder(order++);
+            mark(row, SettingsIcons.SEARCH);
             searchRows.add(row);
             searchScreen.addPreference(row);
         }
-        Preference clear = new Preference(context);
+        Preference clear = new ClearSearchHistoryRow(context);
         clear.setTitle(L10n.t(context, "Clear search history"));
         clear.setOrder(order);
+        mark(clear, SettingsIcons.DELETE);
         clear.setOnPreferenceClickListener(preference -> {
             app.morphe.extension.pinedrama.settings.SettingsSearchHistory.clear();
             updateSearchResults("");
@@ -1226,14 +1413,52 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         return true;
     }
 
+    /** Forgets the recent searches where it stands, so it goes without the chevron. */
+    private static final class ClearSearchHistoryRow extends Preference
+            implements app.morphe.extension.shared.settings.preference.ImmediateAction {
+        ClearSearchHistoryRow(Context context) {
+            super(context);
+        }
+
+        @Override public boolean actsOnTap() {
+            return true;
+        }
+    }
+
     private void addSearchState(String title, String summary) {
         Preference state = new Preference(getActivity());
         state.setTitle(L10n.t(getActivity(), title));
         state.setSummary(L10n.t(getActivity(), summary));
         state.setSelectable(false);
         state.setOrder(-700);
+        mark(state, SettingsIcons.SEARCH);
         searchRows.add(state);
         searchScreen.addPreference(state);
+    }
+
+    /** A result's icon: one its key's words call for, or its section's. */
+    private static String resultIcon(SearchResult result) {
+        return SettingsIcons.forKey(result.key, result.section == null
+                ? SettingsIcons.SETTINGS : SettingsIcons.forMenu(result.section.icon));
+    }
+
+    /** Gives [row] the [icon] it leads with, which the list paints in the heading colour. */
+    private static Preference mark(Preference row, String icon) {
+        row.setIcon(SettingsIcons.icon(row.getContext(), icon, ScreenColors.current().heading));
+        return row;
+    }
+
+    /**
+     * Gives every row under [group] without an icon of its own one picked by the words of its
+     * key, or [fallback], its section's. Headings and categories only hold rows.
+     */
+    private static void markRows(PreferenceGroup group, String fallback) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference row = group.getPreference(i);
+            boolean holder = row instanceof SectionHeadingPreference || row instanceof PreferenceCategory;
+            if (!holder && row.getIcon() == null) mark(row, SettingsIcons.forKey(row.getKey(), fallback));
+            if (row instanceof PreferenceGroup) markRows((PreferenceGroup) row, fallback);
+        }
     }
 
     /** Set by tests, which see Utils' empty release version and so never a pending What's new. */
@@ -1274,7 +1499,6 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         // a reader finds them, the home heading or the page; it said "Settings" for all of
         // them, which is no page.
         String homeTitle = "HushPine";
-        String hushpine = L10n.t(context, "HushPine");
         String about = L10n.t(context, Hub.ABOUT.title);
         // Without an explicit entry, the Lab's title and summary returned zero results on a
         // patched phone even though the row was visible.
@@ -1291,11 +1515,11 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
         // Pause HushPine is what a reader asking whether a problem is HushPine's searches for.
         results.add(new SearchResult(
-                null,
+                Section.DIAGNOSTICS,
                 BaseSettings.PAUSED.key,
                 L10n.t(context, "Pause HushPine"),
                 L10n.t(context, PAUSE_SUMMARY),
-                hushpine
+                L10n.t(context, Section.DIAGNOSTICS.title)
         ));
         // Its summary carries the bundle version, which is what a reporter searches for.
         results.add(new SearchResult(
@@ -1335,6 +1559,15 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 LicensesPreference.summary(context),
                 about
         ));
+        // The main page's last rows, which no category holds. Each result does what its row does.
+        results.add(new SearchResult(null, EXPORT_KEY, L10n.t(context, "Export settings"), "",
+                homeTitle, "backup save file"));
+        results.add(new SearchResult(null, IMPORT_KEY, L10n.t(context, "Import settings"), "",
+                homeTitle, "restore load file"));
+        results.add(new SearchResult(null, SUSPENDED_KEY, L10n.t(context, "If your account gets suspended"), "",
+                homeTitle, "ban banned appeal blocked"));
+        results.add(new SearchResult(null, SUPPORT_KEY, L10n.t(context, "Support"), "",
+                homeTitle, "coffee ko-fi donate tip"));
         return results;
     }
 
@@ -1458,22 +1691,21 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
     }
 
-    /** Scrolls this page to one of its rows and flashes it, as a search result arrives. */
-    private void showRow(String key) {
-        View view = getView();
-        scrollToPreference(view == null ? null : view.findViewById(android.R.id.list), key);
-    }
-
     private static void scrollToPreference(ListView list, String key) {
         scrollToPreference(list, key, true);
     }
 
     /** A search result's row is flashed; a restart's return row comes back as it was left. */
     private static void scrollToPreference(ListView list, String key, boolean highlight) {
+        if (list == null) return;
+        scrollToPreference(list, key, highlight ? SettingsUi.dp(list.getContext(), 24) : 0, highlight);
+    }
+
+    /** Puts [key]'s row [top] pixels under the list's top edge. */
+    private static void scrollToPreference(ListView list, String key, int top, boolean highlight) {
         if (list == null || list.getAdapter() == null) {
             return;
         }
-        int top = highlight ? SettingsUi.dp(list.getContext(), 24) : 0;
         for (int position = 0; position < list.getAdapter().getCount(); position++) {
             Object item = list.getAdapter().getItem(position);
             if (item instanceof Preference && key.equals(((Preference) item).getKey())) {
@@ -1571,11 +1803,23 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
     }
 
-    /** Each category reveals its controls directly below its compact header. */
+    /**
+     * The main page, in the order every Hush package's settings share (HushGram's SettingsDialog):
+     * the header, the risk notice until Got it, Search, each group's name over one card of its
+     * categories, then Report a problem, the view switch, Export and Import, If your account gets
+     * suspended and Support. A category's row opens its page in place of all this.
+     */
     private void createMasterMenu(Context context, PreferenceScreen screen) {
-        masterHeader = SettingsHeaderPreference.master(context, this::navigateBack,
-                () -> showRow(SettingsStatusPreference.KEY));
-        screen.addPreference(masterHeader);
+        // The bar isn't a row: onCreateView pins it above the list, so it stays as the rows scroll.
+        masterHeader = SettingsHeaderPreference.master(context, this::navigateBack);
+        pageHeader = new SettingsHeader(context);
+        pageHeader.setOrder(-1000);
+        screen.addPreference(pageHeader);
+        riskNotice = null;
+        if (!Settings.RISK_NOTICE_DISMISSED.savedValue()) {
+            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice);
+            screen.addPreference(riskNotice);
+        }
         searchEntry = new SettingsSearchEntryPreference(context, preference -> {
             openSearch();
             return true;
@@ -1583,35 +1827,256 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         searchEntry.setKey("action_search_settings");
         searchEntry.setOrder(-900);
         screen.addPreference(searchEntry);
+        viewToggle = new SettingsViewTogglePreference(context, preference -> {
+            toggleListView();
+            return true;
+        });
+        screen.addPreference(viewToggle);
 
-        for (Section section : new Section[]{Section.FEED_FILTER, Section.FEED_NAVIGATION,
-                Section.INTERFACE, Section.PLAYBACK, Section.SCREEN_TIME, Section.COMMENTS,
-                Section.INBOX, Section.DOWNLOADS, Section.SHARE, Section.PRIVACY, Section.BEHAVIOR,
-                Section.REGION, Section.BACKUP}) {
-            if (section.isAvailable()) addMenu(screen, section);
+        // Search results occupy the space between the field (-900) and the groups (10000 on).
+        int order = 10000;
+        for (Group group : Group.values()) {
+            List<Section> sections = new ArrayList<>();
+            for (Section section : group.sections) if (section.isAvailable()) sections.add(section);
+            boolean app = group == Group.APP;
+            if (sections.isEmpty() && !app) continue;
+            Preference label = SectionHeadingPreference.group(context, group.title);
+            label.setOrder(order++);
+            screen.addPreference(label);
+            for (Section section : sections) addMenu(screen, section).setOrder(order++);
+            if (app && FeatureGateLabRuntime.isInstalled()) addFeatureGateLab(screen).setOrder(order++);
+            if (app) addAbout(screen).setOrder(order++);
         }
-        if (FeatureGateLabRuntime.isInstalled()) addFeatureGateLab(screen);
-
-        screen.addPreference(SectionHeadingPreference.compact(context, "HushPine"));
         // Detailed state and recovery, with Turn HushPine back on while paused.
         SettingsStatusPreference status = new SettingsStatusPreference(context,
-                Section.DIAGNOSTICS.isAvailable() ? () -> openSection(Section.DIAGNOSTICS) : null);
+                () -> openSection(Section.DIAGNOSTICS));
         status.setTurnBackOnAction(this::turnHushPineBackOn);
+        status.setOrder(order);
         screen.addPreference(status);
-        screen.addPreference(pauseRow(context));
-        if (Section.DIAGNOSTICS.isAvailable()) addMenu(screen, Section.DIAGNOSTICS);
-        addAbout(screen);
-        addReportProblem(screen);
-        addSupport(screen);
-        // Search results occupy the space between the field and these category rows.
-        for (int index = 0; index < screen.getPreferenceCount(); index++) {
-            Preference row = screen.getPreference(index);
-            if (row != masterHeader && row != searchEntry) row.setOrder(10000 + index);
+        reportRow = addReportProblem(screen);
+        reportRow.setOrder(30_000);
+        // The view switch takes 30 010 here, or its place under the search in the list view.
+        addExportImport(screen);
+        suspendedMenu = addSuspended(screen);
+        suspendedMenu.setOrder(30_030);
+        supportRow = addSupport(screen);
+        supportRow.setOrder(30_040);
+        // Pause is on its page, built now so the row is always there to find.
+        SettingsMenuPreference diagnostics = sectionMenus.get(Section.DIAGNOSTICS);
+        if (diagnostics != null) {
+            Preference pause = pauseRow(context);
+            pause.setOrder(-1);
+            diagnostics.addPreference(pause);
+        }
+        if (settingsAsList()) showAsList(true);
+    }
+
+    /** Got it on the risk notice: the card goes, and stays gone. */
+    private void dismissRiskNotice() {
+        Settings.RISK_NOTICE_DISMISSED.save(true);
+        PreferenceScreen screen = getPreferenceScreen();
+        if (screen != null && riskNotice != null) screen.removePreference(riskNotice);
+        riskNotice = null;
+    }
+
+    /** Where a card ends early on the main page: each row of its last part is a card of its own. */
+    private boolean startsCard(Object item) {
+        return item != null && (item == reportRow || item == viewToggle || item == exportRow
+                || item == suspendedMenu || item == supportRow || item == resetRow);
+    }
+
+    /**
+     * Opens [section]'s page in place of the main page: its tile and name at the top, its rows on
+     * one card, Reset to defaults at the end and the chips pinned under the bar. The list view has
+     * every page open already, so there it only makes sure this one's rows are built.
+     */
+    private void openPage(Section section) {
+        if (section == null) return;
+        SettingsMenuPreference menu = sectionMenus.get(section);
+        if (menu == null) return;
+        if (settingsAsList()) {
+            expandSection(section);
+            return;
+        }
+        if (openPage == section) return;
+        if (openPage != null) leavePage();
+        expandSection(section);
+        openPage = section;
+        menu.setHero(true);
+        menu.setSelectable(false);
+        addResetRow(menu, section);
+        if (styledAdapter != null) styledAdapter.setShown(this::shownOnPage);
+        showChips();
+        showTitle();
+        View view = getView();
+        ListView list = view == null ? null : view.findViewById(android.R.id.list);
+        if (list != null) list.setSelection(0);
+    }
+
+    /** Back on an open page: the main page again. False when none is open. */
+    private boolean closePage() {
+        if (openPage == null) return false;
+        Section was = openPage;
+        leavePage();
+        if (styledAdapter != null) styledAdapter.setShown(null);
+        showChips();
+        showTitle();
+        // The main page comes back at the category the reader came from.
+        SettingsMenuPreference menu = sectionMenus.get(was);
+        View view = getView();
+        ListView list = view == null ? null : view.findViewById(android.R.id.list);
+        if (list != null && menu != null) list.post(() -> scrollToPreference(list, menu.getKey(), false));
+        return true;
+    }
+
+    private void leavePage() {
+        SettingsMenuPreference menu = sectionMenus.get(openPage);
+        openPage = null;
+        if (menu != null) {
+            if (resetRow != null) menu.removePreference(resetRow);
+            menu.setHero(false);
+            menu.setSelectable(true);
+            menu.setExpanded(false);
+        }
+        resetRow = null;
+    }
+
+    /** What an open page shows: the search, its own head and its rows. */
+    private boolean shownOnPage(Object item) {
+        Section page = openPage;
+        if (page == null) return true;
+        SettingsMenuPreference menu = sectionMenus.get(page);
+        if (item == menu || item == searchEntry) return true;
+        SettingsListAdapter adapter = styledAdapter;
+        return adapter != null && adapter.menuOf(item) == menu;
+    }
+
+    /** The chips under the bar, one per category, while a page is open; nothing on the main page. */
+    private void showChips() {
+        if (chipSlot == null) return;
+        chipSlot.removeAllViews();
+        Context context = getActivity();
+        if (openPage == null || context == null) return;
+        List<CategoryStrip.Chip> chips = new ArrayList<>();
+        for (Group group : Group.values()) {
+            for (Section section : group.sections) {
+                SettingsMenuPreference menu = sectionMenus.get(section);
+                if (menu == null) continue;
+                chips.add(new CategoryStrip.Chip(sectionKey(section), L10n.t(context, section.title),
+                        section.icon, section == openPage, () -> openPage(section)));
+            }
+        }
+        chipSlot.addView(CategoryStrip.build(context, chips),
+                new android.widget.FrameLayout.LayoutParams(-1, -2));
+    }
+
+    /** Reset to defaults at the end of a page that has switches and choices of its own. */
+    private void addResetRow(SettingsMenuPreference menu, Section section) {
+        if (section == Section.DIAGNOSTICS || section == Section.BACKUP) return;
+        Context context = getActivity();
+        Preference reset = new Preference(context);
+        reset.setKey(RESET_PAGE_KEY);
+        reset.setPersistent(false);
+        reset.setTitle(L10n.t(context, "Reset to defaults"));
+        mark(reset, SettingsIcons.UPDATES);
+        reset.setOrder(Integer.MAX_VALUE - 1);
+        reset.setOnPreferenceClickListener(preference -> {
+            resetPage(section);
+            return true;
+        });
+        resetRow = reset;
+        menu.addPreference(reset);
+    }
+
+    /**
+     * Puts this page's switches and choices back to their defaults straight away, with Undo on the
+     * bar that says so. Files, typed text, backups, Pause and diagnostics stay as they are, and so
+     * does a screen time budget while today's is locked.
+     */
+    private void resetPage(Section section) {
+        SettingsMenuPreference menu = sectionMenus.get(section);
+        Activity activity = getActivity();
+        if (menu == null || activity == null) return;
+        boolean budgetHeld = section == Section.SCREEN_TIME && (SessionBudget.lockedToday()
+                || Settings.SESSION_BUDGET_WAIT_TO_LOOSEN.savedValue());
+        if (budgetHeld) {
+            SettingsActionBanner.showNotice(activity, L10n.f(activity,
+                    "Today's budget is locked. This can be changed again at %1$s.",
+                    SessionLockOverlay.resetTimeLabel()));
+            return;
+        }
+        java.util.Map<Setting<?>, Object> before = new java.util.LinkedHashMap<>();
+        for (Preference row : allRows(menu)) {
+            boolean choice = row instanceof android.preference.TwoStatePreference
+                    || row instanceof ChoicePreference || row instanceof android.preference.ListPreference;
+            String key = row.getKey();
+            if (!choice || key == null || key.equals(BaseSettings.PAUSED.key)
+                    || key.equals(BaseSettings.SAFE_MODE.key)) continue;
+            Setting<?> setting = Setting.getSettingFromPath(key);
+            if (setting == null || java.util.Objects.equals(setting.savedValue(), setting.defaultValue)) continue;
+            before.put(setting, setting.savedValue());
+        }
+        if (before.isEmpty()) {
+            SettingsActionBanner.showNotice(activity, L10n.t(activity, "This page is already at its defaults"));
+            return;
+        }
+        for (Setting<?> setting : before.keySet()) setting.resetToDefault();
+        onSettingsBatchChanged(before);
+        SettingsActionBanner.showUndo(activity, L10n.t(activity, "Page reset to defaults"), () -> {
+            java.util.Map<Setting<?>, Object> undone = new java.util.LinkedHashMap<>();
+            for (java.util.Map.Entry<Setting<?>, Object> entry : before.entrySet()) {
+                undone.put(entry.getKey(), entry.getKey().savedValue());
+                put(entry.getKey(), entry.getValue());
+            }
+            onSettingsBatchChanged(undone);
+        });
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void put(Setting setting, Object value) {
+        setting.save(value);
+    }
+
+    /** Whether the home page shows every page's rows in one list. Pause doesn't change it. */
+    private static boolean settingsAsList() {
+        return Settings.SETTINGS_AS_LIST.savedValue();
+    }
+
+    /**
+     * Every page open in place and fixed open, its row a heading over its rows, or every page
+     * folded back under its row. About stays a fold either way: it's links and notes, not settings.
+     */
+    private void showAsList(boolean list) {
+        if (list) closePage();
+        for (java.util.Map.Entry<Section, SettingsMenuPreference> entry : sectionMenus.entrySet()) {
+            SettingsMenuPreference menu = entry.getValue();
+            if (list) {
+                expandSection(entry.getKey());
+                menu.setExpandable(false);
+            } else {
+                // Each page opens on its own again, with nothing left open under its row.
+                menu.setExpandable(true);
+                menu.setExpanded(false);
+            }
+            menu.setSelectable(!list);
         }
     }
 
-    /** Report a problem, just above the Ko-fi row: a GitHub bug report with the facts filled in. */
-    private void addReportProblem(PreferenceScreen screen) {
+    /** The row under the search: switches the view, saves it, and says what the next tap gives. */
+    private void toggleListView() {
+        boolean list = !settingsAsList();
+        Settings.SETTINGS_AS_LIST.save(list);
+        closeSearch();
+        showAsList(list);
+        if (list) {
+            updateUIToSettingValues();
+            refreshRestartPending();
+        }
+        if (viewToggle != null) viewToggle.refresh();
+    }
+
+    /** Report a problem, after the groups: a GitHub bug report with the facts filled in. */
+    private Preference addReportProblem(PreferenceScreen screen) {
         SettingsMenuPreference row = new SettingsMenuPreference(getActivity(), "Report a problem",
                 "Opens a GitHub report with your versions and settings filled in. Add what happened.",
                 SettingsMenuPreference.Icon.REPORT, preference -> {
@@ -1620,19 +2085,92 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 });
         row.setKey(REPORT_PROBLEM_KEY);
         row.setCompact(true);
+        row.setTileColor(CategoryTiles.ORANGE);
         screen.addPreference(row);
+        return row;
+    }
+
+    /** Export settings and Import settings: the backup page's file actions, a tap from the main page. */
+    private void addExportImport(PreferenceScreen screen) {
+        Context context = getActivity();
+        SettingsMenuPreference export = new SettingsMenuPreference(context, "Export settings",
+                "", SettingsMenuPreference.Icon.BACKUP, preference -> {
+                    if (!SettingsBackupPreference.start(this, true)) openSection(Section.BACKUP);
+                    return true;
+                });
+        export.setKey(EXPORT_KEY);
+        export.setCompact(true);
+        export.setTileColor(CategoryTiles.GREEN);
+        export.setOrder(30_020);
+        screen.addPreference(export);
+        exportRow = export;
+        SettingsMenuPreference restore = new SettingsMenuPreference(context, "Import settings",
+                "", SettingsMenuPreference.Icon.DOWNLOADS, preference -> {
+                    if (!SettingsBackupPreference.start(this, false)) openSection(Section.BACKUP);
+                    return true;
+                });
+        restore.setKey(IMPORT_KEY);
+        restore.setCompact(true);
+        restore.setTileColor(CategoryTiles.GREEN);
+        restore.setOrder(30_021);
+        screen.addPreference(restore);
+    }
+
+    /**
+     * If your account gets suspended: a red card of its own that opens where it stands, with
+     * PineDrama's appeal step and a link to TikTok's help page for banned accounts, since TikTok
+     * makes PineDrama and its in-app help goes there.
+     */
+    private Preference addSuspended(PreferenceScreen screen) {
+        Context context = getActivity();
+        SettingsMenuPreference row = new SettingsMenuPreference(context, "If your account gets suspended",
+                "", SettingsMenuPreference.Icon.BLOCKED, null);
+        row.setOnPreferenceClickListener(preference -> {
+            row.setExpanded(!row.isExpanded());
+            return true;
+        });
+        row.setKey(SUSPENDED_KEY);
+        row.setCompact(true);
+        row.setExpandable(true);
+        row.setTileColor(CategoryTiles.RED);
+        screen.addPreference(row);
+        Preference steps = new Preference(context);
+        steps.setKey("hushpine_suspended_steps");
+        steps.setPersistent(false);
+        steps.setSelectable(false);
+        steps.setTitle(L10n.t(context, "What to do"));
+        steps.setSummary(L10n.t(context, "Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait."));
+        // An icon like every row in a category, so the two line up (HushGram's first step wears PHONE).
+        mark(steps, SettingsIcons.PHONE);
+        steps.setOrder(0);
+        row.addPreference(steps);
+        Preference help = new Preference(context);
+        help.setKey("hushpine_suspended_help");
+        help.setPersistent(false);
+        help.setTitle(L10n.t(context, "TikTok's help page for banned accounts"));
+        help.setSummary("support.tiktok.com");
+        mark(help, SettingsIcons.LINKS);
+        help.setOrder(1);
+        help.setOnPreferenceClickListener(preference -> {
+            openWebPage(getActivity(), SUSPENDED_HELP_URL);
+            return true;
+        });
+        row.addPreference(help);
+        return row;
     }
 
     /** The last row of the home page: the Ko-fi page, under its title alone. */
-    private void addSupport(PreferenceScreen screen) {
-        SettingsMenuPreference row = new SettingsMenuPreference(getActivity(), "Support HushPine",
+    private Preference addSupport(PreferenceScreen screen) {
+        SettingsMenuPreference row = new SettingsMenuPreference(getActivity(), "Support",
                 "", SettingsMenuPreference.Icon.SUPPORT, preference -> {
                     openWebPage(getActivity(), SUPPORT_URL);
                     return true;
                 });
         row.setKey(SUPPORT_KEY);
         row.setCompact(true);
+        row.setTileColor(CategoryTiles.PINK);
         screen.addPreference(row);
+        return row;
     }
 
     private void reportProblem() {
@@ -1763,7 +2301,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
     }
 
-    private void addAbout(PreferenceScreen screen) {
+    private Preference addAbout(PreferenceScreen screen) {
         SettingsMenuPreference row = new SettingsMenuPreference(getActivity(), Hub.ABOUT.title,
                 "", SettingsMenuPreference.Icon.ABOUT, preference -> {
                     boolean wasExpanded = aboutMenu.isExpanded();
@@ -1775,8 +2313,10 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         row.setKey("hub_" + Hub.ABOUT.name().toLowerCase(java.util.Locale.ROOT));
         row.setCompact(true);
         row.setExpandable(true);
+        row.setTileColor(CategoryTiles.INDIGO);
         aboutMenu = row;
         screen.addPreference(row);
+        return row;
     }
 
     private void createAboutMenu(Context context, PreferenceGroup screen) {
@@ -1784,9 +2324,10 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         addReleaseNotes(context, screen);
         screen.addPreference(new MorphePineDramaAboutPreference(context));
         screen.addPreference(new LicensesPreference(context));
+        screen.addPreference(RiskNoticePreference.againRow(context));
     }
 
-    private void addFeatureGateLab(PreferenceScreen screen) {
+    private Preference addFeatureGateLab(PreferenceScreen screen) {
         SettingsMenuPreference lab = new SettingsMenuPreference(getActivity(), "Feature Gate Lab",
                 "Advanced. Find and force the hidden switches PineDrama uses to test features.",
                 SettingsMenuPreference.Icon.LAB, preference -> {
@@ -1795,7 +2336,9 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 });
         lab.setKey(FEATURE_GATE_LAB_KEY);
         lab.setCompact(true);
+        lab.setTileColor(CategoryTiles.TEAL);
         screen.addPreference(lab);
+        return lab;
     }
 
     private void addReleaseNotes(Context context, PreferenceGroup screen) {
@@ -1808,6 +2351,8 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                     return true;
                 });
         notes.setKey(ReleaseNotes.KEY);
+        // A row in About's card like the others there, not the old tile.
+        notes.setCompact(true);
         screen.addPreference(notes);
     }
 
@@ -1820,6 +2365,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private TogglePreference pauseRow(Context context) {
         TogglePreference pause = new TogglePreference(context, "Pause HushPine", PAUSE_SUMMARY,
                 BaseSettings.PAUSED);
+        mark(pause, SettingsIcons.PAUSE);
         pause.setOnPreferenceChangeListener((preference, value) -> {
             if (!Boolean.TRUE.equals(value)) return true;
             if (SessionBudget.lockedToday()) {
@@ -1874,11 +2420,10 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private void refreshStatusCard() {
         Preference status = findPreference(SettingsStatusPreference.KEY);
         if (status instanceof SettingsStatusPreference) ((SettingsStatusPreference) status).refresh();
-        if (masterHeader != null) masterHeader.refreshStatus();
     }
 
-    /** A page's row on the home page, in the compact layout. */
-    private void addMenu(PreferenceScreen screen, Section section) {
+    /** A category's row on the main page: its tile and name, opening its page. */
+    private SettingsMenuPreference addMenu(PreferenceScreen screen, Section section) {
         String description = L10n.t(getActivity(), section == Section.SCREEN_TIME
                 ? "Budgets and reminders" : section.description);
         if (description.endsWith(".")) {
@@ -1890,31 +2435,49 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 description,
                 section.icon,
                 preference -> {
-                    SettingsMenuPreference menu = sectionMenus.get(section);
-                    boolean wasExpanded = menu.isExpanded();
                     closeSearch();
-                    if (wasExpanded) menu.setExpanded(false);
-                    else {
-                        expandSection(section);
-                        updateUIToSettingValues();
-                        refreshRestartPending();
-                    }
+                    openPage(section);
+                    updateUIToSettingValues();
+                    refreshRestartPending();
                     return true;
                 }
         );
-        row.setKey("section_" + section.name().toLowerCase(java.util.Locale.ROOT));
+        row.setKey(sectionKey(section));
         row.setCompact(true);
         row.setExpandable(true);
+        row.setOpensPage(true);
+        row.setTileColor(section.tile());
         sectionMenus.put(section, row);
         screen.addPreference(row);
+        return row;
+    }
+
+    private static String sectionKey(Section section) {
+        return "section_" + section.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Every row the settings show, with the section row it sits under, for the dots on new
+     * settings (#349). A checklist row's boxes are settings of their own, each on that row.
+     */
+    private List<NewSettingDots.Row> newSettingRows() {
+        List<NewSettingDots.Row> rows = new ArrayList<>();
+        for (SearchResult result : buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled())) {
+            rows.add(new NewSettingDots.Row(
+                    result.section == null ? null : sectionKey(result.section),
+                    result.key,
+                    result.key));
+        }
+        return rows;
     }
 
     private void expandSection(Section section) {
         SettingsMenuPreference menu = sectionMenus.get(section);
         if (menu == null) return;
-        if (menu.getPreferenceCount() == 0) {
+        if (builtSections.add(section)) {
             PreferenceScreen scratch = getPreferenceManager().createPreferenceScreen(getActivity());
-            PreferenceCategory category = createCategory(getActivity(), scratch, section);
+            PreferenceCategory category = section == Section.DIAGNOSTICS && !DebugPreferenceCategory.isAvailable()
+                    ? null : createCategory(getActivity(), scratch, section);
             if (category != null) {
                 while (category.getPreferenceCount() > 0) {
                     Preference child = category.getPreference(0);
@@ -1929,12 +2492,15 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 SettingsBackupPreference.addTo(this, menu);
             }
         }
+        // Each time it opens: a row a section adds while it's closed gets its icon too.
+        markRows(menu, SettingsIcons.forMenu(section.icon));
         menu.setExpanded(true);
     }
 
     private void expandAbout() {
         if (aboutMenu == null) return;
         if (aboutMenu.getPreferenceCount() == 0) createAboutMenu(getActivity(), aboutMenu);
+        markRows(aboutMenu, SettingsIcons.ABOUT);
         aboutMenu.setExpanded(true);
     }
 
@@ -1953,8 +2519,11 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         for (String name : groups) {
             if (Hub.ABOUT.name().equals(name)) expandAbout();
             else {
-                try { expandSection(Section.valueOf(name)); }
-                catch (IllegalArgumentException gone) { /* Removed sections stay absent. */ }
+                Section section;
+                try { section = Section.valueOf(name); }
+                catch (IllegalArgumentException gone) { continue; /* Removed sections stay absent. */ }
+                if (settingsAsList()) expandSection(section);
+                else openPage(section);
             }
         }
     }
@@ -1968,7 +2537,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         if (findPreference(key) != null) return;
         for (SearchResult result : buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled())) {
             if (key.equals(result.key)) {
-                expandSection(result.section);
+                openPage(result.section);
                 return;
             }
         }
@@ -2026,6 +2595,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         removeSearchRows();
         searchScreen.removePreference(searchInput);
         searchScreen.addPreference(searchEntry);
+        if (viewToggle != null) searchScreen.addPreference(viewToggle);
         searchScreen = null;
         updateSearchLongClicks();
         searchInput = null;
@@ -2033,8 +2603,10 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         shownSearch = "";
         restoreExpanded(searchExpanded);
         searchExpanded = null;
+        if (settingsAsList()) showAsList(true);
         updateUIToSettingValues();
         refreshRestartPending();
+        showTitle();
         return true;
     }
 
@@ -2060,7 +2632,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
 
     private void openSection(Section section, String targetKey) {
         closeSearch();
-        expandSection(section);
+        openPage(section);
         updateUIToSettingValues();
         refreshRestartPending();
         SettingsMenuPreference menu = sectionMenus.get(section);
@@ -2111,18 +2683,19 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                     if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
                     return;
                 }
-                // Before the page's rows reach the adapter there is nothing to scroll to yet.
-                if (position >= 0) scrollToPreference(list, key, false);
+                // Before the page's rows reach the adapter there is nothing to scroll to yet. The
+                // row keeps the room above it the first scroll gave it, without a second flash.
+                if (position >= 0) scrollToPreference(list, key, SettingsUi.dp(list.getContext(), 24), false);
             }
         };
         list.getViewTreeObserver().addOnGlobalLayoutListener(listener);
     }
 
     /** Search consumes Back; expanded categories never create a navigation history. */
-    public boolean closeInlineSearch() { return closeSearch(); }
+    public boolean closeInlineSearch() { return closeSearch() || closePage(); }
 
     private void navigateBack() {
-        if (!closeSearch()) closeSettings();
+        if (!closeSearch() && !closePage()) closeSettings();
     }
 
     private void hideKeyboard() {
@@ -2172,6 +2745,8 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     @Override
     public void onPause() {
         budgetTicks.removeCallbacks(budgetTick);
+        // The new rows the person has had on screen are no longer new next time.
+        NewSettingDots.commit();
         super.onPause();
     }
 

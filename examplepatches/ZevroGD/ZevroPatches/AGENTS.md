@@ -8,7 +8,7 @@ Zevro Patches is a [Morphe](https://github.com/MorpheApp) patch bundle (Kotlin, 
 
 | App | Package | Supported version | Patches |
 |---|---|---|---|
-| Duolingo | `com.duolingo` | `6.98.4 (2463)` | 8 |
+| Duolingo | `com.duolingo` | `6.98.4 (2463)` | 9 |
 | Organic Maps | `app.organicmaps` | all versions with the supported map toolbar layout | 1 |
 | Acode | `com.foxdebug.acode` | `1.13.5` (stable, Cordova-based only) | 1 |
 
@@ -115,6 +115,7 @@ Other changelog details:
 
 - Fingerprints in `Fingerprints.kt` match obfuscated method names (`a`, `b`, `c`, …) plus string constants, so they are fragile. Moving to another Duolingo version requires re-checking every fingerprint.
 - "Remove video call path nodes (experimental)" is off by default. "Constant speed lesson progress" has options `fullBarMs` (default `5000`) and `maxStepMs` (default `0`, meaning no cap).
+- "Instant lesson end buttons" hooks `k3b.<init>` (the `DelaySessionEndCtaConfig` constructor) and `hl3.u` (the 0 to 1 fade of one button). It only writes parameter registers in `k3b.<init>`, because that constructor has no locals; `hl3.u` has locals, so `v0` is free at entry. Pages on the shared button bar read the config's first flag (`shouldShowCtaAnimation`). The lesson summary builds its fade with `hl3.t`/`hl3.u` during setup and plays it after its stat cards, so `hl3.u` makes the button visible up front. Pages that do their own Continue logic elsewhere (roleplay and video call end pages) are not covered.
 
 ### Organic Maps
 

@@ -10,14 +10,14 @@ package app.mix.patches.reddit.sync.cosmetics
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 
-internal val postDescriptionFingerprint = Fingerprint(
+internal object PostDescriptionFingerprint : Fingerprint(
     definingClass = "Lcom/laurencedawson/reddit_sync/ui/views/text/spannable/children/posts/PostDescriptionTextView;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("L", "I", "Z", "Z", "Z"),
 )
 
-internal val commentDescriptionFingerprint = Fingerprint(
+internal object CommentDescriptionFingerprint : Fingerprint(
     definingClass = "Lcom/laurencedawson/reddit_sync/ui/views/text/spannable/children/comments/CommentDescriptionTextView;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",

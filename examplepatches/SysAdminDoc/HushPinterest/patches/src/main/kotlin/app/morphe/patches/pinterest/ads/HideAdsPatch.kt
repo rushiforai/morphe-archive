@@ -56,7 +56,10 @@ internal const val META_AUDIENCE_NETWORK = "META_AUDIENCE_NETWORK"
 /** The experiment Pinterest reads to switch every interstitial off from its server. */
 internal const val INTERSTITIAL_KILLSWITCH = "android_ad_interstitial_killswitch"
 
-/** The experiments for Pinterest's own full-screen ad and the Google one, asked one at a time. */
+/**
+ * The experiments for Pinterest's own full-screen ad and the Google one, asked one at a time. 14.46.0
+ * dropped the Google experiment: its check answers yes for the Google kinds without asking.
+ */
 internal const val HOUSE_INTERSTITIAL = "android_ad_house_interstitial"
 internal const val GMA_INTERSTITIAL = "android_ad_gma_interstitial"
 
@@ -249,9 +252,10 @@ private fun BytecodePatchContext.metaConsentCheck(): MutableMethod? {
 /**
  * Pinterest's two interstitial questions, both in one class: the killswitch read, the instance
  * method answering a boolean with no parameters that names [INTERSTITIAL_KILLSWITCH], and the
- * experiment check, the instance `(kind, Z)Z` naming both [HOUSE_INTERSTITIAL] and
- * [GMA_INTERSTITIAL]. The pin-click gate names both experiments too, but answers nothing. Null,
- * with a warning, unless exactly one of each fits and each has a local register for its answer.
+ * experiment check, the instance `(kind, Z)Z` naming [HOUSE_INTERSTITIAL] (through 14.45.0 it named
+ * [GMA_INTERSTITIAL] too; 14.46.0's `w6o.b` answers yes for the Google kinds without asking). The
+ * pin-click gate names the house experiment too, but it's static and answers nothing. Null, with a
+ * warning, unless exactly one of each fits and each has a local register for its answer.
  */
 private fun BytecodePatchContext.interstitialChecks(): Pair<MutableMethod, MutableMethod>? {
     val reads = mutableListOf<Method>()
@@ -267,7 +271,7 @@ private fun BytecodePatchContext.interstitialChecks(): Pair<MutableMethod, Mutab
                 ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
             } ?: continue
             if (read && INTERSTITIAL_KILLSWITCH in strings) reads += method
-            if (check && HOUSE_INTERSTITIAL in strings && GMA_INTERSTITIAL in strings) checks += method
+            if (check && HOUSE_INTERSTITIAL in strings) checks += method
         }
     }
     if (reads.size != 1 || checks.size != 1 || reads.single().definingClass != checks.single().definingClass) {

@@ -11,7 +11,7 @@ object PatrolIntervalOptions {
         (0 until nodes.length).map { nodes.item(it) as Element }
     }
     private fun items(array: Element): List<String> = array.getElementsByTagName("item").let { nodes ->
-        (0 until nodes.length).map { nodes.item(it).textContent.trim().removePrefix("\\") }
+        (0 until nodes.length).map { NumericArrayItem.value(nodes.item(it).textContent) }
     }
     private fun insert(array: Element, values: List<String>) {
         val anchor = array.getElementsByTagName("item").item(1)
@@ -31,7 +31,7 @@ object PatrolIntervalOptions {
         check(changes.filter { it.getAttribute("name") == names[1] }.all { items(it) == oldValues })
         changes.forEach {
             if (it.getAttribute("name") == names[1]) {
-                val prefix = if (it.getElementsByTagName("item").item(0).textContent.trim().startsWith("\\")) "\\" else ""
+                val prefix = NumericArrayItem.prefix(it.getElementsByTagName("item").item(0).textContent)
                 insert(it, listOf(prefix + "5", prefix + "10"))
             } else insert(it, if (items(it).any { label -> label.contains("分") }) listOf("5分", "10分") else listOf("5 min", "10 min"))
         }

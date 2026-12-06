@@ -1,3 +1,180 @@
+## [1.11.0](https://github.com/Nich87/nich87-patches/compare/v1.10.1...v1.11.0) (2026-12-05)
+
+### ✨ New Features
+
+* Add a landscape lyric size slider to Apple Music settings ([4de9739](https://github.com/Nich87/nich87-patches/commit/4de973933239cceec204a35ff3cefc2729b48d19))
+* Add binaural playback for Apple Music ([ba6a066](https://github.com/Nich87/nich87-patches/commit/ba6a06631f89ee31db56d34bd230be1c4df8866d)), closes [#30](https://github.com/Nich87/nich87-patches/issues/30)
+* Add Classic Replay highlight reel patch for Apple Music ([63af0c4](https://github.com/Nich87/nich87-patches/commit/63af0c470096bc24ec2359e88c00dcec303e19b0))
+* Add Discord Rich Presence for Apple Music ([196937c](https://github.com/Nich87/nich87-patches/commit/196937c9e40c93630fa753bed4b9c2fbf4b8ccb0)), closes [#32](https://github.com/Nich87/nich87-patches/issues/32)
+* Add split-view Now Playing for tablets and landscape phones ([2aa4de9](https://github.com/Nich87/nich87-patches/commit/2aa4de901b6cd47cb6405a7c352908dc3c1d5108)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Add unfocused lyrics blur for Apple Music ([a6602b3](https://github.com/Nich87/nich87-patches/commit/a6602b369e3138945ab95bb075bbd557828e3890)), closes [#25](https://github.com/Nich87/nich87-patches/issues/25)
+* Customize Discord presence text and pause visibility ([ed08af4](https://github.com/Nich87/nich87-patches/commit/ed08af4853e620bf6db03f1264edcfb38995ba77)), closes [#32](https://github.com/Nich87/nich87-patches/issues/32)
+* Extend Apple Music Liquid Glass rendering to tablet surfaces ([ef1207b](https://github.com/Nich87/nich87-patches/commit/ef1207bbd1d97e83ed1c8daeb857ecd84d8738ed)), closes [#26](https://github.com/Nich87/nich87-patches/issues/26)
+* Upgrade Apple Music Liquid Glass shaders across phone and tablet UI ([32a18fa](https://github.com/Nich87/nich87-patches/commit/32a18fa3b8c41661cd08ff9c4c3ee7e359035980))
+
+### 🐛 Bug Fixes
+
+* Anchor the Apple Music pronunciation menu above the player controls ([95fd8fe](https://github.com/Nich87/nich87-patches/commit/95fd8fe612f205210718eae24240ef137a511749)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Correct Apple Music popup placement and refresh the glass backdrop ([d64bbce](https://github.com/Nich87/nich87-patches/commit/d64bbcec43dd18f95d28647e9c224e210998e36a)), closes [#26](https://github.com/Nich87/nich87-patches/issues/26)
+* Enlarge tablet lyrics and honor the preferred pronunciation display ([1965a33](https://github.com/Nich87/nich87-patches/commit/1965a3356648660037755e339183b2490c0e4c9f)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Fix Apple Music tablet top nav lens color and swipe icon bleed ([069111b](https://github.com/Nich87/nich87-patches/commit/069111b55895f77ff8ab75f819cb2db9dd1c3b32))
+* Hide the phone lyrics preview in tablet pop-up windows ([070d08f](https://github.com/Nich87/nich87-patches/commit/070d08ff6f63fded6ea1a103b4adf7a85130bcfe))
+* Keep landscape lyrics fading at the bottom during interludes ([3da370c](https://github.com/Nich87/nich87-patches/commit/3da370c743dd5566d4e589ff729513031a64ef55))
+* Keep tablet lyrics in position in pop-up windows ([56678f9](https://github.com/Nich87/nich87-patches/commit/56678f9a715a53254623a081208a1326df04932d)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Match the pronunciation menu to the tablet lyric display preference ([cfd1b2f](https://github.com/Nich87/nich87-patches/commit/cfd1b2fd6b38ec72a67b691f3f5958a7d889d002))
+* Preserve lyric highlights and scroll position when resizing landscape lyrics ([04971ff](https://github.com/Nich87/nich87-patches/commit/04971ffac33114635bceaf6f5450a441c8013773)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Preserve split-view artwork size through player transitions ([0337206](https://github.com/Nich87/nich87-patches/commit/03372069515d2d381cca9804128ff64b5aa3d1d9))
+* Reduce Apple Music lyrics blur rendering overhead ([a3d1089](https://github.com/Nich87/nich87-patches/commit/a3d1089666fba0b9bf7436adeb81cbeb3355c243)), closes [#25](https://github.com/Nich87/nich87-patches/issues/25)
+* Refine Apple Music tablet Liquid Glass and split-view Now Playing ([0eeebd7](https://github.com/Nich87/nich87-patches/commit/0eeebd77702fdbeabcb56990408a874a7eee299c)), closes [#26](https://github.com/Nich87/nich87-patches/issues/26) [#26](https://github.com/Nich87/nich87-patches/issues/26) [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Refresh Apple Music audio quality badges ([10a51f4](https://github.com/Nich87/nich87-patches/commit/10a51f4a64e3abe01b0e6bcaffbefcaf75f58bdc))
+* Refresh split-view artwork size when the window changes ([6321103](https://github.com/Nich87/nich87-patches/commit/63211033d412ee477ad134a7a06920a3c95231d9)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Reset USB Direct toggle and pause playback on DAC disconnect ([9c80b51](https://github.com/Nich87/nich87-patches/commit/9c80b5113d414adfcab3a81e2fb7c375f4efc3f8))
+* Restore Apple Music audio quality badges after restart ([03a841b](https://github.com/Nich87/nich87-patches/commit/03a841bfcae51220aa864242a63c66211732ec71))
+* Restore tablet lyrics nav-bar auto-hide, refine split lyrics layout, and blur past lines ([8712826](https://github.com/Nich87/nich87-patches/commit/8712826a110832668c478a61eb9d918566c749ff))
+* Show the library download action in Apple Music tablet navigation ([fd30d1e](https://github.com/Nich87/nich87-patches/commit/fd30d1ec00e86c7b7c653271c0483eec16823d5e))
+* Skip duplicate pronunciation guides for mixed-script English lyrics ([23db193](https://github.com/Nich87/nich87-patches/commit/23db193c266b2f48d1a0acec7f297f2aa7b57d6c))
+
+## [1.11.0-dev.22](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.21...v1.11.0-dev.22) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* Hide the phone lyrics preview in tablet pop-up windows ([070d08f](https://github.com/Nich87/nich87-patches/commit/070d08ff6f63fded6ea1a103b4adf7a85130bcfe))
+* Preserve split-view artwork size through player transitions ([0337206](https://github.com/Nich87/nich87-patches/commit/03372069515d2d381cca9804128ff64b5aa3d1d9))
+
+## [1.11.0-dev.21](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.20...v1.11.0-dev.21) (2026-12-05)
+
+### ✨ New Features
+
+* Customize Discord presence text and pause visibility ([ed08af4](https://github.com/Nich87/nich87-patches/commit/ed08af4853e620bf6db03f1264edcfb38995ba77)), closes [#32](https://github.com/Nich87/nich87-patches/issues/32)
+
+## [1.11.0-dev.20](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.19...v1.11.0-dev.20) (2026-12-05)
+
+### ✨ New Features
+
+* Add Discord Rich Presence for Apple Music ([196937c](https://github.com/Nich87/nich87-patches/commit/196937c9e40c93630fa753bed4b9c2fbf4b8ccb0)), closes [#32](https://github.com/Nich87/nich87-patches/issues/32)
+
+## [1.11.0-dev.19](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.18...v1.11.0-dev.19) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* Refresh split-view artwork size when the window changes ([6321103](https://github.com/Nich87/nich87-patches/commit/63211033d412ee477ad134a7a06920a3c95231d9)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+
+## [1.11.0-dev.18](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.17...v1.11.0-dev.18) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* Keep landscape lyrics fading at the bottom during interludes ([3da370c](https://github.com/Nich87/nich87-patches/commit/3da370c743dd5566d4e589ff729513031a64ef55))
+
+## [1.11.0-dev.17](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.16...v1.11.0-dev.17) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* Keep tablet lyrics in position in pop-up windows ([56678f9](https://github.com/Nich87/nich87-patches/commit/56678f9a715a53254623a081208a1326df04932d)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+
+## [1.11.0-dev.16](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.15...v1.11.0-dev.16) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* Preserve lyric highlights and scroll position when resizing landscape lyrics ([04971ff](https://github.com/Nich87/nich87-patches/commit/04971ffac33114635bceaf6f5450a441c8013773)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+
+## [1.11.0-dev.15](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.14...v1.11.0-dev.15) (2026-12-04)
+
+### ✨ New Features
+
+* Add a landscape lyric size slider to Apple Music settings ([4de9739](https://github.com/Nich87/nich87-patches/commit/4de973933239cceec204a35ff3cefc2729b48d19))
+
+### 🐛 Bug Fixes
+
+* Match the pronunciation menu to the tablet lyric display preference ([cfd1b2f](https://github.com/Nich87/nich87-patches/commit/cfd1b2fd6b38ec72a67b691f3f5958a7d889d002))
+* Skip duplicate pronunciation guides for mixed-script English lyrics ([23db193](https://github.com/Nich87/nich87-patches/commit/23db193c266b2f48d1a0acec7f297f2aa7b57d6c))
+
+## [1.11.0-dev.14](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.13...v1.11.0-dev.14) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Anchor the Apple Music pronunciation menu above the player controls ([95fd8fe](https://github.com/Nich87/nich87-patches/commit/95fd8fe612f205210718eae24240ef137a511749)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Enlarge tablet lyrics and honor the preferred pronunciation display ([1965a33](https://github.com/Nich87/nich87-patches/commit/1965a3356648660037755e339183b2490c0e4c9f)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+
+## [1.11.0-dev.13](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.12...v1.11.0-dev.13) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* Correct Apple Music popup placement and refresh the glass backdrop ([d64bbce](https://github.com/Nich87/nich87-patches/commit/d64bbcec43dd18f95d28647e9c224e210998e36a)), closes [#26](https://github.com/Nich87/nich87-patches/issues/26)
+* Show the library download action in Apple Music tablet navigation ([fd30d1e](https://github.com/Nich87/nich87-patches/commit/fd30d1ec00e86c7b7c653271c0483eec16823d5e))
+
+## [1.11.0-dev.12](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.11...v1.11.0-dev.12) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Restore tablet lyrics nav-bar auto-hide, refine split lyrics layout, and blur past lines ([8712826](https://github.com/Nich87/nich87-patches/commit/8712826a110832668c478a61eb9d918566c749ff))
+
+## [1.11.0-dev.11](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.10...v1.11.0-dev.11) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Fix Apple Music tablet top nav lens color and swipe icon bleed ([069111b](https://github.com/Nich87/nich87-patches/commit/069111b55895f77ff8ab75f819cb2db9dd1c3b32))
+
+## [1.11.0-dev.10](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.9...v1.11.0-dev.10) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Refine Apple Music tablet Liquid Glass and split-view Now Playing ([0eeebd7](https://github.com/Nich87/nich87-patches/commit/0eeebd77702fdbeabcb56990408a874a7eee299c)), closes [#26](https://github.com/Nich87/nich87-patches/issues/26) [#26](https://github.com/Nich87/nich87-patches/issues/26) [#27](https://github.com/Nich87/nich87-patches/issues/27)
+
+## [1.11.0-dev.9](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.8...v1.11.0-dev.9) (2026-12-02)
+
+### ✨ New Features
+
+* Add Classic Replay highlight reel patch for Apple Music ([63af0c4](https://github.com/Nich87/nich87-patches/commit/63af0c470096bc24ec2359e88c00dcec303e19b0))
+
+## [1.11.0-dev.8](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.7...v1.11.0-dev.8) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Reset USB Direct toggle and pause playback on DAC disconnect ([9c80b51](https://github.com/Nich87/nich87-patches/commit/9c80b5113d414adfcab3a81e2fb7c375f4efc3f8))
+
+## [1.11.0-dev.7](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.6...v1.11.0-dev.7) (2026-12-02)
+
+### ✨ New Features
+
+* Upgrade Apple Music Liquid Glass shaders across phone and tablet UI ([32a18fa](https://github.com/Nich87/nich87-patches/commit/32a18fa3b8c41661cd08ff9c4c3ee7e359035980))
+
+## [1.11.0-dev.6](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.5...v1.11.0-dev.6) (2026-12-02)
+
+### ✨ New Features
+
+* Add split-view Now Playing for tablets and landscape phones ([2aa4de9](https://github.com/Nich87/nich87-patches/commit/2aa4de901b6cd47cb6405a7c352908dc3c1d5108)), closes [#27](https://github.com/Nich87/nich87-patches/issues/27)
+* Extend Apple Music Liquid Glass rendering to tablet surfaces ([ef1207b](https://github.com/Nich87/nich87-patches/commit/ef1207bbd1d97e83ed1c8daeb857ecd84d8738ed)), closes [#26](https://github.com/Nich87/nich87-patches/issues/26)
+
+## [1.11.0-dev.5](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.4...v1.11.0-dev.5) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Restore Apple Music audio quality badges after restart ([03a841b](https://github.com/Nich87/nich87-patches/commit/03a841bfcae51220aa864242a63c66211732ec71))
+
+## [1.11.0-dev.4](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Refresh Apple Music audio quality badges ([10a51f4](https://github.com/Nich87/nich87-patches/commit/10a51f4a64e3abe01b0e6bcaffbefcaf75f58bdc))
+
+## [1.11.0-dev.3](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-01)
+
+### ✨ New Features
+
+* Add binaural playback for Apple Music ([ba6a066](https://github.com/Nich87/nich87-patches/commit/ba6a06631f89ee31db56d34bd230be1c4df8866d)), closes [#30](https://github.com/Nich87/nich87-patches/issues/30)
+
+## [1.11.0-dev.2](https://github.com/Nich87/nich87-patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* Reduce Apple Music lyrics blur rendering overhead ([a3d1089](https://github.com/Nich87/nich87-patches/commit/a3d1089666fba0b9bf7436adeb81cbeb3355c243)), closes [#25](https://github.com/Nich87/nich87-patches/issues/25)
+
+## [1.11.0-dev.1](https://github.com/Nich87/nich87-patches/compare/v1.10.1...v1.11.0-dev.1) (2026-11-29)
+
+### ✨ New Features
+
+* Add unfocused lyrics blur for Apple Music ([a6602b3](https://github.com/Nich87/nich87-patches/commit/a6602b369e3138945ab95bb075bbd557828e3890)), closes [#25](https://github.com/Nich87/nich87-patches/issues/25)
+
 ## [1.10.1](https://github.com/Nich87/nich87-patches/compare/v1.10.0...v1.10.1) (2026-11-29)
 
 ### 🐛 Bug Fixes

@@ -35,4 +35,17 @@ final class Dock {
 
     private Dock() {
     }
+
+    /**
+     * The docked player's width now: none while Player tweaks hides the album art, so the tab
+     * bar keeps the whole row and the glass bar above is the mini player.
+     */
+    static int widthDp() {
+        return app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch.miniCoverHidden() ? 0 : WIDTH_DP;
+    }
+
+    /** The gap between the tab bar and the docked player now (none without the album art). */
+    static int gapDp() {
+        return app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch.miniCoverHidden() ? 0 : GAP_DP;
+    }
 }

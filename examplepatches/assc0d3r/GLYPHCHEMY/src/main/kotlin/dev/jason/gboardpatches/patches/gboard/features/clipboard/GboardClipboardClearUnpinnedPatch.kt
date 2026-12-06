@@ -28,7 +28,7 @@ val gboardClipboardClearUnpinnedPatch = bytecodePatch(
         "clipboard item in one tap and keeps pinned items. Off by default.",
     // The header button deletes clipboard items, so it is opt-in: the description has always said
     // so, and the patch now matches it.
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 

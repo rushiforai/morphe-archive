@@ -17,7 +17,7 @@ val featureGateRecorderPatch = bytecodePatch(
     name = "Feature Gate Recorder",
     description = "Records which hidden PineDrama settings the app reads while you use it, and " +
         "which ones changed. It's a research tool and changes nothing in PineDrama. Start a " +
-        "recording in HushPine settings > Diagnostics.",
+        "recording in HushPine settings > Pause and diagnostics.",
     default = false,
 ) {
     category("Settings")

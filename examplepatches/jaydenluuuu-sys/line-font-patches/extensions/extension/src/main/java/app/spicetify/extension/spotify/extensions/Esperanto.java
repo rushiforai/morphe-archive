@@ -46,6 +46,16 @@ final class Esperanto {
         boolean episode;
         /** Repeat one: {@code options.repeating_track}. */
         boolean repeatingTrack;
+        /** Why Spotify won't let repeat one be turned on here, such as "autoplay"; empty when it would. */
+        List<String> repeatTrackLocked = new ArrayList<>();
+        /** When {@link #position} was measured, in ms since the epoch, or 0. */
+        long timestamp;
+        /** Milliseconds into the track at {@link #timestamp}, or -1. */
+        long position = -1;
+        /** The track's length in milliseconds, or -1. */
+        long duration = -1;
+        boolean playing;
+        boolean paused;
     }
 
     /**
@@ -63,9 +73,27 @@ final class Esperanto {
                 case 7:
                     readProvidedTrack(reader.message(), state);
                     break;
+                case 1:
+                    if (reader.type() == 0) state.timestamp = reader.varint();
+                    else reader.skip();
+                    break;
+                case 11:
+                    state.position = optionalInt64(reader, -1);
+                    break;
+                case 12:
+                    state.duration = optionalInt64(reader, -1);
+                    break;
+                case 13:
+                    if (reader.type() == 0) state.playing = reader.varint() != 0;
+                    else reader.skip();
+                    break;
+                case 14:
+                    if (reader.type() == 0) state.paused = reader.varint() != 0;
+                    else reader.skip();
+                    break;
+                // Only Keep repeat one reads 17 and 18: a shape it doesn't expect leaves its fields
+                // empty instead of failing the whole state the other extensions read.
                 case 17:
-                    // Only Keep repeat one reads it: a shape it doesn't expect leaves the flag off
-                    // instead of failing the whole state the other extensions read.
                     if (reader.type() == 2) {
                         try {
                             readOptions(reader.message(), state);
@@ -76,11 +104,52 @@ final class Esperanto {
                         reader.skip();
                     }
                     break;
+                case 18:
+                    if (reader.type() == 2) {
+                        try {
+                            readRestrictions(reader.message(), state);
+                        } catch (IOException e) {
+                            state.repeatTrackLocked.clear();
+                        }
+                    } else {
+                        reader.skip();
+                    }
+                    break;
                 default:
                     reader.skip();
             }
         }
         return state;
+    }
+
+    /** {@code Restrictions{9 disallow_toggling_repeat_track_reasons*}}. */
+    private static void readRestrictions(Wire.Reader restrictions, PlayerState state) throws IOException {
+        while (restrictions.next()) {
+            if (restrictions.field() == 9 && restrictions.type() == 2) {
+                state.repeatTrackLocked.add(restrictions.string());
+            } else {
+                restrictions.skip();
+            }
+        }
+    }
+
+    /** An {@code OptionalInt64{1 value}} field, or {@code fallback} when it isn't one. */
+    private static long optionalInt64(Wire.Reader reader, long fallback) throws IOException {
+        if (reader.type() != 2) {
+            reader.skip();
+            return fallback;
+        }
+        try {
+            Wire.Reader optional = reader.message();
+            long value = 0;
+            while (optional.next()) {
+                if (optional.field() == 1 && optional.type() == 0) value = optional.varint();
+                else optional.skip();
+            }
+            return value;
+        } catch (IOException e) {
+            return fallback;
+        }
     }
 
     private static void readOptions(Wire.Reader options, PlayerState state) throws IOException {
@@ -176,6 +245,18 @@ final class Esperanto {
         request.message(1, on);
         request.message(2, on);
         return request.toByteArray();
+    }
+
+    /** {@code SeekToRequest{3 position}}: back to the start of the track. */
+    static byte[] seekToStart() {
+        Wire.Writer request = new Wire.Writer();
+        request.varint(3, 0);
+        return request.toByteArray();
+    }
+
+    /** {@code SkipPrevRequest} with no fields: back to the track before. */
+    static byte[] skipPrev() {
+        return new byte[0];
     }
 
     /** {@code SetRepeatingTrackRequest{1 repeating_track}}: turns repeat one on or off, on builds that have it. */

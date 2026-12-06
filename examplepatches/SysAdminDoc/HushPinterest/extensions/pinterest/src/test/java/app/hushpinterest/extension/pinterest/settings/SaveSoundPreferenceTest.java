@@ -44,7 +44,7 @@ import app.hushpinterest.extension.pinterest.NativeDialogCapture;
 import app.hushpinterest.extension.pinterest.ui.SaveSound;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 
-/** #41: Pick a save sound, through Android's file picker and back. */
+/** #41: Pick a save sound, through Android's file picker and back, and #48's sound for saves into a board. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
 @SuppressWarnings("deprecation")
@@ -53,10 +53,14 @@ public class SaveSoundPreferenceTest {
     private static final String NAMED = "com.android.providers.media.documents";
     private static final String NAMELESS = "com.example.sounds";
     private static final String FIRST_PICK = "Pick a sound file for Custom save sound to play when you save a pin.";
+    private static final String FIRST_BOARD_PICK = "Plays when you save a pin into a board you choose, instead of the "
+            + "sound above. With none picked, the sound above plays there.";
 
     @After public void reset() {
         SaveSound.PICKED.resetToDefault();
         SaveSound.NAME.resetToDefault();
+        SaveSound.BOARD.file.resetToDefault();
+        SaveSound.BOARD.name.resetToDefault();
         Settings.CUSTOM_SAVE_SOUND.resetToDefault();
     }
 
@@ -64,13 +68,21 @@ public class SaveSoundPreferenceTest {
         void run(Activity activity, SaveSoundPreference row) throws Exception;
     }
 
+    private interface BothRows {
+        void run(Activity activity, SaveSoundPreference main, SaveSoundPreference board) throws Exception;
+    }
+
     private static void onRow(Check check) throws Exception {
+        onRows((activity, main, board) -> check.run(activity, main));
+    }
+
+    private static void onRows(BothRows check) throws Exception {
         // The media documents provider names its files, like the one the picker hands back on a phone.
         ShadowContentResolver.registerProviderInternal(NAMED, new NamedSounds());
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
             HushPinterestPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
-            check.run(activity, new SaveSoundPreference(page, activity));
+            check.run(activity, new SaveSoundPreference(page, activity), new SaveSoundPreference(page, activity, true));
         }
     }
 
@@ -180,6 +192,69 @@ public class SaveSoundPreferenceTest {
             assertEquals("Saving a pin will play Pinterest's sound again.", ShadowToast.getTextOfLatestToast());
             assertNull("going back opened no picker", shadowOf(activity).getNextStartedActivityForResult());
             assertEquals(FIRST_PICK, row.getSummary());
+        });
+    }
+
+    @Test public void theBoardRowPicksItsOwnSoundAndLeavesTheSaveSoundAlone() throws Exception {
+        onRows((activity, main, board) -> {
+            assertEquals("action_board_save_sound", board.getKey());
+            assertEquals("Pick a board save sound", board.getTitle());
+            assertEquals(FIRST_BOARD_PICK, board.getSummary());
+            ShadowActivity.IntentForResult started = tap(activity, board);
+            assertNotNull("no picker opened", started);
+            assertEquals("audio/*", started.intent.getType());
+            assertEquals(SaveSoundPreference.BOARD_PICK, started.requestCode);
+            assertNotEquals("its answer must not land on the save sound", SaveSoundPreference.PICK, started.requestCode);
+
+            Uri bell = sound(NAMED, "audio:42");
+            answer(activity, started, Activity.RESULT_OK, bell);
+            assertEquals(bell, SaveSound.BOARD.picked());
+            assertEquals("bell.ogg", SaveSound.BOARD.name());
+            assertNull("the save sound stays as it was", SaveSound.picked());
+            assertTrue("a sound just picked is meant to be heard", Settings.CUSTOM_SAVE_SOUND.savedValue());
+            assertEquals(List.of(bell), granted());
+            assertEquals("Saving into a board will play bell.ogg.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Saving a pin into a board plays bell.ogg. Tap to pick another sound or use the sound above again.",
+                    board.getSummary());
+            assertEquals("the save sound's row still offers its first pick", FIRST_PICK, main.getSummary());
+
+            Settings.CUSTOM_SAVE_SOUND.save(false);
+            assertEquals("bell.ogg is picked, but Custom save sound is off, so Pinterest's sound plays.", board.getSummary());
+        });
+    }
+
+    @Test public void oneFileForBothSoundsKeepsItsGrantUntilNeitherUsesIt() throws Exception {
+        onRows((activity, main, board) -> {
+            Uri chime = sound(NAMED, "audio:41");
+            answer(activity, tap(activity, main), Activity.RESULT_OK, chime);
+            answer(activity, tap(activity, board), Activity.RESULT_OK, chime);
+            assertEquals(chime, SaveSound.picked());
+            assertEquals(chime, SaveSound.BOARD.picked());
+
+            board.getOnPreferenceClickListener().onPreferenceClick(board);
+            AlertDialog menu = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("no menu", menu);
+            assertEquals("Pick another sound", menu.getListView().getAdapter().getItem(0).toString());
+            assertEquals("Use the sound above again", menu.getListView().getAdapter().getItem(1).toString());
+            shadowOf(menu).clickOnItem(1);
+            ShadowLooper.idleMainLooper();
+            assertNull(SaveSound.BOARD.picked());
+            assertEquals("the save sound still plays it", chime, SaveSound.picked());
+            assertEquals("so its grant stays", List.of(chime), granted());
+            assertEquals("Board saves will play the sound above again.", ShadowToast.getTextOfLatestToast());
+            assertEquals(FIRST_BOARD_PICK, board.getSummary());
+
+            answer(activity, tap(activity, board), Activity.RESULT_OK, chime);
+            main.getOnPreferenceClickListener().onPreferenceClick(main);
+            shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(1);
+            ShadowLooper.idleMainLooper();
+            assertNull(SaveSound.picked());
+            assertEquals("the board sound still plays it", List.of(chime), granted());
+
+            board.getOnPreferenceClickListener().onPreferenceClick(board);
+            shadowOf(ShadowAlertDialog.getLatestAlertDialog()).clickOnItem(1);
+            ShadowLooper.idleMainLooper();
+            assertTrue("nothing is held once neither sound uses the file", granted().isEmpty());
         });
     }
 

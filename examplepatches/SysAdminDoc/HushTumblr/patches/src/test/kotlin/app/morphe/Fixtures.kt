@@ -219,7 +219,7 @@ internal object Fixtures {
                     }
                 }
             }
-            ApkMerger().merge(splits, trusted, true, null, true, null, false)
+            ApkMerger().merge(splits, trusted, true, null, true, null)
             val expected = ZipFile(trusted).use { digests(it) { true } }
             val missing = expected.keys - merged.keys
             assertTrue("${apk.name} does not verify, and it has no ${missing.take(5)}, which the merge of ${bundle.name} holds",

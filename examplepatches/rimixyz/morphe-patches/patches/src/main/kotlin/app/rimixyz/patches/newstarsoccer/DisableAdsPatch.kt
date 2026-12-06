@@ -2,7 +2,8 @@ package app.rimixyz.patches.newstarsoccer
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCER
+import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NEWSTARSOCCER
+import app.rimixyz.patches.shared.verifyTarget
 
 private const val RETURN_VOID = "return-void"
 
@@ -22,10 +23,10 @@ val disableAdsInNssPatch = patch(
     description = "Blocks AdMob and DT Exchange/Fyber interstitial ads, removes the built-in promo interstitial, and hides the promotional \"Games we like\" button while keeping opt-in rewarded videos.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_NEWSTARSOCER)
+    compatibleWith(COMPATIBILITY_NEWSTARSOCCER)
 
     execute {
-        verifyNewStarSoccerTarget()
+        verifyTarget(COMPATIBILITY_NEWSTARSOCCER)
 
         // 1. Intersticiais de rede (AdMob e Fyber).
         AdMobInterstitialLoadFingerprint.method.addInstructions(0, RETURN_VOID)

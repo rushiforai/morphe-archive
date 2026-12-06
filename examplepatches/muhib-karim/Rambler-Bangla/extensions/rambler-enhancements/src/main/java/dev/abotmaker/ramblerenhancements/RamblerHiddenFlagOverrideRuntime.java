@@ -63,11 +63,11 @@ public final class RamblerHiddenFlagOverrideRuntime {
                     "agentic_dictation_enable_auto_parallel_retry",
                     "Rambler automatic retry",
                     "Retries eligible transient recognition failures automatically using cached audio.",
-                    true),
+                    RamblerEnhancementsSettings.DEFAULT_AUTO_PARALLEL_RETRY),
             new Entry(
                     "enable_jetson_in_toolbar",
-                    "Show Rambler in keyboard toolbar",
-                    "Keeps the Rambler voice typing entry visible in Gboard's toolbar.",
+                    "Keep Rambler in native toolbar",
+                    "Keeps the native Rambler voice typing entry visible in Gboard's toolbar.",
                     true),
             new Entry(
                     "agentic_dictation_persist_ui_on_keyboard_switch",
@@ -94,12 +94,17 @@ public final class RamblerHiddenFlagOverrideRuntime {
         return ENTRIES;
     }
 
-    /** Voice-dictation-only hidden flags displayed in Rambler Enhancements (keyboard & clipboard flags live in Patches). */
+    /**
+     * Voice-UI hidden flags displayed under "Rambler UI & live flags" in Dictation & reliability.
+     * Excludes keyboard/clipboard flags (in Patches) and {@code agentic_dictation_enable_auto_parallel_retry}
+     * (deduplicated into the single "Auto parallel retry" toggle in Session & reliability).
+     */
     public static List<Entry> voiceEntries() {
         java.util.ArrayList<Entry> filtered = new java.util.ArrayList<Entry>(ENTRIES.size());
         for (Entry entry : ENTRIES) {
             if ("enable_system_clipboard_direct_paste_for_quick_paste".equals(entry.flagName)
-                    || "enable_email_provider_completion".equals(entry.flagName)) {
+                    || "enable_email_provider_completion".equals(entry.flagName)
+                    || "agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)) {
                 continue;
             }
             filtered.add(entry);
@@ -142,7 +147,9 @@ public final class RamblerHiddenFlagOverrideRuntime {
             return;
         }
         for (Entry entry : ENTRIES) {
-            boolean enabled = isEnabled(context, entry.flagName, entry.defaultEnabled);
+            boolean enabled = "agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)
+                    ? RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context)
+                    : isEnabled(context, entry.flagName, entry.defaultEnabled);
             applyOverride(entry.flagName, enabled);
         }
     }

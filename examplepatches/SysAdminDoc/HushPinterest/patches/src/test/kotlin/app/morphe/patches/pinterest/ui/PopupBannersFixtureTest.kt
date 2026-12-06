@@ -43,12 +43,9 @@ class PopupBannersFixtureTest {
             val classes = read(build)
             val container = classes.single { it.type == EDUCATION_CONTAINER }
             val field = container.fields.single { it.type == BANNER_OVERLAY }
-            val show = container.methods.single { method ->
-                AccessFlags.STATIC.isSet(method.accessFlags) &&
-                    method.implementation?.instructions?.any { call ->
-                        (call as? ReferenceInstruction)?.reference?.toString()?.let { it.startsWith("$BANNER_OVERLAY->") && it.endsWith(LISTENER_SETTER) } == true
-                    } == true
-            }
+            val show = container.methods.single { it.isOnContainer() && it.setsListeners() }
+            // 14.45.0 showed it from a static method taking the container; 14.46.0 from an instance one.
+            assertTrue("${build.name}: the show method is the container's own", !AccessFlags.STATIC.isSet(show.accessFlags))
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             hidePopupBannersPatch.execute(context)
             for (flag in listOf("hidePopupBanners", "popupBanners")) assertEquals("${build.name}: $flag", 1, flag(context, flag))
@@ -65,8 +62,8 @@ class PopupBannersFixtureTest {
             val load = body[at - 2]
             assertEquals(build.name, Opcode.MOVE_OBJECT_FROM16, load.opcode)
             assertEquals(build.name, register, (load as OneRegisterInstruction).registerA)
-            val p0 = show.implementation!!.registerCount - show.parameterTypes.size
-            assertEquals("${build.name}: the container comes from the first parameter", p0, (load as TwoRegisterInstruction).registerB)
+            val p0 = show.implementation!!.registerCount - show.parameterTypes.size - 1
+            assertEquals("${build.name}: the container comes from this", p0, (load as TwoRegisterInstruction).registerB)
             val banner = body[at - 1]
             assertEquals(build.name, Opcode.IGET_OBJECT, banner.opcode)
             assertEquals(build.name, register, (banner as TwoRegisterInstruction).registerA)
@@ -103,7 +100,7 @@ class PopupBannersFixtureTest {
             container.sourceFile, container.annotations, container.fields.filterNot { it.type == BANNER_OVERLAY }, container.methods)
         val noShow = ImmutableClassDef(container.type, container.accessFlags, container.superclass, container.interfaces,
             container.sourceFile, container.annotations, container.fields,
-            container.methods.filterNot { AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.firstOrNull()?.toString() == EDUCATION_CONTAINER })
+            container.methods.filterNot { it.isOnContainer() && it.setsListeners() })
         val cases = linkedMapOf(
             "missing container" to (extension + classes.filter { it.type != EDUCATION_CONTAINER } to EDUCATION_CONTAINER),
             "missing banner field" to (extension + replaced(noField) to "the education container's banner field"),
@@ -196,3 +193,8 @@ class PopupBannersFixtureTest {
 
 /** The banner's listener setter as the clean 14.44.0 dex declares it: four click listeners, nothing back. */
 private val LISTENER_SETTER = "(" + "Landroid/view/View\$OnClickListener;".repeat(4) + ")V"
+
+/** True when the method sets the banner's four click listeners. */
+private fun Method.setsListeners() = implementation?.instructions?.any { call ->
+    (call as? ReferenceInstruction)?.reference?.toString()?.let { it.startsWith("$BANNER_OVERLAY->") && it.endsWith(LISTENER_SETTER) } == true
+} == true

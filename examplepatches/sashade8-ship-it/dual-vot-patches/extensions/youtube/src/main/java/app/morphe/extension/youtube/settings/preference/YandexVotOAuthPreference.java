@@ -67,7 +67,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.youtube.patches.voiceovertranslation.yandex.YandexVotApiClient;
 import app.morphe.extension.youtube.patches.voiceovertranslation.yandex.YandexVotAuthWebViewDialog;
-import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.YandexVoTSettings;
 
 /**
  * Custom preference for managing the Yandex OAuth token used by Voice Over Translation.
@@ -125,7 +125,7 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
      * Returns {@code true} if a non-empty OAuth token is currently saved.
      */
     private boolean isSignedIn() {
-        String token = Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
+        String token = YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
         return token != null && !token.isEmpty();
     }
 
@@ -215,7 +215,7 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
         editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         editText.setHint("y0_AgAAAAB...");
         // Pre-fill with current token if any
-        String currentToken = Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
+        String currentToken = YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
         if (currentToken != null && !currentToken.isEmpty()) {
             editText.setText(currentToken);
             editText.setSelection(currentToken.length());
@@ -284,7 +284,7 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
             }
 
             // Save the token
-            Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.save(token);
+            YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.save(token);
 
             // Load profile info
             String displayName = fetchDisplayName(token);
@@ -300,7 +300,7 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
      * Signs out: clears the token and cached profile, resets validation cache.
      */
     private void signOut() {
-        Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.save("");
+        YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.save("");
         YandexVotApiClient.clearTokenValidationCache();
         cachedDisplayName = null;
         updateUI();
@@ -315,7 +315,7 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
      * Updates the UI when done.
      */
     private void loadProfileAsync() {
-        String token = Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
+        String token = YandexVoTSettings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
         if (token == null || token.isEmpty()) return;
 
         Utils.runOnBackgroundThread(() -> {

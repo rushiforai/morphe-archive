@@ -522,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Profil gönderilerini liste olarak göster
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Birinin profilini açtığında doğrudan gönderilerine, tam gönderilerden oluşan kaydırılabilir bir listeye geçersin. Izgara için Geri'ye dön. Kendi profilin ızgara olarak kalır.
 Jump a profile's posts to a date	Profil gönderilerinde bir tarihe git
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Profilin üst çubuğuna bir takvim ekler. Bir gün seçtiğinde gönderi ızgarası o güne döner. En yenileri için aşağı çek.
-Open the profile's posts first	Önce profilin gönderilerini aç
 Still loading, try again	Hâlâ yükleniyor, tekrar dene
 Going to that date	O tarihe gidiliyor
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -1006,9 +1004,9 @@ Turn on Show if a profile follows you to use this choice.	Bu seçimi kullanmak i
 Show it as an icon at the top	Üstte simge olarak göster
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	Hesap seni takip ediyorsa profilin üstündeki menünün yanına yeşil bir onay işareti, etmiyorsa kırmızı bir çarpı koyar, yazının ya da çipin yerine. Instagram'ın ikiniz hakkında söylediği diğer her şeyi görmek için ona dokun.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Bir profilin yeniden paylaşımlarından açtığın reels'in altındaki Yorum ekle çubuğu. Yorum düğmesi yorumları açmaya devam eder.
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Bir profilin yeniden paylaşımlarından açtığın reels'in altındaki Yorum ekle çubuğunu gizler. Yorum düğmesi yorumları açmaya devam eder.
 Hide the comment bar on all reels	Tüm reels'te yorum çubuğunu gizle
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Reels sekmesindekiler dahil her reels'in altındaki Yorum ekle çubuğu. Yorum düğmesi yorumları açmaya devam eder.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Reels sekmesindekiler dahil her reels'in altındaki Yorum ekle çubuğunu gizler. Yorum düğmesi yorumları açmaya devam eder.
 Keep the comment bar's space	Yorum çubuğunun yerini koru
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	Reels sekmesi dışındaki reels'lerde, örneğin Keşfet'ten veya bir profilden açtıklarında, gizlenen yorum çubuğunun yerinde boş siyah bir şerit bırakır, böylece reels, düğmeleri ve ilerleme çubuğu aşağı kaymaz.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Birinin profilindeki menüye Kullanıcı adını kopyala, Tam adı kopyala ve Biyografiyi kopyala seçeneklerini ekler. Her biri metni hesapta olduğu gibi kopyalar.
@@ -1940,8 +1938,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	Hikayelerde Metni kopyala düğmesi
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Bir hikayenin üstüne, üç noktanın yanına Lens simgesi koyar. Dokunduğunda Google Lens ekranda görünenle açılır, böylece metni seçip kopyalayabilirsin.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Hikaye düğmeleri altta
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Görüldü olarak işaretle ve İndir düğmelerini hikayenin sağ altına, Beğen ve Paylaş'ın yanına, başparmağının olduğu yere taşır. Beğen ve Paylaş olmayan hikayeler onları üstte tutar.
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	Metni kopyala
@@ -3693,3 +3689,63 @@ Turn on Expand captions on reels to use this choice.	Bu seçimi kullanmak için 
 Endless carousel	Sonsuz çoklu gönderi
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Karusel gönderisinin son sayfasından ileri kaydırınca ilk sayfaya, ilk sayfadan geri kaydırınca son sayfaya gidersiniz.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	Aramada son hikayeleri gizle
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Yazmaya başlamadan önce Arama'daki Son hikaye daireleri satırını başlığıyla birlikte kaldırır. Liste olarak gösterilen son aramalar kalır.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Hikaye düğmelerinin yeri
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	Başlıkta
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Başparmağının yanında
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Hikaye menüsünde
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	Görüldü olarak işaretle ve İndir, hikayenin üstünde üç noktanın yanında durur.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Görüldü olarak işaretle ve İndir hikayeden çıkar ve üç nokta menüsünün satırları olur, Görüldü olarak işaretle en üstte.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Bu seçimi kullanmak için Görüldü olarak işaretle düğmesini veya Hikayelerde indirme düğmesini aç.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Görüldü işaretini geri al
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Görüldü olarak işaretlendi
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Artık görüldü olarak işaretli değil
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Hikaye menüsü, @1 bahsetme
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Etiket hikayeden çıkar. Sayısı hikayenin üç nokta menüsünün ilk satırı olur, @1 bahsetme gibi, ve listesi ekranın altından açılır. Kimseden bahsetmeyen bir hikayede bu satır olmaz.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	Menü sırası
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	Üç nokta menülerindeki öğeleri kendi sırana koy. Şu anda her menü Instagram'ın sırasını koruyor.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	Gönderiler ve reels %1$s ile başlar.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	Hikayeler %1$s ile başlar.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	Gönderiler ve reels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	Sonra Instagram'ın sırasıyla
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	%1$s öğesini yukarı taşı
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	%1$s öğesini aşağı taşı
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Bir öğeyi başa almak için yukarı taşı. Taşımadığın öğeler ardından Instagram'ın sırasıyla gelir.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Önce profilin gönderilerini ya da reel'lerini aç
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Profilin üst çubuğuna bir takvim ekler. Bir gün seçtiğinde gönderi ızgarası o güne döner ya da Reels sekmesi o güne kadar kayar. En yenileri için gönderilerde aşağı çek.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Bu profilde reel yok
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Bu en eski reel'leri
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Burada durdu, çok uzun sürdü
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	Sohbet fotoğraf ve videolarını kaydet
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Bir sohbette fotoğrafa veya videoya basılı tuttuğunda açılan menüye Kaydet ekler. Tek seferlik veya tekrar oynatılabilir gönderilenlerde, Sohbette tut açık olsa bile hiç görünmez.

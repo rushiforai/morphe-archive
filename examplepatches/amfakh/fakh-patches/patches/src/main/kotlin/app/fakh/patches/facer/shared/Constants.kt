@@ -20,8 +20,8 @@ object Constants {
         formFactor = FormFactor.MOBILE,
         targets = listOf(
             AppTarget(
-                version = "7.0.82_11172253_mobile_receiver.phone",
-                versionCode = 11172253,
+                version = "7.0.83_11172773_mobile_receiver.phone",
+                versionCode = 11172773,
                 description = "Phone",
             ),
         ),
@@ -38,6 +38,11 @@ object Constants {
             AppTarget(
                 version = "7.0.82_11172254_wear_receiver.watch",
                 versionCode = 11172254,
+                description = "Wear OS",
+            ),
+            AppTarget(
+                version = "7.0.83_11172774_wear_receiver.watch",
+                versionCode = 11172774,
                 description = "Wear OS",
             ),
         ),

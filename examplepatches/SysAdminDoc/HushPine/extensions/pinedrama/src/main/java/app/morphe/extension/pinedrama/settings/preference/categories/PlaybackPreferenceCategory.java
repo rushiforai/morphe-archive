@@ -105,6 +105,11 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(new TogglePreference(context, "Force original dub",
                     "Always play the video's own audio, never an AI dub.",
                     Settings.FORCE_ORIGINAL_DUB));
+            addPreference(new TogglePreference(context, "Original voices on dubbed copies",
+                    "With Force original dub on, a drama whose copy has the dub mixed into its "
+                            + "sound plays the original voices from a second copy of the video. "
+                            + "Uses more data, and can stutter on a slow connection.",
+                    Settings.ORIGINAL_SOUND_TRACK));
         }
         // None of these is auto-advance, and under its heading they read as parts of it: each keeps
         // you on the video you're on, paused behind the comments, held or stopped at its end, or

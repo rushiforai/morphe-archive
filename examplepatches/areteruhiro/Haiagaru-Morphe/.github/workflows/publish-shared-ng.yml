@@ -1,0 +1,89 @@
+name: Publish reviewed shared NG
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+
+concurrency:
+  group: reviewed-shared-ng
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'areteruhiro/Haiagaru-Morphe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the approved snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FEED_URL: 'https://script.google.com/macros/s/AKfycbwd-Rxh5FvA9ooSCgR7IAXVyJAKiQVSjfVaozM7nuBSN6YGOA_4E5Qu69bB8zRVwCk/exec?action=reviewed&reporter=1&globalIdentity=1&regex=1&matchModes=1&contributors=1'
+        run: |
+          python3 - <<'PY'
+          import base64
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import time
+          from urllib.request import urlopen
+
+          limit = 12 * 1024 * 1024
+          fields = {'id', 'board', 'boardName', 'kind', 'value', 'period', 'regex',
+                    'flags', 'votes', 'revoked', 'minLevel', 'minVotes', 'contributors'}
+
+          def fetch():
+              with urlopen(os.environ['FEED_URL'], timeout=70) as response:
+                  content = response.read(limit + 1)
+              if len(content) > limit:
+                  raise ValueError('Feed exceeds size limit')
+              feed = json.loads(content)
+              if (not isinstance(feed, dict) or set(feed) !=
+                  {'format', 'ok', 'full', 'revision', 'rules', 'nextOffset'} or
+                  feed['format'] != 1 or feed['ok'] is not True or feed['full'] is not True or
+                  feed['nextOffset'] is not None or type(feed['revision']) is not int or
+                  feed['revision'] < 0 or not isinstance(feed['rules'], list) or
+                  len(feed['rules']) > 20_000):
+                  raise ValueError('Invalid approved snapshot')
+              ids = set()
+              for rule in feed['rules']:
+                  if (not isinstance(rule, dict) or set(rule) != fields or
+                      not isinstance(rule['id'], str) or not re.fullmatch('[0-9a-f]{64}', rule['id']) or
+                      rule['id'] in ids or not isinstance(rule['contributors'], list) or
+                      not all(isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value)
+                              for value in rule['contributors'])):
+                      raise ValueError('Unexpected approved rule fields')
+                  ids.add(rule['id'])
+              return content, feed
+
+          for attempt in range(3):
+              try:
+                  content, feed = fetch()
+                  break
+              except (OSError, ValueError, TypeError):
+                  if attempt == 2:
+                      raise SystemExit('Apps Script did not return a valid approved snapshot')
+                  time.sleep(15 * (attempt + 1))
+
+          address = 'repos/areteruhiro/Haiagaru-Morphe/contents/rules/shared-ng.json'
+          metadata = subprocess.check_output(['gh', 'api', address + '?ref=dev', '--jq', '.sha'], text=True)
+          old_sha = metadata.strip()
+          if not re.fullmatch('[0-9a-f]{40}', old_sha):
+              raise SystemExit('Invalid destination blob SHA')
+          new_sha = hashlib.sha1(f'blob {len(content)}'.encode() + bytes(1) + content).hexdigest()
+          if old_sha == new_sha:
+              print(f"Approved revision {feed['revision']} already published")
+              raise SystemExit(0)
+          old_blob = subprocess.check_output(['gh', 'api', '-H', 'Accept: application/vnd.github.raw+json',
+              'repos/areteruhiro/Haiagaru-Morphe/git/blobs/' + old_sha])
+          if len(old_blob) > limit or json.loads(old_blob)['revision'] > feed['revision']:
+              raise SystemExit('Existing feed is newer or invalid')
+          payload = {'message': 'chore: update reviewed shared NG feed [skip ci]', 'branch': 'dev',
+                     'sha': old_sha, 'content': base64.b64encode(content).decode()}
+          subprocess.run(['gh', 'api', '--method', 'PUT', address, '--input', '-', '--jq', '.content.sha'],
+                         input=json.dumps(payload), text=True, check=True)
+          print(f"Published revision {feed['revision']} with {len(feed['rules'])} approved rules")
+          PY

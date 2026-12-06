@@ -106,6 +106,7 @@ public final class AudioQualityMonitor {
     public static void initialize(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext();
+        LastPlaybackQuality.initialize(app);
         try {
             if (AudioQualityFeatures.usbDacOutput()) {
                 AudioQualityBitPerfect.initialize(app);
@@ -226,6 +227,7 @@ public final class AudioQualityMonitor {
                         for (AudioDeviceInfo dev : removedDevices) {
                             if (dev != null && dev.isSink() && AudioQualityModels.isUsbDeviceType(dev.getType())) {
                                 AudioQualityBitPerfect.onUsbDeviceRemoved(dev);
+                                UsbDirectAudioEngine.onAudioDevicesRemoved();
                             }
                         }
                     }

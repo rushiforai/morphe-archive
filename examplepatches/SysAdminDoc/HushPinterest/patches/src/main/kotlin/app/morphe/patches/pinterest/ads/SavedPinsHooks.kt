@@ -36,7 +36,6 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SAVED_PINS = "$EXTENSION_PACKAGE/ads/SavedPins;"
-private const val HOME_MODEL = "Lcom/pinterest/feature/home/model/"
 private const val DYNAMIC_FEED = "Lcom/pinterest/legacy/feeds/DynamicFeed;"
 private const val HOME_POST_TEST = "android_hf_api_request_get_to_post"
 private const val COMPRESSED_FIELDS = "compressed_fields"
@@ -46,14 +45,20 @@ private const val HOME_FIELD_SET = "DYNAMIC_GRID_FEED_WITH_BOARD_FIELDS"
 internal class HomeFields(val request: Method, val after: Int, val register: Int)
 
 /**
+ * Home's request: the one method that reads both the GET-to-POST experiment and the compressed
+ * fields flag. It sat in com/pinterest/feature/home/model up to 14.45.0 (`o.d`); 14.46.0 flattened
+ * it into the root package (`j5m.b`), so the two strings are the anchor, not the package.
+ */
+private fun BytecodePatchContext.homeRequests(): List<Method> =
+    methodsWithString(HOME_POST_TEST).filter { COMPRESSED_FIELDS in it.strings() }
+
+/**
  * Home's request names an enum of field sets and asks one static method for the list that set spells
  * out, once, before it picks how to send it. Null when the build has no such request. Throws when it
  * has one this can't read.
  */
 internal fun BytecodePatchContext.homeFieldsOrNull(): HomeFields? {
-    val requests = methodsWithString(HOME_POST_TEST).filter {
-        it.definingClass.startsWith(HOME_MODEL) && COMPRESSED_FIELDS in it.strings()
-    }
+    val requests = homeRequests()
     if (requests.isEmpty()) return null
     val request = requests.one("Home's request")
     val set = request.fields().firstOrNull { it.name == HOME_FIELD_SET }?.type
@@ -83,20 +88,28 @@ internal class HomePage(val callback: Method, val after: Int, val register: Int,
 
 /** Null when the build has no such callback. Throws when it has one this can't read. */
 internal fun BytecodePatchContext.homePageOrNull(): HomePage? {
-    // A logging callback casts the page too, then drops it. The one that matters hands it back.
+    // A logging callback casts the page too, then drops it. The one that matters is handed the page
+    // as its one argument and hands it back. 14.46.0's merged dxg.invoke() also casts a page and
+    // passes it to Home's request, but reads it from its own field and answers Unit.
     fun casts(method: Method): List<IndexedValue<Instruction>> {
+        val implementation = method.implementation ?: return emptyList()
+        if (method.parameterTypes.size != 1 || !method.parameterTypes[0].startsWith("L")) return emptyList()
+        val argument = implementation.registerCount - 1
         val body = method.instructions()
         val returned = body.filter { it.opcode == Opcode.RETURN_OBJECT }.map { (it as OneRegisterInstruction).registerA }
         return body.withIndex().filter { (_, instruction) ->
             instruction.opcode == Opcode.CHECK_CAST && (instruction as ReferenceInstruction).reference.toString() == DYNAMIC_FEED &&
-                (instruction as OneRegisterInstruction).registerA in returned
+                (instruction as OneRegisterInstruction).registerA == argument && argument in returned
         }
     }
-    // Other feeds' callbacks cast and return their page too. Home's hands the page to Home's own model
-    // first. Up to 14.42.0 the callback sat in Home's model package; 14.43.0 merged it into a shared
-    // lambda class elsewhere, so the call is the anchor, not the package.
+    // Other feeds' callbacks cast and return their page too. Home's hands the page to the class that
+    // holds Home's request first (14.46.0: `h5m.invoke` calls `j5m.e(DynamicFeed, Integer)`). Up to
+    // 14.42.0 the callback sat in Home's model package; 14.43.0 merged it into a shared lambda class
+    // elsewhere, and 14.46.0 moved Home's model out of its package too, so the call is the anchor.
+    val home = homeRequests().mapTo(mutableSetOf()) { it.definingClass }
+    if (home.isEmpty()) return null
     fun handsToHome(method: Method) = method.calls().any { call ->
-        call.definingClass.startsWith(HOME_MODEL) && call.parameterTypes.any { it.toString() == DYNAMIC_FEED }
+        call.definingClass in home && call.parameterTypes.any { it.toString() == DYNAMIC_FEED }
     }
     val callbacks = mutableListOf<Method>()
     classDefForEach { owner ->

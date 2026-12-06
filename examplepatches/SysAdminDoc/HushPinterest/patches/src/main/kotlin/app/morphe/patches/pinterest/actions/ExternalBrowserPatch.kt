@@ -18,6 +18,7 @@ import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
+import app.morphe.patches.pinterest.misc.extension.isAppClass
 import app.morphe.patches.pinterest.misc.extension.parameterRegister
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireLocals
@@ -105,7 +106,7 @@ val externalBrowserPatch = bytecodePatch(
                 ) && it.returnType == "Lcom/pinterest/navigation/NavigationImpl;"
         } ?: throw PatchException("$PATCH: profile website navigation changed")
         val getter = references.distinct().singleOrNull {
-            it.definingClass.startsWith("Lcom/pinterest/api/model/") &&
+            isAppClass(it.definingClass) &&
                 it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
         } ?: throw PatchException("$PATCH: profile website getter changed")
         val about = Fingerprint(

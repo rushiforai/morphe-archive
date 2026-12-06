@@ -206,6 +206,7 @@ public final class ExternalBoardAuth {
     /** Native inline error labels do not go through AlertDialog or WebView. */
     public static void postingError(Object owner,CharSequence message) {
         Activity editor=activity(owner);
+        FiveChPostingHelp.offer(editor, targets.get(editor), message);
         BackgroundPostingUi.nativeErrorMessage(editor,message);
         observeFor(editor,message);
     }

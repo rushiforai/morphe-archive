@@ -56,14 +56,19 @@ public final class FakhSettings {
             for (Method method : items.getDeclaredMethods()) {
                 if (method.getName().equals("a") && method.getParameterTypes().length == 7) card = method;
             }
+            // The screen's row: a static method of a scope, a title string id, an icon, a click and a float.
             Method row = null;
             for (Method method : screen.getDeclaredMethods()) {
                 Class<?>[] types = method.getParameterTypes();
-                if (types.length == 4 && types[1] == int.class && types[2] == int.class && types[3].isInterface()) row = method;
+                if (types.length == 5 && types[1] == int.class && types[3].isInterface() && types[4] == float.class) row = method;
             }
             if (card == null || row == null) return;
+            // The icon of the Settings row, from the getter the patch found: a function of Jira's icon set.
+            Method iconGetter = composable(loader, accountIcon(), 1);
+            Object icon = iconGetter.invoke(null, Class.forName(
+                    "com.atlassian.jira.infrastructure.designsystem.foundation.icons.JiraIcons", true, loader).getField("INSTANCE").get(null));
             int title = context.getResources().getIdentifier("fakh_patches", "string", context.getPackageName());
-            int icon = context.getResources().getIdentifier("fakh_ic_patches", "drawable", context.getPackageName());
+            final Object unit = Class.forName("kotlin.Unit", true, loader).getField("INSTANCE").get(null);
             Class<?> clickType = row.getParameterTypes()[3];
             Object click = Proxy.newProxyInstance(loader, new Class<?>[] {clickType}, new InvocationHandler() {
                 @Override
@@ -72,7 +77,7 @@ public final class FakhSettings {
                     if (method.getDeclaringClass() == Object.class) return MaterialYou.objectMethod(proxy, method, args);
                     Activity activity = current.get();
                     FakhPatchesActivity.open(activity != null ? activity : AppRuntime.application());
-                    return null;
+                    return unit;
                 }
             });
             final Method rowMethod = row;
@@ -80,7 +85,7 @@ public final class FakhSettings {
                 @Override
                 public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
                     if (args == null || args.length != 1) return MaterialYou.objectMethod(proxy, method, args);
-                    rowMethod.invoke(null, args[0], title, icon, click);
+                    rowMethod.invoke(null, args[0], title, icon, click, 0.9f);
                     return null;
                 }
             });
@@ -260,6 +265,11 @@ public final class FakhSettings {
      * reads it from DefaultSearchTitleKt and returns it here.
      */
     static String textComposable() {
+        return "";
+    }
+
+    /** The icon getter of the Account screen's Settings row, as "class.method"; the patch returns it here. */
+    static String accountIcon() {
         return "";
     }
 

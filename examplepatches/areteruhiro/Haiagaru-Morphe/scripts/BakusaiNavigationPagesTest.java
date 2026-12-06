@@ -27,6 +27,13 @@ public final class BakusaiNavigationPagesTest {
   ok(BakusaiAccessError.code(Jsoup.parse(html("[ERROR_CODE:thr_res:759]",3,4)))==null,"quoted source error in real post is not an error page");
   try{new BakusaiAccessError("<script>");throw new AssertionError("unsafe code");}catch(IllegalArgumentException expected){checks++;}
   try{BakusaiPagination.thread(board,board.thread,html("スレ本文",1,2),url->html("スレ本文",1,2));throw new AssertionError("repeated pages must fail");}catch(IOException expected){checks++;}
+  var partial=BakusaiPagination.thread(board,board.thread,html("スレ本文",3,4),
+          url->error.replace("759","840"));
+  ok(partial.entries.get(0).body.contains("2件のレスが未取得")
+          &&partial.entries.get(0).body.contains("thr_res:840"),"upstream error and count appear once on the opening post");
+  ok(partial.entries.get(1).body.contains("No.1")&&partial.entries.get(2).body.contains("No.2")
+          &&!partial.entries.get(1).body.equals(partial.entries.get(2).body),"missing slots have distinct original numbers");
+  ok(partial.entries.get(3).body.equals("本文3")&&partial.entries.get(4).body.equals("本文4"),"downloaded replies unchanged");
   Path root=Path.of("build/bakusai-8520877");String real=Files.readString(root.resolve("source.html"));
   var reported=BakusaiPagination.thread(board,board.thread,real,url->{var m=java.util.regex.Pattern.compile("/p=([0-9]+)/tp=1/$").matcher(url);if(!m.find())throw new AssertionError(url);try{return Files.readString(root.resolve("native-page-"+m.group(1)+".html"));}catch(IOException e){throw e;}});
   ok(reported.entries.size()==552,"actual 551 responses plus opening retain original slots");

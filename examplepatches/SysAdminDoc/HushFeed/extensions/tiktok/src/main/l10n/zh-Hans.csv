@@ -153,9 +153,8 @@ A press on Share under a video copies its link instead of opening the share shee
 "A screen's layout is recorded. Export the diagnostic report to send it, or tap to record another.",屏幕的布局被记录。导出诊断报告以发送它，或点击以记录另一个报告.
 "A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.",信息流上的一个小标签显示了今天预算剩余的分钟或视频，以接近耗尽的为准.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.,当“为你推荐”显示时，点击“主页”或“为你推荐”选项卡不再重新加载它。你正在观看的视频将保留.
-A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,当你返回应用程序而不是重新开始时，你暂停的视频将保持暂停状态。你留下的游戏将照常开始。它适用于 Android 10 及更高版本.
+A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,你暂停的视频在你返回应用或关闭评论中的图片时会保持暂停，不会重新开始播放。你离开时正在播放的视频会照常播放。此功能适用于 Android 10 及更高版本.
 A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.,可以点击某人在评论中留下的网址，而无需手动复制。点击评论中的其他任何地方仍然会执行它所做的操作.
-AI Self,人工智能自我
 AI-generated posts,AI 生成的帖子
 About,关于
 About %1$s of storage at this limit,在此限制下大约有 %1$s 的存储空间
@@ -3064,7 +3063,6 @@ Show how long a LIVE has been on,显示 LIVE 已开播多久
 "Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.",在直播间加一行小字，显示主播已经直播了多久，从直播间开始时算起。如果也开着直播间 ID，这一行在它下面。点按这一行可把它缩成一个小点.
 LIVE for %1$s,已直播 %1$s
 %1$s watching,%1$s 人在看
-Open %1$s's profile,打开 %1$s 的主页
 Show exact LIVE battle scores,显示准确的 LIVE PK 分数
 "In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.",在 LIVE PK 中，TikTok 会限制观众看到的高分，而主播能看到完整数字。开启后，PK 进度条和连麦窗口都会显示完整分数.
 Start LIVEs at,LIVE 起始画质
@@ -3403,3 +3401,43 @@ What to do,怎么办
 "Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Hushfeed while you wait.",在 TikTok 中打开封禁通知并点击“申诉”。如果通知已不见，请前往“设置和隐私”，然后“报告问题”，并请求复核。等待期间请暂停 Hushfeed.
 TikTok's help page for banned accounts,TikTok 关于被封禁账号的帮助页面
 Read the warning from the top of these settings again,再次阅读设置顶部的警告
+Schedule posts,定时发布
+"Shows TikTok's own Schedule option on the post page, so you can pick a date and time for a post. TikTok's servers still decide whether a scheduled post goes up.",在发布页显示 TikTok 自己的定时发布选项，让你为帖子选择日期和时间。定时帖子能否发布仍由 TikTok 的服务器决定.
+Open shared links privately,私密打开分享链接
+"A TikTok link you open from another app loses the parts that say who shared it, so TikTok isn't told whose share you opened. Short links are opened on this phone first, without your account. Needs Ghost mode on.",从其他应用打开的 TikTok 链接会去掉说明分享者的部分，因此 TikTok 不会知道你打开的是谁的分享。短链接会先在这部手机上打开，不使用你的账号。需要开启幽灵模式.
+Link opened the usual way,已按常规方式打开链接
+Open profile,打开主页
+Show %1$s's profile card,显示 %1$s 的资料卡
+Stories tray shows,故事托盘显示
+Stories and LIVEs,故事和直播 (LIVE)
+Stories only,仅故事
+LIVEs only,仅直播 (LIVE)
+The trays at the top of the Inbox and the Following feed. Your own circle always stays.,收件箱和关注动态顶部的托盘。你自己的圆圈始终保留.
+Story circle size,故事圆圈大小
+The circles in the trays at the top of the Inbox and the Following feed. The names under them keep their size.,收件箱和关注动态顶部托盘中的圆圈。圆圈下方的名字保持原来的大小.
+Story ring color,故事圆环颜色
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.,你还没看过的故事周围的圆环。已看过的故事圆环保持灰色.
+Hide Thoughts in the Inbox,在收件箱中隐藏想法
+"The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.",故事托盘中的想法圆圈会连同便签气泡一起消失。头像上方的气泡由“隐藏对个人资料的想法”隐藏.
+Count my likes and follows,统计我的点赞和关注
+"After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.",每次你点赞或关注后，都会有一条简短提示，告诉你过去 24 小时内发出了多少个。取消点赞和取消关注不计入。计数只保存在这部手机上.
+Daily like limit,每日点赞上限
+Daily follow limit,每日关注上限
+Wait between likes and follows,点赞和关注之间的等待时间
+"A reminder you set for yourself, not one from TikTok. The note after each like says when you're close to it and when you've reached it, and the like still goes through. It needs Count my likes and follows on.",这是你给自己设的提醒，不是 TikTok 的限制。每次点赞后的提示会告诉你何时接近、何时达到这个数，点赞照常发出。需要开启“统计我的点赞和关注”.
+"A reminder you set for yourself, not one from TikTok. The note after each follow says when you're close to it and when you've reached it, and the follow still goes through. It needs Count my likes and follows on.",这是你给自己设的提醒，不是 TikTok 的限制。每次关注后的提示会告诉你何时接近、何时达到这个数，关注照常发出。需要开启“统计我的点赞和关注”.
+"A like from the heart or a double tap, or a tap on Follow, that comes sooner than this after your last like or follow doesn't go through, and a note asks you to wait. Unlikes and unfollows aren't held.",通过爱心或双击点赞，或点按“关注”，如果距上次点赞或关注还不到这段时间，就不会发出，并会提示你稍等。取消点赞和取消关注不受限制.
+%1$d likes a day,每天 %1$d 个赞
+%1$d follows a day,每天关注 %1$d 人
+1 second,1 秒
+2 seconds,2 秒
+3 seconds,3 秒
+5 seconds,5 秒
+"Likes today: %1$d, follows: %2$d",今日点赞：%1$d，关注：%2$d
+%1$d of %2$d likes today. Limit reached.,今日点赞 %1$d/%2$d。已达到上限.
+%1$d of %2$d follows today. Limit reached.,今日关注 %1$d/%2$d。已达到上限.
+%1$d of %2$d likes today. Close to your limit.,今日点赞 %1$d/%2$d。快到上限了.
+%1$d of %2$d follows today. Close to your limit.,今日关注 %1$d/%2$d。快到上限了.
+%1$d of %2$d likes today,今日点赞 %1$d/%2$d
+%1$d of %2$d follows today,今日关注 %1$d/%2$d
+Wait a moment before your next like or follow,请稍等片刻再点赞或关注

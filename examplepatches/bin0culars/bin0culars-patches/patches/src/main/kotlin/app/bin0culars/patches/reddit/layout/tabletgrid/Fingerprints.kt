@@ -2,12 +2,15 @@ package app.bin0culars.patches.reddit.layout.tabletgrid
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.anyInstruction
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private val MASONRY_PARAMETERS =
+private val MASONRY_PARAMETERS_V45 =
     listOf(
         "L",
         "L",
@@ -24,6 +27,29 @@ private val MASONRY_PARAMETERS =
         "I",
         "I",
     )
+
+private val MASONRY_PARAMETERS_V49 =
+    listOf(
+        "L",
+        "L",
+        "Lkotlin/jvm/functions/Function1;",
+        "L",
+        "L",
+        "F",
+        "L",
+        "Landroidx/compose/runtime/internal/a;",
+        "L",
+        "Lkotlin/jvm/functions/Function2;",
+        "L",
+        "I",
+    )
+
+private val MASONRY_SHAPES = listOf(MASONRY_PARAMETERS_V45, MASONRY_PARAMETERS_V49)
+
+private fun isMasonryShape(types: List<String>) =
+    MASONRY_SHAPES.any { shape ->
+        shape.size == types.size && shape.zip(types).all { (expected, actual) -> actual.startsWith(expected) }
+    }
 
 internal fun firstParameterIndex(parameters: List<String>, type: String): Int {
     val index = parameters.indexOfFirst { it == type }
@@ -87,16 +113,22 @@ object MasonryFeedFingerprint : Fingerprint(
     definingClass = "Lcom/reddit/feeds/ui/composables/feed/",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = MASONRY_PARAMETERS,
+    custom = { method, _ -> isMasonryShape(method.parameterTypes.map { it.toString() }) },
 )
 
 object SearchMasonryCallFingerprint : Fingerprint(
     filters =
     listOf(
         string("search_screen_surface"),
-        methodCall(
-            parameters = MASONRY_PARAMETERS,
-            returnType = "V",
+        anyInstruction(
+            methodCall(
+                parameters = MASONRY_PARAMETERS_V45,
+                returnType = "V",
+            ),
+            methodCall(
+                parameters = MASONRY_PARAMETERS_V49,
+                returnType = "V",
+            ),
         ),
     ),
 )
@@ -105,4 +137,29 @@ object StaggeredCellsFingerprint : Fingerprint(
     name = "<init>",
     parameters = listOf("I"),
     filters = listOf(string("grid with no rows/columns")),
+)
+
+object NestedScrollInteropFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "L",
+    parameters = listOf("Landroid/view/View;", "L", "I"),
+    filters =
+    listOf(
+        fieldAccess(definingClass = "Landroidx/compose/ui/platform/AndroidCompositionLocals_androidKt;"),
+    ),
+)
+
+object GridScrollConnectionFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    custom = { method, classDef ->
+        classDef.fields.any { it.type == "Landroidx/compose/foundation/lazy/staggeredgrid/b;" } &&
+            method.implementation?.instructions?.any { inst ->
+                val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference
+                ref != null &&
+                    ref.definingClass.startsWith("Lcom/reddit/feeds/ui/composables/feed/") &&
+                    ref.parameterTypes.getOrNull(2)?.toString() == "Landroidx/compose/foundation/lazy/b;"
+            } == true
+    },
 )

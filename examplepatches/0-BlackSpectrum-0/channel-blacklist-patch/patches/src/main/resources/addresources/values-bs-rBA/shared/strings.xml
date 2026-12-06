@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
+    Copyright 2026 Morphe.
+    https://github.com/MorpheApp/morphe-patches
 
     Strings with new lines must be raw strings where they're wrapped in quotes and new lines are not encoded.
     Raw strings still require escaping embedded double quotes but escaping embedded single quotes is optional.
@@ -56,6 +58,13 @@ Second \"item\" text"</string>
   <string name="morphe_settings_name_custom_item">Prilagođeno</string>
   <string name="morphe_settings_name_custom_item_hint">Unesite naziv</string>
   <string name="morphe_settings_name_empty_warning">Naziv ne može biti prazan</string>
+  <string name="morphe_settings_new_indicator_days_title">Istakni nova podešavanja</string>
+  <string name="morphe_settings_new_indicator_days_summary">Broj dana tokom kojih se tačka prikazuje pored postavki i opcija dodanih ažuriranjem</string>
+  <string name="morphe_settings_new_indicator_days_off">Isključeno</string>
+  <string name="morphe_settings_new_indicator_clear_title">Označi sve postavke kao viđene</string>
+  <string name="morphe_settings_new_indicator_clear_summary">Ukloni tačku sa svih novih postavki i opcija</string>
+  <string name="morphe_settings_new_indicator_clear_dialog_title">Označiti sve postavke kao viđene?</string>
+  <string name="morphe_settings_new_indicator_clear_dialog_message">Tačka je uklonjena sa svih novih postavki i opcija. Postavke dodane budućim ažuriranjima će i dalje biti istaknute.</string>
   <string name="morphe_show_menu_icons_title">Prikaži Morphe ikone menija</string>
   <string name="morphe_settings_menu_copy_path">Kopirano: %s</string>
   <string name="morphe_language_title">Morphe jezik</string>
@@ -90,6 +99,7 @@ Da biste preveli nove jezike ili poboljšali postojeće prevode, posjetite morph
   <!-- Spoken name of the button in the header that opens the menu of periods -->
   <string name="morphe_settings_about_contributors_period_menu">Vremenski period</string>
   <!-- Under the title of the contributors, how many are listed for the period picked. %s is the number -->
+  <string name="morphe_settings_about_contributors_count">%s korisnika</string>
   <!-- People who donate to Morphe -->
   <string name="morphe_settings_about_supporters">Prilikaši</string>
   <string name="morphe_settings_about_supporters_summary">Podrška na Open Collectivu</string>

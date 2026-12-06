@@ -6,6 +6,7 @@ import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT_UNTIL_47
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.patch
 
@@ -18,6 +19,7 @@ val anonymousBrowsingPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT_UNTIL_47)
+    category(PatchCategory.PRIVACY)
     dependsOn(binocularsModsSettingsPatch)
     extendWith("extensions/extension.mpe")
     execute {

@@ -11,7 +11,8 @@ import app.morphe.patches.nicovideo.shared.Constants.COMPATIBILITY_NICOVIDEO
  * premium invitation instead of enabling the seamless/background player)
  * and for the PiP availability flag computed in the same state.
  *
- * w6.e() is a suspend function returning Object (a boxed Boolean), so the
+ * The premium check (see PremiumCheckFingerprint) is a suspend function
+ * returning Object (a boxed Boolean), so the
  * patch returns Boolean.TRUE through the normal return path. The coroutine
  * state machine inside is bypassed entirely, which is safe here because
  * the method's only job is producing that Boolean.

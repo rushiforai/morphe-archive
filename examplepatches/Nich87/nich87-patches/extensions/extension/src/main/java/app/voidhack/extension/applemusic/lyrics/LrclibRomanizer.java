@@ -65,7 +65,8 @@ final class LrclibRomanizer {
                 if (text == null) return null;
             }
             String romanized = transliterator.transliterate(text).trim();
-            if (romanized.isEmpty() || romanized.equals(line.trim()) || hasNonLatinLetters(romanized)) return null;
+            if (romanized.isEmpty() || hasNonLatinLetters(romanized)
+                    || sameVisibleLatinReading(line.trim(), romanized)) return null;
             List<TimedPronunciation.Word> words = parts == null ? Collections.emptyList()
                     : TimedPronunciation.align(line, parts, spans, transliterator::transliterate, romanized);
             return new TimedPronunciation.Reading(romanized, words);
@@ -73,6 +74,27 @@ final class LrclibRomanizer {
             Log.w(TAG, "Could not romanize a lyric line", e);
             return null;
         }
+    }
+
+    // Some English lyrics contain a Cyrillic lookalike inside a Latin word. Only
+    // suppress the guide if ICU's entire reading matches the visible original.
+    private static boolean sameVisibleLatinReading(String original, String reading) {
+        if (original.length() != reading.length()) return false;
+        for (int i = 0; i < original.length(); i++) {
+            char source = original.charAt(i);
+            if (source == reading.charAt(i)) continue;
+            // Cyrillic А Е І Ј О Ѕ and their lowercase forms.
+            int twin = "АЕІЈОЅаеіјоѕ".indexOf(source);
+            if (twin < 0 || "AEIJOSaeijos".charAt(twin) != reading.charAt(i)) return false;
+            boolean latinBefore = i > 0 && isLatin(original.codePointBefore(i));
+            boolean latinAfter = i + 1 < original.length() && isLatin(original.codePointAt(i + 1));
+            if (!latinBefore && !latinAfter) return false;
+        }
+        return true;
+    }
+
+    private static boolean isLatin(int codePoint) {
+        return Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.LATIN;
     }
 
     private static String japaneseReading(String text, Tokenizer tokenizer, List<TimedPronunciation.Part> parts) {

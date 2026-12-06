@@ -597,7 +597,6 @@ Loaded-value file export failed	Yüklənmiş dəyər faylının ixracı alınmad
 Loading gates…	Qapılar yüklənir…
 Location-tagged videos	Məkan etiketli videolar
 Lock today's budget	Bugünkü büdcəni kilidləyin
-Logging, hook status and reports	Qeydiyyat, qoşulma statusu və hesabatlar
 Long press	Uzun basma
 Lowest	Ən aşağı
 Manager	Menecer
@@ -1678,7 +1677,6 @@ Unknown resolution	Ayırdetmə bilinmir
 Your settings	Parametrlərin
 Report a problem	Problem barədə bildirin
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Versiyalarınız və ayarlarınız artıq doldurulmuş GitHub hesabatını açır. Nə baş verdiyini əlavə edin.
-Support HushPine	HushPine-i dəstəkləyin
 No app on this phone opens web links	Bu telefonda veb keçidləri açan tətbiq yoxdur
 # context: a heading on the settings home page, over HushPine's status, Pause, Diagnostics, About, Report a problem and Support; the app's name, usually kept as is
 HushPine	HushPine
@@ -1849,6 +1847,8 @@ Force dub	Dublajı məcburi et
 Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.	Dublaj sönülü olsa belə, videoda olan siyahınızdakı ilk dublajı həmişə işlədir. Heç biri olmayan video adi qaydada oynayır.
 Force original dub	Orijinal səsi məcburi et
 Always play the video's own audio, never an AI dub.	Həmişə videonun öz səsini oynadır, heç vaxt AI dublajını yox.
+Original voices on dubbed copies	Dublyajlı nüsxələrdə orijinal səslər
+With Force original dub on, a drama whose copy has the dub mixed into its sound plays the original voices from a second copy of the video. Uses more data, and can stutter on a slow connection.	Orijinal səsi məcburi et açıq olanda, səsinə dublyaj qarışmış nüsxədən oynayan dram orijinal səsləri videonun ikinci nüsxəsindən oynadır. Daha çox data işlədir və yavaş bağlantıda ilişə bilər.
 Hide videos without a preferred subtitle	Üstün tutulan altyazısı olmayan videoları gizlət
 Hides videos with no subtitle from Subtitle priority in Playback, and that includes videos with no subtitles at all. If a whole page would be hidden, one video stays so the feed keeps loading. Does nothing while the list is empty.	Oxutma bölməsindəki Altyazı üstünlüyü siyahısından altyazısı olmayan videoları, o cümlədən heç altyazısı olmayanları gizlədir. Bütün səhifə gizlənəcəksə, lentin yüklənməyə davam etməsi üçün bir video qalır. Siyahı boş olanda heç nə etmir.
 Hide videos without a preferred dub	Üstün tutulan dublajı olmayan videoları gizlət
@@ -1863,3 +1863,35 @@ Tap the tab you're on to go back to the top	Yuxarı qayıtmaq üçün olduğunuz
 Tapping the tab you're already on in History or Favorites takes that list back to its first row.	Tarixçə və ya Sevimlilərdə artıq olduğunuz taba toxunduqda həmin siyahı ilk sırasına qayıdır.
 Search History and Favorites	Tarixçə və Sevimlilərdə axtarış
 Puts a search bar above these lists. It looks through the whole list, loading the rest as it goes, and tapping a result opens it.	Bu siyahıların üstünə axtarış zolağı qoyur. Bütün siyahını nəzərdən keçirir, qalanını yolda yükləyir, nəticəyə toxunduqda isə onu açır.
+# context: the redesigned settings main page. Group titles over the category cards, the tools at the bottom (Export, Import, Support, the grid or list switch) and the About row that shows the notice again
+About your PineDrama account	PineDrama hesabınız haqqında
+Content	Məzmun
+Media and storage	Media və yaddaş
+Look	Görünüş
+Pause and diagnostics	Fasilə və diaqnostika
+Pause HushPine, logging, hook status and reports	HushPine-i durdurun, qeydiyyat, qoşulma statusu və hesabatlar
+Export settings	Ayarları ixrac edin
+Import settings	Ayarları idxal edin
+Support	Dəstək
+Show all settings as a list	Bütün ayarları siyahı şəklində göstərin
+Show categories as a grid	Kateqoriyaları şəbəkə şəklində göstərin
+Read the warning from the top of these settings again	Bu ayarların yuxarısındakı xəbərdarlığı yenidən oxu
+# context: the Reset row at the end of each settings page, its two toasts, the green button under a page when a change needs PineDrama to restart, and the red line under a switch that changes what the app tells TikTok
+Reset to defaults	Defolt ayarlara qaytarın
+Page reset to defaults	Səhifə defolt ayarlara qaytarıldı
+This page is already at its defaults	Bu səhifə artıq defolt ayarlardadır
+Tap to apply changes	Dəyişiklikləri tətbiq etmək üçün toxunun
+TikTok can see this.	TikTok bunu görə bilər.
+# context: the If your account gets suspended row and the steps it opens. The help page is TikTok's, since TikTok makes PineDrama and PineDrama has no help center of its own
+If your account gets suspended	Hesabınız dayandırılarsa
+What to do	Nə etməli
+TikTok's help page for banned accounts	TikTok-un bloklanmış hesablar üçün kömək səhifəsi
+# context: the help sheet behind a switch's ?. On names a switch's on state under its picture; the Picture line is read aloud by screen readers: the setting's name, then its two ends (Off, then On)
+On	Açıq
+Picture: %1$s, %2$s, then %3$s	Şəkil: %1$s, %2$s, sonra %3$s
+# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far
+TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.	TikTok, PineDrama-nın arxasında duran şirkət, öz tətbiqlərinin bu kimi dəyişdirilmiş versiyalarına icazə vermir. İndiyədək HushPine istifadə etdiyinə görə bloklanan PineDrama hesabı barədə heç bir bildiriş görməmişik. Qırmızı ! olan açarlar tətbiqin TikTok-a dediklərini dəyişir, ona görə də onlar açıq olanda TikTok bunu görə bilər. Ehtiyatlı olmaq istəyirsinizsə, onları söndürülmüş saxlayın.
+# context: the steps under If your account gets suspended. Appeal is the button on PineDrama's ban notice, written as TikTok labels it in this language; the help page below is TikTok's, since PineDrama has none
+Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.	PineDrama-da bloklama bildirişini açın və təklif edirsə, Appeal düyməsinə toxunun. PineDrama-nı TikTok hazırlayır və onun aşağıdakı kömək səhifəsi yoxlamanın necə getdiyini izah edir. Gözləyərkən HushPine-i durdurun.
+# context: what screen readers say for a setting an update added, next to its dot; %1$s is the setting's title
+%1$s, new	%1$s, yeni

@@ -143,10 +143,11 @@ final class MobileMediaPolicy {
         if(IMAGE.equals(key)&&!p.contains(key)&&p.contains("urlImageFetchEnabled")&&!p.getBoolean("urlImageFetchEnabled",true))return 1;
         return value>=0&&value<=(IMAGE.equals(key)?3:2)?value:(IMAGE.equals(key)?3:2);
     }
-    static boolean allowed(String key){int mode=configured(key);return mode==0||IMAGE.equals(key)&&mode==3||mode==2&&wifi();}
+    static boolean manualMediaOnly(){return FeatureSwitches.enabled(MediaCacheMaintenance.MANUAL_FETCH,false);}
+    static boolean allowed(String key){if(manualMediaOnly())return false;int mode=configured(key);return mode==0||IMAGE.equals(key)&&mode==3||mode==2&&wifi();}
     static int videoConfigured(){Context c=Haiagaru.applicationContextForExtension();if(c==null)return 4;SharedPreferences p=c.getSharedPreferences(WacchoiSearchOptions.PREFS,0);return p.getInt("urlVideoFetchMode",p.getInt("mediaAutoFetchMode",2)==3?3:4);}
     static int gifConfigured(){Context c=Haiagaru.applicationContextForExtension();return c==null?6:c.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getInt(GifAutoFetchPolicy.KEY,6);}
-    static boolean manualVideoOnly(){int mode=videoConfigured();return (mode==4||mode==5)&&!wifi();}
+    static boolean manualVideoOnly(){if(manualMediaOnly())return true;int mode=videoConfigured();return (mode==4||mode==5)&&!wifi();}
     static int videoMode(int configured,boolean wifi){
         if(configured==WIFI_MEDIA_AND_THUMBNAIL)return wifi?1:3;
         if(configured==WIFI_MEDIA_ONLY)return wifi?2:3;

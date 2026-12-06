@@ -1,10 +1,17 @@
+/*
+ * Copyright 2026 IMXEren.
+ * https://gitlab.com/IMXEren/mix-patches
+ *
+ * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
+ */
+
 package app.mix.patches.all.firebase.installations
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 
 @Suppress("unused")
-val spoofAndroidCertPatch = bytecodePatch(
+val spoofAndroidCertPatch = patch(
     name = "Spoof Firebase certificate hash",
     description = "Spoofs the app's package certificate hash used by Firebase Installations " +
             "so that push notifications, remote config, and other Firebase services continue to " +

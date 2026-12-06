@@ -1,6 +1,6 @@
 # Jira
 
-Patches for the Jira app (`com.atlassian.android.jira.core`, version `2026.23.5`, APKM from APKMirror).
+Patches for the Jira app (`com.atlassian.android.jira.core`, versions `2026.23.5` and `2026.23.6`, APKM from APKMirror).
 
 ## Patches
 
@@ -32,5 +32,5 @@ java -jar morphe-desktop-1.19.1-all.jar patch -p patches/build/libs/patches-<ver
 
 ## Getting the APK
 
-Download the `2026.23.5` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
+Download the `2026.23.6` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
 so it can take you to that page.

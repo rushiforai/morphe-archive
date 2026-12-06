@@ -2,7 +2,7 @@
 
 How a Rambler Bangla release is built, verified, signed, and published.
 
-## Release checklist (`v34.x` Morphe Suite)
+## Release checklist (`v37.2.0` Morphe Suite)
 
 1. **Bump version & sync metadata:**
    - Update `version` in `gradle.properties`.
@@ -26,6 +26,7 @@ How a Rambler Bangla release is built, verified, signed, and published.
      ./gradlew --no-daemon \
        :extensions:extension:syncExtension \
        :extensions:calculator:testDebugUnitTest \
+       :extensions:calculator:lintDebug \
        :extensions:calculator:syncExtension \
        :extensions:rambler-enhancements:testDebugUnitTest \
        :extensions:rambler-enhancements:lintDebug \
@@ -37,6 +38,7 @@ How a Rambler Bangla release is built, verified, signed, and published.
      ./gradlew --no-daemon :extensions:extension:testDebugUnitTest \
        --tests "dev.jason.gboardpatches.extension.advancedvoice.*" \
        --tests "dev.jason.gboardpatches.extension.rambler.*" \
+       --tests "dev.jason.gboardpatches.extension.settings.*" \
        --tests "dev.jason.gboardpatches.extension.swiftkey.*"
      ```
 

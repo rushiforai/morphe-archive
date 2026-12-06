@@ -1,6 +1,13 @@
+/*
+ * Copyright 2026 IMXEren.
+ * https://gitlab.com/IMXEren/mix-patches
+ *
+ * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
+ */
+
 package app.mix.native
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -8,15 +15,11 @@ import kotlin.test.assertTrue
 
 class NativeLibPatchTest {
     @Test
-    fun buildsAResourcePatchWithNormalMetadata() {
-        val dependency = resourcePatch(name = "dependency")
-        val patch = nativeLibPatch(
-            name = "native",
-            description = "Native test patch",
-            default = false,
-        ) {
-            libraries("libtest.so")
+    fun buildsANativePatchWithNormalMetadata() {
+        val dependency = patch(name = "dependency")
+        val patch = patch(name = "native", description = "Native test patch", default = false) {
             dependsOn(dependency)
+            executeNative("libtest.so") { }
         }
 
         assertEquals("native", patch.name)
@@ -28,7 +31,7 @@ class NativeLibPatchTest {
     @Test
     fun requiresAtLeastOneLibrary() {
         assertFailsWith<IllegalArgumentException> {
-            nativeLibPatch(name = "invalid")
+            patch(name = "invalid") { executeNative { } }
         }
     }
 }

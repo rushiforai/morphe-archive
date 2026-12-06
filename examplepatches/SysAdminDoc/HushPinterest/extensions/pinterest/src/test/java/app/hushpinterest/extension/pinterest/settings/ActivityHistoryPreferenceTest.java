@@ -164,20 +164,59 @@ public class ActivityHistoryPreferenceTest {
         assertEquals(text("No comments in the list."), message(list));
     }
 
-    @Test public void aTapOpensThePinInPinterestAndTheListStays() {
+    /**
+     * #48 item 14: Pinterest shows the pin in the activity the settings sit over, so a tap that left
+     * the list and the settings screen open looked like it did nothing. Both close for the pin now.
+     */
+    @Test public void aTapOpensThePinAndClosesTheListAndTheSettingsOverIt() {
         likedCommentedAndReplied();
+        SettingsDialog settings = showSettings();
         AlertDialog list = open();
         click(entries(list), 2);
         ShadowLooper.idleMainLooper();
         Intent pin = Shadows.shadowOf(controller.get()).getNextStartedActivity();
         assertNotNull("a tap opened nothing", pin);
         assertEquals(Intent.ACTION_VIEW, pin.getAction());
-        assertEquals("https://www.pinterest.com/pin/123/", pin.getDataString());
+        assertEquals("a like opens the pin alone", "https://www.pinterest.com/pin/123/", pin.getDataString());
         assertEquals(controller.get().getPackageName(), pin.getPackage());
         assertTrue(pin.hasCategory(Intent.CATEGORY_BROWSABLE));
         assertNull(pin.getClipData());
         assertEquals(0, pin.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
-        assertTrue(list.isShowing());
+        assertFalse("the list stayed over the pin", list.isShowing());
+        controller.get().getFragmentManager().executePendingTransactions();
+        assertNull("the settings screen stayed over the pin",
+                controller.get().getFragmentManager().findFragmentByTag(SettingsEntry.DIALOG_TAG));
+        assertFalse(settings.isAdded());
+    }
+
+    /** A comment or a reply opens its pin with the comments open: Pinterest's pin link with an empty comment_id. */
+    @Test public void aCommentOrAReplyOpensThePinWithItsComments() {
+        likedCommentedAndReplied();
+        AlertDialog list = open();
+        click(entries(list), 1);
+        ShadowLooper.idleMainLooper();
+        Intent comment = Shadows.shadowOf(controller.get()).getNextStartedActivity();
+        assertNotNull("a tap opened nothing", comment);
+        assertEquals("https://www.pinterest.com/pin/123/?comment_id=", comment.getDataString());
+        assertEquals("", comment.getData().getQueryParameter("comment_id"));
+        assertFalse(list.isShowing());
+
+        list = open();
+        click(entries(list), 0);
+        ShadowLooper.idleMainLooper();
+        Intent reply = Shadows.shadowOf(controller.get()).getNextStartedActivity();
+        assertNotNull("a tap opened nothing", reply);
+        assertEquals("https://www.pinterest.com/pin/456/?comment_id=", reply.getDataString());
+        assertEquals(controller.get().getPackageName(), reply.getPackage());
+    }
+
+    private SettingsDialog showSettings() {
+        SettingsDialog dialog = new SettingsDialog();
+        dialog.show(controller.get().getFragmentManager(), SettingsEntry.DIALOG_TAG);
+        controller.get().getFragmentManager().executePendingTransactions();
+        ShadowLooper.idleMainLooper();
+        assertTrue(dialog.isAdded());
+        return dialog;
     }
 
     @Test public void clearEmptiesTheListAtOnceAndSaysSo() {

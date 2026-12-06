@@ -3,6 +3,7 @@ package app.rimixyz.patches.notisave
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NOTISAVE
+import app.rimixyz.patches.shared.verifyTarget
 
 @Suppress("unused")
 val translatePortugueseInNotisavePatch = patch(
@@ -13,7 +14,7 @@ val translatePortugueseInNotisavePatch = patch(
     compatibleWith(COMPATIBILITY_NOTISAVE)
 
     execute {
-        verifyNotisaveTarget()
+        verifyTarget(COMPATIBILITY_NOTISAVE)
 
         for (fileName in listOf("strings.xml", "plurals.xml")) {
             val resourcePath = "res/values-pt-rBR/$fileName"

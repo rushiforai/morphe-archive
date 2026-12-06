@@ -47,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import app.hoitruyenchu.extension.itruyenchu.patches.shared.ContentQuota;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.ExtensionHooks;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcPatches;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcSettings;
@@ -351,10 +352,10 @@ public final class SettingsActivity extends Activity {
         toggle(HtcSettings.SYNC_ON_START, "Khi mở app", "Tải tiến độ đọc từ máy khác về", on);
         toggle(HtcSettings.SYNC_ON_LOGIN, "Ngay sau khi đăng nhập", null, on);
         toggle(HtcSettings.SYNC_ON_RESUME, "Khi quay lại app", "Sau hơn 5 phút ở nền", on);
-        toggle(HtcSettings.SYNC_RECORD_FREE, "Ghi lại chương miễn phí 1–50", "Máy chủ không tự lưu các chương miễn phí", on);
         choice(HtcSettings.SYNC_TOASTS, "Thông báo khi tự đồng bộ", on,
                 new Object[]{"all", "changes", "none"},
                 new String[]{"Luôn hiện", "Chỉ khi có thay đổi hoặc lỗi", "Không hiện"});
+        info("Lượt đọc chương hôm nay", ContentQuota.summary());
         reset("sync.", "Đồng bộ lịch sử đọc");
     }
 

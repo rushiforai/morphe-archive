@@ -39,6 +39,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.voidhack.extension.applemusic.tablet.TabletLyricTextView;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
@@ -988,7 +990,7 @@ final class LrclibUi {
     }
 
     // =========================================================================
-    // 3. Full LRCLIB Settings Page
+    // 3. Lyrics Settings Page
     // =========================================================================
 
     static void openSettings(final Activity activity) {
@@ -998,9 +1000,11 @@ final class LrclibUi {
         final boolean hasLrclib = LyricsFeatures.lrclib();
         final boolean hasPron = LyricsFeatures.pronunciation();
         final boolean hasEditor = LyricsFeatures.editor();
+        final boolean hasBlur = LyricsFeatures.blur() && LyricsBlur.isSupported();
+        final boolean hasSizeSlider = LyricsFeatures.landscapeLyricSize();
         int enabledCount = (hasLrclib ? 1 : 0) + (hasPron ? 1 : 0) + (hasEditor ? 1 : 0);
         String titleKey;
-        if (enabledCount > 1) {
+        if (hasBlur || hasSizeSlider || enabledCount > 1) {
             titleKey = "settings_title_lyrics";
         } else if (hasLrclib) {
             titleKey = "settings_title";
@@ -1016,6 +1020,24 @@ final class LrclibUi {
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
             content.removeAllViews();
+
+            if (hasSizeSlider) {
+                LinearLayout sizeCard = page.card();
+                TabletLyricTextView.addSizeSlider(sizeCard, page.accent);
+                content.addView(sizeCard, page.cardParams());
+            }
+
+            if (hasBlur) {
+                LinearLayout blurCard = page.card();
+                page.addSwitchRow(
+                        blurCard,
+                        LrclibStrings.text(activity, "blur_unfocused_lyrics"),
+                        LrclibStrings.text(activity, "blur_unfocused_lyrics_summary"),
+                        LyricsBlur.isEnabled(activity),
+                        checked -> LyricsBlur.setEnabled(activity, checked)
+                );
+                content.addView(blurCard, page.cardParams());
+            }
 
             if (hasLrclib) {
                 // Master enable toggle
@@ -1311,13 +1333,15 @@ final class LrclibUi {
                 content.addView(dataCard, page.cardParams());
             }
 
-            String footerKey = hasLrclib
-                    ? "about"
-                    : (hasEditor ? "editor_settings_tip" : "pronunciation_settings_tip");
-            TextView about = page.text(LrclibStrings.text(activity, footerKey), 13, false, page.secondary);
-            about.setLineSpacing(page.dp(3), 1f);
-            about.setPadding(page.dp(4), page.dp(12), page.dp(4), page.dp(24));
-            content.addView(about);
+            if (hasLrclib || hasPron || hasEditor) {
+                String footerKey = hasLrclib
+                        ? "about"
+                        : (hasEditor ? "editor_settings_tip" : "pronunciation_settings_tip");
+                TextView about = page.text(LrclibStrings.text(activity, footerKey), 13, false, page.secondary);
+                about.setLineSpacing(page.dp(3), 1f);
+                about.setPadding(page.dp(4), page.dp(12), page.dp(4), page.dp(24));
+                content.addView(about);
+            }
         };
 
         rebuild[0].run();

@@ -31,7 +31,7 @@ public final class ResponseMenuSettings {
     static boolean defaultVisible(int id){for(int action:IDS)if(action==id)return !FeatureSwitches.enabled(MinimalSetup.ACTIVE,false)&&(id==75||id==76||id==SharedNgResponseExclusion.ITEM);return true;}
     private static int icon(int id) {
         if(id==ResponseNotes.MENU)return android.R.drawable.ic_menu_edit;
-        if(id==ResponseMultiSelection.SELECT)return android.R.drawable.checkbox_on_background;
+        if(id==ResponseMultiSelection.SELECT)return selectionIcon(Haiagaru.applicationContextForExtension());
         if(id==RedIdAutoNg.MENU_EXCLUSION)return android.R.drawable.ic_menu_add;
         if(id==SharedNgResponseExclusion.ITEM)return android.R.drawable.ic_menu_revert;
         if(id==75)return wacchoiSearchIcon();
@@ -39,6 +39,12 @@ public final class ResponseMenuSettings {
         if(id==0x7e484a03)return ResponseArchive.archiveIcon(false);
         return android.R.drawable.ic_menu_more;
     }
+    static int selectionIcon(Context context) {
+        int icon = context == null ? 0 : context.getResources().getIdentifier(
+                "haiagaru_response_select", "drawable", context.getPackageName());
+        return icon != 0 ? icon : android.R.drawable.checkbox_on_background;
+    }
+
     static int wacchoiSearchIcon(){
         Context context=Haiagaru.applicationContextForExtension();
         int icon=context==null?0:context.getResources().getIdentifier("haiagaru_wacchoi_search","drawable",context.getPackageName());
@@ -103,6 +109,10 @@ public final class ResponseMenuSettings {
         if(ResponseMultiSelection.hideSearch(id))return false;
         Context context = Haiagaru.applicationContextForExtension();
         String key=longPressKey(id);
+        if (id == ResponseNotes.MENU) {
+            JSONObject note = savedButton(savedSettings(), id);
+            if (note != null && note.has("visible")) return note.optBoolean("visible", false);
+        }
         if(context!=null){
             android.content.SharedPreferences prefs=context.getSharedPreferences("haiagaru_response_actions",0);
             // Older Wacchoi toggles wrote both the name-menu key and visibility.
@@ -147,6 +157,29 @@ public final class ResponseMenuSettings {
     }
     static void storeVisibility(android.content.SharedPreferences prefs,int id,int mode){
         prefs.edit().putInt(visibilityKey(id),mode).apply();
+        if (id != ResponseNotes.MENU) return;
+        Context context = Haiagaru.applicationContextForExtension();
+        JSONObject settings = savedSettings();
+        JSONObject note = savedButton(settings, id);
+        if (context != null && note != null) {
+            try {
+                note.put("visible", mode == 1);
+                context.getSharedPreferences("resMenuDialog", 0).edit()
+                        .putString("toolbarSettings", settings.toString()).apply();
+            } catch (org.json.JSONException error) {
+                android.util.Log.w("Haiagaru", "Unable to update note toolbar visibility", error);
+            }
+        }
+    }
+
+    private static JSONObject savedButton(JSONObject settings, int id) {
+        JSONArray rows = settings == null ? null : settings.optJSONArray("buttons");
+        if (rows == null) return null;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row != null && rowId(row) == id) return row;
+        }
+        return null;
     }
     static void addWacchoiSearchSetting(android.widget.LinearLayout root, android.app.Activity activity) {
         android.widget.LinearLayout layout=SettingsSection.add(root,"ﾜｯﾁｮｲ長押し操作","コピー・検索・NG登録の表示項目",true);

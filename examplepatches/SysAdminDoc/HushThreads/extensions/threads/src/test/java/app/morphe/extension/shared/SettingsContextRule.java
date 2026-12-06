@@ -58,9 +58,9 @@ public final class SettingsContextRule extends ExternalResource {
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Could not re-point Setting's store", exception);
         }
-        // Whether Quick setups is off the home page is process-wide as well, and every home row
-        // count reads it.
-        app.morphe.extension.shared.settings.BaseSettings.HIDE_QUICK_SETUPS.resetToDefault();
+        // Whether Got it took the About your account notice away is process-wide as well, and
+        // every main page layout reads it.
+        app.morphe.extension.shared.settings.BaseSettings.RISK_NOTICE_DISMISSED.resetToDefault();
         // So are the switches for the ways in, the shortcut's deciding whether a start publishes it.
         app.morphe.extension.shared.settings.BaseSettings.SETTINGS_SHORTCUT.resetToDefault();
         app.morphe.extension.shared.settings.BaseSettings.SETTINGS_ROW.resetToDefault();

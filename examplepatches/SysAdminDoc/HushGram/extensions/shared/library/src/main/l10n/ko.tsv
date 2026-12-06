@@ -523,8 +523,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	프로필 게시물을 목록으로 보기
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	다른 사람의 프로필을 열면 바로 전체 게시물이 이어지는 스크롤 목록으로 이동합니다. 뒤로 가면 그리드가 나옵니다. 내 프로필은 그리드 그대로입니다.
 Jump a profile's posts to a date	프로필 게시물에서 날짜로 이동
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	프로필 상단 바에 달력을 추가합니다. 날짜를 고르면 게시물 그리드가 그날로 돌아갑니다. 아래로 당기면 다시 최신 게시물이 나옵니다.
-Open the profile's posts first	먼저 프로필 게시물을 여세요
 Still loading, try again	아직 로드 중입니다. 다시 시도하세요
 Going to that date	해당 날짜로 이동 중
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -1005,9 +1003,9 @@ Turn on Show if a profile follows you to use this choice.	이 옵션을 사용�
 Show it as an icon at the top	상단에 아이콘으로 표시
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	상대가 나를 팔로우하면 프로필 상단 메뉴 옆에 초록색 체크를, 팔로우하지 않으면 빨간색 X를 문구나 칩 대신 표시합니다. 탭하면 Instagram이 두 사람에 대해 알려준 나머지 정보를 볼 수 있습니다.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	프로필의 다시 게시한 항목에서 연 릴스 아래의 댓글 달기 창입니다. 댓글 버튼은 계속 댓글을 엽니다.
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	프로필의 다시 게시한 항목에서 연 릴스 아래의 댓글 달기 창을 숨깁니다. 댓글 버튼은 계속 댓글을 엽니다.
 Hide the comment bar on all reels	모든 릴스의 댓글 창 숨기기
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	릴스 탭을 포함한 모든 릴스 아래의 댓글 달기 창입니다. 댓글 버튼은 계속 댓글을 엽니다.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	릴스 탭을 포함한 모든 릴스 아래의 댓글 달기 창을 숨깁니다. 댓글 버튼은 계속 댓글을 엽니다.
 Keep the comment bar's space	댓글 창 공간 유지
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	릴스 탭 밖의 릴스, 예를 들어 탐색이나 프로필에서 연 릴스에서 숨긴 댓글 창 자리에 빈 검은 띠를 남겨 릴스와 버튼, 탐색 바가 아래로 내려가지 않게 합니다.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	다른 사람 프로필의 메뉴에 사용자 이름 복사, 전체 이름 복사, 소개 복사를 추가합니다. 각각 계정에 있는 텍스트를 그대로 복사합니다.
@@ -1939,8 +1937,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	스토리의 텍스트 복사 버튼
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	스토리 상단의 점 세 개 옆에 렌즈 아이콘을 추가합니다. 탭하면 지금 보이는 화면으로 Google 렌즈가 열려 텍스트를 선택하고 복사할 수 있습니다.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	스토리 버튼을 아래로
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	읽음으로 표시 버튼과 다운로드 버튼을 스토리 오른쪽 아래, 좋아요와 공유 옆으로 옮겨 엄지로 누르기 쉽게 합니다. 좋아요와 공유가 없는 스토리에서는 위쪽에 그대로 둡니다.
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	텍스트 복사
@@ -3692,3 +3688,63 @@ Turn on Expand captions on reels to use this choice.	이 옵션을 사용하려�
 Endless carousel	끝없는 캐러셀
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	캐러셀 게시물의 마지막 페이지에서 더 넘기면 첫 페이지로 돌아가고, 첫 페이지에서 뒤로 넘기면 마지막 페이지로 갑니다.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	검색에서 최근 스토리 숨기기
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	입력하기 전 검색 화면에서 최근 항목의 스토리 원 줄을 제목까지 없앱니다. 목록으로 표시되는 최근 검색은 그대로 둡니다.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	스토리 버튼 위치
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	헤더에
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	엄지 근처
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	스토리 메뉴에
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	읽음으로 표시와 다운로드가 스토리 위쪽, 점 세 개 옆에 있습니다.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	읽음으로 표시와 다운로드가 스토리에서 빠져 점 세 개 메뉴의 항목이 되며, 읽음으로 표시가 맨 위에 옵니다.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	이 선택을 사용하려면 읽음으로 표시 버튼 추가 또는 스토리의 다운로드 버튼을 켜세요.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	읽음으로 표시 취소
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	읽음으로 표시함
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	읽음으로 표시를 취소함
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	스토리 메뉴, @언급 1개
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	표시가 스토리에서 빠집니다. 개수가 스토리의 점 세 개 메뉴 첫 줄에 @언급 1개처럼 표시되고, 목록은 화면 아래쪽에서 열립니다. 아무도 언급하지 않은 스토리에는 줄이 없습니다.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	메뉴 순서
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	점 세 개 메뉴의 항목을 원하는 순서로 정렬하세요. 지금은 모든 메뉴가 Instagram의 순서를 따릅니다.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	게시물과 릴스는 %1$s(으)로 시작합니다.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	스토리는 %1$s(으)로 시작합니다.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	게시물과 릴스
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	그다음은 Instagram 순서
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	%1$s 위로 이동
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	%1$s 아래로 이동
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	항목을 위로 옮기면 맨 앞에 놓입니다. 옮기지 않은 항목은 그 뒤에 Instagram 순서대로 표시됩니다.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	먼저 프로필 게시물이나 릴스를 여세요
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	프로필 상단 바에 달력을 추가합니다. 날짜를 고르면 게시물 그리드가 그날로 돌아가거나 릴스 탭이 그날까지 내려갑니다. 게시물에서 아래로 당기면 다시 최신 게시물이 나옵니다.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	이 프로필에 릴스가 없습니다
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	가장 오래된 릴스입니다
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	너무 오래 걸려서 여기서 멈췄습니다
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	채팅 사진 및 동영상 저장
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	채팅에서 사진이나 동영상을 길게 누르면 나오는 메뉴에 저장을 추가합니다. 한 번 보기나 다시 보기로 보낸 사진과 동영상에는 ‘채팅에 보관’을 켜도 나오지 않습니다.

@@ -1,3 +1,51 @@
+## [1.10.1](https://github.com/rimixyz/morphe-patches/compare/v1.10.0...v1.10.1) (2026-12-05)
+
+### 🔧 Improvements
+
+* update MyTherapy patches to 4.18.3 and fix backup restore ([c73701e](https://github.com/rimixyz/morphe-patches/commit/c73701e5accd838cc1018d6c5eccdd5295764b11))
+
+## [1.10.0](https://github.com/rimixyz/morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-05)
+
+### ✨ New Features
+
+* adiciona patches para Auto Clicker for Games ([9028ea3](https://github.com/rimixyz/morphe-patches/commit/9028ea359043e9b265a3717e613bad714aec25fd))
+* adiciona patches para CleanX ([5ccccc0](https://github.com/rimixyz/morphe-patches/commit/5ccccc0ba90845721cca74790d99c2c285525ebb))
+* adiciona patches para Libra ([7d3c8ed](https://github.com/rimixyz/morphe-patches/commit/7d3c8ed9fbf5450d812442d911cc032d50259471))
+* adiciona patches para Recover Deleted Messages ([e42478f](https://github.com/rimixyz/morphe-patches/commit/e42478fda74ea0422fc5b2541c9f1ad944b8e404))
+* adiciona patches para Video Downloader ([1531973](https://github.com/rimixyz/morphe-patches/commit/15319735e7bdc6c07df686c5c1037d644f51752b))
+
+## [1.10.0-dev.4](https://github.com/rimixyz/morphe-patches/compare/v1.10.0-dev.3...v1.10.0-dev.4) (2026-12-05)
+
+### ✨ New Features
+
+* adiciona patches para Recover Deleted Messages ([e42478f](https://github.com/rimixyz/morphe-patches/commit/e42478fda74ea0422fc5b2541c9f1ad944b8e404))
+
+## [1.10.0-dev.3](https://github.com/rimixyz/morphe-patches/compare/v1.10.0-dev.2...v1.10.0-dev.3) (2026-12-05)
+
+### ✨ New Features
+
+* adiciona patches para Auto Clicker for Games ([9028ea3](https://github.com/rimixyz/morphe-patches/commit/9028ea359043e9b265a3717e613bad714aec25fd))
+* adiciona patches para Video Downloader ([1531973](https://github.com/rimixyz/morphe-patches/commit/15319735e7bdc6c07df686c5c1037d644f51752b))
+
+## [1.10.0-dev.2](https://github.com/rimixyz/morphe-patches/compare/v1.10.0-dev.1...v1.10.0-dev.2) (2026-12-05)
+
+### ✨ New Features
+
+* adiciona patches para Libra ([7d3c8ed](https://github.com/rimixyz/morphe-patches/commit/7d3c8ed9fbf5450d812442d911cc032d50259471))
+
+## [1.10.0-dev.1](https://github.com/rimixyz/morphe-patches/compare/v1.9.0...v1.10.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* adiciona patches para CleanX ([5ccccc0](https://github.com/rimixyz/morphe-patches/commit/5ccccc0ba90845721cca74790d99c2c285525ebb))
+
+## [1.9.0](https://github.com/rimixyz/morphe-patches/compare/v1.8.0...v1.9.0) (2026-12-05)
+
+### ✨ New Features
+
+* **poco-launcher:** add non-Xiaomi compatibility patch ([2670fb6](https://github.com/rimixyz/morphe-patches/commit/2670fb6b3d2ae09fd28b49380ae79dee30c87acc))
+* **xrecorder:** add experimental Disable receipt upload patch ([e355cfa](https://github.com/rimixyz/morphe-patches/commit/e355cfaf5d9487a5b83eaeadae82ded1c3da0398))
+
 ## [1.8.0](https://github.com/rimixyz/morphe-patches/compare/v1.7.0...v1.8.0) (2026-11-25)
 
 ### ✨ New Features

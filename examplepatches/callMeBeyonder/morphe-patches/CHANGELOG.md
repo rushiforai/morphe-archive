@@ -1,3 +1,15 @@
+## [1.25.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-05)
+
+### ✨ New Features
+
+* **macrofactor:** support Workouts 1.5.0 ([6054963](https://github.com/callMeBeyonder/morphe-patches/commit/6054963612d0e40402952cc7f7c6e9870e004346))
+
+## [1.24.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.23.0...v1.24.0) (2026-12-05)
+
+### ✨ New Features
+
+* **healthifyme:** unlock premium workouts and disable update nags ([e6d7625](https://github.com/callMeBeyonder/morphe-patches/commit/e6d7625c7e0516eaf0b41e9c62680d183fea19b8))
+
 ## [1.23.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-01)
 
 ### ✨ New Features

@@ -38,6 +38,7 @@ public final class GlassBlur {
     static float barTop;
     private static float barW;
     private static float barH;
+    private static float barRadius;
     private static float barSlide;
 
     private static RenderNode blurNode;
@@ -46,6 +47,9 @@ public final class GlassBlur {
     private static float searchBlurNodeRadius = -1f;
     private static RenderEffect cachedBlurEffect;
     private static float cachedBlurRadius = -1f;
+    private static int cachedBlurReadability = -1;
+    private static boolean cachedBlurDark;
+    private static final WeakHashMap<RenderNode, RenderEffect> NODE_EFFECTS = new WeakHashMap<>();
 
     private static WeakReference<GlassSearchButton> searchButtonRef;
     private static float searchLeft;
@@ -74,6 +78,10 @@ public final class GlassBlur {
         } catch (Throwable ignored) {
             return 0f;
         }
+    }
+
+    static int marginPx() {
+        return (int) Math.ceil(blurRadiusPx()) + GlassRefraction.shiftPx();
     }
 
     static boolean blurActive() {
@@ -280,10 +288,11 @@ public final class GlassBlur {
             barTop = barBaseTop + barSlide;
             barW = cw;
             barH = ch;
+            barRadius = radius;
 
             recordBlur();
 
-            int m = (int) Math.ceil(blurRadiusPx());
+            int m = marginPx();
             real.save();
             try {
                 CLIP_PATH.reset();
@@ -306,20 +315,52 @@ public final class GlassBlur {
         return c | 0xFF000000;
     }
 
+    private static int readability() {
+        try {
+            return Math.max(0, Math.min(100, BinocularsMods.getInt("glass_navigation_readability")));
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     private static RenderEffect blurEffect(float r) {
-        if (cachedBlurEffect == null || cachedBlurRadius != r) {
+        int readability = readability();
+        boolean dark = GlassNavPatch.glassIsDark();
+        if (cachedBlurEffect == null
+                || cachedBlurRadius != r
+                || cachedBlurReadability != readability
+                || cachedBlurDark != dark) {
             ColorMatrix boost = new ColorMatrix();
             boost.setSaturation(1.4f);
+            if (readability > 0) {
+                float k = readability / 100f * 0.45f;
+                float s = 1f - k;
+                float offset = dark ? 0f : 255f * k;
+                boost.postConcat(new ColorMatrix(new float[] {
+                    s, 0f, 0f, 0f, offset,
+                    0f, s, 0f, 0f, offset,
+                    0f, 0f, s, 0f, offset,
+                    0f, 0f, 0f, 1f, 0f
+                }));
+            }
             cachedBlurEffect = RenderEffect.createChainEffect(
                     RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP),
                     RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(boost)));
             cachedBlurRadius = r;
+            cachedBlurReadability = readability;
+            cachedBlurDark = dark;
         }
         return cachedBlurEffect;
     }
 
     static float recordBlurInto(
-            RenderNode node, float appliedRadius, float left, float top, float bw, float bh) {
+            RenderNode node,
+            float appliedRadius,
+            float left,
+            float top,
+            float bw,
+            float bh,
+            float shapeRadius) {
         try {
             if (current == null || node == null) {
                 return appliedRadius;
@@ -328,15 +369,17 @@ public final class GlassBlur {
             if (r <= 0f) {
                 return appliedRadius;
             }
-            int m = (int) Math.ceil(r);
+            int m = marginPx();
             int w = (int) Math.ceil(bw) + 2 * m;
             int h = (int) Math.ceil(bh) + 2 * m;
             if (w <= 0 || h <= 0) {
                 return appliedRadius;
             }
             node.setPosition(0, 0, w, h);
-            if (appliedRadius != r) {
-                node.setRenderEffect(blurEffect(r));
+            RenderEffect effect = GlassRefraction.effect(node, blurEffect(r), m, bw, bh, shapeRadius);
+            if (appliedRadius != r || NODE_EFFECTS.get(node) != effect) {
+                node.setRenderEffect(effect);
+                NODE_EFFECTS.put(node, effect);
                 appliedRadius = r;
             }
             RecordingCanvas rec = node.beginRecording(w, h);
@@ -361,7 +404,7 @@ public final class GlassBlur {
             if (blurNode == null) {
                 blurNode = new RenderNode("bin0culars_glass_blur");
             }
-            blurNodeRadius = recordBlurInto(blurNode, blurNodeRadius, barLeft, barTop, barW, barH);
+            blurNodeRadius = recordBlurInto(blurNode, blurNodeRadius, barLeft, barTop, barW, barH, barRadius);
         } catch (Throwable ignored) {
         }
     }
@@ -378,7 +421,7 @@ public final class GlassBlur {
                 searchBlurNode = new RenderNode("bin0culars_glass_search_blur");
             }
             searchBlurNodeRadius = recordBlurInto(
-                    searchBlurNode, searchBlurNodeRadius, leftInContent, topInContent, size, size);
+                    searchBlurNode, searchBlurNodeRadius, leftInContent, topInContent, size, size, size / 2f);
         } catch (Throwable ignored) {
         }
     }
@@ -388,8 +431,14 @@ public final class GlassBlur {
             if (!blurActive() || recording != null) {
                 return;
             }
-            Canvas real = nativeCanvas(composeCanvas(scope));
-            if (real == null) {
+            drawEdge(nativeCanvas(composeCanvas(scope)), left, top, cw, ch, radius);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static void drawEdge(Canvas canvas, float left, float top, float cw, float ch, float radius) {
+        try {
+            if (!blurActive() || recording != null || canvas == null) {
                 return;
             }
             float density = GlassNavPatch.getDensity();
@@ -417,7 +466,7 @@ public final class GlassBlur {
             float rRight = left + cw - halfStroke;
             float rBottom = top + ch - halfStroke;
             float rRadius = Math.max(0f, radius - halfStroke);
-            real.drawRoundRect(rLeft, rTop, rRight, rBottom, rRadius, rRadius, edgePaint);
+            canvas.drawRoundRect(rLeft, rTop, rRight, rBottom, rRadius, rRadius, edgePaint);
         } catch (Throwable ignored) {
         }
     }

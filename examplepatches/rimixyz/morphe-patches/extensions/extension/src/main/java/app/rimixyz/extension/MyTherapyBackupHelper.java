@@ -130,24 +130,48 @@ public final class MyTherapyBackupHelper {
         final boolean core;
         final int expectedVersion;
         final String expectedHash;
+        // Versão anterior aceita no restore: o arquivo é trocado a frio e o Room
+        // da versão atual aplica a auto-migration oficial na primeira abertura.
+        final int legacyVersion;
+        final String legacyHash;
 
         DbSpec(String name, boolean core, int expectedVersion, String expectedHash) {
+            this(name, core, expectedVersion, expectedHash, 0, null);
+        }
+
+        DbSpec(String name, boolean core, int expectedVersion, String expectedHash,
+               int legacyVersion, String legacyHash) {
             this.name = name;
             this.core = core;
             this.expectedVersion = expectedVersion;
             this.expectedHash = expectedHash;
+            this.legacyVersion = legacyVersion;
+            this.legacyHash = legacyHash;
+        }
+
+        boolean accepts(int version, String identityHash) {
+            if (version == expectedVersion
+                    && (expectedHash == null || identityHash == null
+                        || expectedHash.equals(identityHash))) {
+                return true;
+            }
+            return legacyVersion != 0 && version == legacyVersion
+                    && (legacyHash == null || identityHash == null
+                        || legacyHash.equals(identityHash));
         }
     }
 
     private static final DbSpec[] USER_DATABASES = new DbSpec[] {
         new DbSpec(ACCOUNT_DB_NAME, true, 2, "2010f22bb3a41ef78ccd4a023f0096ff"),
-        new DbSpec(TREATMENT_DB_NAME, true, 171, "7518b67a3c9d409f2ffc154fcc1ce258"),
+        new DbSpec(TREATMENT_DB_NAME, true, 172, "ba7943a54666cbbdec9699c162d11678",
+                171, "7518b67a3c9d409f2ffc154fcc1ce258"),
         new DbSpec("daily_to_do_list_database", true, 1, "d996bc762d1698b48fa29fc98b187b29"),
-        new DbSpec("progress_database", false, 2, "5cff3dc0233195d16f68d6e0a7bb3ff9"),
+        new DbSpec("progress_database", false, 3, "b3eb7053aa8e41f58492238ef70b5132",
+                2, "5cff3dc0233195d16f68d6e0a7bb3ff9"),
         new DbSpec("team_database_dec", false, 7, "6022a67a7b0c16d9b75d866b5ec6a277"),
         new DbSpec("content_database", false, 2, "80c6d6a6bceed5c22b87d690e06d713e"),
         new DbSpec("core_program_configuration_database", false, 2, "f042dd69e2b6e6e43dcf7c2d4b6e4a06"),
-        new DbSpec("integration_management_database", false, 1, "c4fc264cbc1d3063ee97a419df49b733"),
+        new DbSpec("integration_management_database", false, 1, "c4fc264cbc1d3063ee97a419df053793"),
         new DbSpec("partner_scheduler_database_dec", false, 38, "74786d3fffc5dfdda212e5ba00265968"),
         new DbSpec("medication_import_database_dec", false, 4, "9708f82e461da866f63ad28c33ae78c9"),
         new DbSpec("gamification_database", false, 8, "f7b062cfd7b5aba44a877fd0eda35a50"),
@@ -1011,15 +1035,16 @@ public final class MyTherapyBackupHelper {
                         if (!meta.integrityOk) {
                             throw new IOException("SQLite integrity check failed for " + dbName);
                         }
-                        if (meta.userVersion != spec.expectedVersion) {
+                        if (!spec.accepts(meta.userVersion, meta.identityHash)) {
                             throw new IOException(
-                                "Schema version mismatch for " + dbName
-                                    + " (backup=" + meta.userVersion + ", app=" + spec.expectedVersion + ")"
+                                "Room identity_hash mismatch for " + dbName
+                                    + " (backup v" + meta.userVersion + "/" + meta.identityHash
+                                    + ", expected v" + spec.expectedVersion + "/" + spec.expectedHash
+                                    + (spec.legacyVersion != 0
+                                        ? " or legacy v" + spec.legacyVersion + "/" + spec.legacyHash
+                                        : "")
+                                    + ")"
                             );
-                        }
-                        if (spec.expectedHash != null && meta.identityHash != null
-                            && !spec.expectedHash.equals(meta.identityHash)) {
-                            throw new IOException("Room identity_hash mismatch for " + dbName);
                         }
 
                         if (TREATMENT_DB_NAME.equals(dbName)) {
@@ -1608,7 +1633,7 @@ public final class MyTherapyBackupHelper {
     }
 
     // =========================================================================
-    // 10. Motor de Importação CSV -> mytherapy_database_new (Room3 v171)
+    // 10. Motor de Importação CSV -> mytherapy_database_new (Room3 v172)
     // =========================================================================
 
     private static final class CsvImportStats {

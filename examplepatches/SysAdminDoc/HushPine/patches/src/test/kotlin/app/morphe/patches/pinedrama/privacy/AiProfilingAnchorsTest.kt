@@ -47,7 +47,7 @@ class AiProfilingAnchorsTest {
             val lookup = taken(PitayaPluginLookupFingerprint)
             assertTrue("$version: the lookup is not static", lookup.accessFlags and STATIC != 0)
             assertEquals("$version: returnEarly() needs a void method", "V", taken(PitayaRealProviderFingerprint).returnType)
-            // 48.0.3 never starts Pitaya Lite: no start, no settings read, and nothing but PitayaLite's
+            // 48.0.4 never starts Pitaya Lite: no start, no settings read, and nothing but PitayaLite's
             // own class initializer names the class, so the patch leaves that part out.
             val liteStarts = classes.values.flatMap { classDef -> classDef.methods.filter { PitayaLiteStartFingerprint.takes(it, classDef) } }
             assertEquals("$version: Pitaya Lite starts", emptyList<Method>(), liteStarts)

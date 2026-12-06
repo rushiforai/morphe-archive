@@ -37,7 +37,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2.2.5](https://github.com/CozyCode890/HoiTruyenChu-patches/releases/tag/v2.2.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v2.3.0](https://github.com/CozyCode890/HoiTruyenChu-patches/releases/tag/v2.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
 <summary>📦 iTruyenChu&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>
@@ -51,7 +51,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Auto sync reading history](#auto-sync-reading-history) | Automatically syncs your reading history on app start, after logging in, and when returning after more than 5 minutes, merging other devices' progress with book titles and saving free chapters 1–50 to your account. Also lets the "Đồng bộ" button work with an empty bookshelf, keeps book titles when using the "Đồng Bộ Truyện" button of the account tab, and keeps deleted history books from returning. |  |
+| [Auto sync reading history](#auto-sync-reading-history) | Automatically syncs your reading history on app start, after logging in, and when returning after more than 5 minutes, merging other devices' progress with book titles. Also lets the "Đồng bộ" button work with an empty bookshelf, keeps book titles when using the "Đồng Bộ Truyện" button of the account tab, keeps deleted history books from returning, and shows in the settings how many chapter reads were used today. |  |
 | [Background reading](#background-reading) | Keeps reading aloud and advancing to the next chapter when the screen is off or the app is in the background. |  |
 | [Fix Google login](#fix-google-login) | Fixes "Đăng nhập với Google" failing with an error. Required for Google sign-in to work on this app version. |  |
 | [Remember listening speed](#remember-listening-speed) | Remembers your chosen reading speed across app restarts instead of resetting to 1x, using one speed for all books. Replaces the speed menu with a YouTube-style slider and customizable quick-select buttons. |  |
@@ -108,10 +108,13 @@ native modules it uses (expo-speech, React Native timers, AsyncStorage) instead 
   The server (and the website) now use `{idToken: firebaseUser.getIdToken()}`, so the app gets 400.
   The patch adds an interceptor to React Native's OkHttp client that keeps the Firebase ID token from
   `accounts:signInWithIdp` and sends it instead, then adds the profile to the answer if it has no `user`.
-- **Auto sync patch**: when a free chapter is downloaded, downloads it once more with the token in the background
-  so the server records it; on app start pulls the recorded progress and merges it into the stored history before
+- **Auto sync patch**: on app start pulls the recorded progress and merges it into the stored history before
   the app loads it (waits at most 4.5 s, offline-safe). Entries that only have a slug and a chapter get their title
   and chapter count from the public `books/{slug}.json`, like the reader does.
+  Every `GET /chapters/{slug}/content/{n}` uses one of the account's daily chapter reads (a chapter read again or one
+  that does not exist too), so the patch never downloads a chapter just to record it. It counts these calls (the
+  app's and its own) and shows the count in the settings. When the server answers with a sentence instead of the
+  link, the patch makes no such call of its own until the next day.
 - **"Vô Đề Mục"**: the chapter list (`/chapters/{slug}.json.gz` = `{"207": {"title": "Chương 207"}}`) has no real
   title for many books, so the app (and the website) strip "Chương 207" and show "Vô Đề Mục". The real title is the
   first `Chương N: ...` line of the chapter text, and the public preview (`/preview/{slug}/chuong-{n}-preview.txt`,

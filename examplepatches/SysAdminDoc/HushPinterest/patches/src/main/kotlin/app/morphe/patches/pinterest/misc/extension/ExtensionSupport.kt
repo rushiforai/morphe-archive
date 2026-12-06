@@ -141,6 +141,17 @@ internal fun BytecodePatchContext.recordTargets(name: String, targets: List<Hook
     """)
 }
 
+private val PLATFORM_PACKAGES = listOf("Ljava/", "Ljavax/", "Landroid/", "Landroidx/", "Lkotlin/", "Lkotlinx/", "Ldalvik/")
+
+/**
+ * True for a class type that isn't the platform's or a runtime library's. R8 moves Pinterest's own
+ * obfuscated classes between packages (14.46.0 flattened the pin model from com/pinterest/api/model
+ * to the root package), so a model type is recognized by being an app class, never by its package.
+ */
+internal fun isAppClass(type: CharSequence): Boolean = type.toString().let { name ->
+    name.startsWith("L") && name.endsWith(";") && PLATFORM_PACKAGES.none(name::startsWith)
+}
+
 /** How many registers a parameter of this type takes: two for a long or a double. */
 private fun CharSequence.width(): Int = if (toString() == "J" || toString() == "D") 2 else 1
 

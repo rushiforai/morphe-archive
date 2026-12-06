@@ -1814,6 +1814,27 @@
       ]
     },
     {
+      "feature_id": "typing_stats",
+      "public_patch_name": "Typing Statistics & Typo Analyze",
+      "feature_marker": "dev.jason.gboardpatches.feature.typing_stats",
+      "target_family_ids": [],
+      "migration_scope": "version-neutral-extension",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/typingstats/GboardTypingStatsFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "typing_stats.resources",
+          "anchor_family_id": "resource_only",
+          "phase": "resource",
+          "order": 225,
+          "required_bindings": [],
+          "runtime_calls": []
+        }
+      ]
+    },
+    {
       "feature_id": "use_bluetooth_microphone",
       "public_patch_name": "Use Bluetooth Microphone",
       "feature_marker": "dev.jason.gboardpatches.feature.bluetooth_microphone",

@@ -64,14 +64,14 @@
     <string name="morphe_hide_keyword_content_channel_title">Скрыть видео на страницах каналов по ключевым словам</string>
     <string name="morphe_hide_keyword_content_use_and_operator_title">Использовать оператор \'AND\' (\'&amp;\')</string>
     <string name="morphe_hide_keyword_content_use_and_operator_summary">Позволяет объединять несколько условий в одной строке через «&amp;», чтобы правило срабатывало только при совпадении всех частей</string>
-    <string name="morphe_hide_keyword_content_use_regex_title">Использовать регулярные выражения (Regex)</string>
-    <string name="morphe_hide_keyword_content_use_regex_summary">Поддержка полноценных регулярных выражений в формате /шаблон/, regex:шаблон или напрямую</string>
+    <string name="morphe_hide_keyword_content_use_regex_title">Использовать регулярные выражения</string>
+    <string name="morphe_hide_keyword_content_use_regex_summary">Поддержка регулярных выражений в формате /шаблон/, regex:шаблон или напрямую</string>
     <string name="morphe_hide_keyword_content_case_sensitive_title">Учитывать регистр символов</string>
-    <string name="morphe_hide_keyword_content_case_sensitive_summary">Когда отключено (по умолчанию), ключевые слова ищутся без учета регистра (например, «ии» найдет и «ИИ», и «ии»)</string>
-    <string name="morphe_hide_keyword_content_debug_title">Режим отладки (затухание вместо скрытия)</string>
-    <string name="morphe_hide_keyword_content_debug_summary">Затемняет совпавшие видео и комментарии вместо их скрытия и показывает плашку с правилом, по которому они сработали</string>
-    <string name="morphe_hide_keyword_content_check_subtitles_title">Проверять субтитры видео по фильтру</string>
-    <string name="morphe_hide_keyword_content_check_subtitles_summary">Ищет слова из фильтра в субтитрах открытого видео и нативно показывает найденные фрагменты с таймкодами в описании (без скрытия ролика)</string>
+    <string name="morphe_hide_keyword_content_case_sensitive_summary">Если отключено, ключевые слова ищутся без учёта регистра</string>
+    <string name="morphe_hide_keyword_content_debug_title">Режим отладки</string>
+    <string name="morphe_hide_keyword_content_debug_summary">Затемняет совпавшие видео и комментарии вместо скрытия и показывает сработавшее ключевое слово</string>
+    <string name="morphe_hide_keyword_content_check_subtitles_title">Проверять субтитры видео по ключевым словам</string>
+    <string name="morphe_hide_keyword_content_check_subtitles_summary">Ищет ключевые слова в субтитрах открытого видео и показывает найденные фрагменты с таймкодами в описании</string>
     <string name="morphe_hide_keyword_subtitles_inline">В субтитрах: %s</string>
     <string name="morphe_hide_keyword_subtitles_header">Совпадения в субтитрах</string>
     <string name="morphe_hide_keyword_content_subtitles_language_title">Язык проверяемых субтитров</string>
@@ -79,6 +79,12 @@
     <string name="morphe_hide_keyword_subtitles_lang_app">Язык приложения</string>
     <string name="morphe_hide_keyword_subtitles_lang_ru">Русский</string>
     <string name="morphe_hide_keyword_subtitles_lang_en">English</string>
+    <string name="morphe_hide_keyword_content_hide_ai_title">Скрывать ролики с меткой ИИ</string>
+    <string name="morphe_hide_keyword_content_hide_ai_summary">Скрывает и пропускает ролики с меткой ИИ</string>
+    <string name="morphe_hide_keyword_content_shorts_pause_subtitles_title">Пауза Shorts при совпадении ключевых слов в субтитрах</string>
+    <string name="morphe_hide_keyword_content_shorts_pause_subtitles_summary">Останавливает воспроизведение Shorts и показывает найденные ключевые слова</string>
+    <string name="morphe_hide_keyword_content_shorts_skip_title_title">Пропускать Shorts по ключевым словам</string>
+    <string name="morphe_hide_keyword_content_shorts_skip_title_summary">Пропускает Shorts при совпадении ключевых слов в названии или канале</string>
     <string name="morphe_hide_keyword_debug_badge">[Найдено: «%1$s» в %2$s]</string>
     <string name="morphe_hide_keyword_log_title">Журнал срабатываний фильтра</string>
     <string name="morphe_hide_keyword_log_summary">Записей: %s</string>
@@ -91,5 +97,8 @@
     <string name="morphe_hide_keyword_content_about_whole_words_summary">Заключение слова или фразы в двойные кавычки предотвращает частичное совпадение внутри других слов.&lt;br&gt;&lt;br&gt;Например, &lt;b&gt;\"ии\"&lt;/b&gt; или &lt;b&gt;\"ai\"&lt;/b&gt; скроет &lt;b&gt;Как работает ИИ?&lt;/b&gt;, но не тронет слова &lt;b&gt;России&lt;/b&gt; или &lt;b&gt;fair&lt;/b&gt;.&lt;br&gt;&lt;br&gt;Оператор &lt;b&gt;&amp;amp;&lt;/b&gt; в одной строке (например, &lt;b&gt;\"ии\" &amp;amp; \"новости\"&lt;/b&gt;) требует совпадения всех указанных условий одновременно.</string>
     <string name="morphe_hide_keyword_content_about_regex_title">Регулярные выражения (Regex) и отладка</string>
     <string name="morphe_hide_keyword_content_about_regex_summary">Регулярные выражения можно записывать в слешах &lt;b&gt;/шаблон/&lt;/b&gt; (добавьте &lt;b&gt;/c&lt;/b&gt; для учета регистра: &lt;b&gt;/\\bИИ\\b/c&lt;/b&gt;), с префиксом &lt;b&gt;regex:&lt;/b&gt; или напрямую при включенной опции Regex.&lt;br&gt;&lt;br&gt;При включении &lt;b&gt;Режима отладки&lt;/b&gt; ролики и комментарии не скрываются, а затухают с отображением сработавшего правила.</string>
+    <string name="morphe_hide_keyword_content_log_retention_title">Хранение журнала срабатываний</string>
+    <string name="morphe_hide_keyword_log_retention_session">Только текущая сессия</string>
+    <string name="morphe_hide_keyword_log_retention_always">Сохранять всегда</string>
     <string name="morphe_hide_keyword_toast_invalid_regex">Ошибка в регулярном выражении: %s</string>
 </resources>

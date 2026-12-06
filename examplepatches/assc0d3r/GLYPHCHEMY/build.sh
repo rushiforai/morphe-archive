@@ -84,9 +84,11 @@ else
 fi
 if [ "${CLASSPATH_SEP}" = ";" ]; then
     # Native java.exe needs Windows paths; MSYS would mangle a ';' separated POSIX list.
-    PATCH_CLASSPATH="$(cygpath -w "${MORPHE_JAR}");$(cygpath -w "${GSON_JAR}")"
+    # BUILD_DIR is added so cross-group Kotlin references (e.g. dev.jason.* importing
+    # app.morphe.patches.gboard.*) resolve when groups are compiled separately.
+    PATCH_CLASSPATH="$(cygpath -w "${MORPHE_JAR}");$(cygpath -w "${GSON_JAR}");$(cygpath -w "${BUILD_DIR}")"
 else
-    PATCH_CLASSPATH="${MORPHE_JAR}${CLASSPATH_SEP}${GSON_JAR}"
+    PATCH_CLASSPATH="${MORPHE_JAR}${CLASSPATH_SEP}${GSON_JAR}${CLASSPATH_SEP}${BUILD_DIR}"
 fi
 
 # Prepare folders

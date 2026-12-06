@@ -168,24 +168,26 @@ public final class PlusMenu {
     /** Bottom sheet with the four Plus destinations as large tiles. */
     static void sheet(final Activity activity) {
         final android.app.Dialog dialog = new android.app.Dialog(activity);
+        boolean night = PlusTheme.isNight(activity);
+        boolean oled = PlusTheme.isOled(activity);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(activity, 16), dp(activity, 8), dp(activity, 16), dp(activity, 20));
         GradientDrawable top = new GradientDrawable();
-        top.setColor(0xffffffff);
+        top.setColor(night ? PlusTheme.darkSurface(activity) : Color.WHITE);
         float r = dp(activity, 18);
         top.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         box.setBackground(top);
         View grab = new View(activity);
-        grab.setBackground(roundedSolid(activity, 0xffcccccc, 2));
+        grab.setBackground(roundedSolid(activity, night ? 0xff8b8b8b : 0xffcccccc, 2));
         LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(dp(activity, 36), dp(activity, 4));
         gp.gravity = Gravity.CENTER_HORIZONTAL;
         gp.setMargins(0, 0, 0, dp(activity, 12));
         box.addView(grab, gp);
         TextView title = new TextView(activity);
         title.setText("Plus");
-        title.setTextColor(0xff6e6e6e);
+        title.setTextColor(night ? 0xffc2c2c2 : 0xff6e6e6e);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         title.setPadding(dp(activity, 2), 0, 0, dp(activity, 8));
         box.addView(title);
@@ -199,24 +201,27 @@ public final class PlusMenu {
             if (intent.resolveActivity(activity.getPackageManager()) == null) continue;
             if (shown % 2 == 0) {
                 line = new LinearLayout(activity);
+                line.setBaselineAligned(false);
                 LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, -2);
                 if (shown > 0) ll.topMargin = dp(activity, 8);
                 box.addView(line, ll);
             }
             TextView tile = new TextView(activity);
             tile.setText(item[1]);
-            tile.setTextColor(0xff14424f);
+            tile.setTextColor(night ? 0xffb8e4ef : 0xff14424f);
             tile.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             tile.setGravity(Gravity.CENTER);
             tile.setMinHeight(dp(activity, 64));
             tile.setPadding(dp(activity, 6), dp(activity, 8), dp(activity, 6), dp(activity, 8));
             StateListDrawable states = new StateListDrawable();
-            states.addState(new int[]{android.R.attr.state_pressed}, roundedSolid(activity, 0xffd5e6ec, 12));
-            states.addState(new int[]{}, roundedSolid(activity, 0xffeef4f6, 12));
+            states.addState(new int[]{android.R.attr.state_pressed}, roundedSolid(activity, night ? 0xff41535a : 0xffd5e6ec, 12));
+            GradientDrawable tileSurface = roundedSolid(activity, oled ? Color.BLACK : night ? 0xff30383c : 0xffeef4f6, 12);
+            if (oled) tileSurface.setStroke(dp(activity, 1), 0xff546168);
+            states.addState(new int[]{}, tileSurface);
             tile.setBackground(states);
             tile.setContentDescription("plus-sheet:" + item[0].replace("#", "-"));
             tile.setOnClickListener(v -> { dialog.dismiss(); activity.startActivity(intent); });
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             if (shown % 2 == 1) tp.setMarginStart(dp(activity, 8));
             line.addView(tile, tp);
             shown++;
@@ -224,6 +229,7 @@ public final class PlusMenu {
         dialog.setContentView(box);
         android.view.Window window = dialog.getWindow();
         if (window != null) {
+            if (night) PlusTheme.disableForceDark(window.getDecorView());
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
             window.setGravity(Gravity.BOTTOM);

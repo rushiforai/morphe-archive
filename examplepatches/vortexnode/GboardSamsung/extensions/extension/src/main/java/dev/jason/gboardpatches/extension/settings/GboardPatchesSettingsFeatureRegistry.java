@@ -11,6 +11,7 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature;
 import dev.jason.gboardpatches.extension.spacebargesture.GboardLanguageSettingsFeature;
 import dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettingsFeature;
+import dev.jason.gboardpatches.extension.typingstats.GboardTypingStatsSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAiVoiceSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardLayoutSettingsGroupFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardKeyboardToolsSettingsGroupFeature;
@@ -39,6 +40,7 @@ public final class GboardPatchesSettingsFeatureRegistry {
                 new GboardKeyboardToolsSettingsGroupFeature(context),
                 new GboardKeyboardLayoutSettingsGroupFeature(context),
                 new GboardClipboardSettingsFeature(),
+                new GboardTypingStatsSettingsFeature(context),
                 new GboardMoreSettingsGroupFeature(context),
                 new GboardSupportCoffeeFeature(context)));
     }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Reddit website" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_web_status" android:persistent="false" android:selectable="false" android:title="Session status" android:summary="Not signed in" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_web_sign_in" android:persistent="false" android:title="Sign in again" android:summary="Open Reddit's login page" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_web_clear" android:persistent="false" android:title="Clear web session" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_web_background" android:title="Background refresh" android:summary="Checks this account's saved website session every 12 hours, keeps it current and notifies when it expires" android:defaultValue="true" />
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Automatic" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_web_auto" android:persistent="false" android:title="Automatic sign-in (optional)" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_web_credentials" android:persistent="false" android:title="Sign-in credentials" android:summary="Saved credentials are encrypted and stored only on this device" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_web_forget" android:persistent="false" android:title="Forget sign-in credentials" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_web_test" android:persistent="false" android:title="Test automatic sign-in" android:summary="Runs the login here so the page is visible" />
+    </PreferenceCategory>
+</PreferenceScreen>

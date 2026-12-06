@@ -5,8 +5,10 @@ import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 
 private const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/HomeFeedTabsPatch;"
@@ -19,6 +21,7 @@ val homeFeedTabsPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.FEED)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -44,7 +47,27 @@ val homeFeedTabsPatch =
                     nop
                 """.trimIndent()
 
-            PopularHomeTabFlagFingerprint.method.addInstructionsWithLabels(0, smali)
+            val popularFlag = PopularHomeTabFlagFingerprint.methodOrNull
+            if (popularFlag != null) {
+                popularFlag.addInstructionsWithLabels(0, smali)
+            } else {
+                val popularVariant =
+                    PopularHomeTabVariantFingerprint.methodOrNull
+                        ?: throw PatchException(
+                            "Neither PopularHomeTabFlagFingerprint nor PopularHomeTabVariantFingerprint matched",
+                        )
+                val popularVariantSmali =
+                    """
+                        invoke-static {}, $EXTENSION_CLASS->isEnabled()Z
+                        move-result v0
+                        if-eqz v0, :reddit_popular
+                        sget-object v0, Lcom/reddit/feeds/features/delegates/PopularHomeTabVariant;->STICKY:Lcom/reddit/feeds/features/delegates/PopularHomeTabVariant;
+                        return-object v0
+                        :reddit_popular
+                        nop
+                    """.trimIndent()
+                popularVariant.addInstructionsWithLabels(0, popularVariantSmali)
+            }
             ForYouTabsFlagFingerprint.method.addInstructionsWithLabels(0, smali)
 
             val variantSmali =

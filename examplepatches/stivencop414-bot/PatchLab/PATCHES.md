@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.13.3** (`main`) · **37 patches** across **5 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v0.17.0** (`main`) · **96 patches** across **5 apps** · back to [README](README.md)
 
 ---
 
@@ -20,13 +20,68 @@
 
 ---
 
-## Meitu (com.mt.mtxx.mtxx)
+## Obsidian (md.obsidian)
 
-**Supported versions:** `12.23.3`
+**Supported versions:** `1.15.1`
 
 | Patch | Details |
 |---|---|
-| **Unlock VIP** | Reports an active VIP subscriber: isVip() returns true, isValidUser() returns 1, getVipType() returns 1 and VIP trial materials count as unlocked. Static fields E (isValidUser) and F (vipType) are initialized to 1. Server-side per-material rights and AIGC quotas are not affected. |
+| **AI assistant panel** | Adds an integrated streaming AI Assistant chat panel with note/RAG context selection, explicit data-disclosure banner, editor insertion, and Markdown export. |
+| **AI auto-linking** | Detects unlinked note mentions and suggests wikilinks, backlinks, and related notes. |
+| **AI document extraction** | Extracts structured Markdown, tables, and summaries from PDFs and images using bundled PDF.js and configured vision AI endpoints. |
+| **AI voice transcription** | Supports Whisper-compatible, Deepgram, and self-hosted transcription endpoints for converting audio recordings into structured Markdown notes. |
+| **AI workflow builder** | Provides configurable vault/AI/MCP automation workflows with max-step loop protection and mandatory confirmation for destructive actions. |
+| **Advanced OCR** | Experimental OCR and table extraction workflow combining PDF.js text layers with configured vision AI models. |
+| **Advanced WebView controls** | Adds redacted WebView JS error capture, JVM memory telemetry, and safe WebView cache clearing without weakening TLS or origin security. |
+| **Advanced backup manager** | Provides manual and incremental ZIP vault backups with SHA-256 manifest verification, selective restoration, and retention management. |
+| **Advanced mobile layout** | Adds configurable mobile editor density (compact/default/spacious), panel spacing, and quick workspace layout controls. |
+| **Advanced plugin manager** | Provides plugin inventory inspection, config backup/restore, and recovery diagnostics without automatically enabling community plugins. |
+| **Advanced plugin permissions** | Adds visibility and auditing for plugin activity and isolates PatchLab Keystore secrets from community plugin JS storage (note: WebView plugins share one JS realm and cannot be OS-sandboxed). |
+| **Android intent automation** | Registers allowlisted explicit intents (md.obsidian.action.PATCHLAB_*) for Tasker and MacroDroid automation (disabled by default until enabled in Settings). |
+| **Background sync engine** | Adds battery-aware and metered-network-aware background synchronization policies and live status notifications. |
+| **Biometric vault lock** | Protects Obsidian access with Android BiometricPrompt / device credentials and configurable inactivity timeout (UI access lock; separate from file encryption). |
+| **Custom AI endpoint — PatchLab AI Gateway** | Adds a multi-provider AI Gateway supporting OpenAI-compatible, Anthropic, Gemini, OpenRouter, Ollama, LM Studio, llama.cpp, and custom HTTPS endpoints with Android Keystore key isolation, streaming, model discovery, and token budgets. |
+| **Custom AMOLED theme** | Applies a true #000000 AMOLED dark theme across editor, menus, modals, settings, and Android system bars with customizable accent color. |
+| **Custom navigation bar** | Adds customizable PatchLab quick actions and navigation controls to Obsidian's mobile navigation bar. |
+| **Custom sync provider** | Provides an independent, extensible bidirectional vault sync engine with hash-based change tracking and conflict detection (never spoofs Obsidian Sync). |
+| **Custom vault location** | Enables authorized Android Storage Access Framework (SAF) tree selection with persistable URI permissions for SD cards and custom folders. |
+| **Encrypted cloud backup** | Encrypts vault backup archives using standard JCA AES-256-GCM with PBKDF2-HMAC-SHA256 (310,000 iterations) before export or upload. |
+| **Encrypted local vault** | Adds non-destructive per-note AES-256-GCM envelope encryption (.md.plenc) with mandatory passphrase recovery to protect sensitive notes without risking vault corruption. |
+| **Enhanced share menu** | Registers MainActivity to receive shared text, URLs, images, PDFs, audio, and documents via Android ACTION_SEND and ACTION_SEND_MULTIPLE. |
+| **Extended quick settings** | Extends Obsidian's Android Quick Settings &amp; shortcuts integration for quick notes, daily notes, voice capture, search, and sync triggers. |
+| **External display mode** | Optimizes Obsidian workspace layout, pane splits, and keyboard workflows for Samsung DeX and external monitors. |
+| **Floating quick note** | Adds a native Android Floating Quick Note composer with folder, tags, daily note append, and instant save into the active vault. |
+| **Floating vault windows** | Experimental multitasking and quick-access floating note dialogs within Obsidian. |
+| **Force tablet layout** | Overrides Obsidian's responsive tablet breakpoint before app boot so multi-pane sidebars, backlinks, and properties panels can run on phones and large displays. |
+| **GitHub vault sync** | Adds GitHub REST API repository synchronization supporting private repositories, branches, commit SHA tracking, and conflict detection. |
+| **Google Drive sync** | Adds bidirectional Google Drive API v3 vault synchronization using user-authorized OAuth tokens stored in Android Keystore and explicit folder selection. |
+| **Hide commercial promotions** | Hides Sync, Publish, and Catalyst promotional banners and upsell links while preserving legitimate account and service management. |
+| **Live activities** | Displays real-time Android progress notifications for vault sync, encrypted backups, AI generation, and voice recording. |
+| **Local AI support** | Enables local and LAN inference profiles for Ollama, LM Studio, and llama.cpp servers with automatic model discovery. |
+| **Local REST API** | Exposes authenticated loopback-only (127.0.0.1) REST endpoints (/api/v1/health, /notes, /search, /stats) alongside the MCP Vault Server. |
+| **Local version history** | Captures automatic local note snapshots on edit with line-by-line diffing, configurable retention, and one-click restoration. |
+| **MCP client integration** | Adds an Android-compatible MCP client supporting Streamable HTTP and SSE transports, Keystore-backed OAuth/Bearer auth, tool discovery, per-tool allowlists, and redacted logging. |
+| **MCP vault server** | Adds a loopback-only (127.0.0.1) authenticated JSON-RPC 2.0 MCP server exposing 15 vault tools with constant-time Bearer auth, read-only default, token rotation, rate limiting, and audit log. |
+| **Multi-instance support** | Experimental multi-window metadata support for viewing multiple vaults with write-concurrency warnings. |
+| **Obsidian agent** | Adds a controlled vault agent with planning, per-step permissions, strict vault path boundary, prompt-injection untrusted-data isolation, automatic rollback snapshots, and audit logging. |
+| **Offline web clipper** | Fetches authorized web pages via native HTTPS and converts them to clean YAML-frontmatter Markdown using Obsidian's bundled Turndown engine. |
+| **OneDrive sync** | Adds bidirectional Microsoft Graph OneDrive synchronization with Keystore-protected OAuth tokens. |
+| **PatchLab Obsidian core** | Core runtime, native Android Keystore/HTTPS/MCP/Backup DEX extension, WebView asset bridge, and Activity lifecycle hooks required by PatchLab Obsidian Advanced patches. |
+| **PatchLab settings** | Adds the central PatchLab Settings menu in Obsidian with 15 categories (General, Appearance, Android, Vaults, Backups, Sync, AI, Agents, MCP, Security, Privacy, Performance, Plugins, Diagnostics, Experimental). |
+| **Peer-to-peer sync** | Adds direct LAN peer-to-peer vault synchronization between authorized devices using pairing tokens. |
+| **Plugin performance monitor** | Instruments Obsidian's plugin loader with performance.now() timing and error capture to pinpoint slow or failing plugins. |
+| **Private vault mode** | Applies Android WindowManager FLAG_SECURE to block screenshots, screen recording, and Recents previews when enabled in PatchLab Privacy settings. |
+| **S3 storage sync** | Adds S3-compatible object storage synchronization with secure Keystore credential storage. |
+| **Self-hosted publish** | Exports selected notes to static HTML, Quartz, MkDocs, or Hugo site bundles with explicit user confirmation before publishing (never spoofs Obsidian Publish). |
+| **Self-hosted sync** | Adds open REST/self-hosted server synchronization with bearer token authentication in Android Keystore. |
+| **Semantic vault search** | Adds incremental vault chunk indexing with remote AI embeddings and built-in offline BM25/TF-IDF hybrid ranking. |
+| **Smart attachment manager** | Detects duplicate attachments by SHA-256 hash and identifies unreferenced orphan attachments across the vault. |
+| **Smart conflict resolution** | Provides a 3-way visual diff conflict resolver that preserves automatic backup copies and supports keep-local, keep-remote, and merge actions. |
+| **Startup optimizer** | Defers non-critical PatchLab subsystem initialization and captures verifiable cold/warm startup telemetry. |
+| **Universal capture** | Adds a unified capture dialog for text, links, explicit clipboard paste, and shared Android content. |
+| **Vault RAG engine** | Adds heading-aware RAG retrieval with token budgeting, clickable [[wikilink]] citations, and automatic exclusion of #private and patchlab-exclude notes. |
+| **Vault health monitor** | Audits vaults for broken wikilinks, orphan notes, duplicate titles, and missing attachments. |
+| **WebDAV sync** | Adds WebDAV (PROPFIND/GET/PUT/DELETE) vault synchronization compatible with Nextcloud, OwnCloud, and standard WebDAV servers. |
 
 ---
 
@@ -44,7 +99,7 @@
 
 ## ViX (com.univision.prendetv)
 
-**Supported versions:** `4.52.1_mobile`
+**Supported versions:** `4.53.0_mobile`
 
 | Patch | Details |
 |---|---|
@@ -52,9 +107,12 @@
 | **Auto-skip server-side ads** | Automatically calls LuraPlayer.skipAd() when an ad starts on non-live VOD streams. |
 | **Block player ads** | Disables Lura client-side prerolls, pause ads, GAM pod-serve DAI configurations, clip ad tags, and Google IMA ad tag resolution in ViX players. |
 | **Bypass OneTrust consent delay** | Skips OneTrust CMP SDK initialization at startup and invokes the startup continuation immediately. |
-| **Bypass forced app update** | Prevents SplashScreenFragment from displaying the blocking AppUpdateDialog. |
-| **Disable telemetry and tracking** | Disables NewRelic, Permutive, AppsFlyer attribution, Conviva/PAL player telemetry, advertising ID collection, and strips the AD_ID manifest permission. |
-| **Hide promotional popups** | Suppresses Braze in-app promotional dialogs and upgrade banners. |
+| **Bypass forced app update** | Prevents SplashScreenFragment and MainScreenFragment from displaying the blocking AppUpdateDialog. |
+| **Disable telemetry and tracking** | Disables NewRelic, Permutive, AppsFlyer attribution, Segment analytics, Conviva/PAL player telemetry, advertising ID collection, and strips advertising permissions. |
+| **Hide Cast button** | Hides the Chromecast button and its toolbar container across navigation bars and video player controls. |
+| **Hide player upgrade button** | Hides the Watch with ViX Premium promotional button inside video player controls. |
+| **Hide promotional popups** | Suppresses Braze in-app promotional dialogs, upgrade banners, and Play Store in-app review prompts. |
+| **Skip startup splash video** | Skips the animated splash intro video at app launch so ViX opens directly into the main UI. |
 | **Unlock Developer Tools** | Bypasses the passcode gate for ViX's hidden Developer Tools menu. Tap the app version 6 times in Settings to open it. |
 
 ---
@@ -68,6 +126,7 @@
 | **Allow screenshots and screen recording** | Disables the secure flag on the player's `SurfaceView` so screenshots and screen recording work. DRM-protected streams may still be blanked by Android codecs. |
 | **Background playback and PiP** | Enables background audio playback when the screen is turned off or switching apps, enables floating Picture-in-Picture (PiP) mini-window playback over other apps by default, and unlocks YouTube's built-in Background play settings. |
 | **Change package name** | Installs the patched YouTube under a different package name, next to the original app (the original cannot be replaced by an app with another signature). Renames the app's own permissions, content providers and launcher shortcuts so both apps can be installed together. Signing in with a Google account needs the "GmsCore support" patch and microG RE.<br><sub>Options: Package name</sub> |
+| **Custom filter** | Hides the components whose path contains a text entered in PatchLab settings, under Custom filters (one text a line). Hides nothing until a text is entered. |
 | **Customize navigation bar** | Adds PatchLab settings toggles to hide the Shorts tab or the Create (+) button in the bottom navigation bar. |
 | **Disable analytics and telemetry** | Stops YouTube from enabling Firebase Analytics collection, disables server-configured native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, removes tracking parameters (`si`, `pp`, `feature`, `utm_*`) from shared links, and bypasses `youtube.com/redirect` warnings. |
 | **GmsCore support** | Lets YouTube use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services, so you can sign in with a Google account. Required for non-root installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot be reached on launch, the app says so and opens that page. Works with or without "Change package name"; without it, the app keeps the original package name. |

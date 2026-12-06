@@ -19,7 +19,7 @@
         }
     ],
     [
-        "@semantic-release/release-notes-generator", {
+        "./.github/scripts/release-notes.mjs", {
         "preset": "conventionalcommits",
         "presetConfig": {
             "types": [
@@ -39,6 +39,11 @@
           "downloadUrlTemplate": "https://github.com/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp",
           "signatureUrlTemplate": ""
         }
+      }
+    ],
+    [
+      "./.github/scripts/bundle-notes.mjs", {
+        "path": "patches-bundle.json"
       }
     ],
     "gradle-semantic-release-plugin",

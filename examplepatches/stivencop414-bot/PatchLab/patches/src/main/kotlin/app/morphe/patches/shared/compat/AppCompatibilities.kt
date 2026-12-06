@@ -9,16 +9,17 @@ internal object AppCompatibilities {
     const val VIX_PACKAGE = "com.univision.prendetv"
     const val VIX_COLOR = 0xFF6B00
     const val VIX_SIGNER_SHA256 = "eb6f3b76c6110bb945f88530ff5742634e48223c382931c319daceb431fe666d"
-    const val VIX_4521_VERSION_CODE = 7902
+    const val VIX_4530_VERSION_CODE = 8116
 
     fun vix(): Array<Compatibility> = arrayOf(
         Compatibility(
             name = VIX_NAME,
             packageName = VIX_PACKAGE,
+            apkFileType = ApkFileType.APKM,
             appIconColor = VIX_COLOR,
             signatures = setOf(VIX_SIGNER_SHA256),
             targets = listOf(
-                AppTarget(version = "4.52.1_mobile", versionCode = VIX_4521_VERSION_CODE),
+                AppTarget(version = "4.53.0_mobile", versionCode = VIX_4530_VERSION_CODE),
             ),
         ),
     )
@@ -31,24 +32,6 @@ internal object AppCompatibilities {
             appIconColor = 0xFF6600,
             signatures = setOf("6cc4605aa7b9ee71a34e0f8125a9050330563d795e87ae54b5c792868c188895"),
             targets = listOf(AppTarget(version = "2.8.1", versionCode = 4731)),
-        ),
-    )
-
-    const val MEITU_NAME = "Meitu"
-    const val MEITU_PACKAGE = "com.mt.mtxx.mtxx"
-    const val MEITU_COLOR = 0xF01C48
-    const val MEITU_SIGNER_SHA256 = "7b1a6d25e5e8711a6e79283df10c648b47a420c4e5413c2c51351a8ca508de25"
-
-    fun meitu(): Array<Compatibility> = arrayOf(
-        Compatibility(
-            name = MEITU_NAME,
-            packageName = MEITU_PACKAGE,
-            apkFileType = ApkFileType.APKM,
-            appIconColor = MEITU_COLOR,
-            signatures = setOf(MEITU_SIGNER_SHA256),
-            targets = listOf(
-                AppTarget(version = "12.23.3", versionCode = 122303),
-            ),
         ),
     )
 
@@ -81,6 +64,29 @@ internal object AppCompatibilities {
                     version = "21.46.524",
                     versionCode = YOUTUBE_21_46_524_VERSION_CODE,
                     minSdk = YOUTUBE_21_46_524_MIN_SDK,
+                ),
+            ),
+        ),
+    )
+
+    const val OBSIDIAN_NAME = "Obsidian"
+    const val OBSIDIAN_PACKAGE = "md.obsidian"
+    const val OBSIDIAN_COLOR = 0x7C3AED
+    const val OBSIDIAN_SIGNER_SHA256 = "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+    const val OBSIDIAN_1_15_1_VERSION_CODE = 404
+
+    fun obsidian(): Array<Compatibility> = arrayOf(
+        Compatibility(
+            name = OBSIDIAN_NAME,
+            packageName = OBSIDIAN_PACKAGE,
+            apkFileType = ApkFileType.XAPK,
+            appIconColor = OBSIDIAN_COLOR,
+            signatures = setOf(OBSIDIAN_SIGNER_SHA256),
+            targets = listOf(
+                AppTarget(
+                    version = "1.15.1",
+                    versionCode = OBSIDIAN_1_15_1_VERSION_CODE,
+                    minSdk = 23,
                 ),
             ),
         ),

@@ -376,7 +376,6 @@ public final class RamblerFlagRuntime {
         switch (flagName) {
             case ENABLE_AGENTIC_DICTATION_FLAG:
             case CONFIG_AGENTIC_DICTATION_FLAG:
-            case ENABLE_JETSON_IN_TOOLBAR_FLAG:
             case ENABLE_RAMBLER_AL_TOOLBAR_FLAG:
             case ENABLE_RAMBLER_TOOLBAR_AT_CURSOR_FLAG:
                 return (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
@@ -386,6 +385,22 @@ public final class RamblerFlagRuntime {
                         || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS)
                         ? enableBoolean(rawValue)
                         : rawValue;
+
+            case ENABLE_JETSON_IN_TOOLBAR_FLAG:
+                if (!RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
+                        && !RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
+                        && !RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS
+                        && !RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS
+                        && !RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS
+                        && !RamblerDynamicConfig.FEATURE_HIDDEN_FLAGS) {
+                    return rawValue;
+                }
+                rememberLiveFlag(flagInstance, flagName);
+                if (rawValue instanceof Boolean) {
+                    return Boolean.valueOf(RamblerHiddenFlagOverrideRuntime.isEnabled(
+                            resolveContext(), flagName, true));
+                }
+                return rawValue;
 
             case AD_ACTIVATION_TYPE_FLAG:
                 if (rawValue instanceof Long

@@ -42,9 +42,11 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import app.bin0culars.extension.reddit.GlassTemplates;
+import app.bin0culars.extension.reddit.SettingsNamePatch;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -69,7 +71,7 @@ public final class BinocularsMods {
     private static Dialog shownDialog;
     private static final Map<String, CustomRow> customRowInstances = new HashMap<>();
 
-    private static final class SettingEntry {
+    static final class SettingEntry {
         final String key;
         final String sectionId;
         final String parentKey;
@@ -123,7 +125,7 @@ public final class BinocularsMods {
         }
     }
 
-    private static final class RowViewHolder {
+    static final class RowViewHolder {
         final SettingEntry entry;
         final View rowView;
         final TextView summaryView;
@@ -152,7 +154,7 @@ public final class BinocularsMods {
         return "";
     }
 
-    private static synchronized List<SettingEntry> getEntries() {
+    static synchronized List<SettingEntry> getEntries() {
         if (registryEntries != null) {
             return registryEntries;
         }
@@ -245,7 +247,7 @@ public final class BinocularsMods {
         return registryEntries;
     }
 
-    private static SettingEntry findEntry(String key) {
+    static SettingEntry findEntry(String key) {
         if (key == null) {
             return null;
         }
@@ -503,7 +505,7 @@ public final class BinocularsMods {
         return isEnabled(parentKey);
     }
 
-    private static void updateSubSwitches(List<RowViewHolder> holders) {
+    static void updateSubSwitches(List<RowViewHolder> holders) {
         for (RowViewHolder h : holders) {
             if (h.entry.parentKey != null) {
                 boolean parentOn = isParentChecked(h.entry.parentKey, holders);
@@ -582,7 +584,7 @@ public final class BinocularsMods {
         updateSubSwitches(holders);
     }
 
-    private static final class DialogState {
+    static final class DialogState {
         Activity activity;
         Dialog dialog;
         Context context;
@@ -593,6 +595,9 @@ public final class BinocularsMods {
         int colorBackground;
         boolean changed;
         boolean searching;
+        boolean assisting;
+        EditText assistantInput;
+        SettingsAssistant.ReturnState returnToAssistant;
         String currentSectionId;
         View restartBanner;
         TextView titleView;
@@ -667,6 +672,8 @@ public final class BinocularsMods {
             if (shownDialog == d) {
                 shownDialog = null;
             }
+            state.returnToAssistant = null;
+            SettingsAssistant.onDialogDismissed();
         });
         state.context = dialog.getContext();
         state.prefs = getPrefs();
@@ -736,8 +743,22 @@ public final class BinocularsMods {
             }
             return;
         }
+        if (state.assisting) {
+            if (isKeyboardVisible(state.assistantInput)) {
+                hideKeyboard(state, state.assistantInput);
+            } else {
+                closeAssistant(state);
+            }
+            return;
+        }
         if (state.currentSectionId != null) {
-            showRoot(state);
+            if (state.returnToAssistant != null) {
+                SettingsAssistant.ReturnState saved = state.returnToAssistant;
+                state.returnToAssistant = null;
+                SettingsAssistant.restoreAssistant(state, saved);
+            } else {
+                showRoot(state);
+            }
             return;
         }
         if (state.changed) {
@@ -805,7 +826,7 @@ public final class BinocularsMods {
         );
         titleParams.setMarginStart(dp(context, 8));
         titleView.setLayoutParams(titleParams);
-        titleView.setText(getString(context, "bin0culars_mods_title"));
+        titleView.setText(SettingsNamePatch.getName(context));
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         titleView.setSingleLine(true);
@@ -975,16 +996,21 @@ public final class BinocularsMods {
         return restartBanner;
     }
 
-    private static void showRoot(DialogState state) {
+    static void showRoot(DialogState state) {
+        leaveAssistant(state);
+        state.returnToAssistant = null;
         state.searching = false;
         state.currentSectionId = null;
         state.searchContainer.setVisibility(View.GONE);
         state.titleView.setVisibility(View.VISIBLE);
         state.searchButton.setVisibility(View.VISIBLE);
-        state.titleView.setText(getString(state.context, "bin0culars_mods_title"));
+        state.titleView.setText(SettingsNamePatch.getName(state.context));
 
         state.viewHolders.clear();
         state.contentLayout.removeAllViews();
+        if (!getString(state.context, "bin0culars_assistant_enabled").isEmpty()) {
+            state.contentLayout.addView(SettingsAssistant.buildEntryCard(state));
+        }
         for (String sectionId : getOrderedSections(state.context, getEntries())) {
             state.contentLayout.addView(buildSectionRow(state, sectionId));
         }
@@ -1085,6 +1111,7 @@ public final class BinocularsMods {
     }
 
     private static void showSection(DialogState state, String sectionId, String scrollToKey) {
+        leaveAssistant(state);
         state.searching = false;
         state.currentSectionId = sectionId;
         state.searchContainer.setVisibility(View.GONE);
@@ -1152,6 +1179,8 @@ public final class BinocularsMods {
     }
 
     private static void openSearch(DialogState state) {
+        leaveAssistant(state);
+        state.returnToAssistant = null;
         state.searching = true;
         state.titleView.setVisibility(View.GONE);
         state.searchButton.setVisibility(View.GONE);
@@ -1182,11 +1211,24 @@ public final class BinocularsMods {
         }
     }
 
+    private static void closeAssistant(DialogState state) {
+        leaveAssistant(state);
+        showRoot(state);
+    }
+
     private static void openFromSearch(DialogState state, SettingEntry entry) {
+        state.returnToAssistant = state.assisting ? SettingsAssistant.captureReturnState() : null;
         state.searching = false;
         hideKeyboard(state);
+        leaveAssistant(state);
         state.searchInput.setText("");
         showSection(state, entry.sectionId, entry.key);
+    }
+
+    private static void leaveAssistant(DialogState state) {
+        state.assisting = false;
+        hideKeyboard(state, state.assistantInput);
+        state.assistantInput = null;
     }
 
     private static void renderSearchResults(DialogState state, String query) {
@@ -1241,7 +1283,7 @@ public final class BinocularsMods {
         return results;
     }
 
-    private static boolean matchesQuery(Context context, SettingEntry entry, String lowerQuery) {
+    static boolean matchesQuery(Context context, SettingEntry entry, String lowerQuery) {
         String title = getString(context, "bin0culars_" + entry.key + "_title");
         if (title.isEmpty()) {
             return false;
@@ -1269,7 +1311,7 @@ public final class BinocularsMods {
         return false;
     }
 
-    private static View buildSettingRow(DialogState state, SettingEntry entry, boolean showBreadcrumb) {
+    static View buildSettingRow(DialogState state, SettingEntry entry, boolean showBreadcrumb) {
         Context context = state.context;
         String title = getString(context, "bin0culars_" + entry.key + "_title");
 
@@ -1315,8 +1357,18 @@ public final class BinocularsMods {
                     breadcrumbText = breadcrumbText + " \u203A " + groupTitle;
                 }
             }
-            breadcrumb.setText(breadcrumbText);
+            breadcrumb.setText(breadcrumbText + " \u203A");
             breadcrumb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            int bcPadV = dp(context, 4);
+            breadcrumb.setPaddingRelative(0, bcPadV, 0, bcPadV);
+            breadcrumb.setClickable(true);
+            breadcrumb.setFocusable(true);
+            applySelectableBackground(context, breadcrumb, android.R.attr.selectableItemBackground);
+            String cdFormat = getString(context, "bin0culars_open_setting_cd");
+            breadcrumb.setContentDescription(!cdFormat.isEmpty()
+                    ? String.format(Locale.getDefault(), cdFormat, breadcrumbText)
+                    : breadcrumbText);
+            breadcrumb.setOnClickListener(v -> openFromSearch(state, entry));
             if (state.colorAccent != 0) {
                 breadcrumb.setTextColor(state.colorAccent);
             }
@@ -1406,7 +1458,7 @@ public final class BinocularsMods {
         }
     }
 
-    private static String getCustomRowSummary(Context context, SettingEntry entry) {
+    static String getCustomRowSummary(Context context, SettingEntry entry) {
         CustomRow customRow = getCustomRow(entry);
         if (customRow != null) {
             try {
@@ -1684,7 +1736,7 @@ public final class BinocularsMods {
                 .show();
     }
 
-    private static List<String> getOrderedSections(Context context, List<SettingEntry> entries) {
+    static List<String> getOrderedSections(Context context, List<SettingEntry> entries) {
         List<String> candidates = new ArrayList<>();
         for (String secId : SECTION_ORDER) {
             if (!candidates.contains(secId)) {
@@ -1779,21 +1831,42 @@ public final class BinocularsMods {
     }
 
     private static void hideKeyboard(DialogState state) {
-        if (state.searchInput == null) {
+        hideKeyboard(state, state.searchInput);
+    }
+
+    static void hideKeyboard(DialogState state, View input) {
+        if (input == null) {
             return;
         }
         InputMethodManager imm =
                 (InputMethodManager) state.context.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) {
-            imm.hideSoftInputFromWindow(state.searchInput.getWindowToken(), 0);
+            imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
         }
-        state.searchInput.clearFocus();
+        input.clearFocus();
     }
 
-    private static void applySelectableBackground(Context context, View view, int attr) {
+    static void applySelectableBackground(Context context, View view, int attr) {
+        applySelectableDrawable(context, view, attr, false);
+    }
+
+    static void applySelectableForeground(Context context, View view, int attr) {
+        applySelectableDrawable(context, view, attr, true);
+    }
+
+    private static void applySelectableDrawable(
+            Context context, View view, int attr, boolean foreground) {
         TypedValue typedValue = new TypedValue();
-        if (context.getTheme().resolveAttribute(attr, typedValue, true)) {
-            view.setBackgroundResource(typedValue.resourceId);
+        if (context.getTheme().resolveAttribute(attr, typedValue, true)
+                && typedValue.resourceId != 0) {
+            if (foreground) {
+                view.setForeground(context.getDrawable(typedValue.resourceId));
+                view.setClipToOutline(true);
+            } else {
+                view.setBackgroundResource(typedValue.resourceId);
+            }
+        } else if (foreground) {
+            view.setForeground(null);
         } else {
             view.setBackground(null);
         }
@@ -1803,7 +1876,7 @@ public final class BinocularsMods {
         return context.getResources().getIdentifier(name, "drawable", context.getPackageName());
     }
 
-    private static String getString(Context context, String name) {
+    static String getString(Context context, String name) {
         try {
             int id = context.getResources().getIdentifier(name, "string", context.getPackageName());
             if (id != 0) {
@@ -1814,7 +1887,7 @@ public final class BinocularsMods {
         return "";
     }
 
-    private static int dp(Context context, float dp) {
+    static int dp(Context context, float dp) {
         return (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP,
                 dp,
@@ -1836,5 +1909,154 @@ public final class BinocularsMods {
             }
         }
         return 0;
+    }
+
+    static String getPageMap(Context context) {
+        List<SettingEntry> entries = getEntries();
+        Map<String, String> pageLabels = new LinkedHashMap<>();
+        Map<String, List<String>> pageTitles = new LinkedHashMap<>();
+        for (String sectionId : getOrderedSections(context, entries)) {
+            String sectionTitle = getString(context, "bin0culars_section_" + sectionId);
+            String basePage = sanitizeCatalogField(!sectionTitle.isEmpty() ? sectionTitle : sectionId);
+            for (SettingEntry entry : entries) {
+                if (!sectionId.equals(entry.sectionId)) {
+                    continue;
+                }
+                String title = getString(context, "bin0culars_" + entry.key + "_title");
+                if (title.isEmpty()) {
+                    continue;
+                }
+                String id = sectionId;
+                String page = basePage;
+                if (entry.groupId != null) {
+                    String groupTitle = getString(context, "bin0culars_group_" + entry.groupId);
+                    id = sectionId + "/" + entry.groupId;
+                    if (!groupTitle.isEmpty()) {
+                        page = basePage + " > " + sanitizeCatalogField(groupTitle);
+                    }
+                }
+                if (!pageLabels.containsKey(id)) {
+                    pageLabels.put(id, page);
+                    pageTitles.put(id, new ArrayList<>());
+                }
+                pageTitles.get(id).add(sanitizeCatalogField(title));
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, List<String>> e : pageTitles.entrySet()) {
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(e.getKey())
+                    .append(" | ")
+                    .append(pageLabels.get(e.getKey()))
+                    .append(" | ")
+                    .append(String.join(", ", e.getValue()));
+        }
+        return sb.toString();
+    }
+
+    static String getSettingDetail(Context context, SettingEntry entry) {
+        String title = getString(context, "bin0culars_" + entry.key + "_title");
+        if (title.isEmpty()) {
+            return "";
+        }
+        String sectionTitle = getString(context, "bin0culars_section_" + entry.sectionId);
+        String where = sanitizeCatalogField(!sectionTitle.isEmpty() ? sectionTitle : entry.sectionId);
+        if (entry.groupId != null) {
+            String groupTitle = getString(context, "bin0culars_group_" + entry.groupId);
+            if (!groupTitle.isEmpty()) {
+                where = where + " > " + sanitizeCatalogField(groupTitle);
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append('[').append(entry.key).append(']');
+        sb.append("\nwhere: ").append(where);
+        sb.append("\ntitle: ").append(sanitizeCatalogField(title));
+
+        String summary = getString(context, "bin0culars_" + entry.key + "_summary");
+        if (summary.isEmpty() && entry.customRowClass != null) {
+            summary = getCustomRowSummary(context, entry);
+        }
+        if (!summary.isEmpty()) {
+            sb.append("\ndoes: ").append(sanitizeCatalogField(summary));
+        }
+
+        if (entry.isSlider) {
+            String unit = entry.sliderUnit != null ? entry.sliderUnit : "";
+            sb.append("\noptions: ")
+                    .append(entry.sliderMin)
+                    .append('\u2013')
+                    .append(entry.sliderMax)
+                    .append(sanitizeCatalogField(unit));
+        } else if (!entry.isSwitch && entry.customRowClass == null && !entry.choiceValues.isEmpty()) {
+            List<String> labels = new ArrayList<>(entry.choiceValues.size());
+            for (String choiceVal : entry.choiceValues) {
+                String label = getString(context, "bin0culars_" + entry.key + "_choice_" + choiceVal);
+                String effective = !label.isEmpty() ? label : choiceVal;
+                if (!effective.isEmpty()) {
+                    labels.add(sanitizeCatalogField(effective));
+                }
+            }
+            if (!labels.isEmpty()) {
+                sb.append("\noptions: ").append(String.join(", ", labels));
+            }
+        }
+
+        String stateText = getCatalogState(context, getPrefs(), entry);
+        if (!stateText.isEmpty()) {
+            sb.append("\nnow: ").append(sanitizeCatalogField(stateText));
+        }
+
+        if (entry.parentKey != null) {
+            String parentTitle = getString(context, "bin0culars_" + entry.parentKey + "_title");
+            if (!parentTitle.isEmpty()) {
+                sb.append("\nneeds: ").append(sanitizeCatalogField(parentTitle)).append(" turned on");
+            }
+        }
+
+        List<SettingEntry> related = SettingsAssistant.findLinkedEntries(context, entry, summary);
+        if (!related.isEmpty()) {
+            List<String> relatedTitles = new ArrayList<>(related.size());
+            for (SettingEntry rel : related) {
+                String relTitle = getString(context, "bin0culars_" + rel.key + "_title");
+                if (!relTitle.isEmpty()) {
+                    relatedTitles.add(sanitizeCatalogField(relTitle));
+                }
+            }
+            if (!relatedTitles.isEmpty()) {
+                sb.append("\nrelated: ").append(String.join(", ", relatedTitles));
+            }
+        }
+
+        String how = getString(context, "bin0culars_" + entry.key + "_how");
+        if (!how.isEmpty()) {
+            sb.append("\nhow: ").append(sanitizeCatalogField(how));
+        }
+
+        return sb.toString();
+    }
+
+    private static String getCatalogState(
+            Context context, SharedPreferences prefs, SettingEntry entry) {
+        if (entry.isSwitch) {
+            return getStoredBoolean(entry.key, entry.defaultBoolean) ? "on" : "off";
+        }
+        if (entry.isSlider) {
+            String unit = entry.sliderUnit != null ? entry.sliderUnit : "";
+            return getInt(entry.key) + unit;
+        }
+        if (entry.customRowClass != null) {
+            return "";
+        }
+        return choiceRowLabel(context, prefs, entry, getChoice(entry.key));
+    }
+
+    private static String sanitizeCatalogField(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        return value.replace('|', ' ').replace('\n', ' ').replace('\r', ' ').trim();
     }
 }

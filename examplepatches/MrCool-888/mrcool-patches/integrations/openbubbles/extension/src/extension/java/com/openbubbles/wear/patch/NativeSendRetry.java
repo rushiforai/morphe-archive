@@ -7,6 +7,7 @@ import com.localob.messaging.backend.AppContext;
 import com.localob.messaging.backend.db.Database;
 import com.localob.messaging.backend.db.Message;
 import com.localob.messaging.backend.db.Message_;
+import com.localob.messaging.backend.db.Registries;
 import com.localob.messaging.backend.rust.MessageInst;
 import com.localob.messaging.backend.rust.MessageType;
 import com.localob.messaging.backend.rust.NormalMessage;
@@ -18,6 +19,7 @@ import com.openbubbles.wear.bridge.EmbeddedRuntime;
 import com.openbubbles.wear.bridge.NativeSendTimeoutKt;
 import io.objectbox.query.Query;
 import io.objectbox.query.QueryBuilder;
+import java.util.Locale;
 import kotlin.Unit;
 import kotlin.coroutines.Continuation;
 
@@ -28,7 +30,7 @@ public final class NativeSendRetry {
         static final SnapshotStateMap<String, String> byMessage = SnapshotStateKt.mutableStateMapOf();
     }
 
-    public static Object sendMessage(SharedPushStateHandle session, MessageInst message,
+    public static Object sendMessage(SharedPushStateHandle session, MessageInst message, Message outgoing,
                                      Continuation<? super Boolean> continuation) throws RustBridgeException {
         if (!(message.getMessage() instanceof PushChatMessage.Message)) {
             return Rust_bridge_androidKt.sendMessage(session, message, continuation);
@@ -37,16 +39,57 @@ public final class NativeSendRetry {
         if (!(content.getService() instanceof MessageType.IMessage) || content.getScheduled() != null) {
             return Rust_bridge_androidKt.sendMessage(session, message, continuation);
         }
-        // Reuse the native payload and GUID used by OpenBubbles' own retry.
         String guid = message.getId();
         return NativeSendTimeoutKt.retryNativeSendTimeout(
                 next -> Rust_bridge_androidKt.sendMessage(session, message, next),
+                () -> {
+                    if (!retryEnabled()) return null;
+                    MessageInst replacement = prepareReplacement(message, outgoing);
+                    return replacement == null ? null
+                            : next -> Rust_bridge_androidKt.sendMessage(session, replacement, next);
+                },
                 error -> isNativeTimeout(error) && retryEnabled(),
-                () -> retryEnabled() && pendingMessage(guid) != null,
                 retrying -> {
                     setRetrying(guid, retrying);
                     return Unit.INSTANCE;
                 }, continuation);
+    }
+
+    private static MessageInst prepareReplacement(MessageInst original, Message outgoing) {
+        String oldGuid = original.getId();
+        MessageInst replacement;
+        try {
+            replacement = Rust_bridge_androidKt.newMsg(
+                    original.getConversation(), original.getSender(), original.getMessage());
+            replacement.setId(replacement.getId().toUpperCase(Locale.ROOT));
+            replacement.setTarget(original.getTarget());
+            if (!replacePendingMessage(outgoing, oldGuid, replacement.getId())) return null;
+        } catch (Exception error) {
+            Log.w("OpenBubblesWear", "Could not prepare a new message for timeout retry");
+            return null;
+        }
+
+        // The native sender finishes delivery bookkeeping on this same live entity.
+        outgoing.setGuid(replacement.getId());
+        try {
+            Registries.INSTANCE.getMessages().invalidate(oldGuid);
+            Registries.INSTANCE.getMessages().put(replacement.getId(), outgoing);
+        } catch (RuntimeException error) {
+            Log.w("OpenBubblesWear", "Could not refresh the replacement message in memory");
+        }
+        return replacement;
+    }
+
+    private static boolean replacePendingMessage(Message outgoing, String oldGuid, String newGuid) throws Exception {
+        if (!oldGuid.equals(outgoing.getGuid()) || oldGuid.equals(newGuid)) return false;
+        return Database.INSTANCE.getStore().callInTx(() -> {
+            Message current = pendingMessage(oldGuid);
+            if (current == null || current.getId() != outgoing.getId()) return false;
+            // Replace the old GUID in one write, retaining the bubble's position and attachments.
+            current.setGuid(newGuid);
+            Database.INSTANCE.getMessages().put(current);
+            return true;
+        });
     }
 
     static boolean isNativeTimeout(Exception error) {
@@ -94,6 +137,7 @@ public final class NativeSendRetry {
             Message message = query.findUnique();
             if (message != null && message.getDateDeleted() == null
                     && message.getDateDelivered() == null && message.getDateRead() == null
+                    && !Boolean.TRUE.equals(message.isDelivered())
                     && message.getSendingServiceId() != null && message.getErrorMessage() == null) return message;
         } catch (RuntimeException error) {
             Log.w("OpenBubblesWear", "Could not verify pending message for timeout retry");

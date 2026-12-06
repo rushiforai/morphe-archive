@@ -286,6 +286,8 @@
     <string name="voidhack_lrclib_settings_category_lyrics">歌詞</string>
     <string name="voidhack_lrclib_settings_entry_lyrics">歌詞設定</string>
     <string name="voidhack_lrclib_settings_title_lyrics">歌詞設定</string>
+    <string name="voidhack_lrclib_blur_unfocused_lyrics">フォーカス外の歌詞をぼかす</string>
+    <string name="voidhack_lrclib_blur_unfocused_lyrics_summary">フォーカスされている行以外の歌詞にブラーをかけます。</string>
     <string name="voidhack_lrclib_settings_category_pronunciation">発音ガイド</string>
     <string name="voidhack_lrclib_settings_entry_pronunciation">発音ガイド設定</string>
     <string name="voidhack_lrclib_settings_title_pronunciation">発音ガイド</string>

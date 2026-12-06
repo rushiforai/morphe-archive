@@ -20,9 +20,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -347,7 +349,7 @@ internal fun installAtMentionLifecycleHooks(context: BytecodePatchContext): Nati
         m.parameterTypes.map { it.toString() } == listOf("Z") &&
             m.returnType == "V" &&
             m.implementation?.instructions?.any { insn ->
-                insn.opcode == Opcode.INVOKE_VIRTUAL && run {
+                (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) && run {
                     val mr = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
                         ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
                     mr != null && mr.parameterTypes.isEmpty() && mr.returnType == "Z"
@@ -382,7 +384,7 @@ internal fun installAtMentionLifecycleHooks(context: BytecodePatchContext): Nati
         "FAIL-CLOSED: Could not resolve candidate controller field on $wrapperType",
     )
     val wrapperActiveMethodRef = tcInsns.mapNotNull { insn ->
-        if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
+        if (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
             val m = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
                 ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
             if (m != null && m.definingClass == wrapperType && m.parameterTypes.isEmpty() && m.returnType == "Z") {
@@ -432,7 +434,7 @@ internal fun installAtMentionLifecycleHooks(context: BytecodePatchContext): Nati
         for (m in cls.methods) {
             if (m.parameterTypes.map { it.toString() } == listOf("I", "Z") && m.returnType == "V") {
                 val callsImeReq = m.implementation?.instructions?.any { insn ->
-                    insn.opcode == Opcode.INVOKE_INTERFACE && run {
+                    (insn.opcode == Opcode.INVOKE_INTERFACE || insn.opcode == Opcode.INVOKE_INTERFACE_RANGE) && run {
                         val mr = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
                             ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
                         mr != null &&
@@ -513,20 +515,28 @@ internal fun installNativeTextCandidatesUpdatedHook(method: MutableMethod) {
     method.addInstructions(
         0,
         """
-        invoke-static {p0, p1}, $AT_MENTION_STRIP_RUNTIME_TYPE->onTextCandidatesUpdated(Ljava/lang/Object;Z)Z
+        invoke-static/range {p0 .. p1}, $AT_MENTION_STRIP_RUNTIME_TYPE->onTextCandidatesUpdated(Ljava/lang/Object;Z)Z
         move-result p1
         """.trimIndent(),
     )
 }
 
 internal fun installNativeRequestCandidatesHook(method: MutableMethod) {
-    val insns = method.implementation?.instructions
+    val impl = method.implementation
         ?: throw PatchException("requestCandidates has no implementation")
+    val insns = impl.instructions
     val alreadyHooked = insns.any {
         (it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
             ?.reference?.toString()?.contains("RamblerAtMentionStripRuntime;->trySupplyNativeCandidatesFromDelegate") == true
     }
     if (alreadyHooked) return
+    if (impl.registerCount !in 4..16) {
+        throw PatchException(
+            "FAIL-CLOSED: requestCandidates register count out of range (need 4..16): ${impl.registerCount}",
+        )
+    }
+    val firstInsn = insns.firstOrNull()
+        ?: throw PatchException("requestCandidates has no instructions")
     method.addInstructionsWithLabels(
         0,
         """
@@ -535,18 +545,26 @@ internal fun installNativeRequestCandidatesHook(method: MutableMethod) {
         if-eqz v0, :rambler_stock_request_candidates
         return-void
         """.trimIndent(),
-        ExternalLabel("rambler_stock_request_candidates", method.getInstruction(0)),
+        ExternalLabel("rambler_stock_request_candidates", firstInsn),
     )
 }
 
 internal fun installNativeHandleEventHook(method: MutableMethod) {
-    val insns = method.implementation?.instructions
+    val impl = method.implementation
         ?: throw PatchException("handleEvent has no implementation")
+    val insns = impl.instructions
     val alreadyHooked = insns.any {
         (it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
             ?.reference?.toString()?.contains("RamblerAtMentionStripRuntime;->tryHandleNativeCandidateEvent") == true
     }
     if (alreadyHooked) return
+    if (impl.registerCount < 3) {
+        throw PatchException(
+            "FAIL-CLOSED: handleEvent register count too small (need >= 3 for local v0 + p0/p1): ${impl.registerCount}",
+        )
+    }
+    val firstInsn = insns.firstOrNull()
+        ?: throw PatchException("handleEvent has no instructions")
     method.addInstructionsWithLabels(
         0,
         """
@@ -556,8 +574,33 @@ internal fun installNativeHandleEventHook(method: MutableMethod) {
         const/4 v0, 0x1
         return v0
         """.trimIndent(),
-        ExternalLabel("rambler_stock_handle_event", method.getInstruction(0)),
+        ExternalLabel("rambler_stock_handle_event", firstInsn),
     )
+}
+
+private fun Opcode.isMoveResult(): Boolean =
+    this == Opcode.MOVE_RESULT ||
+        this == Opcode.MOVE_RESULT_WIDE ||
+        this == Opcode.MOVE_RESULT_OBJECT
+
+internal fun findLeadingInvokeInsertIndex(
+    instructions: List<Instruction>,
+    skipStatic: Boolean,
+    skipDirect: Boolean,
+): Int {
+    var insertAt = 0
+    while (insertAt < instructions.size) {
+        val op = instructions[insertAt].opcode
+        val shouldSkip = (skipStatic && (op == Opcode.INVOKE_STATIC || op == Opcode.INVOKE_STATIC_RANGE)) ||
+            (skipDirect && (op == Opcode.INVOKE_DIRECT || op == Opcode.INVOKE_DIRECT_RANGE))
+        if (!shouldSkip) break
+        insertAt++
+        // Never split an invoke instruction from its immediately following move-result*.
+        if (insertAt < instructions.size && instructions[insertAt].opcode.isMoveResult()) {
+            insertAt++
+        }
+    }
+    return insertAt
 }
 
 internal fun installAtMentionLifecycleHooksOnClass(
@@ -580,13 +623,7 @@ internal fun installAtMentionLifecycleHooksOnClass(
             ?.reference?.toString()?.contains("RamblerAtMentionStripRuntime;->onInputViewStarted") == true
     }
     if (!alreadyHasStart) {
-        var insertAt = 0
-        while (insertAt < startInsns.size &&
-            (startInsns[insertAt].opcode == Opcode.INVOKE_STATIC ||
-                startInsns[insertAt].opcode == Opcode.INVOKE_STATIC_RANGE)
-        ) {
-            insertAt++
-        }
+        val insertAt = findLeadingInvokeInsertIndex(startInsns, skipStatic = true, skipDirect = false)
         onStart.addInstructions(
             insertAt,
             "invoke-static/range {p0 .. p1}, $AT_MENTION_STRIP_RUNTIME_TYPE->onInputViewStarted(Ljava/lang/Object;Landroid/view/inputmethod/EditorInfo;)V",
@@ -618,13 +655,7 @@ internal fun installAtMentionLifecycleHooksOnClass(
             ?.reference?.toString() == helperRef
     }
     if (!alreadyHasUpdate) {
-        var insertAt = 0
-        while (insertAt < updateInsns.size &&
-            (updateInsns[insertAt].opcode == Opcode.INVOKE_DIRECT ||
-                updateInsns[insertAt].opcode == Opcode.INVOKE_DIRECT_RANGE)
-        ) {
-            insertAt++
-        }
+        val insertAt = findLeadingInvokeInsertIndex(updateInsns, skipStatic = false, skipDirect = true)
         val useRange = (onUpdate.implementation?.registerCount ?: 8) > 16
         if (useRange) {
             throw PatchException("FAIL-CLOSED: Unexpected registerCount > 16 in ${imeClass.type}->onUpdateSelection")
@@ -665,13 +696,7 @@ internal fun installAtMentionLifecycleHooksOnClass(
                 ?.reference?.toString()?.contains("RamblerAtMentionStripRuntime;->onInputViewFinished") == true
         }
         if (!alreadyHasFinish) {
-            var insertAt = 0
-            while (insertAt < finishViewInsns.size &&
-                (finishViewInsns[insertAt].opcode == Opcode.INVOKE_STATIC ||
-                    finishViewInsns[insertAt].opcode == Opcode.INVOKE_STATIC_RANGE)
-            ) {
-                insertAt++
-            }
+            val insertAt = findLeadingInvokeInsertIndex(finishViewInsns, skipStatic = true, skipDirect = false)
             onFinishView.addInstructions(
                 insertAt,
                 "invoke-static/range {p0 .. p0}, $AT_MENTION_STRIP_RUNTIME_TYPE->onInputViewFinished(Ljava/lang/Object;)V",
@@ -718,35 +743,102 @@ internal fun installToolbarAccessPointHooks(targets: AccessPointTargets) {
     val orderMethod = targets.orderFactoryMethod
     val orderImpl = orderMethod.implementation
         ?: throw PatchException("AccessPoint order factory has no implementation")
-    val localRegs = orderImpl.registerCount - 5
-    check(localRegs >= 2) {
-        "AccessPoint order factory needs >= 2 local registers, found $localRegs"
+    val alreadyHookedOrder = orderImpl.instructions.any { insn ->
+        (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+            ?.reference?.toString()?.contains("RamblerToolbarAccessPoint;->includeOrderCatalog") == true
     }
-    orderMethod.addInstructions(
-        0,
-        """
-        move-object/from16 v0, p0
-        move-object/from16 v1, p3
-        invoke-static {v0, v1}, $TOOLBAR_ACCESS_POINT_TYPE->includeOrderCatalog(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
-        move-result-object v0
-        move-object/from16 p3, v0
-        check-cast p3, ${targets.immutableSetType}
-        """.trimIndent(),
-    )
-
-    val ctor = targets.controllerConstructor
-    val ctorInsns = ctor.implementation?.instructions
-        ?: throw PatchException("AccessPoint controller constructor has no implementation")
-    val returnIndices = ctorInsns.indices.filter { ctorInsns[it].opcode == Opcode.RETURN_VOID }
-    check(returnIndices.isNotEmpty()) {
-        "AccessPoint controller constructor has no return-void"
-    }
-    for (retIdx in returnIndices.asReversed()) {
-        ctor.replaceInstruction(
-            retIdx,
-            "invoke-static/range {p0 .. p1}, $TOOLBAR_ACCESS_POINT_TYPE->afterControllerCreated(Ljava/lang/Object;Landroid/content/Context;)V",
+    if (!alreadyHookedOrder) {
+        val localRegs = orderImpl.registerCount - 5
+        check(localRegs >= 2) {
+            "AccessPoint order factory needs >= 2 local registers, found $localRegs"
+        }
+        orderMethod.addInstructions(
+            0,
+            """
+            move-object/from16 v0, p0
+            move-object/from16 v1, p3
+            invoke-static {v0, v1}, $TOOLBAR_ACCESS_POINT_TYPE->includeOrderCatalog(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v0
+            move-object/from16 p3, v0
+            check-cast p3, ${targets.immutableSetType}
+            """.trimIndent(),
         )
-        ctor.addInstructions(retIdx + 1, "return-void")
+    }
+
+    val owner = targets.controllerOwnerClass
+    val ctor = targets.controllerConstructor
+    val alreadyWrappedCtor = owner.methods.any { m ->
+        m.name == "<init>" &&
+            m.parameterTypes.lastOrNull()?.toString() == TOOLBAR_ACCESS_POINT_TYPE
+    }
+    if (!alreadyWrappedCtor) {
+        val origImpl = ctor.implementation
+            ?: throw PatchException("AccessPoint controller constructor has no implementation")
+        val origInsns = origImpl.instructions
+        check(origInsns.any { it.opcode == Opcode.RETURN_VOID }) {
+            "AccessPoint controller constructor has no return-void"
+        }
+        val origParams = ctor.parameters.map {
+            ImmutableMethodParameter(it.type, it.annotations, it.name)
+        }
+        val origParamTypes = origParams.map { it.type }
+        check(origParamTypes.size == 2 && origParamTypes[0] == "Landroid/content/Context;") {
+            "Unexpected AccessPoint controller constructor signature: $origParamTypes"
+        }
+        val p2IsWide = origParamTypes[1] == "J" || origParamTypes[1] == "D"
+        val delegateParams = origParams + ImmutableMethodParameter(
+            TOOLBAR_ACCESS_POINT_TYPE,
+            emptySet(),
+            null,
+        )
+        // Appending 1 trailing sentinel parameter + bumping registerCount by 1 preserves every
+        // existing local and parameter register index in the original constructor body verbatim.
+        val delegateImpl = ImmutableMethodImplementation(
+            origImpl.registerCount + 1,
+            origInsns,
+            origImpl.tryBlocks,
+            origImpl.debugItems,
+        )
+        val delegateCtor = ImmutableMethod(
+            owner.type,
+            "<init>",
+            delegateParams,
+            "V",
+            AccessFlags.PRIVATE.value or AccessFlags.CONSTRUCTOR.value,
+            emptySet(),
+            emptySet(),
+            delegateImpl,
+        ).toMutable()
+
+        val wrapperRegCount = if (p2IsWide) 5 else 4
+        val delegateArgs = if (p2IsWide) "{p0, p1, p2, p3, v0}" else "{p0, p1, p2, v0}"
+        val paramDesc = origParamTypes.joinToString("")
+        val wrapperCtor = ImmutableMethod(
+            owner.type,
+            "<init>",
+            origParams,
+            "V",
+            ctor.accessFlags,
+            ctor.annotations,
+            ctor.hiddenApiRestrictions,
+            MutableMethodImplementation(wrapperRegCount),
+        ).toMutable()
+        // Capture p1 (Context) at wrapper entry: delegate to the private copy of the stock
+        // constructor first so p0 is fully initialized, while wrapper p1 stays untouched even
+        // when R8 reuses p1 for a non-Context local before return-void inside the stock body.
+        wrapperCtor.addInstructions(
+            0,
+            """
+            const/4 v0, 0x0
+            invoke-direct $delegateArgs, ${owner.type}-><init>(${paramDesc}${TOOLBAR_ACCESS_POINT_TYPE})V
+            invoke-static/range {p0 .. p1}, $TOOLBAR_ACCESS_POINT_TYPE->afterControllerCreated(Ljava/lang/Object;Landroid/content/Context;)V
+            return-void
+            """.trimIndent(),
+        )
+
+        owner.methods.remove(ctor)
+        owner.methods.add(delegateCtor)
+        owner.methods.add(wrapperCtor)
     }
 }
 
@@ -805,8 +897,10 @@ private fun installConflictFreeFlagHook(targets: FlagTargets) {
 }
 
 internal fun installAgenticCtorStartupHook(targets: AgenticExtensionTargets) {
-    val insns = targets.contextConstructor.implementation?.instructions
+    val ctor = targets.contextConstructor
+    val impl = ctor.implementation
         ?: throw PatchException("AgenticDictationExtension.<init> has no instructions")
+    val insns = impl.instructions
     // Insert right after super.<init>()V rather than before return-void because R8 on Gboard
     // 18.8.0+ reuses p1 (Context) for a local object before returning from the constructor.
     val superInitIdx = insns.indices.firstOrNull { idx ->
@@ -819,10 +913,16 @@ internal fun installAgenticCtorStartupHook(targets: AgenticExtensionTargets) {
         ref?.name == "<init>" && ref.definingClass == targets.extensionClass.superclass
     } ?: 0
     val pIdx = targets.contextParamIndex
-    targets.contextConstructor.addInstructions(
-        superInitIdx + 1,
-        "invoke-static {p$pIdx}, $CONTACTS_RUNTIME_TYPE->onRamblerStart(Landroid/content/Context;)V",
-    )
+    val ctorParamWords = ctor.parameterTypes.sumOf {
+        if (it.toString() == "J" || it.toString() == "D") 2 else 1
+    }
+    val actualContextReg = impl.registerCount - 1 - ctorParamWords + pIdx
+    val invokeInsn = if (actualContextReg <= 15 && pIdx <= 15) {
+        "invoke-static {p$pIdx}, $CONTACTS_RUNTIME_TYPE->onRamblerStart(Landroid/content/Context;)V"
+    } else {
+        "invoke-static/range {p$pIdx .. p$pIdx}, $CONTACTS_RUNTIME_TYPE->onRamblerStart(Landroid/content/Context;)V"
+    }
+    ctor.addInstructions(superInitIdx + 1, invokeInsn)
 }
 
 internal fun installSpacebarTriggerHooks(
@@ -882,7 +982,9 @@ internal fun installSpacebarTriggerHooks(
     )
 
     // 3. Wrap LanguagePickerExtension.getInitialKeyboardState (3 regs / 0 locals -> rename stock
-    //    method to private helper and replace with a 5-register wrapper so p0/p1/p2 stay intact).
+    //    method to private helper and replace with a 7-register wrapper so we always invoke the
+    //    stock state and clear ONLY NO_IME_PICKER (0x10000000000L) via `& ~0x10000000000L`
+    //    (`-0x10000000001L`), preserving every other stock keyboard state bit).
     val langPickerClass = targets.langPickerClass
     val stockMethod = targets.initialStateMethod
     val stockImpl = stockMethod.implementation
@@ -916,24 +1018,24 @@ internal fun installSpacebarTriggerHooks(
             originalAccess,
             emptySet(),
             emptySet(),
-            MutableMethodImplementation(5),
+            MutableMethodImplementation(7),
         ).toMutable()
         val paramDesc = paramTypes.joinToString("")
         // Use addInstructionsWithLabels (even with no external labels) so Morphe rebinds
-        // the internal `:rambler_stock_initial_state` label to `wrapper`'s implementation.
+        // the internal `:rambler_keep_initial_state` label to `wrapper`'s implementation.
         // Plain `addInstructions` leaves internal labels bound to the temporary inline-smali
         // method, which breaks branch offsets if another patch ever prepends instructions.
         wrapper.addInstructionsWithLabels(
             0,
             """
-            invoke-static {p0}, $SPACEBAR_TRIGGER_TYPE->shouldClearNoImePickerState(Ljava/lang/Object;)Z
-            move-result v0
-            if-eqz v0, :rambler_stock_initial_state
-            const-wide/16 v0, 0x0
-            return-wide v0
-            :rambler_stock_initial_state
             invoke-direct {p0, p1, p2}, ${langPickerClass.type}->$helperName($paramDesc)J
             move-result-wide v0
+            invoke-static {p0}, $SPACEBAR_TRIGGER_TYPE->shouldClearNoImePickerState(Ljava/lang/Object;)Z
+            move-result v2
+            if-eqz v2, :rambler_keep_initial_state
+            const-wide v2, -0x10000000001L
+            and-long/2addr v0, v2
+            :rambler_keep_initial_state
             return-wide v0
             """.trimIndent(),
         )
@@ -1318,31 +1420,15 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
                 "rambler_enhancements_entry_title" to "Rambler Enhancements",
                 "rambler_enhancements_entry_summary" to
                     "Waveforms, instructions, dictation behavior, voice actions, dictionary, stats, history, and backup",
+                "rambler_enh_pref_bangla_title" to "Rambler Bangla & Playground",
+                "rambler_enh_pref_bangla_summary" to
+                    "Bengali Unicode voice script policy, phonetic engine, playground, and diagnostics",
                 "rambler_enh_pref_instructions_title" to "Instructions & app rules",
                 "rambler_enh_pref_instructions_summary" to
                     "Default style prompt, per-app rules & behavior overrides, and disabled apps",
-                "rambler_enh_pref_waveform_title" to "Waveform animation (Hex)",
-                "rambler_enh_pref_waveform_summary" to
-                    "Listening & processing animations, colors, and Hex tuning. " +
-                    "Listening must not stay on \"Gboard Default\" (the stock light bar) or no Hex animation is drawn.",
-                "rambler_enh_pref_behavior_title" to "Dictation & reliability",
-                "rambler_enh_pref_behavior_summary" to
-                    "Append-only, cursor editing, app context, trailing period, auto retry, and max duration",
-                "rambler_enh_pref_productivity_title" to "Voice actions, snippets & replace",
-                "rambler_enh_pref_productivity_summary" to
-                    "Hands-free send/search suffixes, voice snippets, and find & replace rules",
-                "rambler_enh_pref_dictionary_title" to "Voice dictionary & contacts",
-                "rambler_enh_pref_dictionary_summary" to
-                    "MUSE_STATS biasing words, import/export, and phone contact names sync",
-                "rambler_enh_pref_history_title" to "Dictation stats & history",
-                "rambler_enh_pref_history_summary" to
-                    "On-device WPM, cloud latency & time-saved stats plus your last 50 dictations",
-                "rambler_enh_pref_backup_title" to "Backup & restore (.json)",
-                "rambler_enh_pref_backup_summary" to
-                    "Export or import all Rambler settings, rules, snippets, and dictionary words",
-                "rambler_enh_pref_bangla_title" to "Rambler Bangla (phonetic & script)",
-                "rambler_enh_pref_bangla_summary" to
-                    "Bengali Unicode voice script policy, phonetic & multilingual engine, and diagnostics",
+                "rambler_enh_pref_hub_title" to "All Rambler Enhancements (Hub)",
+                "rambler_enh_pref_hub_summary" to
+                    "Waveforms, dictation behavior, voice actions, dictionary, stats, history, and backup",
             ),
             "values-zh-rTW" to zhHantSettingsStrings(),
             "values-b+zh+Hant" to zhHantSettingsStrings(),
@@ -1435,78 +1521,61 @@ internal val ramblerBanglaPhoneticResourcePatch = ramblerFeatureSelectionResourc
     RamblerFeature.BANGLA_PHONETIC,
     "Expose Rambler Bangla phonetic & multilingual engine controls inside Gboard's Rambler voice typing screen.",
 )
+internal val gboardAmoledDarkKeyboardResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.AMOLED_DARK_KEYBOARD,
+    "Expose AMOLED Dark Keyboard toggle inside Rambler Enhancements settings.",
+)
+internal val gboardClipboardReorderResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.CLIPBOARD_REORDER,
+    "Expose Clipboard Drag-to-Reorder toggle inside Rambler Enhancements settings.",
+)
+internal val ramblerToolbarExtrasResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.RAMBLER_EXTRAS,
+    "Expose Rambler Toolbar & Revert Extras controls inside Rambler Enhancements settings.",
+)
+internal val gboardHiddenFlagsOverrideResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.HIDDEN_FLAGS,
+    "Expose Hidden Flags Override toggles inside Rambler Enhancements settings.",
+)
+internal val ramblerAtMentionSuggestionsResourcePatch = ramblerFeatureSelectionResourcePatch(
+    RamblerFeature.AT_MENTION_SUGGESTIONS,
+    "Expose At-Mention & Email Strip Suggestions controls inside Rambler Enhancements settings.",
+)
 
 private fun zhHantSettingsStrings(): List<Pair<String, String>> = listOf(
     "rambler_enhancements_entry_title" to "Rambler 增強功能",
     "rambler_enhancements_entry_summary" to "聲波動畫、自訂指示、聽寫行為、語音動作、語音辭典、統計、紀錄與備份",
+    "rambler_enh_pref_bangla_title" to "Rambler Bangla 與測試場",
+    "rambler_enh_pref_bangla_summary" to "孟加拉文 Unicode 腳本保護、拼音與多語聽寫引擎、測試場與診斷開關",
     "rambler_enh_pref_instructions_title" to "自訂指示與應用程式規則",
     "rambler_enh_pref_instructions_summary" to "預設風格指示、各應用程式規則與行為覆寫，以及停用名單",
-    "rambler_enh_pref_waveform_title" to "聲波動畫 (Hex)",
-    "rambler_enh_pref_waveform_summary" to "聆聽與處理動畫、配色與 Hex 細節微調",
-    "rambler_enh_pref_behavior_title" to "聽寫行為與連線穩定性",
-    "rambler_enh_pref_behavior_summary" to "僅附加、游標編輯、應用程式情境、去句號、弱網重試與最長時限",
-    "rambler_enh_pref_productivity_title" to "語音動作、片語與取代",
-    "rambler_enh_pref_productivity_summary" to "語音送出/搜尋後綴、固定語音片語與尋找取代規則",
-    "rambler_enh_pref_dictionary_title" to "語音辭典與聯絡人",
-    "rambler_enh_pref_dictionary_summary" to "MUSE_STATS 詞彙管理、匯入/匯出與手機聯絡人同步",
-    "rambler_enh_pref_history_title" to "聽寫統計與本機紀錄",
-    "rambler_enh_pref_history_summary" to "裝置本機字數、語速 WPM、延遲與省時統計，以及最近 50 筆聽寫紀錄",
-    "rambler_enh_pref_backup_title" to "備份與還原 (.json)",
-    "rambler_enh_pref_backup_summary" to "匯出或匯入所有 Rambler 設定、規則、片語與語音辭典詞彙",
-    "rambler_enh_pref_bangla_title" to "Rambler Bangla（孟加拉語音與拼字）",
-    "rambler_enh_pref_bangla_summary" to "孟加拉文 Unicode 腳本保護、拼音與多語聽寫引擎與診斷開關",
+    "rambler_enh_pref_hub_title" to "所有 Rambler 增強功能（主頁）",
+    "rambler_enh_pref_hub_summary" to "聲波動畫、聽寫行為、語音動作、語音辭典、統計、紀錄與備份",
 )
-
-internal fun addCustomInstructionPrefIdempotently(screenDoc: Document) {
-    if (screenDoc.hasPreferenceKey("rambler_enh_custom_instructions_entry")) return
-    val root = screenDoc.documentElement
-    val categoryTag = root.preferredCategoryTag()
-    val category = screenDoc.createElement(categoryTag).apply {
-        setAndroidAttr("key", "rambler_enh_cat_instructions")
-    }
-    val pref = screenDoc.createElement("Preference").apply {
-        setAndroidAttr("key", "rambler_enh_custom_instructions_entry")
-        setAndroidAttr("persistent", "false")
-        setAndroidAttr("title", "@string/rambler_enh_pref_instructions_title")
-        setAndroidAttr("summary", "@string/rambler_enh_pref_instructions_summary")
-    }
-    val intent = screenDoc.createElement("intent").apply {
-        setAndroidAttr("action", OPEN_SETTINGS_ACTION)
-    }
-    val extra = screenDoc.createElement("extra").apply {
-        setAndroidAttr("name", "section")
-        setAndroidAttr("value", "custom_instructions")
-    }
-    intent.appendChild(extra)
-    pref.appendChild(intent)
-    category.appendChild(pref)
-    root.insertBefore(category, root.firstChild)
-}
 
 internal fun injectExhaustiveJetsonVoicePreferences(
     screenDoc: Document,
     selected: Set<RamblerFeature>,
 ) {
     if (selected.isEmpty()) return
-    if (RamblerFeature.CUSTOM_INSTRUCTIONS in selected) {
-        addCustomInstructionPrefIdempotently(screenDoc)
-    }
+
+    val categoryKey = "rambler_enh_cat_enhancements"
+    if (screenDoc.hasPreferenceKey(categoryKey)) return
 
     val root = screenDoc.documentElement
     val categoryTag = root.preferredCategoryTag()
-    // Place our single clean category above Gboard's trailing Help & feedback PreferenceCategory.
+    // Place our single crisp category above Gboard's trailing Help & feedback PreferenceCategory.
     val anchor = root.childElements()
         .lastOrNull { el ->
             el.tagName.endsWith("PreferenceCategory") &&
-                !el.containsPreferenceKey("rambler_enh_custom_instructions_entry") &&
                 el.androidAttr("key")?.startsWith("rambler_enh_cat_") != true
         }
 
-    fun sectionIntentPreference(
+    fun intentPreference(
         key: String,
         titleRes: String,
         summaryRes: String,
-        section: String,
+        section: String? = null,
     ): Element? {
         if (screenDoc.hasPreferenceKey(key)) return null
         val pref = screenDoc.createElement("Preference").apply {
@@ -1518,75 +1587,39 @@ internal fun injectExhaustiveJetsonVoicePreferences(
         val intent = screenDoc.createElement("intent").apply {
             setAndroidAttr("action", OPEN_SETTINGS_ACTION)
         }
-        val extra = screenDoc.createElement("extra").apply {
-            setAndroidAttr("name", "section")
-            setAndroidAttr("value", section)
+        if (section != null) {
+            val extra = screenDoc.createElement("extra").apply {
+                setAndroidAttr("name", "section")
+                setAndroidAttr("value", section)
+            }
+            intent.appendChild(extra)
         }
-        intent.appendChild(extra)
         pref.appendChild(intent)
         return pref
     }
 
-    val categoryKey = "rambler_enh_cat_enhancements"
-    if (screenDoc.hasPreferenceKey(categoryKey)) return
-
     val rows = mutableListOf<Element>()
     if (RamblerFeature.BANGLA_LITE_SCRIPT in selected || RamblerFeature.BANGLA_PHONETIC in selected) {
-        sectionIntentPreference(
+        intentPreference(
             key = "rambler_enh_bangla_entry",
             titleRes = "@string/rambler_enh_pref_bangla_title",
             summaryRes = "@string/rambler_enh_pref_bangla_summary",
             section = "bangla",
         )?.let(rows::add)
     }
-    if (RamblerFeature.WAVEFORM in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_waveform_entry",
-            titleRes = "@string/rambler_enh_pref_waveform_title",
-            summaryRes = "@string/rambler_enh_pref_waveform_summary",
-            section = "waveform",
+    if (RamblerFeature.CUSTOM_INSTRUCTIONS in selected) {
+        intentPreference(
+            key = "rambler_enh_custom_instructions_entry",
+            titleRes = "@string/rambler_enh_pref_instructions_title",
+            summaryRes = "@string/rambler_enh_pref_instructions_summary",
+            section = "custom_instructions",
         )?.let(rows::add)
     }
-    if (RamblerFeature.CURSOR_EDITING in selected ||
-        RamblerFeature.APP_CONTEXT in selected ||
-        RamblerFeature.PRODUCTIVITY_TOOLS in selected
-    ) {
-        sectionIntentPreference(
-            key = "rambler_enh_behavior_entry",
-            titleRes = "@string/rambler_enh_pref_behavior_title",
-            summaryRes = "@string/rambler_enh_pref_behavior_summary",
-            section = "behavior",
-        )?.let(rows::add)
-    }
-    if (RamblerFeature.PRODUCTIVITY_TOOLS in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_productivity_entry",
-            titleRes = "@string/rambler_enh_pref_productivity_title",
-            summaryRes = "@string/rambler_enh_pref_productivity_summary",
-            section = "productivity",
-        )?.let(rows::add)
-    }
-    if (RamblerFeature.PERSONAL_DICTIONARY in selected || RamblerFeature.CONTACT_NAMES in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_dictionary_entry",
-            titleRes = "@string/rambler_enh_pref_dictionary_title",
-            summaryRes = "@string/rambler_enh_pref_dictionary_summary",
-            section = "dictionary",
-        )?.let(rows::add)
-    }
-    if (RamblerFeature.PRODUCTIVITY_TOOLS in selected) {
-        sectionIntentPreference(
-            key = "rambler_enh_history_entry",
-            titleRes = "@string/rambler_enh_pref_history_title",
-            summaryRes = "@string/rambler_enh_pref_history_summary",
-            section = "history",
-        )?.let(rows::add)
-    }
-    sectionIntentPreference(
-        key = "rambler_enh_backup_entry",
-        titleRes = "@string/rambler_enh_pref_backup_title",
-        summaryRes = "@string/rambler_enh_pref_backup_summary",
-        section = "backup",
+    intentPreference(
+        key = "rambler_enh_hub_entry",
+        titleRes = "@string/rambler_enh_pref_hub_title",
+        summaryRes = "@string/rambler_enh_pref_hub_summary",
+        section = null,
     )?.let(rows::add)
 
     if (rows.isEmpty()) return
@@ -1614,18 +1647,6 @@ private fun Document.findPreferenceElementByKey(key: String): Element? {
         }
     }
     return null
-}
-
-private fun Element.containsPreferenceKey(key: String): Boolean {
-    if (androidAttr("key") == key) return true
-    val all = getElementsByTagName("*")
-    for (i in 0 until all.length) {
-        val el = all.item(i) as? Element ?: continue
-        if (el.androidAttr("key") == key) {
-            return true
-        }
-    }
-    return false
 }
 
 private fun Element.preferredCategoryTag(): String =

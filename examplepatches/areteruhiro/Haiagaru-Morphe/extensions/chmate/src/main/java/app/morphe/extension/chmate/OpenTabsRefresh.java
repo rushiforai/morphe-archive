@@ -45,21 +45,19 @@ public final class OpenTabsRefresh {
                 Toast.makeText(activity,"タブレット表示で使用してください",Toast.LENGTH_SHORT).show();return;
             }
             long now=SystemClock.elapsedRealtime();Long last=requested.get(activity);
-            if(last!=null&&now-last<3000){Toast.makeText(activity,"一括更新は開始済みです",Toast.LENGTH_SHORT).show();return;}
+            if(last!=null&&now-last<3000)return;
             List<?> pages=NativeToolTabs.openPages(activity);
             Snapshot snapshot=snapshot(activity,pages,false);
-            Set<String> threads=snapshot.threads,boards=snapshot.boards;int boardCount=snapshot.boardCount;
+            Set<String> threads=snapshot.threads,boards=snapshot.boards;
             if(threads.isEmpty()&&boards.isEmpty()){Toast.makeText(activity,"更新するスレ・板のタブがありません",Toast.LENGTH_SHORT).show();return;}
             // WorkManager Data is bounded to 10 KiB. Validate both requests before enqueuing either.
             validate(new Scope(threads,true));validate(new Scope(boards,false));
-            int threadCount=threads.size();
             refreshLivePages(activity,pages,threads,boards);
             // Only background thread work fetches subject.txt as well as DAT.
             for(String thread:threads)boards.remove(thread.substring(0,thread.lastIndexOf('\n')));
             if(!threads.isEmpty())enqueue(activity,new Scope(threads,true));
             if(!boards.isEmpty())enqueue(activity,new Scope(boards,false));
             requested.put(activity,now);
-            Toast.makeText(activity,"開いているスレ"+threadCount+"件・板"+boardCount+"件の更新を開始しました",Toast.LENGTH_LONG).show();
         }catch(Exception error){android.util.Log.w("Haiagaru","Open-tab refresh unavailable",error);
             Toast.makeText(activity,"一括更新を開始できませんでした："+error.getMessage(),Toast.LENGTH_LONG).show();}
     }

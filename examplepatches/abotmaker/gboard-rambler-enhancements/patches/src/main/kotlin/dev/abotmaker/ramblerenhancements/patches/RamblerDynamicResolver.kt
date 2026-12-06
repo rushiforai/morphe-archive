@@ -128,6 +128,15 @@ internal data class CommitPipelineTargets(
 internal data class VoiceLifecycleTargets(
     val onVoiceStartMethod: MutableMethod,
     val onListeningStopMethod: MutableMethod,
+    val onVoiceStopMethod: MutableMethod? = null,
+    val onVoiceStopActiveStringIndex: Int? = null,
+    val onVoiceStopAutoRetryStringIndex: Int? = null,
+    val onVoiceErrorMethod: MutableMethod? = null,
+    val onVoiceErrorInactiveStringIndex: Int? = null,
+    val onVoiceErrorPendingRetryStringIndex: Int? = null,
+    val abortVoiceSessionMethod: MutableMethod? = null,
+    val abortVoiceSessionActiveStringIndex: Int? = null,
+    val voiceSoundManagerPlayMethod: MutableMethod? = null,
 )
 
 internal data class LearnedFixesTargets(
@@ -722,7 +731,10 @@ internal object RamblerDynamicResolver {
         )
     }
 
-    fun resolveVoiceLifecycleTargets(extensionClass: MutableClass): VoiceLifecycleTargets {
+    fun resolveVoiceLifecycleTargets(
+        context: BytecodePatchContext,
+        extensionClass: MutableClass,
+    ): VoiceLifecycleTargets {
         val onVoiceStart = extensionClass.methods.singleOrNull { method ->
             method.returnType == "V" &&
                 method.containsString("onVoiceStart")
@@ -736,10 +748,107 @@ internal object RamblerDynamicResolver {
         } ?: throw PatchException(
             "Could not uniquely locate onListeningStop()V on ${extensionClass.type}",
         )
+
+        val onVoiceStop = extensionClass.methods.singleOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.containsString("onVoiceStop")
+        }
+        val onVoiceStopInactiveIdx = onVoiceStop?.findStringInstructionIndex(
+            "onVoiceStop called after extension inactivation.",
+        )
+        val onVoiceStopAutoRetryIdx = onVoiceStop?.findStringInstructionIndex(
+            "Auto-retrying session on voice stop",
+        )
+        // R8 hoists the "onVoiceStop" Flogger literal before the !ag() check, while
+        // "agentic_dictation_session_limit_reminder" only runs in the active branch right
+        // before the auto-retry check (verified in Gboard 18.5.4 and 18.6.10).
+        val onVoiceStopActiveIdx = onVoiceStop?.findStringInstructionIndex(
+            "agentic_dictation_session_limit_reminder",
+        ) ?: onVoiceStop?.findStringInstructionIndexInRange(
+            value = "onVoiceStop",
+            afterExclusive = onVoiceStopInactiveIdx,
+            beforeExclusive = onVoiceStopAutoRetryIdx,
+        )
+
+        val onVoiceError = extensionClass.methods.singleOrNull { method ->
+            method.parameterTypes.size == 1 &&
+                method.returnType == "V" &&
+                method.containsString("onVoiceError")
+        }
+        val onVoiceErrorInactiveIdx = onVoiceError?.findStringInstructionIndex(
+            "onVoiceError called after extension inactivation.",
+        )
+        val onVoiceErrorPendingRetryIdx = onVoiceError?.findStringInstructionIndex(
+            "Pending auto-retry on voice error: %s",
+        )
+
+        val abortVoiceSession = extensionClass.methods.singleOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.containsString("Aborting Jetson session.")
+        }
+        val abortVoiceSessionActiveIdx = abortVoiceSession?.findStringInstructionIndex(
+            "Aborting Jetson session.",
+        )
+
+        val voiceSoundManagerPlay = resolveVoiceSoundManagerPlayMethod(context)
+
         return VoiceLifecycleTargets(
             onVoiceStartMethod = onVoiceStart,
             onListeningStopMethod = onListeningStop,
+            onVoiceStopMethod = onVoiceStop,
+            onVoiceStopActiveStringIndex = onVoiceStopActiveIdx,
+            onVoiceStopAutoRetryStringIndex = onVoiceStopAutoRetryIdx,
+            onVoiceErrorMethod = onVoiceError,
+            onVoiceErrorInactiveStringIndex = onVoiceErrorInactiveIdx,
+            onVoiceErrorPendingRetryStringIndex = onVoiceErrorPendingRetryIdx,
+            abortVoiceSessionMethod = abortVoiceSession,
+            abortVoiceSessionActiveStringIndex = abortVoiceSessionActiveIdx,
+            voiceSoundManagerPlayMethod = voiceSoundManagerPlay,
         )
+    }
+
+    private fun resolveVoiceSoundManagerPlayMethod(context: BytecodePatchContext): MutableMethod? {
+        var matchedClassType: String? = null
+        context.classDefForEach { cls ->
+            if (matchedClassType != null) return@classDefForEach
+            val strings = cls.collectStrings()
+            if ("com/google/android/libraries/inputmethod/voice/VoiceSoundManager" in strings &&
+                "VoiceSoundManager.java" in strings
+            ) {
+                matchedClassType = cls.type
+            }
+        }
+        val clsType = matchedClassType ?: return null
+        val mutableCls = context.mutableClassDefBy(clsType)
+        return mutableCls.methods.singleOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.parameterTypes.map { it.toString() } == listOf("I") &&
+                method.returnType == "V" &&
+                (method.containsString("createAndWriteAudioTrack") || method.containsString("playSound"))
+        }
+    }
+
+    private fun MutableMethod.findStringInstructionIndex(value: String): Int? {
+        val insns = implementation?.instructions ?: return null
+        return insns.indices.firstOrNull { idx ->
+            ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string == value
+        }
+    }
+
+    private fun MutableMethod.findStringInstructionIndexInRange(
+        value: String,
+        afterExclusive: Int?,
+        beforeExclusive: Int?,
+    ): Int? {
+        val insns = implementation?.instructions ?: return null
+        val start = if (afterExclusive != null) afterExclusive + 1 else 0
+        val endExclusive = beforeExclusive ?: insns.size
+        if (start >= endExclusive) return null
+        return (start until endExclusive).firstOrNull { idx ->
+            ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string == value
+        }
     }
 
     fun resolveLearnedFixesTargets(

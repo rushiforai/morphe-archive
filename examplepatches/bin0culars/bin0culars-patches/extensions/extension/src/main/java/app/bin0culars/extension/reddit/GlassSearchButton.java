@@ -5,12 +5,10 @@ import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RenderNode;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -29,14 +27,10 @@ import android.widget.FrameLayout;
 public final class GlassSearchButton extends View {
 
     private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path clipPath = new Path();
     private final int[] windowLocation = new int[2];
 
-    private LinearGradient edgeShader;
-    private int cachedEdgeHeight = -1;
-    private boolean cachedEdgeDark;
     private int navBarInsetPx;
     private int shadowMarginPx;
     private int cachedRippleMargin = -1;
@@ -48,7 +42,6 @@ public final class GlassSearchButton extends View {
         setFocusable(true);
 
         circlePaint.setStyle(Paint.Style.FILL);
-        edgePaint.setStyle(Paint.Style.STROKE);
         iconPaint.setStyle(Paint.Style.STROKE);
         iconPaint.setStrokeCap(Paint.Cap.ROUND);
 
@@ -238,7 +231,7 @@ public final class GlassSearchButton extends View {
                 GlassBlur.recordSearchBlur(leftInContent, topInContent, diameter);
                 RenderNode blur = GlassBlur.searchBlurNode;
                 if (blur != null && blur.hasDisplayList()) {
-                    int m = (int) Math.ceil(GlassBlur.blurRadiusPx());
+                    int m = GlassBlur.marginPx();
                     canvas.save();
                     try {
                         clipPath.reset();
@@ -257,23 +250,7 @@ public final class GlassSearchButton extends View {
         circlePaint.setColor((int) (GlassNavPatch.getCapsuleColor() >>> 32));
         canvas.drawCircle(cx, cy, radius, circlePaint);
 
-        if (GlassStyle.isClear()) {
-            if (GlassBlur.blurActive()) {
-                float strokeWidth = GlassBlur.EDGE_DP * density;
-                edgePaint.setStrokeWidth(strokeWidth);
-                if (edgeShader == null || cachedEdgeHeight != h || cachedEdgeDark != isDark) {
-                    int colorStart = isDark ? 0x40FFFFFF : 0xB3FFFFFF;
-                    int colorEnd = isDark ? 0x0DFFFFFF : 0x14000000;
-                    edgeShader = new LinearGradient(0f, 0f, 0f, h, colorStart, colorEnd, Shader.TileMode.CLAMP);
-                    edgePaint.setShader(edgeShader);
-                    cachedEdgeHeight = h;
-                    cachedEdgeDark = isDark;
-                }
-                canvas.drawCircle(cx, cy, Math.max(0f, radius - strokeWidth / 2f), edgePaint);
-            }
-        } else {
-            GlassStyle.drawOutline(canvas, left, top, diameter, diameter, radius);
-        }
+        GlassShine.drawFinish(canvas, left, top, diameter, diameter, radius);
 
         iconPaint.setColor(isDark ? Color.WHITE : Color.BLACK);
         iconPaint.setStrokeWidth(2.0f * density);

@@ -80,9 +80,9 @@ public final class BrowsingHistory {
             // removal guard used after archiving prevents their stale source
             // from restoring a deleted row before the next native reload.
             markArchived(board,threadId);
-            Activity activity=homeActivity();
-            if(activity!=null)refreshVisible(activity);
-            else{
+            List<Activity> homes=GlobalSearchHome.activitiesForLabels();
+            for(Activity home:homes)refreshVisible(home);
+            if(homes.isEmpty()){
                 List<Legacy> tracked;synchronized(legacyFragments){tracked=new ArrayList<>(legacyFragments);}
                 for(Legacy entry:tracked){Object fragment=entry.fragment.get();if(fragment!=null)applyLegacy(fragment,entry.mode);}
             }
@@ -104,23 +104,6 @@ public final class BrowsingHistory {
         if(rows==null)return 0;long result=0;
         for(Object row:rows)if(key.equals(HomeThreadOrder.key(row)))result=Math.max(result,historyVisited(row));
         return result;
-    }
-    private static Activity homeActivity(){
-        try{
-            Class<?> type=Class.forName("android.app.ActivityThread");
-            java.lang.reflect.Method current=type.getDeclaredMethod("currentActivityThread");current.setAccessible(true);
-            Object thread=current.invoke(null);Field activities=type.getDeclaredField("mActivities");activities.setAccessible(true);
-            Object value=activities.get(thread);if(!(value instanceof Map))return null;
-            for(Object record:((Map<?,?>)value).values())try{
-                Field field=record.getClass().getDeclaredField("activity");field.setAccessible(true);
-                Object candidate=field.get(record);
-                if(candidate instanceof Activity){Activity activity=(Activity)candidate;
-                    if(activity.getClass().getName().equals("jp.syoboi.a2chMate.activity.HomeActivity")
-                            &&!activity.isFinishing()&&!activity.isDestroyed())return activity;
-                }
-            }catch(Exception ignored){}
-        }catch(Exception error){Log.w("Haiagaru","HOME activity lookup after thread deletion failed",error);}
-        return null;
     }
     /** Capture the HOME history row before ChMate runs its native swipe removal. */
     public static void nativeHistoryDeleteStart(Object fragment,int position,long threadId){

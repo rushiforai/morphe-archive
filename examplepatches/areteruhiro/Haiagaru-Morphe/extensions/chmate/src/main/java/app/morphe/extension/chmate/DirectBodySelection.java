@@ -41,7 +41,9 @@ public final class DirectBodySelection {
         if(ResponseMultiSelection.nativeToolsRequested())return false;
         if (!prepare(object)) return false;
         State state = STATES.get((TextView)object);
-        return state != null && !state.nativeAnchor;
+        if (state == null || state.nativeAnchor) return false;
+        CardTextSelection.beginDirect((TextView) object);
+        return true;
     }
 
     private static final class State {
@@ -79,6 +81,7 @@ public final class DirectBodySelection {
             State previous = STATES.remove(view);
             if (previous != null) {
                 previous.cancel();
+                CardTextSelection.end(view);
                 view.clearFocus();
                 view.setTextIsSelectable(previous.selectable);
                 view.setMovementMethod(previous.movement);

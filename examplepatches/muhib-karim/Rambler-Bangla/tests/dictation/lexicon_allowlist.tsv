@@ -2,11 +2,12 @@
 # valid-lexicon does not contain.
 #
 # This file started at 106 entries: scripts/build_bangla_lexicon.py first
-# resolved 81 via productive nominal inflections (25 left), and v35.0.0
-# resolved another 20 via modern -ো verb admission and spoken forms, so 5 remain:
+# resolved 81 via productive nominal inflections (25 left), v35.0.0 resolved
+# another 20 via modern -ো verb admission and spoken forms (5 left), and
+# v37.1.0 resolved 2 more (জমাব, পৌঁছাব) via BD verbal paradigms, so 3 remain:
 #   * single-character এ (pronoun/demonstrative; LM-allowed, lexicon keeps len >= 2);
-#   * everyday compound/future/month-locative inflections without corpus stems
-#     (কতটায়, জমাব, জানুয়ারিতে, পৌঁছাব).
+#   * everyday compound/month-locative inflections without corpus stems
+#     (কতটায়, জানুয়ারিতে).
 #
 # The corpus test fails if a token here is missing from the corpus, or if a
 # token here TURNS UP in the lexicon: adding words through
@@ -15,6 +16,4 @@
 # token	lexicon-stem-or-dash	corpus-ids
 এ	-	mx-01,mx-07,mx-09,mx-16,mx-17,mx-18,mx-20,mx-21,mx-26,mx-27,mx-28,mx-36,mx-37,mx-39,mx-43,mx-46,mx-60,mx-62,mx-64,mx-67,mx-71,mx-73,mx-76,mx-77
 কতটায়	কতটা	mx-24
-জমাব	-	mx-23
 জানুয়ারিতে	জানুয়ারি	mx-31
-পৌঁছাব	-	mx-24

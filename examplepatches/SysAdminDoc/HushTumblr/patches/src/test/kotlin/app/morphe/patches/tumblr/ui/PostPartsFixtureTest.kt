@@ -19,6 +19,7 @@ import app.morphe.patches.tumblr.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.tumblr.misc.extension.parameterRegisterNumber
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -154,6 +155,52 @@ class PostPartsFixtureTest {
             assertEquals(identity, entry, (body[2] as OneRegisterInstruction).registerA)
             assertEquals(identity, site.type, body[2].typeRef())
             assertEquals("$identity: what follows is Tumblr's own code", before, body.drop(3).map { it.opcode })
+        }
+    }
+
+    /**
+     * #24, Hide Join buttons: the header's Join action test hands its first answer, whether the
+     * account joined the community, to the extension before Tumblr branches on it, and a yes still
+     * lands where the test answers that the button stays hidden.
+     */
+    @Test
+    fun `each declared build hands the header's Join test its joined answer through the extension`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = PatchContexts.of(ExtensionDex.classes() + followClasses(build))
+            val site = context.resolveJoinedCheck()
+            val test = site.method
+            val identity = "${test.definingClass}->${test.name}"
+            val stock = test.instructionList()
+            assertEquals("$identity: the answer comes from the store, asked by the community's name",
+                Opcode.INVOKE_INTERFACE, stock[site.index - 2].opcode)
+            assertEquals(identity, listOf("Ljava/lang/String;"),
+                stock[site.index - 2].methodRef()?.parameterTypes?.map { it.toString() })
+            val before = stock.map { it.opcode }
+
+            hideFollowButtonPatch.execute(context)
+
+            val patched = context.mutableClassDefBy(test.definingClass).methods
+                .single { it.name == test.name && it.parameterTypes == test.parameterTypes }
+            val body = patched.instructionList()
+            assertEquals("$identity: two instructions added", before.size + 2, body.size)
+            assertEquals(identity, Opcode.INVOKE_STATIC, body[site.index].opcode)
+            assertEquals("$identity: the extension is asked", JOIN_HOOK, body[site.index].methodRef()?.let {
+                "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" })
+            assertEquals("$identity: it's handed Tumblr's answer", listOf(site.register), body[site.index].namedRegisters())
+            assertEquals(identity, Opcode.MOVE_RESULT, body[site.index + 1].opcode)
+            assertEquals("$identity: its answer replaces Tumblr's", site.register,
+                (body[site.index + 1] as OneRegisterInstruction).registerA)
+            assertEquals(identity, Opcode.IF_NEZ, body[site.index + 2].opcode)
+            assertEquals("$identity: Tumblr's branch reads it", site.register,
+                (body[site.index + 2] as OneRegisterInstruction).registerA)
+            val yes = (patched.implementation!!.instructions.toList()[site.index + 2] as BuilderOffsetInstruction)
+                .target.location.index
+            assertEquals("$identity: a yes answers true", Opcode.CONST_4, body[yes].opcode)
+            assertEquals(identity, 1, (body[yes] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(identity, Opcode.RETURN, body[yes + 1].opcode)
+            assertEquals("$identity: Tumblr's own code around it", before,
+                body.filterIndexed { at, _ -> at != site.index && at != site.index + 1 }.map { it.opcode })
+            assertSwitchedOn(context, build.name, "hideFollowButton", "followButton")
         }
     }
 

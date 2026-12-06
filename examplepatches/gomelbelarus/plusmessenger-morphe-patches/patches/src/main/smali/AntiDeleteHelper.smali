@@ -350,6 +350,15 @@
     const/16 v3, 0xa
     const/16 v4, 0x21
     invoke-virtual {v0, v1, v2, v3, v4}, Landroid/text/SpannableStringBuilder;->setSpan(Ljava/lang/Object;III)V
+
+    new-instance v1, Landroid/text/style/BackgroundColorSpan;
+    const v2, -3355444
+    invoke-direct {v1, v2}, Landroid/text/style/BackgroundColorSpan;-><init>(I)V
+
+    const/4 v2, 0x0
+    const/16 v3, 0xa
+    const/16 v4, 0x21
+    invoke-virtual {v0, v1, v2, v3, v4}, Landroid/text/SpannableStringBuilder;->setSpan(Ljava/lang/Object;III)V
     invoke-virtual {v0, p0}, Landroid/text/SpannableStringBuilder;->append(Ljava/lang/CharSequence;)Landroid/text/SpannableStringBuilder;
     return-object v0
 

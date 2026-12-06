@@ -2,14 +2,17 @@ package app.morphe.patches.youtube.layout
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.literal
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
+import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.youtube.settings.PATCHLAB_PREFS_DESCRIPTOR
 import app.morphe.patches.youtube.settings.patchLabSettingsPatch
 import app.morphe.util.addInstructions
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -24,13 +27,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val DRAWABLE_DESCRIPTOR = "Landroid/graphics/drawable/Drawable;"
+private const val PREMIUM_WORDMARK_ATTR = "ytPremiumWordmarkHeader"
 
 internal object HeaderWordmarkLogoFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/widget/ImageView;"),
     filters = listOf(
-        literal(0x7f040b44L),
-        literal(0x7f040b85L),
+        resourceLiteral(ResourceType.ATTR, PREMIUM_WORDMARK_ATTR),
+        resourceLiteral(ResourceType.ATTR, "ytWordmarkHeader"),
     ),
 )
 
@@ -49,22 +53,24 @@ val premiumHeaderLogoPatch = patch(
         var drawableField: FieldReference? = null
         var themeDrawableMethod: MethodReference? = null
         val cls = HeaderWordmarkLogoFingerprint.classDef
+        // Looked up by name: the id of an attribute changes between app versions.
+        val premiumAttrId = resourceId(ResourceType.ATTR, PREMIUM_WORDMARK_ATTR)
 
         // 1. Hook legacy wordmark setter (`Lqeo.l`) and extract Activity context, cached Drawable field,
-        // and themed attribute Drawable loader (`ytPremiumWordmarkHeader` = 0x7f040b44).
+        // and themed attribute Drawable loader (`ytPremiumWordmarkHeader`).
         HeaderWordmarkLogoFingerprint.let { match ->
             val method = match.method
             val insns = method.instructions.toList()
             val premiumAttrIdx = insns.indexOfFirst { insn ->
-                (insn as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f040b44 ||
-                    (insn as? WideLiteralInstruction)?.wideLiteral == 0x7f040b44L
+                (insn as? NarrowLiteralInstruction)?.narrowLiteral?.toLong() == premiumAttrId ||
+                    (insn as? WideLiteralInstruction)?.wideLiteral == premiumAttrId
             }
             if (premiumAttrIdx < 0) {
                 throw PatchException("Could not find ytPremiumWordmarkHeader attr literal in ${method.name}")
             }
             val boolIdx = (premiumAttrIdx - 1 downTo maxOf(0, premiumAttrIdx - 8)).firstOrNull { idx ->
                 insns[idx].opcode == Opcode.IGET_BOOLEAN
-            } ?: throw PatchException("Could not find header logo boolean flag before 0x7f040b44")
+            } ?: throw PatchException("Could not find header logo boolean flag before the $PREMIUM_WORDMARK_ATTR literal")
 
             activityField = insns.firstNotNullOfOrNull { insn ->
                 if (insn.opcode == Opcode.IGET_OBJECT) {
@@ -158,7 +164,7 @@ val premiumHeaderLogoPatch = patch(
                             if-eqz v0, :keep_orig
                             iget-object v0, p0, ${actFld.definingClass}->${actFld.name}:Landroid/app/Activity;
                             if-eqz v0, :keep_orig
-                            const v1, 0x7f040b44
+                            const v1, 0x${premiumAttrId.toString(16)}
                             invoke-static { v0, v1 }, ${loader.definingClass}->${loader.name}(Landroid/content/Context;I)$DRAWABLE_DESCRIPTOR
                             move-result-object v0
                             if-eqz v0, :keep_orig
@@ -170,7 +176,7 @@ val premiumHeaderLogoPatch = patch(
                 },
             )
 
-            method.addInstructions(
+            method.addInstructionsAtControlFlowLabel(
                 putIdx,
                 """
                     invoke-direct { v$thisReg, v$drawReg }, ${cls.type}->$helperName($DRAWABLE_DESCRIPTOR)$DRAWABLE_DESCRIPTOR

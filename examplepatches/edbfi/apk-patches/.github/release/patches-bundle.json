@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-11-17T02:39:50",
+  "description": "The edbfi patches for ReVanced are retired. v0.4.0 is the final ReVanced bundle. To keep your app data when switching to Morphe or Reseam, follow the [update instructions](https://github.com/edbfi/apk-patches#install).",
+  "download_url": "https://github.com/edbfi/apk-patches/releases/download/v0.4.0/patches-0.4.0.rvp",
+  "signature_download_url": "https://github.com/edbfi/apk-patches/releases/download/v0.4.0/patches-0.4.0.rvp.asc",
+  "version": "v0.4.0"
+}

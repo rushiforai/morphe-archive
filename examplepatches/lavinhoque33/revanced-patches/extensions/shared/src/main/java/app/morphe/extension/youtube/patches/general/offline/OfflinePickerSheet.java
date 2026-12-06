@@ -5,6 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-11.
  * Written by lavinhoque33, 2026-10-10.
@@ -319,7 +320,10 @@ final class OfflinePickerSheet {
         }
     }
 
-    /** Only offered for the video's few translated voices. Videos in one language have nothing to choose. */
+    /**
+     * Only offered for the video's few translated voices. Videos in one language have nothing to choose.
+     * The language is picked in a sheet of its own and applied with its OK button, so closing it keeps the language.
+     */
     private void addAudioTrackRow(LinearLayout list, OfflineFormats.Resolved resolved, Runnable onChanged) {
         List<OfflineFormats.AudioTrack> tracks = resolved.audioTracks();
         if (tracks.size() < 2) return;
@@ -332,10 +336,14 @@ final class OfflinePickerSheet {
                     String[] names = new String[tracks.size()];
                     for (int index = 0; index < names.length; index++) names[index] = tracks.get(index).name();
 
-                    OfflineUi.showChoices(activity, str("revanced_offline_audio_track"), names,
-                            Math.max(0, tracks.indexOf(current)), foreground, which -> {
-                                selectedTrack = tracks.get(which);
-                                choice[0].setText(selectedTrack.name());
+                    OfflineChoiceSheet.show(activity, str("revanced_offline_audio_track"),
+                            str("revanced_offline_audio_track_hint"), names, Math.max(0, tracks.indexOf(current)),
+                            foreground, true, which -> {
+                                OfflineFormats.AudioTrack picked = tracks.get(which);
+                                if (picked.equals(current)) return;
+
+                                selectedTrack = picked;
+                                choice[0].setText(picked.name());
                                 onChanged.run();
                             });
                 });

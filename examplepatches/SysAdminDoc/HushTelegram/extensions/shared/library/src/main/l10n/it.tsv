@@ -7,6 +7,12 @@ chat-list story bar	barra delle storie della lista chat
 Post Story button	pulsante Pubblica storia
 avatar story rings	anelli delle storie sugli avatar
 avatar story taps	tocchi sulle storie degli avatar
+# context: a switch under Hide Stories on the Chat list page. The story bar is the row of story circles above the chat list.
+Only stories from chats you're in	Solo storie dalle chat di cui fai parte
+# context: that switch's summary.
+Channels and groups you haven't joined, like one you only opened from a link, stay out of the story bar above your chats. Their profiles still show their stories.	I canali e i gruppi a cui non ti sei unito, come uno che hai solo aperto da un link, restano fuori dalla barra delle storie sopra le tue chat. I loro profili mostrano ancora le loro storie.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Hide Stories that keeps the story bar to chats you're in.
+story bar kept to chats you're in	barra delle storie limitata alle chat di cui fai parte
 # After editing, run python scripts/gen-l10n.py from the repository root.
 %1$d item in that file isn't a setting this version of HushTelegram knows, so it'll be left out.	%1$d elemento in quel file non è un'impostazione che questa versione di HushTelegram conosce, quindi verrà omesso.
 %1$d items in that file aren't settings this version of HushTelegram knows, so they'll be left out.	%1$d elementi in quel file non sono impostazioni che questa versione di HushTelegram conosce, quindi verranno omessi.
@@ -553,6 +559,24 @@ Asks Send or Cancel before a voice message you recorded goes out. The recording 
 Ask before sending a round video message	Chiedi prima di inviare un videomessaggio circolare
 # context: Summary of the Ask before sending a round video message switch. Send and Cancel are the dialog's buttons
 Asks Send or Cancel before a round video message you recorded goes out. The recording pauses first, and Cancel leaves it paused, ready to play, delete or send.	Chiede Invia o Annulla prima che un videomessaggio circolare registrato venga inviato. La registrazione si mette prima in pausa e Annulla la lascia in pausa, pronto per essere riprodotto, eliminato o inviato.
+# context: Conversations page switch title, under Ask before sending a round video message. When on, the microphone/camera button that records voice and round video messages in a chat's message box is hidden (#140).
+Hide the record button	Nascondi il pulsante di registrazione
+# context: that switch's summary. Send is Telegram's send button (Telegram key Send; use its applied translation). Round video messages are Telegram's video messages in a circle.
+The microphone and camera button in a chat's message box goes away, so no voice or round video message starts by accident. Typing still brings up Send, and attachments work as before.	Il pulsante del microfono e della fotocamera nella casella di messaggio di una chat sparisce, così nessun messaggio vocale o videomessaggio circolare parte per sbaglio. Mentre scrivi compare ancora Invia, e gli allegati funzionano come prima.
+# context: Conversations page switch title, under Hide the record button. When on, the record button in a chat's message box records voice messages only and a tap no longer switches it to round video (#140).
+Record voice messages only	Registra solo messaggi vocali
+# context: that switch's summary. The record button is the microphone in a chat's message box; round video is Telegram's video message in a circle.
+The record button in a chat's message box stays a microphone. A tap no longer switches it to round video. Applies to chats you open after turning it on.	Il pulsante di registrazione nella casella di messaggio di una chat resta un microfono. Un tocco non lo passa più al videomessaggio circolare. Vale per le chat che apri dopo averlo attivato.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that hides the record button in a chat's message box (#140).
+hiding the record button	nascondere il pulsante di registrazione
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that keeps the record button on voice messages, never round video (#140).
+the record button recording voice only	il pulsante di registrazione che registra solo la voce
+# context: Conversations page switch title, under Record voice messages only. When on, the record button in a chat's message box records round video messages only: it opens on round video, a tap doesn't switch it to voice, and holding it never records a voice message (#140).
+Record round video messages only	Registra solo videomessaggi circolari
+# context: that switch's summary. The record button is the microphone or camera in a chat's message box; round video is Telegram's video message in a circle.
+The record button in a chat's message box opens on round video, and holding it never records a voice message. Applies to chats you open after turning it on.	Il pulsante di registrazione nella casella di messaggio di una chat parte sul videomessaggio circolare, e tenerlo premuto non registra mai un messaggio vocale. Vale per le chat che apri dopo averlo attivato.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Ask before sending a sticker that keeps the record button on round video messages, never voice (#140).
+the record button recording round video only	il pulsante di registrazione che registra solo videomessaggi circolari
 # context: Title of the switch on the Conversations page (#79) that asks before a typed text message goes out
 Ask before sending a message	Chiedi prima di inviare un messaggio
 # context: Summary of the Ask before sending a message switch. Send and Cancel are the dialog's buttons; silent messages are the ones sent without sound from the send button's menu
@@ -998,8 +1022,16 @@ Battery optimization: On	Ottimizzazione batteria: Attivata
 Battery optimization: Off	Ottimizzazione batteria: Disattivata
 # context: Notification status line naming the UnifiedPush app's state; %1$s is a whole sentence such as "Telegram's wake-ups come through ntfy."
 UnifiedPush: %1$s	UnifiedPush: %1$s
-# context: Notification status, under a reply from Telegram that carries the error name APP_PUSH_APIKEY_MISSING. Keep the error name as it is
-APP_PUSH_APIKEY_MISSING means Telegram's servers have no push key set up for this app. That's configured on Telegram's side, so no setting on this phone fixes it.	APP_PUSH_APIKEY_MISSING significa che i server di Telegram non hanno configurata una chiave push per questa app. Questo si configura lato Telegram, quindi nessuna impostazione su questo telefono può risolverlo.
+# context: Notification status, the %3$s value in "Telegram's reply to account %1$s on %2$s: %3$s, %4$s" when Telegram turned the sign-up down because the app uses the person's own API ID. Name the API ID as in "Enter your API ID"
+Refused for your own API ID	Rifiutato per il tuo ID API
+# context: Notification status, under the replies when Telegram answered APP_PUSH_APIKEY_MISSING, which it does for an app patched with the person's own API ID. Keep the error name as it is
+Telegram's servers have no push key for your own API ID, so they turn this sign-up down (APP_PUSH_APIKEY_MISSING). That's expected, and no setting on this phone changes it.	I server di Telegram non hanno una chiave push per il tuo ID API, quindi rifiutano questa registrazione (APP_PUSH_APIKEY_MISSING). È normale e nessuna impostazione di questo telefono lo cambia.
+# context: Notification status, under "Keep-Alive Service and Background Connection on: Yes" after a refused push sign-up: Telegram's own connection (those two switches) is what still brings notifications
+Your notifications come over Telegram's own connection instead, so they still arrive while Telegram is closed.	Le notifiche arrivano invece tramite la connessione di Telegram, quindi arrivano anche con Telegram chiuso.
+# context: Notification status, when Telegram's own connection brings notifications and Android optimizes Telegram's battery or restricts it. The button below is "Open app info" or "Open battery optimization"
+Android may stop Telegram's own connection after you leave the app. To keep it running, let Telegram use the battery without limits. The button below opens that setting.	Android può fermare la connessione di Telegram quando esci dall'app. Per tenerla attiva, lascia che Telegram usi la batteria senza limitazioni. Il pulsante qui sotto apre quell'impostazione.
+# context: Notification status, when Android refused to run the Keep-Alive Service in front while Telegram was in the background. Name the service as Telegram's own Keep-Alive Service switch does (NotificationsService)
+Android kept the Keep-Alive Service from starting while Telegram was in the background, so some messages may have waited until you opened Telegram.	Android non ha lasciato avviare il Servizio keep-alive mentre Telegram era in background, quindi alcuni messaggi potrebbero aver aspettato finché non hai aperto Telegram.
 # context: Button in the Notification status dialog, shown when Android restricts Telegram in the background, or from Android 12 when it optimizes Telegram's battery; it opens Android's App info page for Telegram, where those are set. Then the toast when that page can't open
 Open app info	Apri info app
 Couldn't open app info. Open Android settings.	Impossibile aprire le info dell'app. Apri le impostazioni di Android.
@@ -1026,6 +1058,12 @@ Keep your location from Mini Apps	Nascondi la tua posizione alle Mini App
 Mini Apps are told your phone's location isn't available, and web pages opened in Telegram are refused it. A page that already had it keeps it until you close it. Sites can still guess a rough area from your connection. Sending your location in a chat works as before.	Alle Mini App viene detto che la posizione del telefono non è disponibile e alle pagine web aperte in Telegram viene negata. Una pagina che l'aveva già la mantiene finché non la chiudi. I siti possono comunque ricavare una zona approssimativa dalla tua connessione. L'invio della tua posizione in una chat funziona come prima.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the location part of Open links externally: keeping the phone's location from Mini Apps and web pages opened in Telegram
 Mini App and web page location	la posizione di Mini App e pagine web
+# context: Links page switch title, under Open links externally, off by default. When on, a link hidden behind text or a bot's link button opens on the first tap, without Telegram's Open Link question (#154).
+Open links without asking	Apri i link senza chiedere
+# context: that switch's summary. Open Link is the title (Telegram key OpenUrlTitle, each language's applied text) of Telegram's own question before it opens a hidden link. Open links externally is the switch above it on the same page.
+A link hidden behind text, or a bot's link button, opens on the first tap without Telegram's Open Link question. An address that could pass for another site still asks first. Open links externally still decides where it opens.	Un link nascosto dietro un testo, o il pulsante link di un bot, si apre al primo tocco senza la domanda Apri link di Telegram. Un indirizzo che potrebbe spacciarsi per un altro sito chiede comunque prima. Apri i link esternamente decide ancora dove si apre.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'Mini App and web page location'.
+opening links without asking	l'apertura dei link senza chiedere
 # context: Third choice in the Export diagnostic report dialog, after Copy quick report and Save full report, and the title of the preview dialog it opens. Short, like the other two choices
 Preview the report	Anteprima del report
 # context: Line under the Preview the report choice. The preview shows the report and lets you untick its parts before Copy or Save
@@ -1574,6 +1612,18 @@ Names given on this phone	Nomi dati su questo telefono
 %1$d names	%1$d nomi
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that shows names given on this phone
 names given on this phone	i nomi dati su questo telefono
+# context: Profiles section switch title, under Show user and chat IDs, off by default. When on, a long press on the name at the top of a person's, bot's, group's or channel's profile copies it, and the profile's three-dot menu gets Copy name (#145).
+Copy profile names	Copia nomi dei profili
+# context: that switch's summary when this build has the long press. Copy name is the menu row the switch adds to a profile's three-dot menu.
+Long press the name at the top of a person's, bot's, group's or channel's profile to copy it. The profile's menu gets Copy name too.	Tieni premuto il nome in cima al profilo di una persona, un bot, un gruppo o un canale per copiarlo. Anche il menu del profilo ha Copia nome.
+# context: the same switch's summary when this build only has the menu row. Copy name is the menu row the switch adds to a profile's three-dot menu.
+A profile's menu gets Copy name, which copies the name of a person, bot, group or channel.	Il menu di un profilo ha Copia nome, che copia il nome di una persona, un bot, un gruppo o un canale.
+# context: Row in a profile's three-dot menu, under the ID rows. A tap copies the name the profile shows.
+Copy name	Copia nome
+# context: Short toast after Copy name, or a long press on a profile's name, put the name on the clipboard.
+Name copied	Nome copiato
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Show user and chat IDs that copies a profile's name when you long press it (#145).
+copying a profile's name with a long press	la copia del nome di un profilo con una pressione prolungata
 # context: short message after Stop tracking
 Stopped tracking	Tracciamento interrotto
 # context: short message after Track this user
@@ -2072,6 +2122,12 @@ Everything here is already selected	È già tutto selezionato
 Adds a Select all button to the bar that shows while you pick messages, in chats and in a chat's shared media. It selects everything loaded, newest first, up to Telegram's limit of 100.	Aggiunge un pulsante Seleziona tutto alla barra che appare mentre selezioni i messaggi, nelle chat e nei contenuti condivisi di una chat. Seleziona tutto ciò che è stato caricato, dal più recente al meno recente, fino al limite di 100 di Telegram.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Select all button in chats.
 selecting every loaded message in a chat	la selezione di tutti i messaggi caricati in una chat
+# context: Message menu page switch title, off by default. When on, the bar that shows while you pick messages in a chat gets a Hide for me button that hides every picked message on this phone at once (#129).
+Hide selected messages	Nascondi i messaggi selezionati
+# context: that switch's summary. Hide for me is the button's label and the message menu item it matches. Add Hide for me to the message menu is the switch above it on the same page, which this one needs on.
+Adds a Hide for me button to the bar that shows while you pick messages. Everything you picked leaves the chat on this phone at once, with nothing sent to Telegram. Works while Add Hide for me to the message menu is on.	Aggiunge un pulsante Nascondi per me alla barra che compare mentre scegli i messaggi. Tutto quello che hai scelto lascia la chat su questo telefono in una volta, senza inviare nulla a Telegram. Funziona finché Aggiungi Nascondi per me al menu del messaggio è attivo.
+# context: names the switch above in a list of what this build can't do or what failed, lowercase, like 'selecting every loaded message in a chat'.
+hiding selected messages at once	l'occultamento dei messaggi selezionati in una volta
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the Select all button in a chat's shared media.
 selecting everything in shared media	la selezione di tutto nei contenuti condivisi
 # context: Switch on the Playback page under Voice messages in the music player (#77). It gives voice messages the next and previous buttons Telegram gives songs.
@@ -2250,6 +2306,14 @@ None. Tap to pick colors or a picture.	Nessuno. Tocca per scegliere colori o un'
 Banner removed.	Banner rimosso.
 # context: Toast once the picture picked for the Chat list banner is saved and shows on the chat list's top bar. Must fit two short toast lines.
 Banner picture saved.	Immagine del banner salvata.
+# context: Row title on the Look and feel page right under Chat list banner (#116), the title of its list of percents, and the label in the settings import preview, as in "Banner opacity: 100% to 60%". How opaque the banner on the chat list's top bar is.
+Banner opacity	Opacità del banner
+# context: Summary of the Banner opacity row. %1$s is the picked percent, such as 60%. Below 100%, the top bar's own color, or the blurred list Telegram paints there, shows through the banner. Must fit two short lines.
+%1$s. Lower lets Telegram's bar show through.	%1$s. Un valore più basso lascia trasparire la barra di Telegram.
+# context: Row title on the Look and feel page under Banner opacity (#116), the title of its list of percents, and the label in the settings import preview, as in "Banner picture zoom: 100% to 150%". How far a picture banner is zoomed in, keeping its middle in view. Gradients aren't zoomed.
+Banner picture zoom	Zoom dell'immagine del banner
+# context: Summary of the Banner picture zoom row. %1$s is the picked percent, such as 150%. Above 100%, the middle of the person's banner picture fills the bar, larger. Must fit two short lines.
+%1$s. Higher shows the middle of your picture larger.	%1$s. Un valore più alto mostra il centro della tua immagine più grande.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of New Year look all year that paints the chat list's top bar with colors or a picture.
 the chat list banner	il banner della lista chat
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Bookmark in the message menu and the Bookmarks page
@@ -2568,3 +2632,9 @@ Larger	Più grande
 %1$s. A bigger size shows fewer, bigger stickers in the sticker panel and its search. A chat picks this up the next time you open it.	%1$s. Una dimensione maggiore mostra meno sticker, ma più grandi, nel pannello degli sticker e nella sua ricerca. Una chat la applica la prossima volta che la apri.
 # context: Lowercase noun phrase in a status line. It names the part of Change sticker size that sets how big stickers show in the sticker panel.
 sticker size in the sticker panel	dimensione degli sticker nel pannello degli sticker
+# context: Switch title under Save downloaded files, shown only in a patched Plus Messenger (#125). It brings back Plus Messenger's own storage folder rows, which Plus's Play build hides.
+Plus's own storage folder settings	Impostazioni della cartella di archiviazione di Plus
+# context: Summary under that switch. Plus Settings, Use external main folder, Use Telegram data path and Move Files Now are Plus Messenger's own labels, which Plus shows in English only: keep them in English. Shared Media is Telegram's applied label for this language (translations.telegram.org key SharedMedia). Internal storage and Android/data are folder places: translate Internal storage as Android's Files app does, keep Android/data as it is. All files access is Android's name for the special app access page.
+Plus Settings > Shared Media shows Use external main folder, Use Telegram data path and Move Files Now again, which this Plus build hides. Use external main folder moves Plus's files out of Android/data into Internal storage, where file managers can open them, and asks for All files access the first time.	Plus Settings > Media condivisi mostra di nuovo Use external main folder, Use Telegram data path e Move Files Now, che questa build di Plus nasconde. Use external main folder sposta i file di Plus da Android/data all'Archivio interno, dove i gestori file possono aprirli, e la prima volta chiede l'accesso a tutti i file.
+# context: Noun phrase in a status line, shown only in a patched Plus Messenger. It names the part of Save downloaded files that brings back Plus Messenger's own storage folder rows.
+Plus Messenger's own storage folder settings	le impostazioni della cartella di archiviazione di Plus Messenger

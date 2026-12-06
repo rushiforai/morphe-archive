@@ -74,6 +74,10 @@ val wazeModPatch = bytecodePatch(
     execute {
         applyWazeHooks(loadWazeHooks())
 
+        // Media3 assigns the prompt player's session asynchronously after the VoiceBoost.attach hook.
+        findWazeMethod("androidx/media3/exoplayer/ExoPlayerImpl", "onAudioSessionIdChanged(II)V")
+            .addInstructions(0, "invoke-static {p0, p2}, Lcom/waze/gw/VoiceBoost;->onAudioSessionChanged(Ljava/lang/Object;I)V")
+
         // MainActivity has no onStop of its own: a new one reports to the floating map.
         addWazeMethod(
             "com/waze/MainActivity", PROTECTED, "onStop", 1,

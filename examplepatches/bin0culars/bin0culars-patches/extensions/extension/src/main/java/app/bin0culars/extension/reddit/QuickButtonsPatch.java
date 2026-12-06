@@ -361,7 +361,7 @@ public final class QuickButtonsPatch {
         }
     }
 
-    private static Object getIconFromEnum(String enumName, Object composer, Object fallback) {
+    static Object getIconFromEnum(String enumName, Object composer, Object fallback) {
         if (composer == null || !ensureIconInit()) {
             return fallback;
         }

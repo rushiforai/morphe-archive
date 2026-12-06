@@ -28,13 +28,13 @@
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.3.0](https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.1](https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.3.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 2 | `6.107.4` | [`com.duolingo`](https://play.google.com/store/apps/details?id=com.duolingo) |
 | 2 | [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 2 | `90100 (9.0.1)`, `90200 (9.0.2)`, `90301 (9.0.3)`, `90400 (9.0.4)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
-| 3 | [**Snap Translate**](PATCHES.md#snap-translate-comtap_to_translatesnap_translate) | 2 | `1.127` | [`com.tap_to_translate.snap_translate`](https://play.google.com/store/apps/details?id=com.tap_to_translate.snap_translate) |
+| 3 | [**Tap Translate Screen - EZ Screen Translator**](PATCHES.md#tap-translate-screen-ez-screen-translator-comtap_to_translatesnap_translate) | 2 | `1.127` | [`com.tap_to_translate.snap_translate`](https://play.google.com/store/apps/details?id=com.tap_to_translate.snap_translate) |
 | 4 | [**WPS Office**](PATCHES.md#wps-office-cnwpsmoffice_eng) | 3 | `26.11.2` | [`cn.wps.moffice_eng`](https://play.google.com/store/apps/details?id=cn.wps.moffice_eng) |
 <!-- PATCHES_END -->
 

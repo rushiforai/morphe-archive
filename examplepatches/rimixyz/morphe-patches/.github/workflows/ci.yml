@@ -28,7 +28,7 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Build patches
+      - name: Build and test patches
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid --no-daemon
+        run: ./gradlew :patches:buildAndroid :patches:test --no-daemon

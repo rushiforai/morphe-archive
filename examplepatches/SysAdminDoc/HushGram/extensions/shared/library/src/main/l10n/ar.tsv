@@ -242,7 +242,7 @@ Adds Playback speed to the menu a video story's three dots open, with the same 1
 Adds Save profile picture to the menu on someone's profile. Saves their picture at the largest size Instagram has.	يضيف حفظ صورة الملف الشخصي إلى القائمة في ملف شخص ما. يحفظ صورته بأكبر حجم متوفر لدى Instagram.
 Adds Save profile to the menu on someone's profile, even one you don't follow. The list stays on this phone, apart from Instagram's Favorites and Following.	يضيف حفظ الملف الشخصي إلى القائمة في ملف شخص ما، حتى من لا تتابعه. تبقى القائمة على هذا الهاتف، بعيدًا عن المفضلة والمتابَعين في Instagram.
 Adds Save to the menu behind a post's three dots, or Remove from saved when you saved it already.	يضيف حفظ إلى القائمة التي تظهر خلف النقاط الثلاث في المنشور، أو إزالة من المحفوظات إذا كنت قد حفظته بالفعل.
-Adds Save to the menu you get by holding a voice message in a chat. Saves the recording as an audio file. One sent to be played once never gets it.	يضيف تحديد النص إلى القائمة التي تظهر عند الضغط المطوّل على رسالة صوتية في محادثة. يحفظ التسجيل كملف صوتي. أما الرسالة المرسلة للاستماع مرة واحدة فلا يظهر لها.
+Adds Save to the menu you get by holding a voice message in a chat. Saves the recording as an audio file. One sent to be played once never gets it.	يضيف حفظ إلى القائمة التي تظهر عند الضغط المطوّل على رسالة صوتية في محادثة. يحفظ التسجيل كملف صوتي. أما الرسالة المرسلة للاستماع مرة واحدة فلا يظهر لها.
 Adds Select text to a selected comment's menu, a post's details and a profile's menu. It opens the text in a window where you can select part of it and copy it. Links work there.	يضيف تحديد النص إلى قائمة التعليق المحدد وتفاصيل المنشور وقائمة الملف الشخصي. يفتح النص في نافذة يمكنك فيها تحديد جزء منه ونسخه. الروابط تعمل هناك.
 Adds Turn on auto scroll or Turn off auto scroll to the menu a reel's three dots open, so one tap changes it from the next reel on. It works on accounts where Instagram doesn't offer auto scroll too. Restart Instagram to see the change.	يضيف تشغيل التمرير التلقائي أو إيقاف التمرير التلقائي إلى القائمة التي تفتحها النقاط الثلاث للمقطع، فنقرة واحدة تغيّره من المقطع التالي فصاعدًا. يعمل أيضًا على الحسابات التي لا يتيح فيها Instagram التمرير التلقائي. أعد تشغيل Instagram لرؤية التغيير.
 Adds View profile picture to the menu on someone's profile. Opens their picture full screen at the largest size Instagram has, with pinch zoom and a Save button.	يضيف عرض صورة الملف الشخصي إلى القائمة في ملف شخص ما. يفتح صورته بملء الشاشة بأكبر حجم يوفّره Instagram، مع تكبير بإصبعين وزر حفظ.
@@ -1555,7 +1555,6 @@ Open settings from the logo	فتح الإعدادات من الشعار
 Open settings with a long press on your profile's menu	فتح الإعدادات بضغطة مطولة على قائمة ملفك الشخصي
 Open settings with a tab long press	فتح الإعدادات بضغطة مطولة على التبويب
 Open the Friends tab first.	افتح تبويب الأصدقاء أولًا.
-Open the profile's posts first	افتح منشورات الملف الشخصي أولًا
 Open with	فتح باستخدام
 Opening a Blend doesn't tell the chat it belongs to that you visited it. The Blend and its reels open as usual.	فتح Blend لا يُعلم المحادثة التي يخصها أنك زرته. يفتح Blend وReels الخاصة به كالمعتاد.
 Opening a chat doesn't tell people you've seen their messages, and you still see when they've seen yours. To let one chat know, long press it in your messages and tap Mark as read.	فتح محادثة لا يُخبر الآخرين بأنك قرأت رسائلهم، ولا تزال ترى متى قرأوا رسائلك. لإعلام محادثة واحدة، اضغط مطولًا عليها في رسائلك وانقر وضع علامة كمقروء.
@@ -1672,7 +1671,6 @@ Puts a Not interested icon beside a reel, so one tap does what Not interested in
 Puts a back and a next arrow on a carousel post's photos and videos. Tap one to move a page without swiping.	يضيف سهمي السابق والتالي على صور ومقاطع فيديو المنشور الدائري. اضغط أحدهما للانتقال صفحة دون السحب.
 Puts a border and Instagram's view once icon on a one-time photo or video in a chat, so you can tell it from the rest before you open it. Only how the chat looks changes.	يضيف إطاراً وأيقونة المشاهدة مرة واحدة من Instagram على صورة أو فيديو لمرة واحدة في المحادثة، لتمييزه عن البقية قبل فتحه. يتغير شكل المحادثة فقط.
 Puts a button next to the three dots on profiles that opens HushGram's profile actions. Needs Save profile picture, View profile picture or Copy username and bio on. The rows in the three-dot menu stay too.	يضيف زراً بجانب النقاط الثلاث في الملفات الشخصية يفتح إجراءات HushGram للملف الشخصي. يتطلب تفعيل حفظ صورة الملف الشخصي أو عرضها أو نسخ اسم المستخدم والسيرة. تبقى عناصر قائمة النقاط الثلاث أيضاً.
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	يضيف تقويماً في الشريط العلوي للملف الشخصي. اختر يوماً ويعود شبك المنشورات إلى ذلك اليوم. اسحب للأسفل للعودة إلى الأحدث.
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	يضيف أيقونة تنزيل في الصف أسفل المنشور، يسار زر الحفظ، لتنفيذ نقرة واحدة تحفظه دون فتح القائمة. في المنشور الدائري يسأل عن هذه الصفحة أو كلها. يتطلب تفعيل تنزيل فيديوهات أو صور الخلاصة.
 Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	يضيف أيقونة تنزيل أسفل الحفظ بجانب الريل، لتنفيذ نقرة واحدة تحفظه كما يفعل التنزيل في قائمته. اضغط عليها مطولًا لاختيار الريل أو غلافه أو صوته. يتطلب تفعيل التنزيل على الريلز.
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	يضع علامة تحقق خضراء على صورة كل حساب يتابعك بالمقابل، وصليباً أحمر على كل حساب لا يتابعك، بدلاً من الكلمات.
@@ -2100,7 +2098,6 @@ Stories to keep	قصص للاحتفاظ بها
 Stories viewed: %1$d of %2$d, the newest posted %3$s	القصص التي تمت مشاهدتها: %1$d من %2$d، الأحدث نُشر في %3$s
 Stories, posts and reels	القصص والمنشورات وReels
 Story	القصة
-Story buttons at the bottom	أزرار القصة في الأسفل
 Story from %s	قصة من %s
 Story mentions	إشارات القصة
 Story ring size	حجم حلقة القصة
@@ -2296,8 +2293,8 @@ That picture is over %1$d MB.	حجم هذه الصورة أكبر من %1$d مي
 That reel isn't on their profile. It might be a trial reel.	هذا الـ reel ليس في ملفهم الشخصي. قد يكون reel تجريبيًا.
 That's a trial reel, so it isn't on their profile	إنه reel تجريبي، لذلك ليس في ملفهم الشخصي
 That's as far back as this chat goes.	هذا أقصى ما تصل إليه هذه المحادثة.
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	شريط إضافة تعليق أسفل كل reel، بما في ذلك الموجود في تبويب Reels. لا يزال زر التعليق يفتح التعليقات.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	شريط إضافة تعليق أسفل reel تفتحه من عمليات إعادة النشر في ملف شخصي. لا يزال زر التعليق يفتح التعليقات.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	يخفي شريط إضافة تعليق أسفل كل reel، بما في ذلك الموجود في تبويب Reels. لا يزال زر التعليق يفتح التعليقات.
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	يخفي شريط إضافة تعليق أسفل reel تفتحه من عمليات إعادة النشر في ملف شخصي. لا يزال زر التعليق يفتح التعليقات.
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	صفحات القصص من نوع Catch up with friends التي يضعها Instagram بين الـ reels. وتبقى القصص في أعلى الرئيسية.
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	زرّا Follow وSubscribe بجانب صاحب الـ reel. لا يزال ملفه الشخصي يحتوي عليهما.
 # context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
@@ -3231,3 +3228,63 @@ Turn on Expand captions on reels to use this choice.	شغّل توسيع الت�
 Endless carousel	مجموعة بلا نهاية
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	اسحب بعد الصفحة الأخيرة في منشور شرائح للعودة إلى الأولى، أو للخلف من الأولى للوصول إلى الأخيرة.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	إخفاء القصص الأخيرة في البحث
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	يزيل صف دوائر القصص في «الأخيرة» من البحث قبل أن تكتب، مع عنوانه. تبقى عمليات البحث الأخيرة المعروضة كقائمة.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	مكان أزرار القصة
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	في الترويسة
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	بجانب إبهامك
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	في قائمة القصة
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	يظهر «تعليم كمشاهَد» و«تنزيل» أعلى القصة، بجانب النقاط الثلاث.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	يغادر «تعليم كمشاهَد» و«تنزيل» القصة ويصبحان صفين في قائمة النقاط الثلاث، و«تعليم كمشاهَد» في الأعلى.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	فعّل «زر التعليم كمشاهَد» أو «زر التنزيل على القصص» لاستخدام هذا الخيار.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	تراجع عن التعليم كمشاهَد
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	تم التعليم كمشاهَد
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	لم يعد معلَّمًا كمشاهَد
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	قائمة القصة، ذكر @1
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	تغادر الحبة القصة. يصبح عددها أول صف في قائمة النقاط الثلاث للقصة، مثل ذكر @1، وتُفتح قائمتها من أسفل الشاشة. القصة التي لا تذكر أحدًا لا يظهر لها صف.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	ترتيب القائمة
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	رتّب عناصر قوائم النقاط الثلاث كما تريد. حاليًا تحتفظ كل قائمة بترتيب Instagram.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	تبدأ المنشورات وReels بـ %1$s.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	تبدأ القصص بـ %1$s.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	المنشورات وReels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	ثم بترتيب Instagram
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	نقل %1$s لأعلى
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	نقل %1$s لأسفل
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	انقل عنصرًا لأعلى لتضعه أولًا. تأتي العناصر التي لم تنقلها بعدها بترتيب Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	افتح منشورات الملف الشخصي أو مقاطع Reels أولًا
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	يضيف تقويماً في الشريط العلوي للملف الشخصي. اختر يوماً ويعود شبك المنشورات إلى ذلك اليوم، أو ينزل تبويب Reels إليه. اسحب المنشورات للأسفل للعودة إلى الأحدث.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	لا توجد مقاطع Reels في هذا الملف الشخصي
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	هذا أقدم Reel لديهم
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	توقف هنا، استغرق الأمر وقتًا طويلًا
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	حفظ صور وفيديوهات الدردشة
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	يضيف حفظ إلى القائمة التي تظهر عند الضغط المطوّل على صورة أو فيديو في محادثة. أما المرسل للمعاينة مرة واحدة أو لإعادة المشاهدة فلا يظهر له أبداً، حتى مع تشغيل أبقِ في الدردشة.

@@ -1,0 +1,360 @@
+package org.classicbudget.patch;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.provider.Settings;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.math.BigDecimal;
+import java.text.DateFormat;
+import java.util.Date;
+import java.util.List;
+
+/** Inbox for notification hints. Marking one seen leaves it available to bank matching. */
+public final class NotificationReviewActivity extends Activity {
+    private static String tr(String en, String pl) { return PlusLang.tr(en, pl); }
+    private final Handler handler = new Handler();
+    private LinearLayout page;
+    private LinearLayout rows;
+    private TextView status;
+    private Button viewMode;
+    private boolean showReviewed;
+    private final SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
+        if (key == null || "seen".equals(key) || UnknownAlerts.KEY.equals(key)) renderRows();
+        updateStatus();
+    };
+    private final Runnable pulse = new Runnable() {
+        @Override public void run() {
+            updateStatus();
+            handler.postDelayed(this, 2000);
+        }
+    };
+
+    @Override protected void onCreate(Bundle state) {
+        AddonTheme.apply(this);
+        super.onCreate(state);
+        setTitle(tr("To review", "Do przejrzenia"));
+        ScrollView scroll = new ScrollView(this);
+        page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        page.setPadding(pad, pad, pad, pad);
+        scroll.addView(page);
+        setContentView(scroll);
+        LinearLayout navigation = new LinearLayout(this);
+        navigation.setGravity(Gravity.END);
+        page.addView(navigation);
+        viewMode = textButton(navigation, tr("History", "Historia"), "notification-inbox-history", v -> {
+            showReviewed = !showReviewed;
+            renderRows();
+        });
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.VERTICAL);
+        tools.setVisibility(View.GONE);
+        textButton(navigation, tr("Tools", "Narzędzia"), "notification-inbox-tools", v -> {
+            boolean open = tools.getVisibility() == View.VISIBLE;
+            tools.setVisibility(open ? View.GONE : View.VISIBLE);
+            v.setSelected(!open);
+        });
+        page.addView(tools);
+        status = text(tools, "");
+        status.setContentDescription("notification-inbox-status");
+        button(tools, tr("Bank import · Enable Banking (EU)", "Import z banku · Enable Banking"), "notification-inbox-import", v ->
+            startActivity(new Intent(this, EnableBankingActivity.class)));
+        button(tools, tr("Check recent notifications", "Sprawdź ostatnie powiadomienia"), "notification-inbox-rescan", this::rescan);
+        button(tools, tr("Notification diagnostics", "Diagnostyka odbioru"), "notification-inbox-diagnostics", v -> showDiagnostics());
+        button(tools, tr("Notification settings", "Ustawienia powiadomień"), "notification-inbox-settings", v ->
+            startActivity(new Intent(this, AlertProfilesActivity.class)));
+        rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        page.addView(rows);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        MerchantStore.prefs(this).registerOnSharedPreferenceChangeListener(listener);
+        renderRows();
+        handler.post(pulse);
+    }
+
+    @Override protected void onPause() {
+        handler.removeCallbacks(pulse);
+        MerchantStore.prefs(this).unregisterOnSharedPreferenceChangeListener(listener);
+        super.onPause();
+    }
+
+    private void renderRows() {
+        if (rows == null) return;
+        rows.removeAllViews();
+        List<MerchantNames.Seen> entries = MerchantStore.list(this);
+        viewMode.setText(showReviewed ? tr("To review", "Do przejrzenia") : tr("History", "Historia"));
+        if (!showReviewed) {
+            List<UnknownAlerts.Entry> unknown = UnknownAlerts.list(this);
+            for (int index = unknown.size() - 1; index >= 0; index--) addUnknownCard(unknown.get(index));
+        }
+        for (int index = entries.size() - 1; index >= 0; index--) {
+            MerchantNames.Seen entry = entries.get(index);
+            if (entry.reviewed && !showReviewed) continue;
+            addCard(entry);
+        }
+        if (rows.getChildCount() == 0) text(rows, tr("Nothing to review.", "Brak operacji do przejrzenia."));
+    }
+
+    private void addCard(MerchantNames.Seen entry) {
+        boolean dark = AddonTheme.dark(this);
+        LinearLayout card = card();
+
+        String kind = entry.inflow ? tr("Inflow", "Wpływ") : entry.transferTitleHash.isEmpty() ? tr("Payment", "Płatność") : tr("Transfer", "Przelew");
+        String detail = entry.date + " · " + kind + (entry.source.isEmpty() ? "" : " · " + appName(entry.source));
+        if (NotificationRules.validMask(entry.accountMask)) detail += " · " + entry.accountMask;
+        LinearLayout transaction = new LinearLayout(this);
+        transaction.setOrientation(LinearLayout.VERTICAL);
+        transaction.setPadding(dp(16), dp(12), dp(16), dp(4));
+        TypedValue touch = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, touch, true)) {
+            transaction.setBackgroundResource(touch.resourceId);
+        }
+        transaction.setContentDescription("notification-inbox-add");
+        transaction.setFocusable(true);
+        transaction.setOnClickListener(v -> NotificationEntry.show(this, entry));
+        card.addView(transaction);
+        TextView title = text(transaction, entry.name + "  ·  " + amount(entry));
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(dark ? 0xFFF1F3F4 : 0xFF22282C);
+        text(transaction, detail).setTextSize(13);
+        TextView action = text(transaction, entry.inflow ? tr("Add inflow", "Dodaj wpływ") : tr("Add expense", "Dodaj wydatek"));
+        action.setTextSize(14);
+        action.setTypeface(null, Typeface.BOLD);
+        action.setTextColor(dark ? 0xFFA8E2DF : 0xFF075C56);
+        if (entry.reviewed) text(transaction, tr("Reviewed", "Przejrzano")).setTextSize(13);
+        else if (!entry.source.isEmpty() && AlertProfileListener.prefs(this).getBoolean(AlertProfilesActivity.CONFIRM + entry.source, false)) {
+            confirmFirst(card, entry);
+        } else {
+            LinearLayout actions = new LinearLayout(this);
+            card.addView(actions);
+            textButton(actions, tr("Account and payee…", "Konto i płatnik…"), "notification-inbox-rules", v -> NotificationRules.editReceipt(this, entry))
+                .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+            textButton(actions, tr("Mark as reviewed", "Oznacz jako przejrzane"), "notification-inbox-mark", v -> MerchantStore.markReviewed(this, entry.id))
+                .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        }
+    }
+
+    /** A notification of a profiled app that no rule read: learn a rule from it or dismiss it (an advert, a notice). */
+    private void addUnknownCard(UnknownAlerts.Entry entry) {
+        LinearLayout card = card();
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(12), dp(16), dp(4));
+        card.addView(content);
+        boolean dark = AddonTheme.dark(this);
+        TextView title = text(content, tr("Not recognized", "Nierozpoznane") + "  ·  " + appName(entry.source));
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(dark ? 0xFFF1F3F4 : 0xFF22282C);
+        TextView body = text(content, (entry.title.isEmpty() ? "" : entry.title + "\n") + entry.body);
+        body.setTextSize(13);
+        body.setMaxLines(6);
+        body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text(content, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(entry.at))).setTextSize(13);
+        LinearLayout actions = new LinearLayout(this);
+        card.addView(actions);
+        textButton(actions, tr("Create a rule", "Utwórz regułę"), "notification-inbox-learn", v ->
+            startActivity(new Intent(this, AlertProfilesActivity.class).putExtra(AlertProfilesActivity.EXTRA_UNKNOWN, entry.id)))
+            .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        textButton(actions, tr("Ignore", "Ignoruj"), "notification-inbox-ignore", v -> {
+            if (entry.title.isEmpty()) {
+                UnknownAlerts.remove(this, entry.id);
+                return;
+            }
+            String[] choices = {tr("Ignore this one", "Ignoruj to jedno"),
+                tr("Always ignore “", "Zawsze ignoruj „") + entry.title + "”"};
+            new AlertDialog.Builder(this).setItems(choices, (d, n) -> {
+                if (n == 0) UnknownAlerts.remove(this, entry.id);
+                else UnknownAlerts.mute(this, entry);
+            }).setNegativeButton(tr("Cancel", "Anuluj"), null).show();
+        })
+            .setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+    }
+
+    private LinearLayout card() {
+        boolean dark = AddonTheme.dark(this);
+        boolean black = dark && "black".equals(getSharedPreferences("cb-plus-ui", 0).getString("dark_style", "gray"));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setCornerRadius(dp(12));
+        surface.setColor(black ? 0xFF000000 : dark ? 0xFF161616 : 0xFFFFFFFF);
+        surface.setStroke(dp(1), dark ? 0xFF535353 : 0xFFD8DDE1);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(surface);
+        LinearLayout.LayoutParams cardSize = new LinearLayout.LayoutParams(-1, -2);
+        cardSize.bottomMargin = dp(12);
+        rows.addView(card, cardSize);
+        return card;
+    }
+
+    /**
+     * First reading of an imported profile (catalog, file or pasted): the rules were written on another phone or from a
+     * description, so the user confirms amount and payee once before the entry is treated like any other.
+     */
+    private void confirmFirst(LinearLayout card, MerchantNames.Seen entry) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), 0, dp(16), 0);
+        card.addView(box);
+        text(box, tr("First transaction from an imported profile. Do the amount, payee and account match the notification?", "Pierwsza operacja z zaimportowanego profilu. Czy kwota, płatnik i konto zgadzają się z powiadomieniem?"))
+            .setTextSize(13);
+        LinearLayout actions = new LinearLayout(this);
+        card.addView(actions);
+        textButton(actions, tr("Looks right", "Zgadza się"), "notification-inbox-confirm", v -> {
+            AlertProfileListener.prefs(this).edit().remove(AlertProfilesActivity.CONFIRM + entry.source).apply();
+            renderRows();
+        }).setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        textButton(actions, tr("Doesn't match", "Nie zgadza się"), "notification-inbox-wrong", v -> {
+            // Stop reading with the wrong rules; the entry leaves the list and the profile opens for a fix
+            // ("Dodaj regułę z przykładu…" learns from the next notification).
+            AlertProfileListener.prefs(this).edit().putBoolean("on/" + entry.source, false).apply();
+            MerchantStore.markReviewed(this, entry.id);
+            startActivity(new Intent(this, AlertProfilesActivity.class).putExtra("profile", entry.source));
+        }).setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+    }
+
+    static String amount(MerchantNames.Seen entry) {
+        String sign = entry.inflow ? "+" : "";
+        if (PlusLang.polish()) return sign + entry.amount.replace('.', ',') + " " + entry.currency;
+        // English: "$63.25", "€5.00"; currencies without a one-character symbol keep the code ("63.25 PLN").
+        String symbol = "";
+        try { symbol = java.util.Currency.getInstance(entry.currency).getSymbol(java.util.Locale.US); }
+        catch (RuntimeException unknown) { }
+        return symbol.length() == 1 ? sign + symbol + entry.amount : sign + entry.amount + " " + entry.currency;
+    }
+
+    /** The app's name ("Demo Bank") instead of its package, when Android still knows the app. */
+    private String appName(String pkg) {
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (Exception gone) {
+            return pkg;
+        }
+    }
+
+    private void rescan(View button) {
+        button.setEnabled(false);
+        new Thread(() -> {
+            String result = AlertProfileListener.rescan();
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                button.setEnabled(true);
+                new AlertDialog.Builder(this).setMessage(result).setPositiveButton("OK", null).show();
+            });
+        }, "Notification review").start();
+    }
+
+    private void updateStatus() {
+        if (status == null) return;
+        String current = status(this);
+        if (!current.contentEquals(status.getText())) status.setText(current);
+    }
+
+    private void showDiagnostics() {
+        SharedPreferences store = MerchantStore.prefs(this);
+        String report = "Classic Budget Plus · Android " + android.os.Build.VERSION.RELEASE
+            + "\n" + status(this)
+            + tr("\nTo review · ", "\nDo przejrzenia · ") + MerchantStore.unread(this)
+            + tr("\nReceived automatically since switched on", "\nAutomatyczny odbiór od włączenia")
+            + tr("\nNew ", "\nNowe ") + store.getInt("profile_received_NEW", 0) + tr(" · known ", " · znane ") + store.getInt("profile_received_KNOWN", 0)
+            + tr(" · skipped ", " · pominięte ") + store.getInt("profile_received_SKIPPED", 0) + tr(" · errors ", " · błędy ") + store.getInt("profile_received_FAILED", 0)
+            + tr("\nMatched rule number · ", "\nNumer dopasowanej reguły · ") + store.getString("last_fields", tr("none", "brak"))
+            + tr("\nManual check · ", "\nRęczne sprawdzenie · ") + diagnosticRescan(store);
+        new AlertDialog.Builder(this).setTitle(tr("Notification status", "Stan odbioru")).setMessage(report)
+            .setNegativeButton(tr("Cancel", "Anuluj"), null)
+            .setPositiveButton(tr("Copy status", "Kopiuj stan odbioru"), (dialog, button) -> copyStatus(report)).show();
+    }
+
+    private static String diagnosticRescan(SharedPreferences store) {
+        long date = store.getLong("last_rescan", 0);
+        return date == 0 ? tr("not checked yet", "jeszcze nie sprawdzano")
+            : formatTime(date) + "\n" + store.getString("last_rescan_result", "");
+    }
+
+    private void copyStatus(String report) {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+        clipboard.setPrimaryClip(ClipData.newPlainText("status", report));
+        Toast.makeText(this, tr("Status copied.", "Skopiowano stan odbioru."), Toast.LENGTH_SHORT).show();
+    }
+
+    static String status(Activity activity) {
+        String connection = AlertProfileListener.connected ? tr("The listener is connected.", "Odbiornik jest połączony.")
+            : accessGranted(activity) ? tr("Android granted access. The listener is waiting to connect.", "Android przyznał dostęp. Odbiornik czeka na połączenie.")
+            : tr("Android has not granted notification access.", "Android nie przyznał dostępu do powiadomień.");
+        SharedPreferences prefs = MerchantStore.prefs(activity);
+        long received = prefs.getLong("last_received", 0);
+        if (received == 0) return connection + tr("\nNo result for the last notification yet.", "\nBrak wyniku ostatniego powiadomienia.");
+        return connection + tr("\nLast received · ", "\nOstatni automatyczny odbiór · ") + formatTime(received)
+            + "\n" + prefs.getString("last_result", "");
+    }
+
+    private static String formatTime(long millis) {
+        return DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(millis));
+    }
+
+    private static boolean accessGranted(Activity activity) {
+        ComponentName component = new ComponentName(activity, AlertProfileListener.class);
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            NotificationManager manager = (NotificationManager) activity.getSystemService(NOTIFICATION_SERVICE);
+            return manager != null && manager.isNotificationListenerAccessGranted(component);
+        }
+        String enabled = Settings.Secure.getString(activity.getContentResolver(), "enabled_notification_listeners");
+        if (enabled == null) return false;
+        for (String item : enabled.split(":")) if (component.equals(ComponentName.unflattenFromString(item))) return true;
+        return false;
+    }
+
+    private TextView text(LinearLayout parent, String content) {
+        TextView view = new TextView(this);
+        view.setText(content);
+        view.setTextSize(16);
+        int vertical = dp(8);
+        view.setPadding(0, vertical, 0, vertical);
+        parent.addView(view);
+        return view;
+    }
+
+    private Button button(LinearLayout parent, String label, String id, View.OnClickListener action) {
+        return addButton(parent, new Button(this), label, id, action);
+    }
+
+    private Button textButton(LinearLayout parent, String label, String id, View.OnClickListener action) {
+        Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        button.setAllCaps(false);
+        return addButton(parent, button, label, id, action);
+    }
+
+    private static Button addButton(LinearLayout parent, Button button, String label, String id, View.OnClickListener action) {
+        button.setText(label);
+        button.setContentDescription(id);
+        button.setOnClickListener(action);
+        parent.addView(button);
+        return button;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

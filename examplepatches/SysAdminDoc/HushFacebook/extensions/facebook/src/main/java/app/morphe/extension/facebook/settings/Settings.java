@@ -1372,7 +1372,9 @@ public class Settings extends BaseSettings {
     /**
      * A video tapped in the feed opens in the full-screen player on its own, with no reels to swipe
      * to after it ({@link app.morphe.extension.facebook.reels.FeedVideoAlone}, #161). The player's
-     * reels feed is told nothing more came. The Reels tab keeps scrolling. Off until it's turned on,
+     * reels feed is told nothing more came, and the UP NEXT bar gets no video, no room under the seek
+     * bar and nothing for its end screen to play next, as with {@link #HIDE_UP_NEXT} (#681). The
+     * Reels tab keeps scrolling. Off until it's turned on,
      * since nobody has seen it on a phone yet.
      */
     public static final BooleanSetting FEED_VIDEOS_ALONE =
@@ -3350,12 +3352,21 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_settings_category_grid", FALSE);
 
     /**
+     * A tap on a section on the settings home opens that section on a page of its own, with its
+     * icon beside its name and chips to the other sections, as HushGram's settings do. On by
+     * default. Off, the section opens in place under its row. A look of this screen and nothing in
+     * Facebook, so it's kept while paused.
+     */
+    public static final BooleanSetting CATEGORY_OWN_PAGE =
+            new BooleanSetting("hushfacebook_settings_category_own_page", TRUE);
+
+    /**
      * Each switch on the settings screen shows its name alone, with its description behind a small
-     * "i" at the end of the name ({@link DescriptionInfo}). Off by default. A look of this screen and
-     * nothing in Facebook, so it's kept while paused.
+     * "?" at the end of the name ({@link DescriptionInfo}). On by default, as HushGram's are. A look
+     * of this screen and nothing in Facebook, so it's kept while paused.
      */
     public static final BooleanSetting DESCRIPTIONS_BEHIND_INFO =
-            new BooleanSetting("hushfacebook_settings_descriptions_behind_info", FALSE);
+            new BooleanSetting("hushfacebook_settings_descriptions_behind_info", TRUE);
 
     /**
      * A cold start, and a return after {@link #APP_LOCK_AFTER}, ask for the phone's screen lock
@@ -4748,7 +4759,7 @@ public class Settings extends BaseSettings {
         // screen, where a pause is lifted, so a pause neither brings them back nor takes them away (#146).
         Setting.keepWhenPaused(SETTINGS_SHORTCUT, SETTINGS_LOGO_PRESS, SETTINGS_MENU_ROW);
         // Tiles and the info button change how this screen looks, never Facebook, so a pause leaves them.
-        Setting.keepWhenPaused(CATEGORY_GRID, DESCRIPTIONS_BEHIND_INFO);
+        Setting.keepWhenPaused(CATEGORY_GRID, CATEGORY_OWN_PAGE, DESCRIPTIONS_BEHIND_INFO);
         // The home screen icon is how Facebook is found, like the one Morphe drew, which a pause
         // leaves too (#467).
         Setting.keepWhenPaused(APP_ICON);

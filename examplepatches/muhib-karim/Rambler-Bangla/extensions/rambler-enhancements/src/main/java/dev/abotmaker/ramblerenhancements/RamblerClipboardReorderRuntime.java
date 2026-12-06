@@ -8,22 +8,34 @@ package dev.abotmaker.ramblerenhancements;
 import android.content.ContentProviderOperation;
 import android.content.Context;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewTreeObserver;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Enables tap-and-hold drag-to-reorder on Gboard's clipboard RecyclerView while preserving:
@@ -41,21 +53,99 @@ public final class RamblerClipboardReorderRuntime {
     static final int DRAG_DIRS_ALL = 0x0F;
     /** makeMovementFlags(DRAG_DIRS_ALL, 0) = DRAG_DIRS_ALL | (DRAG_DIRS_ALL << 16) */
     static final int DRAG_MOVEMENT_BITS = DRAG_DIRS_ALL | (DRAG_DIRS_ALL << 16);
+    static final int ACTION_STATE_IDLE = 0;
+    static final int ACTION_STATE_SWIPE = 1;
     static final int ACTION_STATE_DRAG = 2;
+    private static final long MAIN_SYNC_TIMEOUT_MS = 2_000L;
+    private static final Object NOT_FOUND = new Object();
 
     private static final ExecutorService DB_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Map<Object, DragSession> SESSIONS =
             Collections.synchronizedMap(new WeakHashMap<Object, DragSession>());
+    private static final Map<Object, LogicalStamp> LOGICAL_TIMESTAMPS =
+            new WeakHashMap<Object, LogicalStamp>();
+    private static final AtomicLong PERSIST_GENERATION = new AtomicLong(0L);
+    private static final Map<Class<?>, Object> HOLDER_ITEM_VIEW_FIELDS =
+            new ConcurrentHashMap<Class<?>, Object>();
+    private static final Map<Class<?>, Object> HOLDER_ADAPTER_POS_METHODS =
+            new ConcurrentHashMap<Class<?>, Object>();
     private static volatile AdapterReflection cachedReflection;
 
     private RamblerClipboardReorderRuntime() {
     }
 
+    private static final class LogicalStamp {
+        final long millis;
+        final long generation;
+
+        LogicalStamp(long millis, long generation) {
+            this.millis = millis;
+            this.generation = generation;
+        }
+    }
+
     static final class DragSession {
-        Object activeHolder;
+        WeakReference<Object> activeHolder;
+        WeakReference<View> attachedItemView;
+        View.OnAttachStateChangeListener detachListener;
+        ViewTreeObserver.OnWindowFocusChangeListener focusListener;
         boolean movedDuringDrag;
         boolean draggedVisually;
+        boolean touchCancelled;
         int lastTargetPosition = -1;
+        int cachedTouchSlop = -1;
+
+        Object getActiveHolder() {
+            return activeHolder == null ? null : activeHolder.get();
+        }
+
+        void setActiveHolder(Object holder) {
+            activeHolder = holder == null ? null : new WeakReference<Object>(holder);
+        }
+
+        void detachListeners() {
+            View v = attachedItemView == null ? null : attachedItemView.get();
+            if (v != null) {
+                if (detachListener != null) {
+                    try {
+                        v.removeOnAttachStateChangeListener(detachListener);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (focusListener != null) {
+                    try {
+                        ViewTreeObserver vto = v.getViewTreeObserver();
+                        if (vto != null && vto.isAlive()) {
+                            vto.removeOnWindowFocusChangeListener(focusListener);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            attachedItemView = null;
+            detachListener = null;
+            focusListener = null;
+        }
+    }
+
+    static final class ClipTimestampUpdate {
+        final Object clip;
+        final long originalMillis;
+        final long targetMillis;
+        final boolean isImage;
+
+        ClipTimestampUpdate(Object clip, long originalMillis, long targetMillis, boolean isImage) {
+            this.clip = clip;
+            this.originalMillis = originalMillis;
+            this.targetMillis = targetMillis;
+            this.isImage = isImage;
+        }
+    }
+
+    interface TimestampRenamer {
+        boolean renameImageClip(Object clip, long newMillis);
+
+        void setTextClipTimestamp(Object clip, long newMillis);
     }
 
     /** Called from patched fqi.i()Z (isLongPressDragEnabled). */
@@ -92,20 +182,56 @@ public final class RamblerClipboardReorderRuntime {
 
     /** Called from patched fqi.f(ViewHolder, int)V (onSelectedChanged). */
     public static void onSelectedChanged(Object adapter, Object viewHolder, int actionState) {
-        if (adapter == null || actionState != ACTION_STATE_DRAG || viewHolder == null) {
+        if (adapter == null) {
             return;
         }
         try {
             DragSession session = sessionFor(adapter);
-            session.activeHolder = viewHolder;
+            if (actionState == ACTION_STATE_IDLE) {
+                Object active = viewHolder != null ? viewHolder : session.getActiveHolder();
+                if (active != null) {
+                    View itemView = holderItemView(active);
+                    resetItemViewVisuals(itemView);
+                    if (itemView != null
+                            && (!itemView.isAttachedToWindow()
+                                    || !itemView.hasWindowFocus()
+                                    || itemView.getWindowVisibility() != View.VISIBLE
+                                    || !itemView.isShown())) {
+                        session.touchCancelled = true;
+                    }
+                }
+                if (viewHolder != null && viewHolder != active) {
+                    resetItemViewVisuals(holderItemView(viewHolder));
+                }
+                return;
+            }
+            if (actionState != ACTION_STATE_DRAG || viewHolder == null) {
+                Object prev = session.getActiveHolder();
+                if (prev != null) {
+                    resetItemViewVisuals(holderItemView(prev));
+                }
+                session.detachListeners();
+                session.touchCancelled = true;
+                return;
+            }
+
+            Object previousHolder = session.getActiveHolder();
+            if (previousHolder != null && previousHolder != viewHolder) {
+                resetItemViewVisuals(holderItemView(previousHolder));
+            }
+            session.detachListeners();
+
+            session.setActiveHolder(viewHolder);
             session.movedDuringDrag = false;
             session.draggedVisually = false;
+            session.touchCancelled = false;
             session.lastTargetPosition = holderAdapterPosition(viewHolder);
-            View itemView = holderItemView(viewHolder);
+            final View itemView = holderItemView(viewHolder);
             if (itemView != null) {
                 itemView.setScaleX(1.03f);
                 itemView.setScaleY(1.03f);
                 itemView.setAlpha(0.94f);
+                attachDragCleanupListeners(session, viewHolder, itemView);
                 try {
                     itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 } catch (Throwable ignored) {
@@ -127,15 +253,19 @@ public final class RamblerClipboardReorderRuntime {
             if (itemView != null) {
                 itemView.setAlpha(0.94f);
                 DragSession session = sessionFor(adapter);
-                if (session.activeHolder == viewHolder && !session.draggedVisually) {
-                    int slop = 16;
-                    try {
-                        Context ctx = itemView.getContext();
-                        if (ctx != null) {
-                            slop = Math.max(8, ViewConfiguration.get(ctx).getScaledTouchSlop());
+                if (session.getActiveHolder() == viewHolder && !session.draggedVisually) {
+                    int slop = session.cachedTouchSlop;
+                    if (slop <= 0) {
+                        slop = 16;
+                        try {
+                            Context ctx = itemView.getContext();
+                            if (ctx != null) {
+                                slop = Math.max(8, ViewConfiguration.get(ctx).getScaledTouchSlop());
+                            }
+                        } catch (Throwable ignored) {
+                            // Use fallback slop.
                         }
-                    } catch (Throwable ignored) {
-                        // Use fallback slop.
+                        session.cachedTouchSlop = slop;
                     }
                     if (Math.abs(dX) > slop || Math.abs(dY) > slop) {
                         session.draggedVisually = true;
@@ -185,31 +315,24 @@ public final class RamblerClipboardReorderRuntime {
 
     /** Called from patched fqi.d(RecyclerView, ViewHolder)V (clearView). */
     public static void onClearView(Object adapter, Object recyclerView, Object viewHolder) {
-        if (viewHolder != null) {
-            try {
-                View itemView = holderItemView(viewHolder);
-                if (itemView != null) {
-                    itemView.setScaleX(1.0f);
-                    itemView.setScaleY(1.0f);
-                    itemView.setAlpha(1.0f);
-                }
-            } catch (Throwable ignored) {
-                // Best-effort visual reset.
-            }
-        }
+        final View itemView = viewHolder != null ? holderItemView(viewHolder) : null;
+        resetItemViewVisuals(itemView);
         if (adapter == null) {
             return;
         }
         try {
             DragSession session = sessionFor(adapter);
-            boolean wasThisDrag = session.activeHolder == viewHolder && viewHolder != null;
+            boolean wasThisDrag = viewHolder != null && session.getActiveHolder() == viewHolder;
             boolean moved = session.movedDuringDrag;
             boolean draggedVisually = session.draggedVisually;
+            boolean touchCancelled = session.touchCancelled;
             int targetPos = session.lastTargetPosition;
             if (wasThisDrag) {
-                session.activeHolder = null;
+                session.detachListeners();
+                session.setActiveHolder(null);
                 session.movedDuringDrag = false;
                 session.draggedVisually = false;
+                session.touchCancelled = false;
                 session.lastTargetPosition = -1;
             }
             if (!wasThisDrag) {
@@ -217,13 +340,15 @@ public final class RamblerClipboardReorderRuntime {
             }
             if (moved) {
                 persistSectionOrder(adapter, viewHolder, targetPos);
-            } else if (!draggedVisually) {
-                // Stationary tap-and-hold: preserve Gboard's stock Pin / Paste / Delete popup.
-                final View itemView = holderItemView(viewHolder);
-                if (itemView != null) {
+            } else if (!draggedVisually && !touchCancelled && itemView != null) {
+                boolean recyclerActive = !(recyclerView instanceof View)
+                        || isViewActiveForLongClick((View) recyclerView);
+                if (recyclerActive && isViewActiveForLongClick(itemView)) {
+                    // Stationary tap-and-hold: preserve Gboard's stock Pin / Paste / Delete popup,
+                    // never firing on cancelled, detached, or unfocused touches.
                     itemView.post(() -> {
                         try {
-                            if (itemView.isAttachedToWindow()) {
+                            if (isViewActiveForLongClick(itemView)) {
                                 itemView.performLongClick();
                             }
                         } catch (Throwable ignored) {
@@ -234,6 +359,65 @@ public final class RamblerClipboardReorderRuntime {
             }
         } catch (Throwable err) {
             logWarn("onClearView failed", err);
+        }
+    }
+
+    private static void attachDragCleanupListeners(
+            final DragSession session, final Object viewHolder, final View itemView) {
+        try {
+            View.OnAttachStateChangeListener attachListener =
+                    new View.OnAttachStateChangeListener() {
+                        @Override
+                        public void onViewAttachedToWindow(View v) {
+                        }
+
+                        @Override
+                        public void onViewDetachedFromWindow(View v) {
+                            resetItemViewVisuals(v);
+                            if (session.getActiveHolder() == viewHolder) {
+                                session.touchCancelled = true;
+                            }
+                            session.detachListeners();
+                        }
+                    };
+            itemView.addOnAttachStateChangeListener(attachListener);
+            session.attachedItemView = new WeakReference<View>(itemView);
+            session.detachListener = attachListener;
+
+            ViewTreeObserver vto = itemView.getViewTreeObserver();
+            if (vto != null && vto.isAlive()) {
+                ViewTreeObserver.OnWindowFocusChangeListener focusListener = hasFocus -> {
+                    if (!hasFocus && session.getActiveHolder() == viewHolder) {
+                        session.touchCancelled = true;
+                        resetItemViewVisuals(itemView);
+                    }
+                };
+                vto.addOnWindowFocusChangeListener(focusListener);
+                session.focusListener = focusListener;
+            }
+        } catch (Throwable ignored) {
+            // Best-effort detach/focus guard.
+        }
+    }
+
+    private static boolean isViewActiveForLongClick(View view) {
+        return view != null
+                && view.isAttachedToWindow()
+                && view.hasWindowFocus()
+                && view.getWindowVisibility() == View.VISIBLE
+                && view.isShown();
+    }
+
+    private static void resetItemViewVisuals(View itemView) {
+        if (itemView == null) {
+            return;
+        }
+        try {
+            itemView.setScaleX(1.0f);
+            itemView.setScaleY(1.0f);
+            itemView.setAlpha(1.0f);
+        } catch (Throwable ignored) {
+            // Best-effort visual reset.
         }
     }
 
@@ -258,6 +442,225 @@ public final class RamblerClipboardReorderRuntime {
             }
         }
         return desc;
+    }
+
+    /**
+     * Pure helper (unit-tested): computes pairwise-distinct temporary timestamps guaranteed not
+     * to collide with any timestamp in {@code forbiddenMillis}, used to stage image clip renames
+     * without clip A ever overwriting clip B's backing file.
+     */
+    static long[] computeNonCollidingTempTimestamps(int count, long[] forbiddenMillis) {
+        if (count <= 0) {
+            return new long[0];
+        }
+        Set<Long> forbidden = new HashSet<Long>(
+                forbiddenMillis == null ? 1 : (forbiddenMillis.length * 2 + 1));
+        long maxTs = 0L;
+        if (forbiddenMillis != null) {
+            for (long ts : forbiddenMillis) {
+                forbidden.add(Long.valueOf(ts));
+                if (ts > maxTs) {
+                    maxTs = ts;
+                }
+            }
+        }
+        long[] temps = new long[count];
+        long candidate = maxTs <= Long.MAX_VALUE - 3_600_000L - count
+                ? (maxTs + 3_600_000L)
+                : 1L;
+        for (int i = 0; i < count; i++) {
+            while (candidate <= 0L || forbidden.contains(Long.valueOf(candidate))) {
+                candidate = (candidate == Long.MAX_VALUE) ? 1L : (candidate + 1L);
+            }
+            temps[i] = candidate;
+            forbidden.add(Long.valueOf(candidate));
+            candidate = (candidate == Long.MAX_VALUE) ? 1L : (candidate + 1L);
+        }
+        return temps;
+    }
+
+    /**
+     * Pure helper (unit-tested): executes two-phase timestamp updates for image clips (staging to
+     * non-colliding temp timestamps first, then to final target timestamps) and single-phase
+     * updates for text clips, returning the clips that were updated and should be persisted.
+     */
+    static List<Object> executeTwoPhaseUpdates(
+            List<ClipTimestampUpdate> updates,
+            long[] allExistingMillis,
+            TimestampRenamer renamer) {
+        return executeTwoPhaseUpdates(updates, allExistingMillis, null, renamer);
+    }
+
+    static List<Object> executeTwoPhaseUpdates(
+            List<ClipTimestampUpdate> updates,
+            long[] allExistingMillis,
+            long[] unchangedImageMillis,
+            TimestampRenamer renamer) {
+        if (updates == null || updates.isEmpty() || renamer == null) {
+            return Collections.emptyList();
+        }
+        List<ClipTimestampUpdate> imageUpdates = new ArrayList<ClipTimestampUpdate>();
+        List<ClipTimestampUpdate> textUpdates = new ArrayList<ClipTimestampUpdate>();
+        for (ClipTimestampUpdate u : updates) {
+            if (u == null || u.clip == null) {
+                continue;
+            }
+            if (u.isImage) {
+                imageUpdates.add(u);
+            } else {
+                textUpdates.add(u);
+            }
+        }
+
+        List<Object> updatedClips = new ArrayList<Object>(updates.size());
+        if (!imageUpdates.isEmpty()) {
+            int existingLen = allExistingMillis == null ? 0 : allExistingMillis.length;
+            int unchangedImgLen = unchangedImageMillis == null ? 0 : unchangedImageMillis.length;
+            long[] forbidden = new long[existingLen + unchangedImgLen + updates.size() * 2];
+            int idx = 0;
+            if (allExistingMillis != null) {
+                System.arraycopy(allExistingMillis, 0, forbidden, 0, existingLen);
+                idx = existingLen;
+            }
+            if (unchangedImageMillis != null) {
+                System.arraycopy(unchangedImageMillis, 0, forbidden, idx, unchangedImgLen);
+                idx += unchangedImgLen;
+            }
+            Set<Long> updatedOriginalTimestamps = new HashSet<Long>(updates.size() * 2 + 1);
+            for (ClipTimestampUpdate u : updates) {
+                if (u != null) {
+                    forbidden[idx++] = u.originalMillis;
+                    forbidden[idx++] = u.targetMillis;
+                    updatedOriginalTimestamps.add(Long.valueOf(u.originalMillis));
+                }
+            }
+            long[] tempMillis = computeNonCollidingTempTimestamps(imageUpdates.size(), forbidden);
+            // Reference-counted occupancy map so duplicate originalMillis values are never
+            // prematurely freed when only the first duplicate image clip moves to its temp slot.
+            Map<Long, Integer> occupiedImageCounts = new HashMap<Long, Integer>(
+                    (imageUpdates.size() + unchangedImgLen + existingLen) * 2 + 1);
+            if (unchangedImageMillis != null) {
+                for (long ts : unchangedImageMillis) {
+                    incrementOccupancy(occupiedImageCounts, ts);
+                }
+            } else if (allExistingMillis != null) {
+                // When caller did not separate unchanged images from text, conservatively protect
+                // every existing timestamp that does not belong to a clip being updated here.
+                for (long ts : allExistingMillis) {
+                    if (!updatedOriginalTimestamps.contains(Long.valueOf(ts))) {
+                        incrementOccupancy(occupiedImageCounts, ts);
+                    }
+                }
+            }
+            for (ClipTimestampUpdate u : imageUpdates) {
+                incrementOccupancy(occupiedImageCounts, u.originalMillis);
+            }
+            boolean[] movedToTemp = new boolean[imageUpdates.size()];
+            // Phase 1: move every changed image clip to a unique non-colliding temporary timestamp.
+            for (int i = 0; i < imageUpdates.size(); i++) {
+                ClipTimestampUpdate u = imageUpdates.get(i);
+                if (renamer.renameImageClip(u.clip, tempMillis[i])) {
+                    movedToTemp[i] = true;
+                    decrementOccupancy(occupiedImageCounts, u.originalMillis);
+                    incrementOccupancy(occupiedImageCounts, tempMillis[i]);
+                }
+            }
+            // Compute minimum positive timestamp across existing/target slots for safe rollback
+            // fallback (never leaving a partially failed clip pinned +1h in the future).
+            long minExistingPos = Long.MAX_VALUE;
+            for (int i = 0; i < idx; i++) {
+                if (forbidden[i] > 0L && forbidden[i] < minExistingPos) {
+                    minExistingPos = forbidden[i];
+                }
+            }
+            // Phase 2: move staged image clips to their final target timestamps without overwriting.
+            for (int i = 0; i < imageUpdates.size(); i++) {
+                if (!movedToTemp[i]) {
+                    continue;
+                }
+                ClipTimestampUpdate u = imageUpdates.get(i);
+                boolean placedFinal = !isTimestampOccupied(occupiedImageCounts, u.targetMillis)
+                        && renamer.renameImageClip(u.clip, u.targetMillis);
+                if (placedFinal) {
+                    decrementOccupancy(occupiedImageCounts, tempMillis[i]);
+                    incrementOccupancy(occupiedImageCounts, u.targetMillis);
+                    updatedClips.add(u.clip);
+                    continue;
+                }
+                // Roll back to original timestamp if free so clip never stays pinned +1h in future.
+                if (!isTimestampOccupied(occupiedImageCounts, u.originalMillis)
+                        && renamer.renameImageClip(u.clip, u.originalMillis)) {
+                    decrementOccupancy(occupiedImageCounts, tempMillis[i]);
+                    incrementOccupancy(occupiedImageCounts, u.originalMillis);
+                    updatedClips.add(u.clip);
+                    continue;
+                }
+                // Last-resort safe fallback below section minimum (never future-pinned).
+                boolean placedFallback = false;
+                long searchCeiling = minExistingPos;
+                for (int attempt = 0; attempt < 4; attempt++) {
+                    long fallbackBelow = findFreeFallbackBelow(searchCeiling, occupiedImageCounts);
+                    if (fallbackBelow <= 0L) {
+                        break;
+                    }
+                    if (renamer.renameImageClip(u.clip, fallbackBelow)) {
+                        decrementOccupancy(occupiedImageCounts, tempMillis[i]);
+                        incrementOccupancy(occupiedImageCounts, fallbackBelow);
+                        placedFallback = true;
+                        break;
+                    }
+                    searchCeiling = fallbackBelow;
+                }
+                if (placedFallback) {
+                    updatedClips.add(u.clip);
+                } else {
+                    // Never persist a +1h tempMillis timestamp into the clipboard DB on failure.
+                    logWarn("Image clip fallback rename failed; skipping DB persist to avoid future-pinning", null);
+                }
+            }
+        }
+        for (ClipTimestampUpdate u : textUpdates) {
+            renamer.setTextClipTimestamp(u.clip, u.targetMillis);
+            updatedClips.add(u.clip);
+        }
+        return updatedClips;
+    }
+
+    private static void incrementOccupancy(Map<Long, Integer> map, long ts) {
+        Long key = Long.valueOf(ts);
+        Integer prev = map.get(key);
+        map.put(key, Integer.valueOf(prev == null ? 1 : (prev.intValue() + 1)));
+    }
+
+    private static void decrementOccupancy(Map<Long, Integer> map, long ts) {
+        Long key = Long.valueOf(ts);
+        Integer prev = map.get(key);
+        if (prev == null || prev.intValue() <= 1) {
+            map.remove(key);
+        } else {
+            map.put(key, Integer.valueOf(prev.intValue() - 1));
+        }
+    }
+
+    private static boolean isTimestampOccupied(Map<Long, Integer> map, long ts) {
+        Integer count = map.get(Long.valueOf(ts));
+        return count != null && count.intValue() > 0;
+    }
+
+    private static long findFreeFallbackBelow(long minPositiveTs, Map<Long, Integer> occupied) {
+        if (minPositiveTs == Long.MAX_VALUE || minPositiveTs <= 1L) {
+            return -1L;
+        }
+        long candidate = minPositiveTs - 1L;
+        int attempts = 0;
+        while (candidate >= 1L && attempts < 1024) {
+            if (!isTimestampOccupied(occupied, candidate)) {
+                return candidate;
+            }
+            candidate--;
+            attempts++;
+        }
+        return -1L;
     }
 
     /**
@@ -337,25 +740,42 @@ public final class RamblerClipboardReorderRuntime {
             if (count < 2) {
                 return;
             }
-            List<Object> sectionClips = new ArrayList<Object>(count);
-            long[] originalMillis = new long[count];
+            final List<Object> allClipsSnapshot = new ArrayList<Object>(items.size());
+            for (int i = 0; i < items.size(); i++) {
+                Object item = items.get(i);
+                if (ref.isClipInstance(item)) {
+                    allClipsSnapshot.add(item);
+                }
+            }
+
+            final List<Object> sectionClips = new ArrayList<Object>(count);
+            long[] optimisticOriginalMillis = new long[count];
             for (int i = 0; i < count; i++) {
                 Object clip = items.get(start + i);
                 sectionClips.add(clip);
-                originalMillis[i] = ref.clipTimestampMillis(clip);
+                optimisticOriginalMillis[i] = effectiveTimestampMillis(ref, clip);
             }
-            long[] targetMillis = computeStrictlyDescendingTimestamps(originalMillis);
-            Object keyboard = ref.keyboard(adapter);
-            final List<Object> changedClips = new ArrayList<Object>(count);
+            long[] optimisticTargets = computeStrictlyDescendingTimestamps(optimisticOriginalMillis);
+            boolean anyChange = false;
             for (int i = 0; i < count; i++) {
-                if (originalMillis[i] != targetMillis[i]) {
-                    Object clip = sectionClips.get(i);
-                    ref.updateClipTimestamp(keyboard, clip, targetMillis[i]);
-                    changedClips.add(clip);
+                if (optimisticOriginalMillis[i] != optimisticTargets[i]) {
+                    anyChange = true;
+                    break;
                 }
             }
-            if (changedClips.isEmpty()) {
+            if (!anyChange) {
                 return;
+            }
+            final Object keyboard = ref.keyboard(adapter);
+            final long generation = PERSIST_GENERATION.incrementAndGet();
+            synchronized (LOGICAL_TIMESTAMPS) {
+                for (int i = 0; i < count; i++) {
+                    if (optimisticOriginalMillis[i] != optimisticTargets[i]) {
+                        LOGICAL_TIMESTAMPS.put(
+                                sectionClips.get(i),
+                                new LogicalStamp(optimisticTargets[i], generation));
+                    }
+                }
             }
             final Context appContext = context.getApplicationContext() != null
                     ? context.getApplicationContext()
@@ -363,14 +783,169 @@ public final class RamblerClipboardReorderRuntime {
             final AdapterReflection finalRef = ref;
             DB_EXECUTOR.execute(() -> {
                 try {
-                    finalRef.persistUpdatedClips(appContext, changedClips);
+                    // Re-read live clip timestamps on the main thread inside serialized DB_EXECUTOR
+                    // so queued drags never act on stale optimistic state after an earlier rollback.
+                    final LiveSectionSnapshot live = readLiveSectionSnapshot(
+                            finalRef, allClipsSnapshot, sectionClips);
+                    if (live == null || live.updates.isEmpty()) {
+                        return;
+                    }
+                    List<Object> updatedClips = executeTwoPhaseUpdates(
+                            live.updates,
+                            live.allExistingMillis,
+                            live.unchangedImageMillis,
+                            new TimestampRenamer() {
+                                @Override
+                                public boolean renameImageClip(Object clip, long newMillis) {
+                                    return runOnMainSync(() ->
+                                            finalRef.renameImageClipTimestamp(
+                                                    keyboard, clip, newMillis));
+                                }
+
+                                @Override
+                                public void setTextClipTimestamp(Object clip, long newMillis) {
+                                    runOnMainSync(() -> {
+                                        finalRef.setClipTimestampFieldOnly(clip, newMillis);
+                                        return true;
+                                    });
+                                }
+                            });
+                    if (!updatedClips.isEmpty()) {
+                        finalRef.persistUpdatedClips(appContext, updatedClips);
+                    }
                 } catch (Throwable err) {
                     logWarn("Failed to persist reordered clipboard items", err);
+                } finally {
+                    synchronized (LOGICAL_TIMESTAMPS) {
+                        for (int i = 0; i < sectionClips.size(); i++) {
+                            Object clip = sectionClips.get(i);
+                            LogicalStamp current = LOGICAL_TIMESTAMPS.get(clip);
+                            if (current != null && current.generation == generation) {
+                                LOGICAL_TIMESTAMPS.remove(clip);
+                            }
+                        }
+                    }
                 }
             });
         } catch (Throwable err) {
             logWarn("persistSectionOrder failed", err);
         }
+    }
+
+    private interface MainBooleanAction {
+        boolean run() throws Throwable;
+    }
+
+    private static final class LiveSectionSnapshot {
+        final List<ClipTimestampUpdate> updates;
+        final long[] allExistingMillis;
+        final long[] unchangedImageMillis;
+
+        LiveSectionSnapshot(
+                List<ClipTimestampUpdate> updates,
+                long[] allExistingMillis,
+                long[] unchangedImageMillis) {
+            this.updates = updates;
+            this.allExistingMillis = allExistingMillis;
+            this.unchangedImageMillis = unchangedImageMillis;
+        }
+    }
+
+    private static LiveSectionSnapshot readLiveSectionSnapshot(
+            AdapterReflection ref,
+            List<Object> allClips,
+            List<Object> sectionClips) {
+        final LiveSectionSnapshot[] holder = new LiveSectionSnapshot[1];
+        boolean ok = runOnMainSync(() -> {
+            int count = sectionClips.size();
+            long[] liveSectionMillis = new long[count];
+            boolean[] isImages = new boolean[count];
+            for (int i = 0; i < count; i++) {
+                Object clip = sectionClips.get(i);
+                liveSectionMillis[i] = ref.clipTimestampMillis(clip);
+                isImages[i] = ref.isImageClip(clip);
+            }
+            long[] targetMillis = computeStrictlyDescendingTimestamps(liveSectionMillis);
+            List<ClipTimestampUpdate> updates = new ArrayList<ClipTimestampUpdate>(count);
+            Set<Object> updatedSet = new HashSet<Object>(count * 2 + 1);
+            for (int i = 0; i < count; i++) {
+                if (liveSectionMillis[i] != targetMillis[i]) {
+                    Object clip = sectionClips.get(i);
+                    updates.add(new ClipTimestampUpdate(
+                            clip, liveSectionMillis[i], targetMillis[i], isImages[i]));
+                    updatedSet.add(clip);
+                }
+            }
+            long[] allExisting = new long[allClips.size()];
+            List<Long> unchangedImages = new ArrayList<Long>();
+            for (int i = 0; i < allClips.size(); i++) {
+                Object clip = allClips.get(i);
+                long ts = ref.clipTimestampMillis(clip);
+                allExisting[i] = ts;
+                if (!updatedSet.contains(clip) && ref.isImageClip(clip)) {
+                    unchangedImages.add(Long.valueOf(ts));
+                }
+            }
+            long[] unchangedArr = new long[unchangedImages.size()];
+            for (int i = 0; i < unchangedImages.size(); i++) {
+                unchangedArr[i] = unchangedImages.get(i).longValue();
+            }
+            holder[0] = new LiveSectionSnapshot(updates, allExisting, unchangedArr);
+            return true;
+        });
+        return ok ? holder[0] : null;
+    }
+
+    private static boolean runOnMainSync(MainBooleanAction action) {
+        Looper mainLooper = null;
+        try {
+            mainLooper = Looper.getMainLooper();
+        } catch (Throwable ignored) {
+        }
+        if (mainLooper == null || Looper.myLooper() == mainLooper) {
+            try {
+                return action.run();
+            } catch (Throwable err) {
+                logWarn("Main-thread clipboard mutation failed", err);
+                return false;
+            }
+        }
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicBoolean result = new AtomicBoolean(false);
+        boolean posted = new Handler(mainLooper).post(() -> {
+            try {
+                result.set(action.run());
+            } catch (Throwable err) {
+                logWarn("Main-thread clipboard mutation failed", err);
+                result.set(false);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!posted) {
+            return false;
+        }
+        try {
+            if (!latch.await(MAIN_SYNC_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                logWarn("Timed out waiting for main-thread clipboard mutation", null);
+                return false;
+            }
+            return result.get();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private static long effectiveTimestampMillis(AdapterReflection ref, Object clip) throws Throwable {
+        LogicalStamp pending;
+        synchronized (LOGICAL_TIMESTAMPS) {
+            pending = LOGICAL_TIMESTAMPS.get(clip);
+        }
+        if (pending != null) {
+            return pending.millis;
+        }
+        return ref.clipTimestampMillis(clip);
     }
 
     private static DragSession sessionFor(Object adapter) {
@@ -389,8 +964,23 @@ public final class RamblerClipboardReorderRuntime {
             return -1;
         }
         try {
-            Method m = viewHolder.getClass().getMethod("b");
-            Object res = m.invoke(viewHolder);
+            Class<?> cls = viewHolder.getClass();
+            Object cached = HOLDER_ADAPTER_POS_METHODS.get(cls);
+            Method method;
+            if (cached == NOT_FOUND) {
+                return -1;
+            } else if (cached instanceof Method) {
+                method = (Method) cached;
+            } else {
+                try {
+                    method = cls.getMethod("b");
+                    HOLDER_ADAPTER_POS_METHODS.put(cls, method);
+                } catch (NoSuchMethodException missing) {
+                    HOLDER_ADAPTER_POS_METHODS.put(cls, NOT_FOUND);
+                    return -1;
+                }
+            }
+            Object res = method.invoke(viewHolder);
             return res instanceof Integer ? ((Integer) res).intValue() : -1;
         } catch (Throwable ignored) {
             return -1;
@@ -402,22 +992,40 @@ public final class RamblerClipboardReorderRuntime {
             return null;
         }
         Class<?> cls = viewHolder.getClass();
-        while (cls != null && cls != Object.class) {
-            try {
-                Field f = cls.getDeclaredField("a");
-                if (View.class.isAssignableFrom(f.getType())) {
-                    f.setAccessible(true);
-                    Object v = f.get(viewHolder);
-                    return v instanceof View ? (View) v : null;
+        Object cached = HOLDER_ITEM_VIEW_FIELDS.get(cls);
+        Field field = null;
+        if (cached == NOT_FOUND) {
+            return null;
+        } else if (cached instanceof Field) {
+            field = (Field) cached;
+        } else {
+            Class<?> cursor = cls;
+            while (cursor != null && cursor != Object.class) {
+                try {
+                    Field candidate = cursor.getDeclaredField("a");
+                    if (View.class.isAssignableFrom(candidate.getType())) {
+                        candidate.setAccessible(true);
+                        field = candidate;
+                        break;
+                    }
+                } catch (NoSuchFieldException ignored) {
+                    // Walk superclass (kr).
+                } catch (Throwable ignored) {
+                    return null;
                 }
-            } catch (NoSuchFieldException ignored) {
-                // Walk superclass (kr).
-            } catch (Throwable ignored) {
-                return null;
+                cursor = cursor.getSuperclass();
             }
-            cls = cls.getSuperclass();
+            HOLDER_ITEM_VIEW_FIELDS.put(cls, field != null ? field : NOT_FOUND);
         }
-        return null;
+        if (field == null) {
+            return null;
+        }
+        try {
+            Object v = field.get(viewHolder);
+            return v instanceof View ? (View) v : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static AdapterReflection reflectionFor(Object adapter) {
@@ -462,8 +1070,30 @@ public final class RamblerClipboardReorderRuntime {
         final Class<?> queryUtilsClass;
         final Method buildUriMethod;
         final Method buildUpsertOpMethod;
-        volatile Method keyboardRenameTimestampMethod;
-        volatile boolean keyboardRenameLookupDone;
+        private volatile InstantReflection cachedInstantReflection;
+        private volatile KeyboardRenameCache cachedKeyboardRename;
+
+        private static final class InstantReflection {
+            final Class<?> instantClass;
+            final Method toEpochMilli;
+            final Method ofEpochMilli;
+
+            InstantReflection(Class<?> instantClass, Method toEpochMilli, Method ofEpochMilli) {
+                this.instantClass = instantClass;
+                this.toEpochMilli = toEpochMilli;
+                this.ofEpochMilli = ofEpochMilli;
+            }
+        }
+
+        private static final class KeyboardRenameCache {
+            final Class<?> keyboardClass;
+            final Method method;
+
+            KeyboardRenameCache(Class<?> keyboardClass, Method method) {
+                this.keyboardClass = keyboardClass;
+                this.method = method;
+            }
+        }
 
         AdapterReflection(Class<?> adapterClass) throws Throwable {
             this.adapterClass = adapterClass;
@@ -540,42 +1170,81 @@ public final class RamblerClipboardReorderRuntime {
             return 1;
         }
 
+        private InstantReflection instantReflectionFor(Class<?> instantClass) throws Throwable {
+            InstantReflection current = cachedInstantReflection;
+            if (current != null && current.instantClass == instantClass) {
+                return current;
+            }
+            InstantReflection created = new InstantReflection(
+                    instantClass,
+                    instantClass.getMethod("toEpochMilli"),
+                    instantClass.getMethod("ofEpochMilli", long.class));
+            cachedInstantReflection = created;
+            return created;
+        }
+
         long clipTimestampMillis(Object clip) throws Throwable {
             Object instant = clipTimestampField.get(clip);
             if (instant == null) {
                 return 0L;
             }
-            Method toEpochMilli = instant.getClass().getMethod("toEpochMilli");
-            Object res = toEpochMilli.invoke(instant);
+            InstantReflection instRef = instantReflectionFor(instant.getClass());
+            Object res = instRef.toEpochMilli.invoke(instant);
             return res instanceof Number ? ((Number) res).longValue() : 0L;
         }
 
-        void updateClipTimestamp(Object keyboard, Object clip, long newMillis) throws Throwable {
+        boolean isClipInstance(Object clip) {
+            return clip != null && clipClass.isInstance(clip);
+        }
+
+        boolean isImageClip(Object clip) {
+            if (!isClipInstance(clip)) {
+                return false;
+            }
+            try {
+                Object uriObj = clipUriMethod.invoke(clip);
+                return uriObj instanceof String && !TextUtils.isEmpty((String) uriObj);
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        void setClipTimestampFieldOnly(Object clip, long newMillis) throws Throwable {
             Object existingInstant = clipTimestampField.get(clip);
             if (existingInstant == null) {
                 return;
             }
-            Class<?> instantClass = existingInstant.getClass();
-            Method ofEpochMilli = instantClass.getMethod("ofEpochMilli", long.class);
-            Object newInstant = ofEpochMilli.invoke(null, Long.valueOf(newMillis));
-
-            // If this is an image clip, use ClipboardKeyboard.ab(fpk, Instant) so the backing
-            // image file is renamed cleanly alongside the new timestamp.
-            Object uriObj = clipUriMethod.invoke(clip);
-            String uriStr = uriObj instanceof String ? (String) uriObj : null;
-            if (!TextUtils.isEmpty(uriStr) && keyboard != null) {
-                Method renameMethod = resolveKeyboardRenameMethod(keyboard.getClass(), instantClass);
-                if (renameMethod != null) {
-                    renameMethod.invoke(keyboard, clip, newInstant);
-                    return;
-                }
-            }
+            InstantReflection instRef = instantReflectionFor(existingInstant.getClass());
+            Object newInstant = instRef.ofEpochMilli.invoke(null, Long.valueOf(newMillis));
             clipTimestampField.set(clip, newInstant);
         }
 
+        boolean renameImageClipTimestamp(Object keyboard, Object clip, long newMillis) throws Throwable {
+            Object existingInstant = clipTimestampField.get(clip);
+            if (existingInstant == null) {
+                return false;
+            }
+            InstantReflection instRef = instantReflectionFor(existingInstant.getClass());
+            Object newInstant = instRef.ofEpochMilli.invoke(null, Long.valueOf(newMillis));
+
+            // Use ClipboardKeyboard.ab(fpk, Instant) on the main thread so backing image rename
+            // and live clip/UI state stay consistent.
+            if (keyboard != null) {
+                Method renameMethod = resolveKeyboardRenameMethod(
+                        keyboard.getClass(), instRef.instantClass);
+                if (renameMethod != null) {
+                    renameMethod.invoke(keyboard, clip, newInstant);
+                    return true;
+                }
+            }
+            clipTimestampField.set(clip, newInstant);
+            return true;
+        }
+
         private Method resolveKeyboardRenameMethod(Class<?> keyboardClass, Class<?> instantClass) {
-            if (keyboardRenameLookupDone) {
-                return keyboardRenameTimestampMethod;
+            KeyboardRenameCache current = cachedKeyboardRename;
+            if (current != null && current.keyboardClass == keyboardClass) {
+                return current.method;
             }
             Method found = null;
             try {
@@ -595,8 +1264,7 @@ public final class RamblerClipboardReorderRuntime {
                     }
                 }
             }
-            keyboardRenameTimestampMethod = found;
-            keyboardRenameLookupDone = true;
+            cachedKeyboardRename = new KeyboardRenameCache(keyboardClass, found);
             return found;
         }
 

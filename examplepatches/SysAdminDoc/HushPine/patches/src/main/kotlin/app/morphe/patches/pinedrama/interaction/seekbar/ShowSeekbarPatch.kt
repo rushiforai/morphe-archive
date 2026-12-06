@@ -5,8 +5,11 @@
 package app.morphe.patches.pinedrama.interaction.seekbar
 
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
+import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -23,6 +26,25 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/seekbar/SeekbarPatch;"
+
+/**
+ * Answers PineDrama's progress bar predicate yes for a video while Show the progress bar is on,
+ * and otherwise runs PineDrama's own check. The way back to that check is an external label on its
+ * first instruction: patcher 2.8.0, which Morphe Manager 2.10.0 ships, fails the whole patch on a
+ * label written as the snippet's last line.
+ */
+internal fun MutableMethod.answerShowProgressBar() = addInstructionsWithLabels(
+    0,
+    """
+        if-eqz p0, :show_seekbar_original
+        invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->isEnabled()Z
+        move-result v0
+        if-eqz v0, :show_seekbar_original
+        const/4 v0, 0x1
+        return v0
+    """,
+    ExternalLabel("show_seekbar_original", getInstruction(0)),
+)
 
 /**
  * Inserts a call to [SeekbarPatch.forceSeekbarRefresh] between the stored show-type read and
@@ -92,18 +114,7 @@ val showSeekbarPatch = bytecodePatch(
         )
 
         // This target is PineDrama's short predicate used by the feed progress UI.
-        ShouldShowProgressBarFingerprint.method.addInstructions(
-            0,
-            """
-                if-eqz p0, :show_seekbar_original
-                invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->isEnabled()Z
-                move-result v0
-                if-eqz v0, :show_seekbar_original
-                const/4 v0, 0x1
-                return v0
-                :show_seekbar_original
-            """,
-        )
+        ShouldShowProgressBarFingerprint.method.answerShowProgressBar()
 
         SetSeekBarShowTypeFingerprint.method.apply {
             // The last parameter, which the fingerprint holds to being the int. An int takes one

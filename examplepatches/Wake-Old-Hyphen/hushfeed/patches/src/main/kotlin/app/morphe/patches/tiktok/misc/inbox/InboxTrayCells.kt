@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 internal const val INBOX_LIVE_CELL = "Lcom/ss/android/ugc/aweme/inbox/adapter/InboxLiveRVCell;"
 internal const val INBOX_LIVE_DOUBLE_CELL = "Lcom/ss/android/ugc/aweme/inbox/adapter/InboxLiveDoubleRVCell;"
 internal const val WIDGET_GUIDE_CELL = "Lcom/ss/android/ugc/aweme/story/widget/guide/StoryWidgetGuideInboxCell;"
+internal const val THOUGHT_INBOX_CELL = "Lcom/ss/android/ugc/aweme/social/thought/inbox/ThoughtInboxCell;"
 internal const val STORY_INBOX_CELL = "Lcom/ss/android/ugc/aweme/story/inbox/view/StoryInboxCell;"
 internal const val STORY_SKYLIGHT_CELL = "Lcom/ss/android/ugc/aweme/business/story/ui/cell/StorySkylightCell;"
 internal const val INBOX_STORY_LIST_MODEL = "Lcom/ss/android/ugc/aweme/inbox/skylight/plat/SkylightListViewModel;"
@@ -64,6 +65,16 @@ internal object StoryInboxBindFingerprint : Fingerprint(
 /** The Widget circle at the end of the stories tray, which offers TikTok's home screen widget (#449). */
 internal object StoryWidgetGuideBindFingerprint : Fingerprint(
     definingClass = WIDGET_GUIDE_CELL,
+    name = "onBindItemView",
+    returnType = "V",
+)
+
+/**
+ * A Thoughts circle in the Inbox's stories tray, the note bubble an account posted over its
+ * picture (#449). TikTok's Thoughts layer for the tray builds only this cell.
+ */
+internal object ThoughtInboxBindFingerprint : Fingerprint(
+    definingClass = THOUGHT_INBOX_CELL,
     name = "onBindItemView",
     returnType = "V",
 )
@@ -197,6 +208,50 @@ internal fun MutableMethod.reportWidgetGuideBind(patch: String) = addInstruction
         patch,
         "invoke-static",
         "Lapp/morphe/extension/tiktok/inbox/InboxFilter;->onWidgetGuideBound(Ljava/lang/Object;)V",
+        objectIn("p0"),
+    ),
+)
+
+/** Hands a Thoughts cell to the Inbox filter before TikTok binds it, the way the Widget cell is. */
+internal fun MutableMethod.reportThoughtBind(patch: String) = addInstructions(
+    0,
+    callThroughLocals(
+        patch,
+        "invoke-static",
+        "Lapp/morphe/extension/tiktok/inbox/InboxFilter;->onThoughtCellBound(Ljava/lang/Object;)V",
+        objectIn("p0"),
+    ),
+)
+
+/**
+ * The LIVE circles in the tray above the Following feed (#449): one account going LIVE, the cell
+ * that stacks several, the LIVE event circle and the variants TikTok's experiments pick between.
+ * Each binds its own item, and Stories tray shows and Story circle size only need the cell, so the
+ * same call goes in front of each one's bind.
+ */
+internal val FOLLOWING_LIVE_CELLS = listOf(
+    "Lcom/ss/android/ugc/aweme/business/live/cell/LiveSkylightBigAvatarCell;",
+    "Lcom/ss/android/ugc/aweme/business/live/cell/LiveSkylightDoubleBigAvatarCell;",
+    "Lcom/ss/android/ugc/aweme/business/live/cell/LiveSkylightWidgetCell;",
+    "Lcom/ss/android/ugc/aweme/business/live/cell/FollowingLiveSkylightBigAvatarCell;",
+    "Lcom/ss/android/ugc/aweme/business/live/cell/FollowingLiveSkylightDoubleBigAvatarCell;",
+    "Lcom/ss/android/ugc/aweme/business/live/cell/FollowingLiveOnlySkylightBigAvatarCell;",
+    "Lcom/ss/android/ugc/aweme/business/live/cell/FollowingLiveOnlySkylightDoubleBigAvatarCell;",
+    "Lcom/ss/android/ugc/aweme/business/live/cell/FollowingLiveEventSkylightCell;",
+)
+
+/** One bind per cell class in [FOLLOWING_LIVE_CELLS], in the same order. */
+internal val FollowingLiveBindFingerprints = FOLLOWING_LIVE_CELLS.map { type ->
+    Fingerprint(definingClass = type, name = "onBindItemView", returnType = "V")
+}
+
+/** Hands a Following tray LIVE cell to the Inbox filter before TikTok binds it. */
+internal fun MutableMethod.reportTrayLiveBind(patch: String) = addInstructions(
+    0,
+    callThroughLocals(
+        patch,
+        "invoke-static",
+        "$INBOX_FILTER->onTrayLiveCellBound(Ljava/lang/Object;)V",
         objectIn("p0"),
     ),
 )

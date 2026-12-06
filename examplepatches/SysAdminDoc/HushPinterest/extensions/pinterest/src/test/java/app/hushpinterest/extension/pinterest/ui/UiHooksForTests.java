@@ -12,6 +12,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Looper;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
@@ -19,12 +20,16 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
+import java.time.Duration;
 import java.util.Locale;
 
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.shadows.ShadowMediaPlayer;
 import org.robolectric.shadows.ShadowToast;
 import org.robolectric.shadows.util.DataSource;
+
+import app.hushpinterest.extension.pinterest.settings.Settings;
 
 /**
  * Lets tests in other packages name the class the save toast hook treats as a save toast, and hand
@@ -67,13 +72,17 @@ public final class UiHooksForTests {
 
     private enum NavigationTab { SEARCH, HOME }
 
-    /** A window with the bottom bar's tabs and the Search page's header holding its search bar. */
+    /**
+     * A window with the bottom bar's tabs and the Search page's header holding its search bar, whose
+     * text has no click of its own until a test gives it one.
+     */
     public static final class SearchWindow {
         public final FrameLayout root = namedFrame("content");
-        public final View bar = named("bottom_bar");
+        public final FrameLayout bar = namedFrame("bottom_bar");
         public final View searchTab = named("search_tab");
         public final View homeTab = named("home_tab");
-        public final View field = named("header_static_search_bar");
+        public final FrameLayout field = namedFrame("header_static_search_bar");
+        public final View text = named("static_search_text");
         public final FrameLayout holder = namedFrame("header_content");
         public final FrameLayout header;
         public boolean takesTouches = true;
@@ -96,16 +105,19 @@ public final class UiHooksForTests {
                 }
             };
             header.setId(View.generateViewId());
+            field.addView(text);
             holder.addView(field);
             header.addView(holder);
             root.addView(header);
+            bar.addView(searchTab);
+            bar.addView(homeTab);
             root.addView(bar);
-            root.addView(searchTab);
-            root.addView(homeTab);
             InterfaceControls.bindNavigation(searchTab, NavigationTab.SEARCH);
             InterfaceControls.bindNavigation(homeTab, NavigationTab.HOME);
             holder.layout(10, 20, 410, 120);
             field.layout(30, 40, 230, 80);
+            text.layout(0, 0, 200, 40);
+            bar.layout(0, 500, 400, 560);
         }
 
         /** Presses [tab] while the bottom bar's navigation reports [screen]. */
@@ -116,6 +128,24 @@ public final class UiHooksForTests {
             } finally {
                 InterfaceControls.searchLocationForTests = null;
             }
+        }
+
+        /** Lets [millis] pass on the main thread while the bottom bar's navigation reports [screen]. */
+        public void later(long millis, Object screen) {
+            InterfaceControls.searchLocationForTests = screen;
+            try {
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis));
+            } finally {
+                InterfaceControls.searchLocationForTests = null;
+            }
+        }
+
+        /** Gives the bottom bar the search bar the floating bar puts in Search's place. */
+        public View pill() {
+            View pill = named("menu_search_bar");
+            bar.addView(pill);
+            pill.layout(100, 0, 300, 60);
+            return pill;
         }
     }
 
@@ -187,22 +217,28 @@ public final class UiHooksForTests {
     public static final int LIKE = 0, COMMENTS = 1, SHARE = 2, MORE = 3;
 
     /**
-     * A sound file picked for Custom save sound, and Pinterest making the player for its save
-     * chime: true when the picked file got the player.
+     * A sound file picked for Custom save sound, and Pinterest about to play a save sound (its
+     * chime, or its sound for a save into a board when {@code board}): true when the picked file
+     * played in its place.
      */
-    public static boolean playsPickedSaveSound() {
+    public static boolean playsPickedSaveSound(boolean board) {
         Context context = RuntimeEnvironment.getApplication();
         Uri sound = Uri.parse("content://com.android.providers.media.documents/document/audio%3A7");
         ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(context, sound), new ShadowMediaPlayer.MediaInfo(500, 0));
         String before = SaveSound.PICKED.get();
         SaveSound.PICKED.save(sound.toString());
         try {
-            MediaPlayer player = UiHooks.pickedSaveSound(context);
-            if (player == null) return false;
-            player.release();
-            return true;
+            if (board) return UiHooks.boardSaveSound(1, context) == 0;
+            int resource = 0x7f130001;
+            ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource("android.resource://" + context.getPackageName() + "/" + resource),
+                    new ShadowMediaPlayer.MediaInfo(300, 0));
+            MediaPlayer chime = UiHooks.saveSound(context, resource);
+            if (chime == null) return true;
+            chime.release();
+            return false;
         } finally {
             SaveSound.PICKED.save(before);
+            SaveSound.stopForTests();
         }
     }
 
@@ -248,6 +284,25 @@ public final class UiHooksForTests {
     /** True when the section holding a pin's creator row is told not to show. */
     public static boolean hidesPinAuthor() {
         return PinPageSections.author(new CreatorModule(RuntimeEnvironment.getApplication()), 1) == 0;
+    }
+
+    /** True when a pin page's pager would get its arrows. Nothing is added. */
+    public static boolean pinPageArrows() {
+        return PinPageArrows.on();
+    }
+
+    /** True when the hint on the Save button, as the code that shows a tip asks about it, is turned down (#48). */
+    public static boolean declinesTip() {
+        EducationTips.Names before = EducationTips.namesForTests;
+        EducationTips.namesForTests = new EducationTips.Names() {
+            @Override public String experience(Object model) { return "ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP"; }
+            @Override public String display(Object model) { return "TOOLTIP"; }
+        };
+        try {
+            return EducationTips.decline(new Object());
+        } finally {
+            EducationTips.namesForTests = before;
+        }
     }
 
     /** True when a video view's ask to hold the screen on went through as off. */
@@ -367,6 +422,43 @@ public final class UiHooksForTests {
         button.setBackgroundTintList(ColorStateList.valueOf(0x4D72727E));
         AmoledBlack.gestaltButton(button);
         return button.getBackgroundTintList().getDefaultColor() == 0xFF000000;
+    }
+
+    /**
+     * A dark-mode window holding the bottom bar and the strip behind the gesture handle in a pin
+     * page's gray: true when the bar's draw turned the strip black. Transparent gesture bar wins
+     * over the strip's switch, so when a test has it on, the probe turns it off for its own run and
+     * puts it back.
+     */
+    public static boolean paintsGestureStripBlack() {
+        boolean seeThrough = Settings.TRANSPARENT_GESTURE_BAR.savedValue();
+        if (seeThrough) Settings.TRANSPARENT_GESTURE_BAR.save(false);
+        try {
+            return stripTurnsBlack();
+        } finally {
+            if (seeThrough) Settings.TRANSPARENT_GESTURE_BAR.save(true);
+        }
+    }
+
+    private static boolean stripTurnsBlack() {
+        Context context = RuntimeEnvironment.getApplication();
+        Configuration night = new Configuration(context.getResources().getConfiguration());
+        night.uiMode = Configuration.UI_MODE_NIGHT_YES | (night.uiMode & ~Configuration.UI_MODE_NIGHT_MASK);
+        Context dark = context.createConfigurationContext(night);
+        FrameLayout window = new FrameLayout(dark);
+        LinearLayout bar = new LinearLayout(dark);
+        window.addView(bar);
+        View strip = new View(dark);
+        strip.setId(View.generateViewId());
+        strip.setBackgroundColor(0xFF18181B);
+        window.addView(strip);
+        try {
+            AmoledBlack.gestureStrip = strip.getId();
+            AmoledBlack.bottomBar(bar);
+            return ((android.graphics.drawable.ColorDrawable) strip.getBackground()).getColor() == 0xFF000000;
+        } finally {
+            AmoledBlack.gestureStrip = -1;
+        }
     }
 
     private static boolean hidden(View view, boolean held) {

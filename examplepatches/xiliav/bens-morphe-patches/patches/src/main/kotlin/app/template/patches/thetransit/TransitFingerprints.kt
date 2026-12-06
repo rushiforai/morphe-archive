@@ -13,7 +13,7 @@ internal const val TRANSIT_APP_CLASS = "Lcom/thetransitapp/droid/shared/TransitA
 internal const val ROYALE_STATUS_CLASS = "Lcom/thetransitapp/droid/shared/model/cpp/royale/RoyaleStoreSubscriptionStatus;"
 internal const val TRANSIT_HELPER_CLASS = "Lapp/template/extension/extension/TransitHelper;"
 
-// Signatures and exact access flags verified against 6.3.7 (5128316).
+// Signatures and exact access flags verified against 6.4.0 (5129148).
 val RoyaleIsActiveFingerprint = Fingerprint(
     definingClass = ROYALE_STATUS_CLASS,
     name = "isActive",

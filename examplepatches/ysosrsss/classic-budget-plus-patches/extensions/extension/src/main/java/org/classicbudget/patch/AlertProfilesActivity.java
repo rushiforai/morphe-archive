@@ -1,0 +1,829 @@
+package org.classicbudget.patch;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ResolveInfo;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.widget.*;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.TreeSet;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import static org.classicbudget.patch.PlusLang.tr;
+
+public final class AlertProfilesActivity extends Activity {
+    private static final int OPEN = 31, CREATE = 32;
+    private static final String[] LABEL_EN = {"Exact notification title","Android text field","Direction","Currency","Amount template","Amount sign","Payee template","Remove from start of payee","Masked account template","Reference template","Date template","Skip if any phrase occurs (use |)","Additional currency symbol (optional)","Fraction digits","Decimal separator"};
+    private static final String[] LABEL_PL = {"Dokładny tytuł powiadomienia","Pole tekstowe Androida","Kierunek","Waluta","Wzór kwoty","Znak kwoty","Wzór płatnika","Usuń z początku nazwy płatnika","Wzór maski konta","Wzór tytułu operacji","Wzór daty","Pomiń, jeśli występuje fraza (oddziel |)","Dodatkowy symbol waluty (opcjonalnie)","Miejsca dziesiętne","Separator dziesiętny"};
+    private SharedPreferences store;
+    private LinearLayout list;
+    private String selected = "", pendingExport;
+    private boolean mapping;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        store = AlertProfileListener.prefs(this);
+        if (state != null) {
+            selected = state.getString("selected","");
+            pendingExport = state.getString("export");
+            mapping = state.getBoolean("mapping");
+        } else if (getIntent().getStringExtra("profile") != null) {
+            // Opened from "Do przejrzenia" after a wrong first reading: show that profile's rules.
+            selected = getIntent().getStringExtra("profile");
+        }
+        refresh();
+        // "Create a rule" on a notification that no rule read: start the wizard at the marking step with its text.
+        UnknownAlerts.Entry unknown = state == null ? UnknownAlerts.find(this,String.valueOf(getIntent().getStringExtra(EXTRA_UNKNOWN))) : null;
+        if (unknown != null) {
+            String label = unknown.source;
+            try { label = profile(unknown.source).name; } catch (JSONException | RuntimeException none) {
+                try { label = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(unknown.source,0)).toString(); }
+                catch (Exception gone) { }
+            }
+            learnMark(unknown.source,label,unknown.title,unknown.body,unknown.kind);
+        }
+    }
+    static final String EXTRA_UNKNOWN = "unknown";
+    @Override protected void onResume() {
+        super.onResume();
+        if (selected.isEmpty() && !mapping) home();
+    }
+    @Override public void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("selected",selected);
+        state.putString("export",pendingExport);
+        state.putBoolean("mapping",mapping);
+    }
+    @Override public void onBackPressed() {
+        if (mapping || !selected.isEmpty()) home();
+        else super.onBackPressed();
+    }
+    private void refresh() {
+        if (mapping) AlertMappings.show(this);
+        else if (!selected.isEmpty() && store.contains("profile/" + selected)) details(selected);
+        else home();
+    }
+    void home() {
+        selected = "";
+        mapping = false;
+        page(tr("Notification profiles","Profile powiadomień"));
+        action(tr("Import profile from file","Importuj profil z pliku"),() -> file(OPEN));
+        action(tr("Paste a shared profile","Wklej udostępniony profil"),this::paste);
+        action(tr("Learn from a notification…","Naucz z powiadomienia…"),() -> learnApp(null));
+        action(tr("Create a profile","Utwórz profil"),this::newProfile);
+        action(tr("Accounts and payees","Konta i płatnicy"),() -> { mapping = true; AlertMappings.show(this); });
+        action(tr("Android notification access","Dostęp do powiadomień w Androidzie"),() -> {
+            try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+            catch (RuntimeException e) { problem(e); }
+        });
+        note(AlertProfileListener.connected ? tr("Receiver connected","Odbiornik połączony") : tr("Receiver disconnected","Odbiornik niepołączony"));
+        for (String pkg : packages()) {
+            try {
+                AlertProfile profile = profile(pkg);
+                action(profile.name + " · " + (enabled(pkg) ? tr("On","Włączony") : tr("Off","Wyłączony")),() -> details(pkg));
+            } catch (JSONException e) { problem(e); }
+        }
+        if (packages().isEmpty()) note(tr("Import a bank profile or create one from a notification example.",
+            "Importuj profil banku albo utwórz własny na podstawie przykładu powiadomienia."));
+    }
+
+    /** Pref key: an imported profile whose first reading the user has not confirmed yet (see NotificationReviewActivity). */
+    static final String CONFIRM = "confirm/";
+
+    /** Where a profile comes from: checked on a phone by the project, written from a description, or own. */
+    private String statusText(AlertProfile p) {
+        JSONObject about = p.data.optJSONObject("about");
+        String status = about == null ? "" : about.optString("status");
+        String app = about == null ? "" : about.optString("app");
+        String text;
+        if ("checked".equals(status)) text = tr("Status: checked on a phone","Status: sprawdzony na telefonie");
+        else if ("described".equals(status)) text = tr("Status: written from a description, not checked","Status: z opisu, niesprawdzony");
+        else text = tr("Status: own or unknown","Status: własny lub nieznany");
+        if (!app.isEmpty()) text += " · " + tr("bank app ","aplikacja banku ") + app;
+        return text;
+    }
+
+    TreeSet<String> packages() {
+        TreeSet<String> result = new TreeSet<>();
+        for (String key : store.getAll().keySet()) if (key.startsWith("profile/")) result.add(key.substring(8));
+        return result;
+    }
+    private boolean enabled(String pkg) { return store.getBoolean("on/" + pkg,false); }
+    private AlertProfile profile(String pkg) throws JSONException { return new AlertProfile(store.getString("profile/" + pkg,"")); }
+
+    private void details(String pkg) {
+        try {
+            AlertProfile p = profile(pkg);
+            selected = pkg;
+            mapping = false;
+            page(p.name);
+            action(tr("Back to profiles","Wróć do profili"),this::home);
+            note(pkg);
+            note(statusText(p));
+            if (store.getBoolean(CONFIRM + pkg,false)) note(tr("Waiting for confirmation: the first recognized transaction in the inbox asks whether the amount and payee are right.",
+                "Czeka na potwierdzenie: pierwsza rozpoznana operacja w „Do przejrzenia” zapyta, czy kwota i płatnik się zgadzają."));
+            CheckBox on = new CheckBox(this);
+            on.setText(tr("Read new notifications from this app","Odczytuj nowe powiadomienia tej aplikacji"));
+            on.setChecked(enabled(pkg));
+            on.setOnCheckedChangeListener((b,v) -> {
+                SharedPreferences.Editor change = store.edit().putBoolean("on/" + pkg,v);
+                // The first reading is confirmed in the drawer, so it has to be kept there.
+                if (v && store.getBoolean(CONFIRM + pkg,false)) change.putBoolean("inbox/" + pkg,true);
+                change.apply();
+                AlertProfileListener.clear(pkg);
+                details(pkg);
+            });
+            list.addView(on);
+            CheckBox remember = new CheckBox(this);
+            remember.setText(tr("Keep recognized transactions in the inbox for 45 days","Zachowuj rozpoznane operacje w szufladzie przez 45 dni"));
+            remember.setChecked(store.getBoolean("inbox/" + pkg,false));
+            remember.setOnCheckedChangeListener((b,v) -> store.edit().putBoolean("inbox/" + pkg,v).apply());
+            list.addView(remember);
+            action(tr("Bank matching rules","Reguły dopasowania banku"),() -> editBank(p));
+            action(tr("Try a sample","Wypróbuj na przykładzie"),() -> test(p));
+            action(tr("Inspect received fields","Podejrzyj odebrane pola"),() -> inspect(p));
+            heading(tr("Rules","Reguły"));
+            for (int i = 0; i < p.rules.length(); i++) {
+                final int idx = i;
+                JSONObject r = p.rules.getJSONObject(i);
+                action(r.getString("title") + " · " + r.getString("currency"),() -> editRule(p,idx));
+            }
+            action(tr("Add a rule from an example…","Dodaj regułę z przykładu…"),() -> learnApp(pkg));
+            action(tr("Add a rule","Dodaj regułę"),() -> editRule(p,-1));
+            action(tr("Rename profile","Zmień nazwę profilu"),() -> rename(p));
+            action(tr("Share or save the profile…","Udostępnij lub zapisz profil…"),() -> share(p));
+            action(tr("Remove profile","Usuń profil"),() -> confirm(tr("Remove profile?","Usunąć profil?"),p.name,() -> {
+                store.edit().remove("profile/" + pkg).remove("on/" + pkg).remove("inbox/" + pkg).remove(CONFIRM + pkg).apply();
+                AlertProfileListener.clear(pkg);
+                home();
+            }));
+        } catch (JSONException e) { problem(e); }
+    }
+
+    private void editBank(AlertProfile p) {
+        LinearLayout form = column();
+        JSONObject bank = p.data.optJSONObject("bankMatch");
+        String[] labels = {tr("Bank name in Enable Banking","Nazwa banku w Enable Banking"),
+            tr("Purchase codes (separate with |)","Kody zakupów (oddziel |)"),
+            tr("Generic payee names (separate with |)","Ogólne nazwy płatników (oddziel |)"),
+            tr("Exclude these transfer codes (separate with |)","Wyklucz te kody przelewów (oddziel |)"),
+            tr("Operation type names: CODE=Name, separate with |","Nazwy typów operacji: KOD=Nazwa, oddziel |"),
+            tr("Types with the shop name in the description (separate with |)","Typy z nazwą sklepu w opisie (oddziel |)")};
+        EditText[] fields = new EditText[labels.length];
+        for (int i = 0; i < fields.length; i++) fields[i] = field(form,labels[i],bank == null ? "" : bank.optString(AlertProfile.BANK_FIELDS[i]));
+        editor(tr("Bank matching rules","Reguły dopasowania banku"),form,() -> {
+            JSONObject copy = new JSONObject(p.data.toString());
+            JSONObject updated = new JSONObject();
+            for (int i = 0; i < fields.length; i++) {
+                String value = fields[i].getText().toString().trim();
+                if (!value.isEmpty()) updated.put(AlertProfile.BANK_FIELDS[i],value);
+            }
+            if (updated.length() == 0) copy.remove("bankMatch");
+            else copy.put("bankMatch",updated);
+            save(copy,false);
+        });
+    }
+
+    private void rename(AlertProfile p) {
+        EditText name = new EditText(this);
+        name.setText(p.name);
+        editor(tr("Profile name","Nazwa profilu"),name,() -> save(p.data.put("name",name.getText().toString().trim()),false));
+    }
+
+    private void file(int request) {
+        Intent intent = new Intent(request == OPEN ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType(request == OPEN ? "*/*" : "application/json");
+        if (request == CREATE) intent.putExtra(Intent.EXTRA_TITLE,selected + ".json");
+        try { startActivityForResult(intent,request); } catch (RuntimeException e) { problem(e); }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request,result,data);
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            if (request == CREATE && pendingExport != null) {
+                try (OutputStream out = getContentResolver().openOutputStream(data.getData(),"wt")) {
+                    if (out == null) throw new java.io.IOException();
+                    out.write(new AlertProfile(pendingExport).data.toString(2).getBytes(StandardCharsets.UTF_8));
+                }
+                pendingExport = null;
+                info(tr("Profile exported","Wyeksportowano profil"));
+            } else if (request == OPEN) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    if (in == null) throw new java.io.IOException();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        if (bytes.size() + n > AlertProfile.LIMIT) throw new java.io.IOException("64 KiB");
+                        bytes.write(buf,0,n);
+                    }
+                }
+                importText(new String(bytes.toByteArray(),StandardCharsets.UTF_8));
+            }
+        } catch (Exception e) { problem(e); }
+    }
+
+    /** A profile sent through a messenger arrives as text: everything between the outer braces is the profile. */
+    private void paste() {
+        android.content.ClipboardManager clip = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        CharSequence text = clip != null && clip.hasPrimaryClip() && clip.getPrimaryClip().getItemCount() > 0
+            ? clip.getPrimaryClip().getItemAt(0).coerceToText(this) : null;
+        String s = text == null ? "" : text.toString();
+        int from = s.indexOf('{'), to = s.lastIndexOf('}');
+        if (from < 0 || to < from) { info(tr("Copy the shared profile text first.","Najpierw skopiuj tekst udostępnionego profilu.")); return; }
+        try { importText(s.substring(from, to + 1)); } catch (Exception e) { problem(e); }
+    }
+
+    private void importText(String text) throws JSONException {
+        AlertProfile p = new AlertProfile(text);
+        confirm(store.contains("profile/" + p.source) ? tr("Replace this profile?","Zastąpić ten profil?") : tr("Import profile?","Zaimportować profil?"),
+            p.name + "\n" + p.source + "\n" + tr("Rules","Reguły") + " · " + p.rules.length()
+            + "\n" + statusText(p) + "\n\n"
+            + tr("Enable the profile after checking its rules. The first recognized transaction will ask you to confirm it.",
+                "Po sprawdzeniu reguł włącz profil. Przy pierwszej rozpoznanej operacji zapytamy, czy odczyt się zgadza."),() -> {
+                try { save(p.data,true); } catch (Exception e) { problem(e); }
+            });
+    }
+
+    /**
+     * Shows the exact text that leaves the phone: templates and masked examples only (amounts, shops, accounts and
+     * other text of the notifications were replaced when the rule was learned), plus the versions of both apps.
+     */
+    private void share(AlertProfile p) {
+        try {
+            JSONObject copy = new JSONObject(p.data.toString());
+            JSONObject about = copy.optJSONObject("about");
+            if (about == null) about = new JSONObject();
+            // The bank app's version: banks change their texts in updates.
+            about.put("app", versionOf(p.source));
+            // The patch version is the string resource the resource patch adds at build time (as in Plus settings).
+            int patch = getResources().getIdentifier("cb_plus_bundle_version", "string", getPackageName());
+            if (patch == 0) about.remove("patch");
+            else about.put("patch", getString(patch));
+            if (!about.has("status")) about.put("status", "described");
+            copy.put("about", about);
+            String text = new AlertProfile(copy.toString()).data.toString(2);
+            TextView view = new TextView(this);
+            view.setText(text);
+            view.setTextIsSelectable(true);
+            view.setTypeface(android.graphics.Typeface.MONOSPACE);
+            view.setTextSize(12);
+            int pad = (int) (16 * getResources().getDisplayMetrics().density);
+            view.setPadding(pad, pad / 2, pad, pad / 2);
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(view);
+            new AlertDialog.Builder(this)
+                .setTitle(tr("This is what you will share","Tak wygląda to, co udostępnisz"))
+                .setMessage(tr("Examples keep only the layout: amounts, shops, accounts and other text are replaced. "
+                    + "Someone with the same app can paste or import it; you can also send it to the project catalog.",
+                    "Przykłady zachowują tylko układ: kwoty, sklepy, konta i inny tekst są podmienione. "
+                    + "Osoba z tą samą aplikacją może go wkleić lub zaimportować; możesz go też wysłać do katalogu projektu (e-mailem albo formularzem)."))
+                .setView(scroll)
+                .setPositiveButton(tr("Send or share…","Wyślij lub udostępnij…"),(d,w) -> send(p, text))
+                .setNeutralButton(tr("Save to file","Zapisz do pliku"),(d,w) -> {
+                    pendingExport = text;
+                    file(CREATE);
+                })
+                .setNegativeButton(tr("Cancel","Anuluj"),null)
+                .show();
+        } catch (Exception e) { problem(e); }
+    }
+
+    static final String CATALOG_MAIL = "classicbudgetplus+wzory@gmail.com";
+    static final String CATALOG_FORM = "https://github.com/ysosrsss/classic-budget-patterns/issues/new?template=notification-profile.yml";
+
+    // Three ways out: e-mail to the catalog (no account needed), the GitHub form (text copied first), or any app.
+    private void send(AlertProfile p, String text) {
+        String subject = tr("Notification profile: ","Profil powiadomień: ") + p.name;
+        String[] items = {
+            tr("E-mail to the catalog (" + CATALOG_MAIL + ")", "E-mail do katalogu (" + CATALOG_MAIL + ")"),
+            tr("GitHub form (the text is copied, paste it there)", "Formularz na GitHubie (tekst skopiowany, wklej go tam)"),
+            tr("Share with someone…", "Udostępnij komuś…") };
+        new AlertDialog.Builder(this)
+            .setTitle(tr("Send the profile","Wyślij profil"))
+            .setItems(items, (d, which) -> {
+                try {
+                    if (which == 0) {
+                        Intent mail = new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                            .putExtra(Intent.EXTRA_EMAIL, new String[] { CATALOG_MAIL })
+                            .putExtra(Intent.EXTRA_SUBJECT, subject)
+                            .putExtra(Intent.EXTRA_TEXT, text);
+                        startActivity(mail);
+                    } else if (which == 1) {
+                        android.content.ClipboardManager clip = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                        clip.setPrimaryClip(android.content.ClipData.newPlainText(subject, text));
+                        Toast.makeText(this, tr("Profile copied. Paste it in the form.","Profil skopiowany. Wklej go w formularzu."), Toast.LENGTH_LONG).show();
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(CATALOG_FORM)));
+                    } else {
+                        Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_SUBJECT, subject)
+                            .putExtra(Intent.EXTRA_TEXT, text);
+                        startActivity(Intent.createChooser(share, tr("Share the profile","Udostępnij profil")));
+                    }
+                } catch (RuntimeException e) {
+                    Toast.makeText(this, tr("No app can handle this. Send it to ","Brak aplikacji do tego. Wyślij na ") + CATALOG_MAIL, Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton(tr("Cancel","Anuluj"), null)
+            .show();
+    }
+
+    private String versionOf(String pkg) {
+        try {
+            String v = getPackageManager().getPackageInfo(pkg, 0).versionName;
+            if (v == null) return "";
+            v = v.replaceAll("\\p{Cntrl}", "");
+            return v.length() > 80 ? v.substring(0, 80) : v;
+        } catch (Exception e) { return ""; }
+    }
+
+    private void save(JSONObject data, boolean imported) throws JSONException {
+        AlertProfile p = new AlertProfile(data.toString());
+        SharedPreferences.Editor change = store.edit().putString("profile/" + p.source,p.data.toString());
+        // Someone else's profile (catalog, file, pasted) starts off and waits for the user to confirm its first reading.
+        if (imported) change.putBoolean("on/" + p.source,false).putBoolean("inbox/" + p.source,false).putBoolean(CONFIRM + p.source,true);
+        change.apply();
+        AlertProfileListener.clear(p.source);
+        details(p.source);
+    }
+
+    // ---------------------------------------------------------------- "Naucz z powiadomienia"
+
+    private final android.os.Handler waiting = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    /** Step 1: the app (fixed for an existing profile). */
+    private void learnApp(String known) {
+        if (known != null) {
+            learnSource(known,known);
+            return;
+        }
+        List<ResolveInfo> apps = getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
+        apps.sort(new ResolveInfo.DisplayNameComparator(getPackageManager()));
+        final List<String> packages = new ArrayList<>();
+        final List<String> names = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        // First the apps with a notification in the status bar now: the bank's alert is usually still there.
+        for (String pkg : AlertProfileListener.notifying()) {
+            String name = pkg;
+            try { name = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg,0)).toString(); }
+            catch (Exception unknown) { /* keep the package name */ }
+            packages.add(pkg);
+            names.add(name);
+            labels.add("🔔 " + name + "\n" + pkg);
+        }
+        for (ResolveInfo app : apps) {
+            String pkg = app.activityInfo.packageName;
+            if (packages.contains(pkg)) continue;
+            packages.add(pkg);
+            names.add(app.loadLabel(getPackageManager()).toString());
+            labels.add(names.get(names.size() - 1) + "\n" + pkg);
+        }
+        // The legend sits above the list (it was cut off in the title) with a search field: the list holds every app.
+        LinearLayout box = column();
+        TextView legend = new TextView(this);
+        legend.setText(tr("🔔 = has a notification now","🔔 = ma teraz powiadomienie"));
+        box.addView(legend);
+        EditText filter = new EditText(this);
+        filter.setHint(tr("Search apps","Szukaj aplikacji"));
+        filter.setSingleLine(true);
+        filter.setContentDescription("learn-app-search");
+        box.addView(filter);
+        final List<Integer> shown = new ArrayList<>();
+        for (int i = 0; i < labels.size(); i++) shown.add(i);
+        final List<String> visible = new ArrayList<>(labels);
+        final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,android.R.layout.simple_list_item_1,visible);
+        android.widget.ListView list = new android.widget.ListView(this);
+        list.setAdapter(adapter);
+        box.addView(list,new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+            (int) (360 * getResources().getDisplayMetrics().density)));
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(tr("Which app sends the notifications?",
+                "Która aplikacja wysyła powiadomienia?")).setView(box)
+            .setNegativeButton(tr("Cancel", "Anuluj"),null).create();
+        filter.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(android.text.Editable s) {
+                String needle = PayeeRules.normalize(s.toString());
+                shown.clear();
+                visible.clear();
+                for (int i = 0; i < labels.size(); i++) {
+                    if (!PayeeRules.normalize(labels.get(i)).contains(needle)) continue;
+                    shown.add(i);
+                    visible.add(labels.get(i));
+                }
+                adapter.notifyDataSetChanged();
+            }
+        });
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            int n = shown.get(position);
+            dialog.dismiss();
+            learnSource(packages.get(n),names.get(n));
+        });
+        dialog.show();
+    }
+
+    /** Step 2: the example: the next notification of the app (read by the receiver, kept in memory only) or pasted text. */
+    private void learnSource(String pkg, String label) {
+        List<String> options = new ArrayList<>();
+        List<Runnable> run = new ArrayList<>();
+        AlertProfileListener.Sample recent = AlertProfileListener.sample(pkg);
+        if (recent != null && recent.titles != null) {
+            options.add(tr("Use the notification received a moment ago","Użyj powiadomienia sprzed chwili"));
+            run.add(() -> learnFromSample(pkg,label,recent));
+        }
+        if (AlertProfileListener.connected) {
+            options.add(tr("Wait for the next notification of this app","Poczekaj na następne powiadomienie tej aplikacji"));
+            run.add(() -> learnWait(pkg,label));
+        }
+        options.add(tr("Paste the notification text","Wklej tekst powiadomienia"));
+        run.add(() -> learnPaste(pkg,label));
+        String note = AlertProfileListener.connected ? "" : "\n\n" + tr("Notification access is off: only pasting works. Turn it on in “Android notification access”.",
+            "Dostęp do powiadomień jest wyłączony: działa tylko wklejenie. Włącz go w „Dostęp do powiadomień w Androidzie”.");
+        new AlertDialog.Builder(this).setTitle(label + note)
+            .setItems(options.toArray(new String[0]),(d,n) -> run.get(n).run()).setNegativeButton(tr("Cancel", "Anuluj"),null).show();
+    }
+
+    private void learnWait(String pkg, String label) {
+        final long since = android.os.SystemClock.elapsedRealtime();
+        AlertProfileListener.clear(pkg);
+        AlertProfileListener.request(pkg);
+        final AlertDialog box = new AlertDialog.Builder(this).setTitle(label)
+            .setMessage(tr("Waiting up to 5 minutes for one notification from this app. Make a payment or a transfer now. "
+                + "The text stays only in memory.","Czekam do 5 minut na jedno powiadomienie z tej aplikacji. Zrób teraz płatność lub przelew. "
+                + "Tekst zostaje tylko w pamięci."))
+            .setNegativeButton(tr("Cancel", "Anuluj"),(d,n) -> waiting.removeCallbacksAndMessages(null)).setCancelable(false).show();
+        waiting.post(new Runnable() {
+            @Override public void run() {
+                AlertProfileListener.Sample s = AlertProfileListener.sample(pkg);
+                if (s != null && s.titles != null && s.at >= since) {
+                    box.dismiss();
+                    learnFromSample(pkg,label,s);
+                } else if (android.os.SystemClock.elapsedRealtime() - since > 300000) {
+                    box.dismiss();
+                    info(tr("No notification arrived. Try pasting its text.","Nie przyszło powiadomienie. Spróbuj wkleić jego tekst."));
+                } else waiting.postDelayed(this,1000);
+            }
+        });
+    }
+
+    private void learnFromSample(String pkg, String label, AlertProfileListener.Sample s) {
+        // The fullest text variant: the expanded text, else the short text, else the lines.
+        int[] order = {1,0,2,3};
+        for (int k : order) {
+            if (s.bodies[k] != null && !s.bodies[k].trim().isEmpty()) {
+                String title = AlertProfile.clean(s.titles[0].isEmpty() ? s.titles[1] : s.titles[0]);
+                learnMark(pkg,label,title,AlertProfile.clean(s.bodies[k]),AlertProfile.BODIES[k + 1]);
+                return;
+            }
+        }
+        info(tr("The notification has no text.","Powiadomienie nie ma treści."));
+    }
+
+    private void learnPaste(String pkg, String label) {
+        LinearLayout form = column();
+        EditText title = field(form,tr("Notification title (first, bold line)","Tytuł powiadomienia (pierwszy, pogrubiony wiersz)"),"");
+        EditText body = field(form,tr("Notification text","Treść powiadomienia"),"");
+        body.setSingleLine(false);
+        body.setMinLines(4);
+        editor(label,form,() -> {
+            if (body.getText().toString().trim().isEmpty()) throw new JSONException(tr("Paste the text.","Wklej treść."));
+            learnMark(pkg,label,AlertProfile.clean(title.getText().toString()),AlertProfile.clean(body.getText().toString()),"any");
+        });
+    }
+
+    /** Step 3: mark amount, payee and (optionally) account in the text; step 4: check and save. */
+    private void learnMark(String pkg, String label, String title, String body, String kind) {
+        final AlertLearn.Pick[] picks = new AlertLearn.Pick[3];
+        final Object[] marks = new Object[3];
+        final boolean[] payeeFromTitle = {false};
+        LinearLayout form = column();
+        TextView head = new TextView(this);
+        head.setText(tr("Title: ","Tytuł: ") + title + "\n\n" + tr("Select a part of the text with your finger, then press what it is.",
+            "Zaznacz palcem fragment treści, potem naciśnij, czym jest."));
+        form.addView(head);
+        CheckBox sameTitle = new CheckBox(this);
+        sameTitle.setText(tr("The title is always the same","Tytuł jest zawsze taki sam"));
+        sameTitle.setChecked(!title.isEmpty());
+        form.addView(sameTitle);
+        EditText text = new EditText(this);
+        text.setText(body);
+        text.setKeyListener(null);
+        text.setTextIsSelectable(true);
+        form.addView(text);
+        TextView state = new TextView(this);
+        form.addView(state);
+        Runnable show = () -> state.setText(tr("Amount: ","Kwota: ") + part(body,picks[0]) + "\n" + tr("Payee: ","Płatnik: ")
+            + (payeeFromTitle[0] ? tr("notification title","tytuł powiadomienia") : part(body,picks[1])) + "\n"
+            + tr("Account (optional): ","Konto (opcjonalnie): ") + part(body,picks[2]));
+        show.run();
+        String[] names = {tr("Selected = amount","Zaznaczone = kwota"),tr("Selected = payee","Zaznaczone = płatnik"),
+            tr("Selected = account","Zaznaczone = konto")};
+        for (int i = 0; i < 3; i++) {
+            final int which = i;
+            Button b = new Button(this);
+            b.setAllCaps(false);
+            b.setText(names[i]);
+            b.setOnClickListener(v -> {
+                int a = text.getSelectionStart(), z = text.getSelectionEnd();
+                if (a < 0 || a == z) { info(tr("Select a part of the text first.","Najpierw zaznacz fragment treści.")); return; }
+                picks[which] = new AlertLearn.Pick(a,z);
+                if (which == 1) payeeFromTitle[0] = false;
+                // Colour what is marked and drop the selection, so the next long press selects a new word.
+                android.text.Editable shown = text.getText();
+                if (marks[which] != null) shown.removeSpan(marks[which]);
+                marks[which] = new android.text.style.BackgroundColorSpan(MARK_COLORS[which]);
+                shown.setSpan(marks[which],a,z,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                android.text.Selection.setSelection(shown,z);
+                show.run();
+            });
+            form.addView(b);
+        }
+        Button byTitle = new Button(this);
+        byTitle.setAllCaps(false);
+        byTitle.setText(tr("Payee = notification title","Płatnik = tytuł powiadomienia"));
+        byTitle.setOnClickListener(v -> {
+            payeeFromTitle[0] = true;
+            picks[1] = null;
+            sameTitle.setChecked(false);
+            show.run();
+        });
+        form.addView(byTitle);
+        RadioGroup direction = new RadioGroup(this);
+        RadioButton out = new RadioButton(this);
+        out.setText(tr("Expense","Wydatek"));
+        out.setId(android.view.View.generateViewId());
+        RadioButton in = new RadioButton(this);
+        in.setText(tr("Income","Wpływ"));
+        in.setId(android.view.View.generateViewId());
+        direction.addView(out);
+        direction.addView(in);
+        direction.check(out.getId());
+        form.addView(direction);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(form);
+        editor(tr("Learn from a notification","Naucz z powiadomienia"),scroll,() -> {
+            if (picks[1] == null && !payeeFromTitle[0]) throw new JSONException(tr("Mark the payee or choose the title.","Zaznacz płatnika albo wybierz tytuł."));
+            AlertLearn.Learned learned = AlertLearn.learn(title,!sameTitle.isChecked(),body,kind,picks[0],picks[1],picks[2],
+                direction.getCheckedRadioButtonId() == in.getId());
+            AlertProfile.Hit h = learned.hit;
+            new AlertDialog.Builder(this).setTitle(tr("The rule reads","Reguła odczytuje"))
+                .setMessage(("in".equals(h.direction) ? "+" : "−") + h.amount + " " + h.currency + "\n" + h.payee
+                    + (h.account.isEmpty() ? "" : "\n" + tr("Account","Konto") + " · " + h.account)
+                    + "\n\n" + tr("Save it? Later notifications of the same layout will be recognized.",
+                    "Zapisać? Kolejne powiadomienia o tym samym układzie będą rozpoznawane."))
+                .setNegativeButton(tr("Edit","Popraw"),null)
+                .setPositiveButton(tr("Save rule","Zapisz regułę"),(d,n) -> {
+                    try { learnSave(pkg,label,learned.rule); } catch (Exception e) { problem(e); }
+                }).show();
+        });
+    }
+
+    /** Amount green, payee blue, account grey: readable on both themes behind dark text. */
+    private static final int[] MARK_COLORS = {0x6643A047, 0x661E88E5, 0x66909090};
+
+    private static String part(String body, AlertLearn.Pick p) {
+        return p == null ? "—" : tr("“","„") + body.substring(p.start,p.end).trim() + "”";
+    }
+
+    private void learnSave(String pkg, String label, JSONObject rule) throws JSONException {
+        if (store.contains("profile/" + pkg)) {
+            JSONObject copy = new JSONObject(profile(pkg).data.toString());
+            JSONArray rules = copy.getJSONArray("rules");
+            if (rules.length() >= 32) throw new JSONException(tr("A profile has at most 32 rules.","Profil ma najwyżej 32 reguły."));
+            rules.put(rule);
+            save(copy,false);
+        } else {
+            // Checked on its own example: the new profile starts switched on and keeps its operations in the drawer.
+            JSONObject created = new JSONObject().put("version",1).put("name",label).put("package",pkg).put("rules",new JSONArray().put(rule));
+            new AlertProfile(created.toString());
+            store.edit().putString("profile/" + pkg,created.toString()).putBoolean("on/" + pkg,true).putBoolean("inbox/" + pkg,true).remove(CONFIRM + pkg).apply();
+            AlertProfileListener.clear(pkg);
+            details(pkg);
+        }
+        int handled = UnknownAlerts.prune(this,profile(pkg));
+        info(tr("Rule saved.","Reguła zapisana.") + (handled == 0 ? "" : " " + tr("Recognized notifications moved to the expenses in “To review”: ","Rozpoznane powiadomienia przeniesiono do wydatków w „Do przejrzenia”: ") + handled));
+    }
+
+    private static JSONObject example() throws JSONException {
+        return new JSONObject().put("title","Payment").put("body","any").put("direction","out").put("currency","PLN")
+            .put("amount","Amount: {value}").put("payee","Merchant: {value}").put("sign","unsigned");
+    }
+
+    private void newProfile() {
+        LinearLayout form = column();
+        EditText name = field(form,tr("Profile name","Nazwa profilu"),"");
+        EditText pkg = field(form,tr("Android package","Pakiet Androida"),"");
+        Button pick = new Button(this);
+        pick.setText(tr("Choose installed application","Wybierz zainstalowaną aplikację"));
+        form.addView(pick);
+        pick.setOnClickListener(v -> {
+            List<ResolveInfo> apps = getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0);
+            apps.sort(new ResolveInfo.DisplayNameComparator(getPackageManager()));
+            List<String> labels = new ArrayList<>();
+            for (ResolveInfo app : apps) labels.add(app.loadLabel(getPackageManager()) + "\n" + app.activityInfo.packageName);
+            new AlertDialog.Builder(this).setItems(labels.toArray(new String[0]),(d,n) -> {
+                pkg.setText(apps.get(n).activityInfo.packageName);
+                if (name.length() == 0) name.setText(apps.get(n).loadLabel(getPackageManager()));
+            }).show();
+        });
+        editor(tr("New profile","Nowy profil"),form,() -> {
+            String id = pkg.getText().toString().trim();
+            if (store.contains("profile/" + id)) throw new JSONException(tr("Package already has a profile","Pakiet ma już profil"));
+            save(new JSONObject().put("version",1).put("name",name.getText().toString().trim()).put("package",id)
+                .put("rules",new JSONArray().put(example())),true);
+        });
+    }
+
+    private android.widget.Spinner choices(LinearLayout form, String label, String[] values, String[] labels, String current) {
+        label(form,label);
+        Spinner spinner = new Spinner(this);
+        spinner.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        spinner.setSelection(Math.max(0,Arrays.asList(values).indexOf(current)));
+        form.addView(spinner);
+        return spinner;
+    }
+
+    private void editRule(AlertProfile p, int index) {
+        try {
+            JSONObject rule = index < 0 ? example() : p.rules.getJSONObject(index);
+            LinearLayout form = column();
+            label(form,tr("Replace the variable part of a line with {value}. Leave optional fields empty.",
+                "Zastąp zmienną część wiersza przez {value}. Pola opcjonalne możesz zostawić puste."));
+            android.view.View[] inputs = new android.view.View[AlertProfile.FIELDS.length];
+            String[][] options = new String[inputs.length][];
+            for (int i = 0; i < inputs.length; i++) {
+                String k = AlertProfile.FIELDS[i], value = rule.optString(k), title = tr(LABEL_EN[i],LABEL_PL[i]);
+                String[] labels = null;
+                if ("currency".equals(k)) {
+                    AutoCompleteTextView input = (AutoCompleteTextView)field(form,title,value);
+                    input.setThreshold(1);
+                    input.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,AlertMoney.codes()));
+                    Button browse = new Button(this);
+                    browse.setAllCaps(false);
+                    browse.setText(tr("Choose currency…","Wybierz walutę…"));
+                    form.addView(browse);
+                    browse.setOnClickListener(v -> {
+                        String[] codes = AlertMoney.codes().toArray(new String[0]);
+                        new AlertDialog.Builder(this).setTitle(title).setItems(codes,(d,n) -> input.setText(codes[n])).show();
+                    });
+                    inputs[i] = input;
+                    continue;
+                } else if ("digits".equals(k)) {
+                    options[i] = new String[]{"auto","0","1","2","3","4"};
+                    labels = new String[]{tr("Automatic","Automatycznie"),"0","1","2","3","4"};
+                } else if ("decimal".equals(k)) {
+                    options[i] = new String[]{"auto",".",","};
+                    labels = new String[]{tr("Automatic","Automatycznie"),".",","};
+                } else if ("body".equals(k)) {
+                    options[i] = AlertProfile.BODIES;
+                    labels = new String[]{tr("All text variants","Wszystkie warianty"),tr("Short text","Krótki tekst"),tr("Expanded text","Rozwinięty tekst"),tr("Text lines","Wiersze tekstu"),tr("Subtext","Podtekst")};
+                } else if ("direction".equals(k)) {
+                    options[i] = new String[]{"out","in"};
+                    labels = new String[]{tr("Expense","Wydatek"),tr("Income","Wpływ")};
+                } else if ("sign".equals(k)) {
+                    options[i] = new String[]{"unsigned","positive","negative","any"};
+                    labels = new String[]{tr("Without sign","Bez znaku"),"+","−",tr("Any","Dowolny")};
+                }
+                inputs[i] = labels == null ? field(form,title,value) : choices(form,title,options[i],labels,value);
+            }
+            if (index >= 0 && p.rules.length() > 1) {
+                Button remove = new Button(this);
+                remove.setText(tr("Remove this rule","Usuń tę regułę"));
+                form.addView(remove);
+                remove.setOnClickListener(v -> confirm(tr("Remove this rule?","Usunąć tę regułę?"),rule.optString("title"),() -> {
+                    try { JSONObject copy = new JSONObject(p.data.toString()); copy.getJSONArray("rules").remove(index); save(copy,false);
+                        if (form.getTag() instanceof AlertDialog) ((AlertDialog)form.getTag()).dismiss();
+                    } catch (Exception e) { problem(e); }
+                }));
+            }
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(form);
+            form.setTag(editor(tr("Recognition rule","Reguła rozpoznawania"),scroll,() -> {
+                // Start from the stored rule so keys the form does not show (the masked "example") survive an edit.
+                JSONObject updated = new JSONObject(rule.toString());
+                for (int i = 0; i < inputs.length; i++) {
+                    String value = options[i] == null ? ((EditText)inputs[i]).getText().toString().trim()
+                        : options[i][((Spinner)inputs[i]).getSelectedItemPosition()];
+                    updated.remove(AlertProfile.FIELDS[i]);
+                    if (!value.isEmpty()) updated.put(AlertProfile.FIELDS[i],value);
+                }
+                JSONObject copy = new JSONObject(p.data.toString());
+                copy.getJSONArray("rules").put(index < 0 ? p.rules.length() : index,updated);
+                save(copy,false);
+            }));
+        } catch (Exception e) { problem(e); }
+    }
+
+    private void test(AlertProfile p) {
+        LinearLayout form = column();
+        EditText title = field(form,tr("Android title","Tytuł z Androida"),p.rules.optJSONObject(0).optString("title"));
+        EditText body = field(form,tr("Sample transaction text","Przykładowa treść operacji"),"");
+        body.setSingleLine(false);
+        body.setMinLines(3);
+        Spinner kind = choices(form,tr("Paste into field","Wklej jako pole"),AlertProfile.BODIES,
+            new String[]{tr("Try all","Wypróbuj wszystkie"),"text","bigText","textLines","subText"},"any");
+        editor(tr("Try without saving","Próba bez zapisu"),form,() -> {
+            String[] bodies = {"","","",""};
+            int selected = kind.getSelectedItemPosition();
+            if (selected == 0) Arrays.fill(bodies,body.getText().toString());
+            else bodies[selected - 1] = body.getText().toString();
+            message(tr("Result","Wynik"),result(p.read(new String[]{title.getText().toString()},bodies)));
+        });
+    }
+
+    private String result(AlertProfile.Hit h) {
+        if (h == null) return tr("No unambiguous match. Check the title, currency, templates and sign.","Brak jednoznacznego wyniku. Sprawdź tytuł, walutę, wzory i znak.");
+        return ("in".equals(h.direction) ? "+":"−") + h.amount + " " + h.currency + "\n" + h.payee
+            + (h.account.isEmpty() ? "" : "\n" + tr("Account","Konto") + " · " + h.account)
+            + (h.memo.isEmpty() ? "" : "\n" + h.memo) + (h.date.isEmpty() ? "" : "\n" + h.date)
+            + AlertMappings.preview(this,selected,h);
+    }
+
+    private void inspect(AlertProfile p) {
+        AlertProfileListener.Sample s = AlertProfileListener.sample(p.source);
+        StringBuilder text = new StringBuilder();
+        if (s != null) {
+            if (s.titles != null) {
+                String[] fields = {"title","title.big","text","bigText","textLines","subText"};
+                String[] values = {s.titles[0],s.titles[1],s.bodies[0],s.bodies[1],s.bodies[2],s.bodies[3]};
+                for (int i = 0; i < fields.length; i++) if (!values[i].isEmpty()) text.append(fields[i]).append("\n").append(values[i]).append("\n\n");
+            }
+            text.append(result(s.hit));
+        } else text.append(tr("No recent sample.","Brak ostatniej próbki."));
+        text.append("\n\n").append(tr("Capture the next alert from this app to see its Android fields for five minutes.",
+            "Przechwyć kolejny alert tej aplikacji, aby przez pięć minut zobaczyć jego pola Androida."));
+        AlertDialog.Builder box = new AlertDialog.Builder(this).setTitle(tr("Received fields","Odebrane pola")).setMessage(text)
+            .setNegativeButton(tr("Cancel", "Anuluj"),null);
+        if (enabled(p.source) && AlertProfileListener.connected) box.setPositiveButton(tr("Capture next","Przechwyć kolejny"),(d,n) -> {
+            AlertProfileListener.request(p.source);
+            info(tr("Waiting for one alert","Oczekiwanie na jeden alert"));
+        });
+        box.show();
+    }
+
+    void page(String title) {
+        setTitle(title);
+        ScrollView scroll = new ScrollView(this);
+        list = column();
+        scroll.addView(list);
+        setContentView(scroll);
+    }
+    LinearLayout column() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        int px = Math.round(14 * getResources().getDisplayMetrics().density);
+        col.setPadding(px,px,px,px);
+        return col;
+    }
+    void heading(String text) { TextView v = label(list,text); v.setTextSize(20); }
+    void note(String text) { label(list,text); }
+    private TextView label(LinearLayout parent, String text) {
+        TextView v = new TextView(this);
+        v.setText(text);
+        parent.addView(v);
+        return v;
+    }
+    EditText field(LinearLayout parent, String hint, String value) {
+        label(parent,hint);
+        AutoCompleteTextView input = new AutoCompleteTextView(this);
+        input.setSingleLine(true);
+        input.setText(value);
+        parent.addView(input);
+        return input;
+    }
+    void action(String text, Runnable run) {
+        Button b = new Button(this);
+        b.setAllCaps(false);
+        b.setText(text);
+        b.setOnClickListener(v -> run.run());
+        list.addView(b);
+    }
+    interface Change { void run() throws Exception; }
+    private AlertDialog editor(String title, android.view.View form, Change change) {
+        AlertDialog box = new AlertDialog.Builder(this).setTitle(title).setView(form)
+            .setNegativeButton(tr("Cancel", "Anuluj"),null).setPositiveButton("OK",null).create();
+        box.show();
+        box.getButton(-1).setOnClickListener(v -> {
+            try { change.run(); box.dismiss(); } catch (Exception e) { problem(e); }
+        });
+        return box;
+    }
+    private void confirm(String title, String detail, Runnable run) {
+        new AlertDialog.Builder(this).setTitle(title).setMessage(detail).setPositiveButton("OK",(d,i) -> run.run())
+            .setNegativeButton(tr("Cancel", "Anuluj"),null).show();
+    }
+    private void message(String title, String text) { new AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton("OK",null).show(); }
+    void problem(Exception error) { message(tr("Check settings or file","Sprawdź ustawienia lub plik"),error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()); }
+    void info(String text) { Toast.makeText(this,text,Toast.LENGTH_LONG).show(); }
+}

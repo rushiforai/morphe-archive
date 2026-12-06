@@ -24,7 +24,7 @@ Data comes from the public [Arctic Shift](https://arctic-shift.photon-reddit.com
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.4.2](https://github.com/DrTron1c/reddit-user-insights/releases/tag/v1.4.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
+> **[v1.4.3](https://github.com/DrTron1c/reddit-user-insights/releases/tag/v1.4.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
 <summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -33,8 +33,8 @@ Data comes from the public [Arctic Shift](https://arctic-shift.photon-reddit.com
 
 **🎯 Supported versions:**
 
-| 2026.48.1 | 2026.46.0 | 2026.45.0 | 2026.44.0 | 2026.40.0 |
-| :---: | :---: | :---: | :---: | :---: |
+| 2026.48.2 | 2026.48.1 | 2026.46.0 | 2026.45.0 | 2026.44.0 | 2026.40.0 |
+| :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|

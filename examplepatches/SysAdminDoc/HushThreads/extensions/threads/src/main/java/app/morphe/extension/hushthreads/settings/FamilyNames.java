@@ -21,6 +21,7 @@ package app.morphe.extension.hushthreads.settings;
 public final class FamilyNames {
     public static final String HIDE_ADS = "Hide ads";
     public static final String HIDE_SUGGESTED_USERS = "Hide suggested users";
+    public static final String HIDE_INTEREST_PROMPTS = "Hide interest prompts";
     public static final String RETURN_REFRESH = "Block background-return feed refresh";
     public static final String VIDEO_AUTOPLAY = "Disable video autoplay";
     public static final String MAX_IMAGE_QUALITY = "Max image quality";
@@ -34,6 +35,9 @@ public final class FamilyNames {
     public static final String HEADER_LOGO = "HushThreads header logo";
     public static final String CUSTOM_FONT = "Custom font";
     public static final String HIDE_INSTAGRAM_BUTTON = "Hide the Instagram button";
+    public static final String HIDE_CREATE_GROUP_BUTTON = "Hide the Create group button";
+    public static final String HIDE_ACTIVITY_BADGE = "Hide the Activity badge";
+    public static final String FLOATING_TAB_BAR = "Floating tab bar";
     public static final String HIDE_GHOST_POST_BUBBLES = "Hide ghost post bubbles";
     public static final String HIDE_POST_BUTTONS = "Hide post buttons";
     public static final String FULL_SIZE_PROFILE_PICTURES = "Full size profile pictures";

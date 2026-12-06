@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+* **Docs:** The README's install steps drop the notes about 0.4.0's older PineDrama and Manager versions now that 0.5.0 is out.
+
+## 0.5.0 (2026-12-05)
+
+### Features
+
+* HushPine's settings have a new look, the same one the other Hush apps use. Categories sit on cards in five groups, each with a colored icon, and every category opens its own page with Search and chips to jump between pages. When a change needs a restart, a green `Tap to apply changes` button shows under the settings. A short notice at the top says what TikTok, which makes PineDrama, can see. For switches that change how PineDrama looks, the `?` help sheet shows a small before and after picture.
+
+### Changes
+
+* Retargeted to PineDrama 48.0.4 (version code 2024800040). All 103 patches apply to it. 48.0.3 isn't a target anymore, so update PineDrama before you repatch.
+* The patches are built with Morphe patcher 2.8.2, which stable Morphe Manager 2.10.2 and morphe-desktop 2.6.3 ship with. This bundle needs Manager 2.10.2 or newer, or morphe-desktop 2.6.3 on a computer. Older Managers won't load it.
+* **Tooling:** `patches-list.json` names each option's type again (like `kotlin.Boolean`). Patcher 2.7 stopped bringing kotlin-reflect, so the list generator gets its own copy and the bundle stays without it.
+* **Tooling:** The release notes, Morphe Manager's change list and What's new leave out bullets labeled `Tooling` or `Docs`. Those stay in this file only.
+
+### Bug Fixes
+
+* `Show the progress bar` didn't apply with Morphe Manager 2.10 and newer. It applies again.
+* Dubbed dramas could stutter, or stall on a muted sound icon, after 0.3.0 and 0.4.0 added PineDrama's original voices as an extra sound track. That track has its own switch now, `Original voices on dubbed copies` under Playback. It starts off, so dubbed dramas play smoothly again like they did in 0.2.0. Turn it on along with `Force original dub` if you want the original voices.
+
 ## 0.4.0 (2026-11-28)
 
 ### Changes

@@ -1,7 +1,8 @@
 package app.morphe.patches.all.boot
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -21,7 +22,7 @@ private fun childElements(parent: Element, tag: String): List<Element> {
 }
 
 @Suppress("unused")
-val disableBootStartPatch = resourcePatch(
+val disableBootStartPatch = patch(
     name = "Disable boot start-up",
     description = "Prevents auto-start on boot.",
     default = false,

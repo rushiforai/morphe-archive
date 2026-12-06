@@ -96,21 +96,25 @@ public final class GboardSettingsGroupingTest {
                         + "GboardKeyboardLayoutSettingsGroupFeature.java");
 
         assertInOrder(registrySource,
-                "new GboardAmoledDarkKeyboardSettingsFeature(context)",
                 "new GboardSwiftKeySettingsFeature(context)",
                 "new GboardKeyboardAppearanceSettingsGroupFeature(context)",
                 "new GboardKeyboardLayoutSettingsGroupFeature(context)",
                 "new GboardKeyboardToolsSettingsGroupFeature(context)",
                 "new GboardAtMentionSettingsFeature(context)",
-                "new GboardLauncherIconSettingsFeature(context)",
+                "new GboardRamblerEnhancementsSettingsFeature(context)",
                 "new GboardAiVoiceSettingsGroupFeature(context)",
                 "new GboardLanguageModelSettingsFeature(context)",
                 "new GboardClipboardSettingsFeature()",
                 "new GboardLanFtpSettingsFeature(context)",
                 "new GboardSettingsHomepageSettingsFeature()",
+                "new GboardLauncherIconSettingsFeature(context)",
                 "new GboardBackupRestoreSettingsFeature(context)",
                 "new GboardDeveloperOptionsSettingsFeature(context)");
+        Assert.assertFalse(
+                "AMOLED dark mode must live inside Appearance & Theme, not at top level",
+                registrySource.contains("GboardAmoledDarkKeyboardSettingsFeature"));
         assertInOrder(appearanceGroupSource.substring(appearanceGroupSource.indexOf("Arrays.asList(")),
+                "new GboardAmoledDarkKeyboardSettingsFeature(context)",
                 "new GboardFrostedGlassSettingsFeature(context)",
                 "new GboardCustomThemeSettingsFeature(context)",
                 "new GboardRoundedKeyboardSettingsFeature(context)",

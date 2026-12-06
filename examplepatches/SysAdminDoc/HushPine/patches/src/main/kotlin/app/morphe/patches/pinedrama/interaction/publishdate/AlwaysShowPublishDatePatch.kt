@@ -98,7 +98,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * Where the author row's post time text is ready: [insertAt] is the first instruction past
  * PineDrama's empty check of [textRegister], and [itemRegister] holds the video's Aweme there.
  * [formatters] counts the date formatters whose text can reach it. When the method reuses the
- * item's register on the way (48.0.3), [paramsRegister] is the item params parameter, which
+ * item's register on the way (48.0.4), [paramsRegister] is the item params parameter, which
  * nothing writes, and [itemRegister] is a free one the hook reads the Aweme into first.
  */
 internal data class PostTimeSite(
@@ -119,8 +119,8 @@ internal data class PostTimeSite(
  *
  * The hook reads the item from the register the time was asked of, so every path into the hook
  * has to come through that call with nothing writing the register on the way, and nothing may
- * jump straight to the hooked instruction, which would skip it. 48.0.3 reuses that register on
- * one path, so there the hook asks the item params parameter for its Aweme instead.
+ * jump straight to the hooked instruction, which would skip it. 48.0.4 writes the time itself
+ * over that register, so there the hook asks the item params parameter for its Aweme instead.
  */
 internal fun Method.postTimeSite(): PostTimeSite {
     val flow = ControlFlow.of(this)

@@ -12,7 +12,8 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/nicovideo/SwipeFullsc
  * While the video area is long-pressed, the playback speed is temporarily
  * raised to 2.0x; releasing restores the previous speed. The extension
  * observes touches at the Window level (nothing in the app is replaced)
- * and drives the app's own player core (c5a.o + c5a.a(), the same state
+ * and drives the app's own player core (its speed field + apply method,
+ * resolved reflectively by the extension, the same state
  * the app's speed setting writes), so the comment clock, which reads the
  * same speed value, stays in sync. The speed is NOT persisted to the
  * app's settings.

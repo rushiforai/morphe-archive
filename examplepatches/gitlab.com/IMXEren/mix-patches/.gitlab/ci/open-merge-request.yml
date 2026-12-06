@@ -1,6 +1,6 @@
 open_merge_request:
   stage: automate
-  image: alpine:3.24
+  image: alpine:3.25
   needs: []
   rules:
     - if: '$CI_COMMIT_BRANCH == "dev" && $CI_PIPELINE_SOURCE == "push"'

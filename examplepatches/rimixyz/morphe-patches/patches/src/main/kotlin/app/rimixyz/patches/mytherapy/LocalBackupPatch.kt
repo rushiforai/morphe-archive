@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_MYTHERAPY
+import app.rimixyz.patches.shared.verifyTarget
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -28,7 +29,7 @@ private const val LABEL_PT = "Backup e Restauração Local"
  * Adiciona backup local (.zip), restauração a frio com rollback e importação do histórico CSV
  * oficial ("MyTherapy Archive.csv") diretamente na tela de Configurações do MyTherapy.
  *
- * Arquitetura confirmada nos DEX de MyTherapy 4.16.2 / versionCode 4016002:
+ * Arquitetura confirmada nos DEX de MyTherapy 4.18.3 / versionCode 4018003:
  *  - Todos os bancos Room3 do app usam BundledSQLiteDriver (SQLite sem SQLCipher); apenas o SDK
  *    SmartPilot/Ypsomed usa SQLCipher (smssdk.db) e fica fora do backup portátil.
  *  - O rótulo localizado é anexado ao final dos arquivos .cvr de Compose Resources (sem deslocar
@@ -51,7 +52,7 @@ val localBackupPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        verifyMyTherapyTarget()
+        verifyTarget(COMPATIBILITY_MYTHERAPY)
 
         // 1. Anexa o rótulo localizado ao final dos .cvr de Compose Resources sem alterar offsets existentes.
         val (enOffset, enSize) = appendCvrString(CVR_ASSET_EN, CVR_KEY, LABEL_EN)

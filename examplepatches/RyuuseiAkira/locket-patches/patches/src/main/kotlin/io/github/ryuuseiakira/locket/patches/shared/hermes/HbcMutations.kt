@@ -147,6 +147,13 @@ sealed interface HermesMutation {
             get() = "GuardChatReadReceipts($configKey)"
     }
 
+    data class GhostMomentManualView(
+        val configKey: String = "android_mark_moment_as_viewed",
+    ) : HermesMutation {
+        override val label: String
+            get() = "GhostMomentManualView($configKey)"
+    }
+
     data class UnlockUnsendAndDelete(
         val configKey: String = "android_unsend_message_enabled",
         val skipConfirmation: Boolean = false,
@@ -257,6 +264,68 @@ sealed interface HermesMutation {
     ) : HermesMutation {
         override val label: String
             get() = "FilterSnapshotFallbackCatch($configKey)"
+    }
+
+    data class ZoomTapStops(
+        val configKey: String = "neutralZoom",
+        val defaultStops: List<Double> = listOf(0.5, 1.0, 2.0, 3.0),
+        val stopsValueKey: String = "maxZoom",
+    ) : HermesMutation {
+        override val label: String
+            get() = "ZoomTapStops($configKey,stops=${defaultStops.joinToString(",")})"
+    }
+
+    data class ExactTimestamps(
+        val configKey: String = "createdAtString",
+        val use24Hour: Boolean = false,
+        val alwaysShowInChat: Boolean = false,
+        val hour12ValueKey: String = "hour12",
+        val alwaysShowInChatValueKey: String = "showsTimestamp",
+    ) : HermesMutation {
+        override val label: String
+            get() = "ExactTimestamps($configKey,24h=$use24Hour,chat=$alwaysShowInChat)"
+    }
+
+    data class AntiUnsend(
+        val configKey: String = "deletedMessageUids",
+        val showBadge: Boolean = true,
+        val badgeValueKey: String = "deletedAt",
+        val defaultModeCode: Int = 2,
+        val modeValueKey: String = "pendingDeletions",
+        val defaultRetentionHours: Int = 168,
+        val retentionValueKey: String = "ttl",
+        val vaultDataKey: String = "deletedMoment",
+    ) : HermesMutation {
+        override val label: String
+            get() = "AntiUnsend($configKey,mode=$defaultModeCode,ttl=${defaultRetentionHours}h,badge=$showBadge)"
+    }
+
+    data class CopyText(
+        val configKey: String = "getBodyText",
+    ) : HermesMutation {
+        override val label: String
+            get() = "CopyText($configKey)"
+    }
+
+    data object FullResAvatarSave : HermesMutation {
+        override val label: String
+            get() = "FullResAvatarSave"
+    }
+
+    data class VolumeZoomAndTimer(
+        val defaultStops: List<Double> = listOf(0.5, 1.0, 2.0, 3.0),
+    ) : HermesMutation {
+        override val label: String
+            get() = "VolumeZoomAndTimer(stops=${defaultStops.joinToString(",")})"
+    }
+
+    data class StreakNudgeSilencer(
+        val configKey: String = "streak_count",
+        val hideStreakCountersDefault: Boolean = false,
+        val hideStreakCountersValueKey: String = "enableStreakRecord",
+    ) : HermesMutation {
+        override val label: String
+            get() = "StreakNudgeSilencer($configKey,hideUi=$hideStreakCountersDefault)"
     }
 
     companion object {
@@ -381,8 +450,20 @@ object HermesPatcher {
                         add(stringIds.getValue("?anon_0_"))
                     }
                     is HermesMutation.GuardChatReadReceipts -> {
+                        add(stringIds.getValue(""))
                         add(stringIds.getValue("t7"))
+                        add(stringIds.getValue("t24"))
                         add(stringIds.getValue("?anon_0_"))
+                        add(stringIds.getValue("ConversationHeader"))
+                        add(stringIds.getValue("ConversationBaseHeader"))
+                        add(stringIds.getValue("ExistingGroupHeader"))
+                    }
+                    is HermesMutation.GhostMomentManualView -> {
+                        add(stringIds.getValue(""))
+                        add(stringIds.getValue("androidMarkMomentAsViewed"))
+                        add(stringIds.getValue("HistoryProvider"))
+                        add(stringIds.getValue("HistoryCellMetadata"))
+                        add(stringIds.getValue("ConversationBaseHeader"))
                     }
                     is HermesMutation.UnlockUnsendAndDelete -> {
                         add(stringIds.getValue("t25"))
@@ -420,6 +501,34 @@ object HermesPatcher {
                     is HermesMutation.GuardInitialCameraFacing -> add(stringIds.getValue("Home"))
                     is HermesMutation.ReturnTrueFromAsyncCaptureOverrides -> add(stringIds.getValue("applyCaptureOverrides"))
                     is HermesMutation.FilterSnapshotFallbackCatch -> add(stringIds.getValue("?anon_0_"))
+                    is HermesMutation.ZoomTapStops -> add(stringIds.getValue("getNextZoomValue"))
+                    is HermesMutation.ExactTimestamps -> {
+                        add(stringIds.getValue("shortDateString"))
+                        add(stringIds.getValue("createdAtString"))
+                        add(stringIds.getValue("getShortDateString"))
+                        add(stringIds.getValue("conversationsStateReducer"))
+                    }
+                    is HermesMutation.AntiUnsend -> {
+                        add(stringIds.getValue("ConversationsProvider"))
+                        add(stringIds.getValue("conversationsStateReducer"))
+                        add(stringIds.getValue("?anon_0_"))
+                    }
+                    is HermesMutation.CopyText -> {
+                        add(stringIds.getValue("DynamicAnimatedText"))
+                        add(stringIds.getValue("getBodyText"))
+                    }
+                    is HermesMutation.FullResAvatarSave -> {
+                        add(stringIds.getValue("AvatarV2InnerCircle"))
+                    }
+                    is HermesMutation.VolumeZoomAndTimer -> {
+                        add(stringIds.getValue("useVolumeKeys"))
+                        add(stringIds.getValue("Home"))
+                        add(stringIds.getValue(""))
+                    }
+                    is HermesMutation.StreakNudgeSilencer -> {
+                        add(stringIds.getValue("getAvailableNotificationSettings"))
+                        add(stringIds.getValue("getStreakConfig"))
+                    }
                 }
             }
         }
@@ -456,6 +565,8 @@ object HermesPatcher {
                         appliedSites.addAll(MomentSaveShareRewriter.applyUnlockMomentSavingAndSharing(doc, stringIds, m).sites)
                     is HermesMutation.GuardChatReadReceipts ->
                         appliedSites.addAll(ChatGhostRewriter.applyGuardChatReadReceipts(doc, stringIds, m).sites)
+                    is HermesMutation.GhostMomentManualView ->
+                        appliedSites.addAll(ChatGhostRewriter.applyGhostMomentManualView(doc, stringIds, m).sites)
                     is HermesMutation.UnlockUnsendAndDelete ->
                         appliedSites.addAll(UnsendDeleteRewriter.applyUnlockUnsendAndDelete(doc, stringIds, m).sites)
                     is HermesMutation.UnlockUnlimitedCaptions ->
@@ -484,6 +595,20 @@ object HermesPatcher {
                         appliedSites.addAll(CameraEnhancementsRewriter.applyReturnTrueFromAsyncCaptureOverrides(doc, stringIds, m).sites)
                     is HermesMutation.FilterSnapshotFallbackCatch ->
                         appliedSites.addAll(CameraEnhancementsRewriter.applyFilterSnapshotFallbackCatch(doc, stringIds, m).sites)
+                    is HermesMutation.ZoomTapStops ->
+                        appliedSites.addAll(Wave4HermesRewriter.applyZoomTapStops(doc, stringIds, m).sites)
+                    is HermesMutation.ExactTimestamps ->
+                        appliedSites.addAll(Wave4HermesRewriter.applyExactTimestamps(doc, stringIds, m).sites)
+                    is HermesMutation.AntiUnsend ->
+                        appliedSites.addAll(Wave4Phase2Rewriter.applyAntiUnsend(doc, stringIds, m).sites)
+                    is HermesMutation.CopyText ->
+                        appliedSites.addAll(Wave4Phase2Rewriter.applyCopyText(doc, stringIds, m).sites)
+                    is HermesMutation.FullResAvatarSave ->
+                        appliedSites.addAll(Wave4Phase2Rewriter.applyAvatarSave(doc, stringIds, m).sites)
+                    is HermesMutation.VolumeZoomAndTimer ->
+                        appliedSites.addAll(Wave4Phase2Rewriter.applyVolumeZoomAndTimer(doc, stringIds, m).sites)
+                    is HermesMutation.StreakNudgeSilencer ->
+                        appliedSites.addAll(Wave4Phase3Rewriter.applyStreakNudgeSilencer(doc, stringIds, m).sites)
                 }
             } catch (ex: RuntimeException) {
                 // Keep going so one patch run reports every incompatible patch at once; the partially
@@ -595,8 +720,46 @@ object HermesPatcher {
                     add("getConstants"); add(m.configKey)
                 }
                 is HermesMutation.GuardChatReadReceipts -> {
-                    add("t7"); add("active"); add("markAsRead"); add("conversation_uid")
-                    add("?anon_0_"); add("groupChatOp"); add("group_id"); add("setLastRead")
+                    add(""); add("t7"); add("t24"); add("?anon_0_")
+                    add("active"); add("markAsRead"); add("conversation_uid")
+                    add("groupChatOp"); add("group_id"); add("setLastRead"); add("lastReadAt"); add("unread")
+                    add("ConversationHeader"); add("useConversations"); add("conversations")
+                    add("useAuthState"); add("authUserId"); add("uid"); add("isRead"); add("latestMessage"); add("data")
+                    add("ConversationBaseHeader"); add("Header"); add("headerRight"); add("ic_vertical_ellipsis")
+                    add("avatarTitleSpacer"); add("titleSpinner"); add("useFriends"); add("useContacts"); add("HEADER_HEIGHT")
+                    add("navigation"); add("setParams"); add("route"); add("params")
+                    add("ExistingGroupHeader"); add("useGroupById"); add("isGroupMember"); add("useState")
+                    add("groupId"); add("userId"); add("createdAt")
+                    add("View"); add("TouchableOpacity"); add("LocketVectorDrawable"); add("resourceName"); add("tintColor")
+                    add("style"); add("onPress"); add("disabled"); add("opacity"); add("activeOpacity")
+                    add("hitSlop"); add("top"); add("bottom"); add("left"); add("right")
+                    add("width"); add("height"); add("padding"); add("WHITE"); add("default")
+                    add("jsx"); add("children"); add("bind"); add("ic_eye"); add("ic_eye_slash")
+                    add("type"); add("id"); add("set"); add("timestamp"); add("actions"); add("Date"); add("now")
+                    add("markMomentAsViewed"); add("addViewedMoment"); add("momentUid"); add("android_mark_moment_as_viewed")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.GhostMomentManualView -> {
+                    add(""); add("androidMarkMomentAsViewed"); add("markMomentAsViewed")
+                    add("addViewedMoment"); add("momentUid"); add("HistoryProvider"); add("viewedMomentUids")
+                    add("historyDispatchV2"); add("includes"); add("HistoryCellMetadata"); add("itsMe"); add("canonical_uid")
+                    add("groupId"); add("firstName"); add("senderFirstName"); add("senderUserId"); add("groupName")
+                    add("createdAt"); add("showGoldBadge"); add("showCelebrityBadge")
+                    add("profilePictureUrl"); add("captionOverlay"); add("group_id"); add("user")
+                    add("ConversationBaseHeader"); add("headerRight"); add("ic_vertical_ellipsis")
+                    add("avatarTitleSpacer"); add("titleSpinner"); add("useFriends"); add("useContacts"); add("HEADER_HEIGHT")
+                    add("markAsRead"); add("read_receipts"); add("conversation_uid"); add("conversations"); add("data")
+                    add("group_id"); add("lastReadAt"); add("unread"); add("navigation"); add("setParams")
+                    add("actions"); add("timestamp"); add("Date"); add("now")
+                    add("useState"); add("TouchableOpacity"); add("LocketVectorDrawable")
+                    add("resourceName"); add("tintColor"); add("style"); add("onPress"); add("disabled")
+                    add("opacity"); add("activeOpacity"); add("hitSlop"); add("top"); add("bottom"); add("left"); add("right")
+                    add("width"); add("height"); add("padding"); add("marginLeft")
+                    add("WHITE"); add("WHITE40"); add("default")
+                    add("jsx"); add("jsxs"); add("View"); add("flexDirection"); add("row")
+                    add("alignItems"); add("center"); add("justifyContent"); add("children")
+                    add("bind"); add("ic_eye"); add("ic_eye_slash"); add("type"); add("id"); add("set")
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
                 }
@@ -706,6 +869,98 @@ object HermesPatcher {
                     add("takeSnapshotFallback"); add("message"); add("Camera is not ready for a snapshot")
                     add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
                     add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.ZoomTapStops -> {
+                    add("getNextZoomValue")
+                    add(m.stopsValueKey)
+                    add("string"); add("JSON"); add("parse")
+                    add("Array"); add("isArray"); add("length")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.ExactTimestamps -> {
+                    add("shortDateString"); add("createdAtString"); add("getShortDateString")
+                    add("conversationsStateReducer")
+                    add("isValid"); add("DateTime"); add("now"); add("then"); add("diff")
+                    add("a few seconds"); add("minus"); add("minutes"); add("weeks"); add("just_now")
+                    add("hasSame"); add("day"); add("year"); add("as"); add("days")
+                    add("toLocaleString"); add("hour"); add("minute"); add("hour12")
+                    add("weekday"); add("month"); add("2-digit"); add("short"); add("numeric")
+                    add("showsTimestamp"); add("createdAt"); add("conversations"); add("deletedMessageUids")
+                    add(m.hour12ValueKey); add(m.alwaysShowInChatValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.AntiUnsend -> {
+                    add("ConversationsProvider"); add("useAuthState"); add("authUserId")
+                    add("conversationsStateReducer"); add("?anon_0_")
+                    add("deletedMessageUids"); add("showsTimestamp"); add("pendingDeletions")
+                    add("conversations"); add("messages"); add("latestMessage"); add("isRead"); add("changedConversations")
+                    add("fromSnapshot"); add("snapshotWindowOldestTimestamp")
+                    add("uid"); add("messageUid"); add("sender"); add("createdAt"); add("reactions")
+                    add("findIndex"); add("splice"); add("push"); add("sort"); add("slice"); add("length")
+                    add("body"); add("string"); add("startsWith"); add("number")
+                    add("Object"); add("assign"); add("Date"); add("now")
+                    add("locket"); add(":"); add("unsend"); add("VolumeKeyModule"); add("addListener")
+                    add("op"); add("c"); add("m"); add("u"); add("t"); add("d"); add("s"); add("id"); add("list"); add("data")
+                    add("select"); add("from"); add("where"); add("and"); add("eq"); add("or"); add("gte")
+                    add("groupId"); add("isNull"); add("deletedAt"); add("orderBy"); add("desc")
+                    add("sentAt"); add("limit"); add("reachedBeginning"); add("bodyJson")
+                    add("JSON"); add("parse"); add("stringify"); add("type"); add("text"); add("content")
+                    add("["); add("removed"); add("]"); add(" "); add("")
+                    add(m.badgeValueKey); add(m.modeValueKey); add(m.retentionValueKey); add(m.vaultDataKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.CopyText -> {
+                    add("DynamicAnimatedText"); add("getBodyText")
+                    add("isAnimated"); add("children"); add("Text"); add("FadeIn"); add("FadeOut")
+                    add("type"); add("text"); add("content"); add("moment"); add("caption"); add("")
+                    add("string"); add("onLongPress"); add("locket"); add(":"); add("copy")
+                    add("VolumeKeyModule"); add("addListener"); add("apply"); add("bind")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants"); add(m.configKey)
+                }
+                is HermesMutation.FullResAvatarSave -> {
+                    add("AvatarV2InnerCircle")
+                    add("contactOrUser"); add("profile_picture_url"); add("LocketVectorDrawable")
+                    add("Image"); add("uri"); add("source"); add("jsx"); add("View")
+                    add("onTouchStart"); add("children"); add("string"); add("locket"); add(":"); add("avatar")
+                    add("VolumeKeyModule"); add("addListener"); add("apply"); add("bind")
+                    add("__turboModuleProxy"); add("nativeModuleProxy")
+                }
+                is HermesMutation.VolumeZoomAndTimer -> {
+                    add(""); add("useVolumeKeys"); add("Home")
+                    add("onPress"); add("onLongPressStart"); add("onLongPressEnd"); add("useEffect")
+                    add("VolumeKeyEvent"); add("press"); add("longPressStart"); add("longPressEnd")
+                    add("type"); add("key"); add("value"); add("timer"); add("zoom"); add("countdown")
+                    add("fire"); add("end")
+                    add("useZoom"); add("useCameraDevice"); add("useSharedValue"); add("CameraZoomOverlay")
+                    add("onCameraTypeChange")
+                    add("onStartRecording"); add("onStopRecording")
+                    add("putCenterCircleInRecordingMode"); add("handleStartVideoRecording")
+                    add("useImperativeHandle"); add("reset"); add("startLongPress")
+                    add("releaseLongPressFromTimeout"); add("CAPTURE_BUTTON_SHOULD_RESET")
+                    add("HomeCameraType"); add("VIDEO"); add("isRecording")
+                    add("hardware-tap"); add("software-long-press"); add("hardware-long-press")
+                    add("current"); add("tap")
+                    add("up"); add("down"); add("minZoom"); add("maxZoom"); add("set"); add("withTiming")
+                    add("duration"); add("string"); add("JSON"); add("parse"); add("Array"); add("isArray")
+                    add("length")
+                    add("locket"); add(":"); add("VolumeKeyModule"); add("addListener")
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
+                }
+                is HermesMutation.StreakNudgeSilencer -> {
+                    add("getAvailableNotificationSettings"); add("androidNotificationPreferences")
+                    add("new_moments"); add("memory_moments"); add("rollcall_prompt")
+                    add("new_rollcall_posts"); add("daily_reminder"); add("live_activities")
+                    add("getStreakConfig"); add("streak_config"); add("enabled")
+                    add("enableStreakRecord"); add("minimumDisplayCount")
+                    add("widgetStreakVisibilitySettingEnabled"); add("calendarMinimumStreakVisualizationCount")
+                    add(m.configKey); add(m.hideStreakCountersValueKey)
+                    add("__turboModuleProxy"); add("nativeModuleProxy"); add("RNFBConfigModule")
+                    add("getConstants")
                 }
             }
         }

@@ -95,15 +95,22 @@ class ChangePackageNameFixtureTest {
     fun `each declared build's reCAPTCHA reports the package through the extension`() {
         for (build in Fixtures.declaredBuilds()) {
             val sdk = recaptcha(build)
-            val stock = sdk.flatMap { type -> type.methods.flatMap { method -> packageReads(method).map { Triple(method, it, reportsIt(method, it)) } } }
+            val types = sdkTypes(build)
+            val stock = sdk.flatMap { type -> type.methods.flatMap { method -> packageReads(method).map { Triple(method, it, reportsIt(types, method, it)) } } }
             val reports = stock.count { it.third }
             assertTrue("${build.name}: reCAPTCHA reports the package nowhere", reports > 0)
             assertTrue("${build.name}: reCAPTCHA looks the app up nowhere", stock.any { !it.third })
             assertTrue(
                 "${build.name}: no request field outside the SDK's package gets the package",
-                stock.any { (method, at, report) -> report && !method.definingClass.startsWith(SDK) && fieldSet(method, at) },
+                stock.any { (method, at, report) -> report && !method.definingClass.startsWith(SDK) && fieldSet(types, method, at) },
             )
-            val context = PatchContexts.of(ExtensionDex.classes() + sdk)
+            // The senders, the request classes a package is set on, and what each extends, so the patch
+            // can tell they're reCAPTCHA's.
+            val senders = stock.filter { it.third }.flatMap { (method, at) ->
+                listOfNotNull(method.definingClass, handedTo(method, at)?.second?.definingClass)
+            }
+            val support = FixtureDex.classes(build, ancestry(build, senders.toSet()) - sdk.map { it.type }.toSet()).values
+            val context = PatchContexts.of(ExtensionDex.classes() + sdk + support)
             assertEquals(build.name, reports, context.reportPinterestToRecaptcha())
             for ((method, at, report) in stock) {
                 val register = (method.implementation!!.instructions.toList()[at] as FiveRegisterInstruction).registerC
@@ -127,7 +134,8 @@ class ChangePackageNameFixtureTest {
     @Test
     fun `reCAPTCHA's package lookups alone give the patch nothing`() {
         for (build in Fixtures.declaredBuilds()) {
-            val lookups = recaptcha(build).filter { type -> type.methods.none { method -> packageReads(method).any { reportsIt(method, it) } } }
+            val types = sdkTypes(build)
+            val lookups = recaptcha(build).filter { type -> type.methods.none { method -> packageReads(method).any { reportsIt(types, method, it) } } }
             assertTrue("${build.name}: reCAPTCHA looks the app up nowhere", lookups.isNotEmpty())
             assertEquals(build.name, 0, PatchContexts.of(ExtensionDex.classes() + lookups).reportPinterestToRecaptcha())
         }
@@ -135,10 +143,39 @@ class ChangePackageNameFixtureTest {
 
     /** The classes with a method that reads the package and is the SDK's or calls into it. */
     private fun recaptcha(build: File): List<ClassDef> = recaptchaCache.getOrPut(build) {
+        val types = sdkTypes(build)
         FixtureDex.classesWhere(build, { true }) { method ->
-            packageReads(method).isNotEmpty() && (method.definingClass.startsWith(SDK) ||
-                method.implementation!!.instructions.any { (it as? ReferenceInstruction)?.reference?.toString()?.contains(SDK) == true })
+            packageReads(method).isNotEmpty() && (method.definingClass in types || method.implementation!!.instructions.any {
+                val reference = (it as? ReferenceInstruction)?.reference
+                reference is MethodReference && reference.definingClass in types || reference?.toString()?.contains(SDK) == true
+            })
         }
+    }
+
+    /**
+     * Every class of the SDK's: in its package, naming something in it, or extending one that is.
+     * 14.46.0 flattened all but 20 of its classes out of the package (548 there on 14.45.0), and its
+     * request classes (`n5u0`, `q7u0`) only reach it through what they extend (`c3u0`).
+     */
+    private fun sdkTypes(build: File): Set<String> = sdkTypesCache.getOrPut(build) {
+        val supers = HashMap<String, String?>()
+        val naming = HashSet<String>()
+        FixtureDex.forEach(build) { dex ->
+            for (owner in dex.classes) {
+                supers[owner.type] = owner.superclass
+                if (owner.type.startsWith(SDK) || owner.methods.any { method -> method.implementation?.instructions?.any {
+                        (it as? ReferenceInstruction)?.reference?.toString()?.contains(SDK) == true } == true }) naming += owner.type
+            }
+        }
+        supersCache[build] = supers
+        supers.keys.filter { type -> generateSequence(type) { supers[it] }.any { it in naming } }.toSet()
+    }
+
+    /** [types] and every app class above them. */
+    private fun ancestry(build: File, types: Set<String>): Set<String> {
+        sdkTypes(build)
+        val supers = supersCache.getValue(build)
+        return types.flatMap { type -> generateSequence(type) { supers[it] }.filter { it in supers }.toList() }.toSet()
     }
 
     private fun packageReads(method: Method): List<Int> {
@@ -163,18 +200,18 @@ class ChangePackageNameFixtureTest {
     private fun FiveRegisterInstruction.register(n: Int) = listOf(registerC, registerD, registerE, registerF, registerG)[n]
 
     /** Whether the package read at [at] is sent: put as the value of the SDK's signals, or set as a String field of an SDK request. */
-    private fun reportsIt(method: Method, at: Int): Boolean {
+    private fun reportsIt(types: Set<String>, method: Method, at: Int): Boolean {
         val (call, to) = handedTo(method, at) ?: return false
         val value = (method.implementation!!.instructions.toList()[at + 1] as OneRegisterInstruction).registerA
         val signal = to.name == "put" && to.parameterTypes.size == 2 && call.registerCount == 3 && call.registerE == value &&
-            method.definingClass.startsWith(SDK)
-        return signal || fieldSet(method, at)
+            method.definingClass in types
+        return signal || fieldSet(types, method, at)
     }
 
     /** Whether the package read at [at] goes into a String field of an SDK request: a one-String, void setter of an SDK class. */
-    private fun fieldSet(method: Method, at: Int): Boolean {
+    private fun fieldSet(types: Set<String>, method: Method, at: Int): Boolean {
         val (call, to) = handedTo(method, at) ?: return false
-        return to.definingClass.startsWith(SDK) && call.registerCount == 2 && to.returnType == "V" &&
+        return to.definingClass in types && call.registerCount == 2 && to.returnType == "V" &&
             to.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;")
     }
 
@@ -203,6 +240,8 @@ class ChangePackageNameFixtureTest {
         val PERMISSIONS = setOf("account.Credentials", "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION").map { "$PINTEREST_PACKAGE.$it" }.toSet()
         val cache = HashMap<File, List<ClassDef>>()
         val recaptchaCache = HashMap<File, List<ClassDef>>()
+        val sdkTypesCache = HashMap<File, Set<String>>()
+        val supersCache = HashMap<File, Map<String, String?>>()
         const val GET_PACKAGE_NAME = "->getPackageName()Ljava/lang/String;"
         const val SDK = "Lcom/google/android/recaptcha/"
     }

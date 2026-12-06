@@ -3,7 +3,7 @@ package app.morphe.patches.all.text
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.all.shared.isControlFlow
@@ -46,7 +46,7 @@ private fun forceTrueBool(method: MutableMethod, invokeIndex: Int, reg: Int) {
 
 @Suppress("unused")
 val allowTextSelectionPatch =
-    bytecodePatch(
+    patch(
         name = "Allow text selection",
         description =
         "Makes it so text can be selected and copied on apps that normally block it.",

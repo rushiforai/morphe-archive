@@ -1,3 +1,10 @@
+/*
+ * Copyright 2026 IMXEren.
+ * https://gitlab.com/IMXEren/mix-patches
+ *
+ * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
+ */
+
 package app.mix.patches.railone
 
 import app.mix.patches.all.detection.signature.pms.spoofSignatureVerificationPatch
@@ -6,9 +13,8 @@ import app.mix.patches.railone.shared.Constants.COMPATIBILITY_RAILONE
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.returnEarly
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -17,7 +23,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 const val CERT_SHA1 = "83174593a46d78f3e1d79571c2da71b22cd8f8b9"
 
 @Suppress("unused")
-val bypassSignaturePatch = bytecodePatch(
+val bypassSignaturePatch = patch(
     name = "Bypass signature check",
     description = "Bypasses app anti-tampering protection so to work when signed by a different signature.",
 ) {
@@ -42,7 +48,6 @@ val bypassSignaturePatch = bytecodePatch(
     }
 }
 
-context(_: BytecodePatchContext)
 internal fun setResultValue(fingerprint: Fingerprint, value: String) {
     val method = fingerprint.method
     val insertIndex = fingerprint.instructionMatches[1].index + 1

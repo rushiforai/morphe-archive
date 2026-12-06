@@ -55,7 +55,7 @@ class GridPinsFixtureTest {
         val owner = FixtureDex.classes(build, setOf(title.definingClass)).values.single()
         val source = owner.methods.single { it.name == title.name && it.parameters() == own }
         val reducers = cells.flatMap { it.methods }.filter { method ->
-            method.strings().let { "overflow_top_padding" in it && "android_see_more_overflow_tooltip" in it }
+            method.strings().let { "overflow_top_padding" in it && "enabled_suppress_short_titles" in it }
         }
         val module = FixtureDex.classes(build, setOf(CLOSEUP_MODULE)).values.single()
         return Grid(build.name, (cells + owner + module).distinctBy { it.type }, source, reducers.single())

@@ -2,6 +2,7 @@ package app.classicbudget.patches.plus
 
 import app.classicbudget.patches.shared.Constants.COMPATIBILITY_YNAB_CLASSIC
 import app.classicbudget.patches.shared.PlusResources
+import app.classicbudget.patches.shared.scheduleEndPatch
 import app.classicbudget.patches.shared.PlusResources.addActivity
 import app.classicbudget.patches.shared.PlusResources.addSettingsEntry
 import app.classicbudget.patches.shared.PlusResources.addString
@@ -82,7 +83,7 @@ val plusSettingsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
-    dependsOn(plusSettingsResources)
+    dependsOn(plusSettingsResources, scheduleEndPatch)
     extendWith("extensions/extension.mpe")
     execute {
         // Navigation belongs to Plus itself, so it also works without the sync patch.
@@ -158,9 +159,11 @@ val plusSettingsPatch = bytecodePatch(
         val guidResult = guidInstructions[guidCall + 1]
         check(guidResult.opcode == Opcode.MOVE_RESULT_OBJECT)
         val guidRegister = (guidResult as OneRegisterInstruction).registerA
+        val registrationUi = "${PL}DeviceRegistrationUi;"
         register.addInstructions(guidCall + 2, """
             invoke-static {p1, p2, p3, p4, v$guidRegister}, ${PL}DeviceTakeover;->registrationGuid(Landroid/content/Context;Ljava/lang/Object;Ljava/io/File;Ljava/io/File;Ljava/lang/String;)Ljava/lang/String;
             move-result-object v$guidRegister
+            invoke-static {p1}, $registrationUi->testAfterRegistration(Landroid/content/Context;)V
         """)
 
         val cloud = mutableClassDefBy("Lcom/youneedabudget/ynab/core/cloud/b;")
@@ -190,6 +193,129 @@ val plusSettingsPatch = bytecodePatch(
             move-result-object v$selfRegister
             new-instance v$deviceRegister, Lcom/youneedabudget/ynab/core/cloud/r;
         """)
+
+        // Keep the original load and navigation. Handle only an intentional registration pause or its continuation.
+        val loader = mutableClassDefBy("Lcom/youneedabudget/ynab/app/cloud/BudgetLoadingActivity;")
+        loader.methods.single {
+            it.name == "a" && it.parameterTypes.joinToString("") == "Ljava/lang/String;Ljava/lang/Exception;"
+        }.addInstructions(0, """
+            invoke-static {p0, p2}, $registrationUi->loadFailed(Landroid/app/Activity;Ljava/lang/Exception;)Z
+            move-result v0
+            if-eqz v0, :cb_registration_original_failure
+            return-void
+            :cb_registration_original_failure
+            nop
+        """.trimIndent())
+        val completed = loader.methods.single {
+            it.name == "a" && it.parameterTypes.joinToString("") == "Ljava/lang/String;" && it.returnType == "V"
+        }
+        val completedCode = completed.implementation!!.instructions.toList()
+        val emptyExtras = completedCode.indices.single { completedCode[it].opcode == Opcode.CONST_4 }
+        val extrasRegister = (completedCode[emptyExtras] as OneRegisterInstruction).registerA
+        completed.replaceInstruction(emptyExtras,
+            "invoke-static {p0}, $registrationUi->loadCompleted(Landroid/app/Activity;)Landroid/os/Bundle;")
+        completed.addInstruction(emptyExtras + 1, "move-result-object v$extrasRegister")
+        val resumed = overview.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() }
+        val resumedCode = resumed.implementation!!.instructions.toList()
+        val resumedReturn = resumedCode.indices.single { resumedCode[it].opcode == Opcode.RETURN_VOID }
+        resumed.replaceInstruction(resumedReturn, "invoke-static {p0}, $registrationUi->showRecovered(Landroid/app/Activity;)V")
+        resumed.addInstruction(resumedReturn + 1, "return-void")
+    }
+}
+
+private val alertProfileResources = resourcePatch {
+    execute {
+        addActivity(P + "AlertProfilesActivity", addString("cb_alert_profiles", "Notification profiles", "Profile powiadomień"))
+        addActivity(P + "NotificationReviewActivity", addString("cb_alert_inbox", "To review", "Do przejrzenia"))
+        addActivity(P + "EnableBankingActivity", "Enable Banking", mapOf("android:launchMode" to "singleTask"))
+        addActivity(P + "BankConsentReturn", "Enable Banking", mapOf("android:exported" to "true", "android:noHistory" to "true"))
+        document("AndroidManifest.xml").use { doc ->
+            val app = doc.getElementsByTagName("application").item(0) as Element
+            val bank = (0 until app.getElementsByTagName("activity").length)
+                .map { app.getElementsByTagName("activity").item(it) as Element }
+                .single { it.getAttribute("android:name") == P + "BankConsentReturn" }
+            val callback = doc.createElement("intent-filter")
+            callback.appendChild(doc.createElement("action").also { it.setAttribute("android:name", "android.intent.action.VIEW") })
+            for (category in listOf("DEFAULT", "BROWSABLE")) callback.appendChild(doc.createElement("category").also {
+                it.setAttribute("android:name", "android.intent.category." + category)
+            })
+            callback.appendChild(doc.createElement("data").also {
+                it.setAttribute("android:scheme", "cbplus-enablebanking")
+                it.setAttribute("android:host", "callback")
+            })
+            bank.appendChild(callback)
+            val service = doc.createElement("service")
+            service.setAttribute("android:name", P + "AlertProfileListener")
+            service.setAttribute("android:label", "@string/cb_alert_profiles")
+            service.setAttribute("android:exported", "true")
+            service.setAttribute("android:permission", "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
+            val filter = doc.createElement("intent-filter")
+            filter.appendChild(doc.createElement("action").also {
+                it.setAttribute("android:name", "android.service.notification.NotificationListenerService")
+            })
+            service.appendChild(filter)
+            app.appendChild(service)
+        }
+    }
+}
+
+@Suppress("unused")
+val alertProfilePatch = bytecodePatch(
+    name = "Notification profiles",
+    description = "Profile-based notifications, native transaction drafts and optional Enable Banking import.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
+    dependsOn(plusSettingsPatch, alertProfileResources)
+    execute {
+        val drawer = mutableClassDefBy("Lcom/youneedabudget/ynab/app/NavigationDrawerFragment;")
+        val create = drawer.methods.single {
+            it.name == "a" && it.parameterTypes.joinToString("") == "Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;"
+        }
+        val instructions = create.implementation!!.instructions.toList()
+        val heading = instructions.indices.single {
+            instructions[it].opcode == Opcode.CONST && (instructions[it] as WideLiteralInstruction).wideLiteral == 0x7f040027L
+        }
+        val inflated = (heading until instructions.size).first { instructions[it].opcode == Opcode.MOVE_RESULT_OBJECT }
+        val register = (instructions[inflated] as OneRegisterInstruction).registerA
+        create.addInstructions(inflated + 1, """
+            invoke-static {v$register}, Lorg/classicbudget/patch/NotificationReviewDrawer;->attach(Landroid/view/View;)Landroid/view/View;
+            move-result-object v$register
+        """.trimIndent())
+
+        val editor = mutableClassDefBy("Lcom/youneedabudget/ynab/app/edit/TxnEntryActivity;")
+        val opening = mutableClassDefBy("Lcom/youneedabudget/ynab/app/edit/TxnEntryActivity\$1;").methods.single {
+            it.name == "a" && it.parameterTypes.joinToString("") == "Lcom/youneedabudget/ynab/core/backend/j;"
+        }
+        val instructionsBeforeEntry = opening.implementation!!.instructions.toList()
+        val entryView = instructionsBeforeEntry.indices.single {
+            val ref = (instructionsBeforeEntry[it] as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == "Lcom/youneedabudget/ynab/app/edit/n;" && ref.name == "b" &&
+                ref.parameterTypes.joinToString("") == "Z" && ref.returnType == "Landroid/support/v4/a/k;"
+        }
+        val showAmount = (instructionsBeforeEntry[entryView] as FiveRegisterInstruction).registerC
+        val entry = "Lorg/classicbudget/patch/NotificationEntry;"
+        opening.addInstructions(entryView, """
+            invoke-static {p0, v$showAmount}, $entry->prefill(Ljava/lang/Object;Z)Z
+            move-result v$showAmount
+        """.trimIndent())
+
+        val submit = editor.methods.single { it.name == "b_" && it.parameterTypes.isEmpty() }
+        submit.addInstructions(0, """
+            invoke-static {p0}, $entry->beforeSave(Landroid/app/Activity;)Z
+            move-result v0
+            if-nez v0, :notification_save_allowed
+            return-void
+            :notification_save_allowed
+            nop
+        """.trimIndent())
+
+        val result = editor.methods.single {
+            it.name == "a" && it.parameterTypes.joinToString("") == "Lcom/youneedabudget/ynab/core/app/a/e\$a;"
+        }
+        result.addInstructions(0, """
+            invoke-static {p0}, $entry->afterSave(Landroid/app/Activity;)V
+        """.trimIndent())
     }
 }
 
@@ -321,6 +447,14 @@ internal val displayResources = resourcePatch {
             for (popup in POPUPS) {
                 if (popup.style !in names) doc.documentElement.appendChild(popupStyle(doc, popup, POPUP_NIGHT_BACKGROUND))
             }
+            val oledTheme = doc.createElement("style")
+            oledTheme.setAttribute("name", "CbOledTheme")
+            for (popup in POPUPS) {
+                val oledPopup = Popup(popup.attribute, "${popup.style}Oled", popup.parent)
+                doc.documentElement.appendChild(popupStyle(doc, oledPopup, "#ff000000"))
+                setItem(doc, oledTheme, oledPopup.attribute, "@style/${oledPopup.style}")
+            }
+            doc.documentElement.appendChild(oledTheme)
             val keypad = dayKeypad
             if (keypad != null && KEYPAD_STYLE !in names) {
                 val copy = doc.importNode(keypad, true) as Element
@@ -423,6 +557,19 @@ val displayPatch = bytecodePatch(
             }
         }
         if (calls == 0) throw IllegalStateException("No screen transitions found")
+
+        // The drawer's ListView has a stock teal gradient. Change it at inflation only for OLED.
+        val drawer = mutableClassDefBy("Lcom/youneedabudget/ynab/app/NavigationDrawerFragment;")
+        val inflateDrawer = drawer.methods.single {
+            it.name == "a" && it.parameterTypes.joinToString("") == "Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;"
+        }
+        val drawerCode = inflateDrawer.implementation!!.instructions.toList()
+        val drawerLayout = drawerCode.indices.single {
+            drawerCode[it].opcode == Opcode.CONST && (drawerCode[it] as WideLiteralInstruction).wideLiteral == 0x7f040017L
+        }
+        val drawerView = (drawerLayout until drawerCode.size).first { drawerCode[it].opcode == Opcode.MOVE_RESULT_OBJECT }
+        val drawerRegister = (drawerCode[drawerView] as OneRegisterInstruction).registerA
+        inflateDrawer.addInstruction(drawerView + 1, "invoke-static {v$drawerRegister}, ${PL}Display;->navigationDrawer(Landroid/view/View;)V")
 
         // 2. Display.install(app) at the end of Application.onCreate (before its final return).
         AppOnCreateFingerprint.method.let { method ->

@@ -41,6 +41,9 @@ public abstract class BaseFixRedgifsApiPatch extends PatchedditInterceptor {
         }
 
         final String path = request.url().encodedPath();
+        if (path.equals(RedgifsTokenManager.TEMPORARY_TOKEN_PATH)) {
+            return chain.proceed(request);
+        }
         Logger.printInfo(() -> "Redgifs: intercepted " + request.method() + " " + path);
 
         String userAgent = getDefaultUserAgent();
@@ -59,6 +62,10 @@ public abstract class BaseFixRedgifsApiPatch extends PatchedditInterceptor {
                         + ", code=" + response.code());
                 return response;
             }
+            if (response.code() != 401 && response.code() != 403) {
+                Logger.printInfo(() -> "Redgifs: request for " + path + " returned code=" + response.code());
+                return response;
+            }
             Logger.printInfo(() -> "Redgifs: request failed (existing Authorization) for " + path
                     + ", code=" + response.code() + "; refreshing token");
             // It's possible that the user agent is being overwritten later down in the interceptor
@@ -70,7 +77,8 @@ public abstract class BaseFixRedgifsApiPatch extends PatchedditInterceptor {
             response.close();
 
             // Redgifs tokens are tied to the IP address that requested them. A cached token can
-            // therefore become invalid before its normal expiry when the device changes networks.
+            // therefore become invalid before its normal expiry when the device changes networks
+            // or a new connection leaves through another NAT address.
             // Do not retry the failed request with the same cached token.
             forceTokenRefresh = true;
         }
@@ -87,7 +95,7 @@ public abstract class BaseFixRedgifsApiPatch extends PatchedditInterceptor {
 
             RedgifsTokenManager.RedgifsToken token;
             try {
-                token = RedgifsTokenManager.refreshToken(userAgent, forceTokenRefresh);
+                token = RedgifsTokenManager.refreshToken(chain, userAgent, forceTokenRefresh);
             } catch (IOException ex) {
                 Logger.printException(() -> "Redgifs: failed to obtain temporary token for user agent \""
                         + finalUserAgent + "\"", ex);

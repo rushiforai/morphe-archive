@@ -34,6 +34,10 @@ public final class HttpsTransport {
         else siteBoardServerPorts.remove(port);
     }
 
+    static boolean isSiteBoardEndpoint(int port) {
+        return siteBoardServerPorts.contains(port);
+    }
+
     public static boolean isLocalThumbnailEndpoint(String host, int port) {
         return (port > 0 && port == thumbnailServerPort && "127.0.0.1".equals(host))
                 || ("127.0.0.1".equals(host) && siteBoardServerPorts.contains(port))

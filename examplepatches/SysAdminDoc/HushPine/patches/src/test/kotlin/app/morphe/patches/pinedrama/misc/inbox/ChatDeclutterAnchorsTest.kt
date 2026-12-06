@@ -52,7 +52,7 @@ private const val SKELETON = "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/asse
  * the suggested reply cells and their intro, and a message's double tap and swipe. Each anchor
  * is held to every declared build, and each hook is applied to the real method it would patch.
  *
- * <p>An APK without PineDrama's DM code (48.0.3's APKMirror bundle) has no chat screen, and the
+ * <p>An APK without PineDrama's DM code (48.0.4's APKMirror bundle) has no chat screen, and the
  * patch leaves these switches out there. Such a build must then have none of the anchors either,
  * so an anchor that only moved can't hide behind the missing chat screen.
  */

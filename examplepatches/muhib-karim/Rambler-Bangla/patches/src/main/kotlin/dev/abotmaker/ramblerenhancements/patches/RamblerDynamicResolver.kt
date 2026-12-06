@@ -140,6 +140,7 @@ internal data class VoiceLifecycleTargets(
 
 internal data class AccessPointTargets(
     val orderFactoryMethod: MutableMethod,
+    val controllerOwnerClass: MutableClass,
     val controllerConstructor: MutableMethod,
     val immutableSetType: String,
     val controllerClass: String,
@@ -288,7 +289,7 @@ internal object RamblerDynamicResolver {
                 (method.accessFlags and AccessFlags.PRIVATE.value) != 0 &&
                 method.hasInstruction { insn ->
                     val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                    insn.opcode == Opcode.INVOKE_DIRECT &&
+                    (insn.opcode == Opcode.INVOKE_DIRECT || insn.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
                         ref?.name == "<init>" &&
                         ref.parameterTypes.map { it.toString() } == listOf(OBJECT_TYPE, "I")
                 }
@@ -808,6 +809,7 @@ internal object RamblerDynamicResolver {
         val drawableClass = context.mutableClassDefBy(foundDrawableDef.type)
         val drawMethod = drawableClass.methods.singleOrNull { method ->
             method.name == "draw" &&
+                (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
                 method.parameterTypes.map { it.toString() } == listOf(CANVAS_TYPE) &&
                 method.returnType == "V"
         } ?: throw PatchException("Could not locate draw(Canvas)V on ${drawableClass.type}")
@@ -837,7 +839,9 @@ internal object RamblerDynamicResolver {
         context.classDefForEach { cls ->
             for (method in cls.methods) {
                 val params = method.parameterTypes.map { it.toString() }
+                val isStatic = (method.accessFlags and AccessFlags.STATIC.value) != 0
                 if (speechLevelOwner == null &&
+                    isStatic &&
                     method.returnType == "V" &&
                     params == listOf("I", drawableClass.type, VIEW_TYPE)
                 ) {
@@ -845,6 +849,7 @@ internal object RamblerDynamicResolver {
                     speechLevelName = method.name
                 }
                 if (attachOwner == null &&
+                    !isStatic &&
                     method.returnType == "V" &&
                     params == listOf(VIEW_TYPE, drawableClass.type)
                 ) {
@@ -901,10 +906,12 @@ internal object RamblerDynamicResolver {
 
         val speechLevelMethod = context.mutableClassDefBy(resolvedSpeechOwner).methods.single {
             it.name == speechLevelName &&
+                (it.accessFlags and AccessFlags.STATIC.value) != 0 &&
                 it.parameterTypes.map { p -> p.toString() } == listOf("I", drawableClass.type, VIEW_TYPE)
         }
         val attachMethod = context.mutableClassDefBy(resolvedAttachOwner).methods.single {
             it.name == attachName &&
+                (it.accessFlags and AccessFlags.STATIC.value) == 0 &&
                 it.parameterTypes.map { p -> p.toString() } == listOf(VIEW_TYPE, drawableClass.type)
         }
 
@@ -1193,7 +1200,8 @@ internal object RamblerDynamicResolver {
                                 r is FieldReference &&
                                 r.definingClass == foundUfcEnum.type &&
                                 r.name == museStatsFieldName) ||
-                                (insnK.opcode == Opcode.INVOKE_STATIC &&
+                                ((insnK.opcode == Opcode.INVOKE_STATIC ||
+                                    insnK.opcode == Opcode.INVOKE_STATIC_RANGE) &&
                                     r is MethodReference &&
                                     r.definingClass == foundUfcEnum.type &&
                                     r.name == ufcEnumFromIdMethod &&
@@ -1351,7 +1359,8 @@ internal object RamblerDynamicResolver {
             for (back in (strIdx - 1) downTo maxOf(0, strIdx - 6)) {
                 val ref = (insns[back] as? ReferenceInstruction)?.reference as? MethodReference
                     ?: continue
-                if (insns[back].opcode == Opcode.INVOKE_STATIC &&
+                if ((insns[back].opcode == Opcode.INVOKE_STATIC ||
+                        insns[back].opcode == Opcode.INVOKE_STATIC_RANGE) &&
                     ref.parameterTypes.map { it.toString() } == listOf(CONTEXT_TYPE) &&
                     ref.returnType == ref.definingClass
                 ) {
@@ -1388,7 +1397,7 @@ internal object RamblerDynamicResolver {
         )
     }
 
-    private fun findEnumFieldForFeatureId(enumDef: ClassDef, featureId: Int): String? {
+    internal fun findEnumFieldForFeatureId(enumDef: ClassDef, featureId: Int): String? {
         if (enumDef.staticFields.any { it.name == "MUSE_STATS" && it.type == enumDef.type }) {
             return "MUSE_STATS"
         }
@@ -1397,27 +1406,62 @@ internal object RamblerDynamicResolver {
         val regInts = mutableMapOf<Int, Int>()
         for (i in insns.indices) {
             val insn = insns[i]
-            val lit = insn.literalIntValue()
-            if (lit != null && insn is OneRegisterInstruction) {
-                regInts[insn.registerA] = lit
-                continue
-            }
-            if (insn.opcode == Opcode.INVOKE_DIRECT) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref.definingClass == enumDef.type &&
-                    ref.name == "<init>" &&
-                    ref.parameterTypes.map { it.toString() } == listOf(STRING_TYPE, "I", "I")
-                ) {
-                    val five = insn as? FiveRegisterInstruction ?: continue
-                    val passedId = regInts[five.registerF]
-                    if (passedId == featureId) {
-                        for (j in (i + 1) until minOf(insns.size, i + 4)) {
-                            if (insns[j].opcode == Opcode.SPUT_OBJECT) {
-                                val fRef = (insns[j] as? ReferenceInstruction)?.reference as? FieldReference
-                                if (fRef?.definingClass == enumDef.type && fRef.type == enumDef.type) {
-                                    return fRef.name
+            when (insn.opcode) {
+                Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16 -> {
+                    if (insn is OneRegisterInstruction) {
+                        val lit = insn.literalIntValue()
+                        if (lit != null) {
+                            regInts[insn.registerA] = lit
+                        } else {
+                            regInts.remove(insn.registerA)
+                        }
+                    }
+                    continue
+                }
+                Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16 -> {
+                    if (insn is TwoRegisterInstruction) {
+                        val moved = regInts[insn.registerB]
+                        if (moved != null) {
+                            regInts[insn.registerA] = moved
+                        } else {
+                            regInts.remove(insn.registerA)
+                        }
+                    }
+                    continue
+                }
+                Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    if (ref != null &&
+                        ref.definingClass == enumDef.type &&
+                        ref.name == "<init>" &&
+                        ref.parameterTypes.map { it.toString() } == listOf(STRING_TYPE, "I", "I")
+                    ) {
+                        val idReg = when (insn) {
+                            is FiveRegisterInstruction -> if (insn.registerCount == 4) insn.registerF else null
+                            is RegisterRangeInstruction -> if (insn.registerCount == 4) insn.startRegister + 3 else null
+                            else -> null
+                        }
+                        val passedId = if (idReg != null) regInts[idReg] else null
+                        if (passedId == featureId) {
+                            for (j in (i + 1) until minOf(insns.size, i + 4)) {
+                                if (insns[j].opcode == Opcode.SPUT_OBJECT) {
+                                    val fRef = (insns[j] as? ReferenceInstruction)?.reference as? FieldReference
+                                    if (fRef?.definingClass == enumDef.type && fRef.type == enumDef.type) {
+                                        return fRef.name
+                                    }
                                 }
                             }
+                        }
+                    }
+                    continue
+                }
+                else -> {
+                    if (insn is OneRegisterInstruction) {
+                        if (insn.opcode.setsRegister()) {
+                            regInts.remove(insn.registerA)
+                        }
+                        if (insn.opcode.setsWideRegister()) {
+                            regInts.remove(insn.registerA + 1)
                         }
                     }
                 }
@@ -1453,7 +1497,7 @@ internal object RamblerDynamicResolver {
             if (method.parameterTypes.map { it.toString() } != listOf("I", OBJECT_TYPE)) continue
             val insns = method.implementation?.instructions ?: continue
             for (insn in insns) {
-                if (insn.opcode == Opcode.INVOKE_DIRECT) {
+                if (insn.opcode == Opcode.INVOKE_DIRECT || insn.opcode == Opcode.INVOKE_DIRECT_RANGE) {
                     val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
                     if (ref?.name == "<init>" && ref.parameterTypes.map { it.toString() } == listOf(protoBaseType)) {
                         return ref.definingClass
@@ -1654,6 +1698,7 @@ internal object RamblerDynamicResolver {
 
         return AccessPointTargets(
             orderFactoryMethod = orderFactory,
+            controllerOwnerClass = controllerMutable,
             controllerConstructor = controllerCtor,
             immutableSetType = immutableSetType,
             controllerClass = descriptorToJavaName(controllerCls.type),

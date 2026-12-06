@@ -38,6 +38,9 @@ private val SPONSORBLOCK_HELPER_SMALI = """
     .end annotation
 .end field
 
+# videoId -> SystemClock.elapsedRealtime() of the last fetch attempt.
+.field private static final LAST_ATTEMPT:Ljava/util/concurrent/ConcurrentHashMap;
+
 .field private static final TAG:Ljava/lang/String; = "PatchLab-SB"
 
 .field private static volatile lastLoopElapsed:J
@@ -76,6 +79,12 @@ private val SPONSORBLOCK_HELPER_SMALI = """
     invoke-direct {v0}, Ljava/util/concurrent/ConcurrentHashMap;-><init>()V
 
     sput-object v0, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->IN_FLIGHT:Ljava/util/concurrent/ConcurrentHashMap;
+
+    new-instance v0, Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-direct {v0}, Ljava/util/concurrent/ConcurrentHashMap;-><init>()V
+
+    sput-object v0, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->LAST_ATTEMPT:Ljava/util/concurrent/ConcurrentHashMap;
 
     .line 27
     invoke-static {}, Ljava/util/concurrent/Executors;->newCachedThreadPool()Ljava/util/concurrent/ExecutorService;
@@ -656,6 +665,14 @@ private val SPONSORBLOCK_HELPER_SMALI = """
 
     .line 155
     :cond_1c
+    # Failed fetches (other than 404) are not cached, and this is called on every progress update,
+    # so wait between attempts for the same video instead of sending a request each time.
+    invoke-static {p0}, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->shouldThrottleFetch(Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_31
+
     sget-object v0, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->IN_FLIGHT:Ljava/util/concurrent/ConcurrentHashMap;
 
     sget-object v1, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
@@ -685,6 +702,174 @@ private val SPONSORBLOCK_HELPER_SMALI = """
     :cond_32
     :goto_32
     return-void
+.end method
+
+# Returns true if a fetch for this video was started less than 30 seconds ago, otherwise records
+# this attempt and returns false.
+.method private static shouldThrottleFetch(Ljava/lang/String;)Z
+    .locals 6
+
+    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
+
+    move-result-wide v0
+
+    sget-object v2, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->LAST_ATTEMPT:Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-virtual {v2, p0}, Ljava/util/concurrent/ConcurrentHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v3
+
+    check-cast v3, Ljava/lang/Long;
+
+    if-eqz v3, :allow_fetch
+
+    invoke-virtual {v3}, Ljava/lang/Long;->longValue()J
+
+    move-result-wide v4
+
+    sub-long v4, v0, v4
+
+    const-wide/16 v2, 0x7530
+
+    cmp-long v2, v4, v2
+
+    if-gez v2, :allow_fetch
+
+    const/4 v2, 0x1
+
+    return v2
+
+    :allow_fetch
+    sget-object v2, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->LAST_ATTEMPT:Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-virtual {v2}, Ljava/util/concurrent/ConcurrentHashMap;->size()I
+
+    move-result v3
+
+    const/16 v4, 0x80
+
+    if-le v3, v4, :record_attempt
+
+    invoke-virtual {v2}, Ljava/util/concurrent/ConcurrentHashMap;->clear()V
+
+    :record_attempt
+    invoke-static {v0, v1}, Ljava/lang/Long;->valueOf(J)Ljava/lang/Long;
+
+    move-result-object v3
+
+    invoke-virtual {v2, p0, v3}, Ljava/util/concurrent/ConcurrentHashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    const/4 v2, 0x0
+
+    return v2
+.end method
+
+# The first four hex digits of the SHA-256 hash of the video id.
+.method private static hashPrefix(Ljava/lang/String;)Ljava/lang/String;
+    .locals 3
+
+    const-string v0, "SHA-256"
+
+    invoke-static {v0}, Ljava/security/MessageDigest;->getInstance(Ljava/lang/String;)Ljava/security/MessageDigest;
+
+    move-result-object v0
+
+    const-string v1, "UTF-8"
+
+    invoke-virtual {p0, v1}, Ljava/lang/String;->getBytes(Ljava/lang/String;)[B
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Ljava/security/MessageDigest;->digest([B)[B
+
+    move-result-object v0
+
+    const/4 v1, 0x0
+
+    aget-byte v1, v0, v1
+
+    and-int/lit16 v1, v1, 0xff
+
+    shl-int/lit8 v1, v1, 0x8
+
+    const/4 v2, 0x1
+
+    aget-byte v2, v0, v2
+
+    and-int/lit16 v2, v2, 0xff
+
+    or-int/2addr v1, v2
+
+    # A leading 1 keeps the zeros of the four digits, and is then cut off.
+    const/high16 v2, 0x10000
+
+    or-int/2addr v1, v2
+
+    invoke-static {v1}, Ljava/lang/Integer;->toHexString(I)Ljava/lang/String;
+
+    move-result-object v1
+
+    const/4 v2, 0x1
+
+    invoke-virtual {v1, v2}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+
+    move-result-object v1
+
+    return-object v1
+.end method
+
+# From the answer for a hash prefix, the segments of the video, or an empty array if it has none.
+.method private static selectVideoSegments(Lorg/json/JSONArray;Ljava/lang/String;)Lorg/json/JSONArray;
+    .locals 3
+
+    const/4 v0, 0x0
+
+    :loop_videos
+    invoke-virtual {p0}, Lorg/json/JSONArray;->length()I
+
+    move-result v1
+
+    if-ge v0, v1, :no_segments
+
+    invoke-virtual {p0, v0}, Lorg/json/JSONArray;->optJSONObject(I)Lorg/json/JSONObject;
+
+    move-result-object v1
+
+    if-eqz v1, :next_video
+
+    const-string v2, "videoID"
+
+    invoke-virtual {v1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-virtual {p1, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v2
+
+    if-eqz v2, :next_video
+
+    const-string v2, "segments"
+
+    invoke-virtual {v1, v2}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+
+    move-result-object v1
+
+    if-eqz v1, :no_segments
+
+    return-object v1
+
+    :next_video
+    add-int/lit8 v0, v0, 0x1
+
+    goto :loop_videos
+
+    :no_segments
+    new-instance v0, Lorg/json/JSONArray;
+
+    invoke-direct {v0}, Lorg/json/JSONArray;-><init>()V
+
+    return-object v0
 .end method
 
 .method private static resolveAppContext()Landroid/content/Context;
@@ -840,6 +1025,10 @@ private val SPONSORBLOCK_HELPER_SMALI = """
     sget-object v1, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->lastToastMessage:Ljava/lang/String;
 
     :goto_15
+    invoke-static {v1}, Lapp/patchlab/settings/PatchLabPrefs;->tr(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
     invoke-static {v0, v1, v2}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
 
     move-result-object v0
@@ -876,17 +1065,23 @@ private val SPONSORBLOCK_HELPER_SMALI = """
 
     invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v6, "https://sponsor.ajay.app/api/skipSegments?videoID="
+    # Asks for the segments of every video whose SHA-256 hash starts like this one's,
+    # so the server does not learn which video is watched.
+    const-string v6, "https://sponsor.ajay.app/api/skipSegments/"
 
     invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v5
 
+    invoke-static {v4}, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->hashPrefix(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v4
+
     invoke-virtual {v5, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
     move-result-object v4
 
-    const-string v5, "&categories=%5B%22sponsor%22%2C%22selfpromo%22%2C%22interaction%22%2C%22intro%22%2C%22outro%22%2C%22preview%22%2C%22music_offtopic%22%2C%22filler%22%5D"
+    const-string v5, "?categories=%5B%22sponsor%22%2C%22selfpromo%22%2C%22interaction%22%2C%22intro%22%2C%22outro%22%2C%22preview%22%2C%22music_offtopic%22%2C%22filler%22%5D"
 
     invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -1077,6 +1272,12 @@ private val SPONSORBLOCK_HELPER_SMALI = """
     move-result-object v5
 
     invoke-direct {v1, v5}, Lorg/json/JSONArray;-><init>(Ljava/lang/String;)V
+
+    iget-object v5, p0, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->arg:Ljava/lang/String;
+
+    invoke-static {v1, v5}, Lapp/patchlab/sponsorblock/SponsorBlockHelper;->selectVideoSegments(Lorg/json/JSONArray;Ljava/lang/String;)Lorg/json/JSONArray;
+
+    move-result-object v1
 
     .line 126
     new-instance v5, Ljava/util/ArrayList;

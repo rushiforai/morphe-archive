@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.extension.calculator;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -101,6 +102,8 @@ final class GboardCalculatorSuggestionView {
         styleSuggestion(scroll, context, palette);
         scroll.setContentDescription(GboardCalculatorText.localized(
                 "算式 " + candidate.getEquation() + "，可左右捲動，點擊輸入完整算式，長按複製答案",
+                "সমীকরণ " + candidate.getEquation()
+                        + ", ডানে-বামে স্ক্রল করুন, সম্পূর্ণ সমীকরণ বসাতে ট্যাপ করুন, উত্তর কপি করতে চেপে ধরুন",
                 "Equation " + candidate.getEquation()
                         + ", scroll horizontally, tap to enter the complete equation, long press to copy the answer"));
         bindSuggestionActions(scroll, handle, true);
@@ -130,6 +133,7 @@ final class GboardCalculatorSuggestionView {
         styleSuggestion(result, context, palette);
         result.setContentDescription(GboardCalculatorText.localized(
                 "答案 " + candidate.getResult() + "，點擊輸入答案，長按複製",
+                "উত্তর " + candidate.getResult() + ", উত্তর বসাতে ট্যাপ করুন, কপি করতে চেপে ধরুন",
                 "Answer " + candidate.getResult() + ", tap to enter the answer, long press to copy"));
         bindSuggestionActions(result, handle, false);
         return result;
@@ -145,7 +149,11 @@ final class GboardCalculatorSuggestionView {
     }
 
     private static void styleSuggestion(View view, Context context, Palette palette) {
-        view.setBackground(rounded(palette.surface, dp(context, 20)));
+        view.setBackground(rounded(
+                palette.surface,
+                palette.stroke,
+                palette.stroke != 0 ? dp(context, 1) : 0,
+                dp(context, 20)));
         view.setElevation(dp(context, 24));
         view.setClickable(true);
         view.setFocusable(true);
@@ -190,9 +198,13 @@ final class GboardCalculatorSuggestionView {
         return view;
     }
 
-    private static GradientDrawable rounded(int color, int radiusPx) {
+    private static GradientDrawable rounded(
+            int color, int strokeColor, int strokeWidthPx, int radiusPx) {
         GradientDrawable background = new GradientDrawable();
         background.setColor(color);
+        if (strokeColor != 0 && strokeWidthPx > 0) {
+            background.setStroke(strokeWidthPx, strokeColor);
+        }
         background.setCornerRadius(radiusPx);
         return background;
     }
@@ -250,20 +262,51 @@ final class GboardCalculatorSuggestionView {
     }
 
     private static final class Palette {
+        // Kept local so gboard-calculator.rve never links against shared extension classes.
+        private static final String RAMBLER_PREF_FILE = "rambler_enhancements_prefs";
+        private static final String PREF_KEY_AMOLED_DARK_KEYBOARD =
+                "pref_rambler_amoled_dark_keyboard";
+
         private final int surface;
+        private final int stroke;
         private final int primaryText;
 
-        private Palette(int surface, int primaryText) {
+        private Palette(int surface, int stroke, int primaryText) {
             this.surface = surface;
+            this.stroke = stroke;
             this.primaryText = primaryText;
         }
 
         private static Palette from(Context context) {
             boolean dark = context != null && (context.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            return dark
-                    ? new Palette(0xff303134, Color.WHITE)
-                    : new Palette(0xfff1f3f4, 0xff202124);
+            if (!dark) {
+                return new Palette(0xfff1f3f4, 0, 0xff202124);
+            }
+            if (isAmoledDarkEnabled(context)) {
+                return new Palette(Color.BLACK, 0xff2a2b2e, Color.WHITE);
+            }
+            return new Palette(0xff303134, 0, Color.WHITE);
+        }
+
+        private static boolean isAmoledDarkEnabled(Context context) {
+            return GboardCalculatorSafety.booleanValue(() -> {
+                if (context == null) {
+                    return false;
+                }
+                Context app = context.getApplicationContext();
+                Context lookup = app != null ? app : context;
+                SharedPreferences prefs;
+                try {
+                    prefs = lookup.getSharedPreferences(RAMBLER_PREF_FILE, Context.MODE_PRIVATE);
+                } catch (IllegalStateException directBootLocked) {
+                    prefs = lookup.createDeviceProtectedStorageContext()
+                            .getSharedPreferences(RAMBLER_PREF_FILE, Context.MODE_PRIVATE);
+                }
+                return prefs != null
+                        && prefs.contains(PREF_KEY_AMOLED_DARK_KEYBOARD)
+                        && prefs.getBoolean(PREF_KEY_AMOLED_DARK_KEYBOARD, false);
+            }, false);
         }
     }
 }

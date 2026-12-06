@@ -29,6 +29,23 @@ GASのスクリプト プロパティ `IGNORED_REPORTERS` に、除外するrepo
 このGASコードの導入時は既存Webアプリデプロイを新しいバージョンへ更新します。
 以後、除外設定の編集にアプリのパッチ更新やGAS再デプロイは必要ありません。
 
+### GitHubから審査済みルールを配信
+
+スプレッドシートとApps Scriptで報告を受け付け、GitHubへ配信するのは審査済みの条件です。
+アプリの標準接続先は `areteruhiro/Haiagaru-Morphe` の `dev` ブランチにある
+`rules/shared-ng.json` を優先し、取得できない場合は現在のApps Script配信を使います。
+同期結果には受信元が表示されます。
+
+公式配信は、既定ブランチの GitHub Actions「Publish reviewed shared NG」が毎時更新します。
+Actions から同じワークフローを手動実行できます。更新にはその実行の短期トークンを使用します。
+初回作成時は公開済みの審査済み応答を `rules/shared-ng.json` に配置します。
+以後は形式とリビジョンを検証し、内容が変わったときだけ更新します。
+未審査の受付データやクラッシュログは配信対象外です。
+
+独自環境で Apps Script 側から配信する場合は `Publish.gs` を使用します。
+対象リポジトリの Contents の読み書き権限を持つトークンを `GITHUB_FEED_TOKEN` に設定すると、
+「共有NG」メニューから手動配信と毎時配信を設定できます。一つの配信先に定期配信を重複設定しないでください。
+
 ---
 
 # Online shared NG — isolated prototype

@@ -1,3 +1,31 @@
+## [2.2.0](https://github.com/MatthewRiley05/Machu-Morphe-Patches/compare/v2.1.1...v2.2.0) (2026-12-05)
+
+### ✨ New Features
+
+* **geometry-wallpaper:** add Geometry Super Wallpaper AOSP patches ([325f02a](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/325f02a1e27f28c4a8f996049e88bf25af4cf4d2))
+* **mars-wallpaper:** add Mars Super Wallpaper AOSP patches ([5c9e685](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/5c9e68596a0f46b4a4e78c33f437846612415d96))
+* **saturn-wallpaper:** add Saturn Super Wallpaper AOSP patches ([9af1e0e](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/9af1e0e494b5c5bdaaa32795cbc1a0576b601b7d))
+* **snowmountain-wallpaper:** add Snow Mountain Super Wallpaper AOSP patches ([00a5da1](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/00a5da1391d91e6ebece44b354d61ebb62590ca1))
+
+## [2.2.0-dev.3](https://github.com/MatthewRiley05/Machu-Morphe-Patches/compare/v2.2.0-dev.2...v2.2.0-dev.3) (2026-12-05)
+
+### ✨ New Features
+
+* **geometry-wallpaper:** add Geometry Super Wallpaper AOSP patches ([325f02a](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/325f02a1e27f28c4a8f996049e88bf25af4cf4d2))
+* **snowmountain-wallpaper:** add Snow Mountain Super Wallpaper AOSP patches ([00a5da1](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/00a5da1391d91e6ebece44b354d61ebb62590ca1))
+
+## [2.2.0-dev.2](https://github.com/MatthewRiley05/Machu-Morphe-Patches/compare/v2.2.0-dev.1...v2.2.0-dev.2) (2026-12-05)
+
+### ✨ New Features
+
+* **saturn-wallpaper:** add Saturn Super Wallpaper AOSP patches ([9af1e0e](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/9af1e0e494b5c5bdaaa32795cbc1a0576b601b7d))
+
+## [2.2.0-dev.1](https://github.com/MatthewRiley05/Machu-Morphe-Patches/compare/v2.1.1...v2.2.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* **mars-wallpaper:** add Mars Super Wallpaper AOSP patches ([5c9e685](https://github.com/MatthewRiley05/Machu-Morphe-Patches/commit/5c9e68596a0f46b4a4e78c33f437846612415d96))
+
 ## [2.1.1](https://github.com/MatthewRiley05/Machu-Morphe-Patches/compare/v2.1.0...v2.1.1) (2026-11-24)
 
 ### 🐛 Bug Fixes

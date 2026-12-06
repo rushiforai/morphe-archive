@@ -107,6 +107,42 @@ public final class GboardSpacebarCursorSenderTest {
     }
 
     @Test
+    public void arabicRtlCursorAtEndOfWordMovesRightIntoWordAndClampsLeftBoundary() {
+        String arabic = "الببلاتتالبييي";
+        FakeCursorEditorAdapter editor = new FakeCursorEditorAdapter(arabic, arabic.length(), arabic.length());
+
+        // Dragging right (+3) at logical end (visual left) of Arabic must emit 3 DPAD_RIGHT pairs.
+        Assert.assertTrue(GboardSpacebarCursorSender.moveHorizontalWithAdapter(editor, +3));
+        Assert.assertEquals(0, editor.setSelectionCalls);
+        Assert.assertEquals(6, editor.dpadEvents.size());
+        Assert.assertEquals(KeyEvent.ACTION_DOWN + ":" + KeyEvent.KEYCODE_DPAD_RIGHT + ":" + GboardSpacebarCursorSender.CURSOR_KEY_EVENT_FLAGS,
+                editor.dpadEvents.get(0));
+
+        // Dragging left (-2) at logical end (visual left) of Arabic must be clamped to 0.
+        editor.dpadEvents.clear();
+        Assert.assertTrue(GboardSpacebarCursorSender.moveHorizontalWithAdapter(editor, -2));
+        Assert.assertTrue("Must suppress DPAD_LEFT at visual left end of RTL text", editor.dpadEvents.isEmpty());
+    }
+
+    @Test
+    public void arabicRtlCursorAtStartOfWordMovesLeftIntoWordAndClampsRightBoundary() {
+        String arabic = "العربية";
+        FakeCursorEditorAdapter editor = new FakeCursorEditorAdapter(arabic, 0, 0);
+
+        // Dragging left (-2) at logical start (visual right) of Arabic must emit 2 DPAD_LEFT pairs.
+        Assert.assertTrue(GboardSpacebarCursorSender.moveHorizontalWithAdapter(editor, -2));
+        Assert.assertEquals(0, editor.setSelectionCalls);
+        Assert.assertEquals(4, editor.dpadEvents.size());
+        Assert.assertEquals(KeyEvent.ACTION_DOWN + ":" + KeyEvent.KEYCODE_DPAD_LEFT + ":" + GboardSpacebarCursorSender.CURSOR_KEY_EVENT_FLAGS,
+                editor.dpadEvents.get(0));
+
+        // Dragging right (+2) at logical start (visual right) of Arabic must be clamped to 0.
+        editor.dpadEvents.clear();
+        Assert.assertTrue(GboardSpacebarCursorSender.moveHorizontalWithAdapter(editor, +2));
+        Assert.assertTrue("Must suppress DPAD_RIGHT at visual right start of RTL text", editor.dpadEvents.isEmpty());
+    }
+
+    @Test
     public void rtlTextDelegatesToBoundaryGuardedTouchModePreservingDpad() {
         FakeCursorEditorAdapter editor = new FakeCursorEditorAdapter("שלום", 2, 2);
 

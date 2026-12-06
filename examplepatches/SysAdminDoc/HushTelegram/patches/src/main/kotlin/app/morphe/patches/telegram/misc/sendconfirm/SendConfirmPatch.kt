@@ -18,6 +18,7 @@ import app.morphe.patches.telegram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.telegram.misc.extension.enableCapability
 import app.morphe.patches.telegram.misc.extension.enableStatus
 import app.morphe.patches.telegram.misc.extension.freeLocalsAt
+import app.morphe.patches.telegram.misc.extension.patchLog
 import app.morphe.patches.telegram.misc.extension.requireStatusMethod
 import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
 import app.morphe.patches.telegram.misc.extension.writeStub
@@ -147,10 +148,25 @@ val sendConfirmPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.telegram())
     execute {
         val site = resolveSendConfirm()
+        val record = resolveRecordButton(site.videoTouch)
         // Assembled on copies first, so a refusal leaves the app untouched.
         site.insert { target, apply -> apply(MutableMethod(ImmutableMethod.of(target))) }
+        record.hide?.rehearse()
+        record.voiceOnly?.rehearse()
+        record.roundOnly?.rehearse()
         writeSendConfirmStubs(site)
+        // The questions go in at the indices they were found at, before the record button's own hooks move anything.
         site.insert { target, apply -> apply(target) }
+        record.voiceOnly?.apply()
+        record.hide?.apply()
+        record.roundOnly?.apply()
+        for ((missing, what) in listOf(record.hideMissing to "Hide the record button", record.voiceOnlyMissing to "Record voice messages only",
+                record.roundOnlyMissing to "Record round video messages only")) {
+            if (missing != null) patchLog.warning("$NAME: $missing. The patch goes on without $what.")
+        }
+        if (record.hide != null) enableCapability("hideRecordButton")
+        if (record.voiceOnly != null) enableCapability("recordVoiceOnly")
+        if (record.roundOnly != null) enableCapability("recordRoundOnly")
         enableCapability("askBeforeText")
         enableCapability("askBeforeJoin")
         enableStatus("askBeforeSending")

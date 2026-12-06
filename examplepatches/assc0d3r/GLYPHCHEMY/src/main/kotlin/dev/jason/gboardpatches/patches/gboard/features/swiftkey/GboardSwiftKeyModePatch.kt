@@ -211,7 +211,7 @@ val gboardSwiftKeyModePatch = bytecodePatch(
         "At-Mention & Email Strip Suggestions patch with it: this one turns the strip's Shift " +
         "re-casing on, but the hooks that draw the strip come from that patch, which is not " +
         "selected for you. Ported from Rambler Bangla (MIT).",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8())
     // The strip pipeline lives in the Rambler Enhancements runtime, and its at-mention feature is
@@ -229,3 +229,4 @@ val gboardSwiftKeyModePatch = bytecodePatch(
         RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.AT_MENTION_SUGGESTIONS)
     }
 }
+

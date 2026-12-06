@@ -1007,9 +1007,9 @@ public final class Haiagaru {
             startupPreferences.edit().putBoolean("chtoio",true)
                     .putBoolean("chtoioDefaultOnMigrationV1",true).apply();
         if(!startupPreferences.getBoolean("bottomFilterOpaqueMigrationV1",false))
-            startupPreferences.edit().putBoolean(QuickFilterOptions.TRANSPARENT,false)
-                    .putBoolean("bottomFilterOpaqueMigrationV1",true).apply();
+            startupPreferences.edit().putBoolean("bottomFilterOpaqueMigrationV1",true).apply();
         WacchoiSuffixNg.scheduleExpiry(appContext);
+        TemporaryIdNg.schedule(appContext);
         runtimePackageName = appContext.getPackageName();
         // Provider and Application callbacks run in the same process. Migrate before
         // ChMate reads its preferences, then avoid reopening every XML file again.
@@ -1020,6 +1020,7 @@ public final class Haiagaru {
         }
         BackgroundPostingUi.migrateSetting(startupPreferences);
         LocalAutoBackup.initialize(appContext);
+        MediaCacheMaintenance.schedule(appContext);
         HistoryLimits.initialize(appContext);
         ImgurWebUpload.init(appContext);
         MediaUploadHosts.init(appContext);
@@ -1124,8 +1125,7 @@ public final class Haiagaru {
                 + "Device: " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                 + "Thread: " + thread.getName() + "\n\n"
                 + stackTrace;
-        CrashReportDelivery.enqueue(context, "Crash", now.getTime(), report);
-        writeDownloadLog(context, "chmate-crash-" + fileTimestamp + ".txt", report);
+        writeReportLog(context, "Crash", now.getTime(), "chmate-crash-" + fileTimestamp + ".txt", report);
     }
 
     /** Shared, explicit version fields for crash and Android-confirmed ANR reports. */
@@ -1172,7 +1172,17 @@ public final class Haiagaru {
     }
 
     /** Writes a UTF-8 report to Downloads/Haiagaru on every supported Android release. */
-    static void writeDownloadLog(Context context, String fileName, String report)
+    static void writeReportLog(Context context, String type, long time, String name, String report)
+            throws IOException {
+        Uri saved = null;
+        try {
+            saved = writeDownloadLog(context, name, report);
+        } finally {
+            CrashReportDelivery.enqueue(context, type, time, report, name, saved);
+        }
+    }
+
+    static Uri writeDownloadLog(Context context, String fileName, String report)
             throws IOException {
         if (context == null) throw new IOException("No context available for Downloads log");
         if (Build.VERSION.SDK_INT >= 29) {
@@ -1203,7 +1213,7 @@ public final class Haiagaru {
                     context.getContentResolver().delete(uri, null, null);
                 }
             }
-            return;
+            return uri;
         }
 
         File directory = new File(
@@ -1213,9 +1223,11 @@ public final class Haiagaru {
         if (!directory.isDirectory() && !directory.mkdirs()) {
             throw new IOException("Unable to create " + directory);
         }
-        try (OutputStream output = new FileOutputStream(new File(directory, fileName))) {
+        File file = new File(directory, fileName);
+        try (OutputStream output = new FileOutputStream(file)) {
             writeUtf8(output, report);
         }
+        return Uri.fromFile(file);
     }
 
     private static void writeUtf8(OutputStream output, String text) throws IOException {
@@ -3557,6 +3569,7 @@ public final class Haiagaru {
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
         StorageUsage.addButton(layout,activity);
+        MediaCacheMaintenance.addSettings(layout,activity);
         AppTrafficUsage.addSettings(layout,activity);
         LinearLayout basics=SettingsSection.add(layout,text("基本設定・言語", "Basics and language"),text("言語、広告、設定リンク、初期設定", "Language, ads, setting links and defaults"),true);
         LinearLayout sites=SettingsSection.add(layout,text("外部掲示板・板一覧", "External boards and board list"),text("使うサイトと板一覧の分類", "Sites to use and board grouping"),true);
@@ -3886,15 +3899,18 @@ public final class Haiagaru {
         Switch edgeReporterBoardList=addSwitch(search,activity,
                 text(EdgeReporterOptions.BOARD_LABEL,"Edge reporter IDs: board thread list"),EdgeReporterOptions.board());
         Switch reporterSearchEnabled = addSwitch(search, activity,
-                "記者ID・スレ名の期間指定検索を有効にする",
-                FeatureSwitches.enabled("reporterSearchEnabled", true));
-        new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(reporterSearchEnabled, "reporterSearchEnabled");
+                "記者ID・スレ名の期間指定検索を有効にする", ReporterSearchUi.enabled());
         new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(edgeReporterId, EdgeReporterOptions.MENU);
         new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(edgeReporterBoardList, EdgeReporterOptions.BOARD);
         Button reporterSearch = new Button(activity);
         reporterSearch.setText("記者ID・スレ名から過去スレを検索");
         reporterSearch.setOnClickListener(v -> ReporterSearchUi.show(activity, null));
         search.addView(reporterSearch);
+        Runnable updateReporterSearch = () -> reporterSearch.setVisibility(
+                ReporterSearchUi.enabled() ? View.VISIBLE : View.GONE);
+        updateReporterSearch.run();
+        new LiveSettings(FeatureSwitches.prefs(activity), updateReporterSearch)
+                .toggle(reporterSearchEnabled, ReporterSearchUi.ENABLED);
         TextView reporterHelp=new TextView(activity);
         reporterHelp.setText("長押し・NG追加・Threadsと、板を開いたスレ一覧への表示を別々に設定できます。既存の設定は両方へ引き継ぎます。表示を変えた後は一覧を開き直してください。未取得の記者IDは板を更新すると反映されます。");search.addView(reporterHelp);
 
@@ -3924,6 +3940,9 @@ public final class Haiagaru {
         String[] titleKeys={ThreadTitleActions.SHOW_REFRESH,ThreadTitleActions.SHOW_WATCH,ThreadTitleActions.SHOW_AUTH,ThreadTitleActions.SHOW_REPORTER};
         String[] titleLabels={"「更新対象に含む」を表示","「このスレの新着通知」を表示","「エッヂの閲覧認証」を表示","「記者IDをコピー」を表示"};
         for(int i=0;i<titleKeys.length;i++)live.toggle(addSwitch(titleMenu,activity,titleLabels[i],preferences.getBoolean(titleKeys[i],true)),titleKeys[i]);
+        TextView refreshTargetHelp = new TextView(activity);
+        refreshTargetHelp.setText("「更新対象に含む」は、板・スレを手動更新するときにこのスレの本文も取得します。ChMateのお気に入り（★）や巡回設定は別に管理されます。HOMEのラベル移動や並び替えで★は変わりません。");
+        titleMenu.addView(refreshTargetHelp);
         live.toggle(addSwitch(titleMenu,activity,"エッヂのスレタイトル＋URLコピーに記者IDを含める",preferences.getBoolean(EdgeReporterOptions.COPY_SUFFIX,true)),EdgeReporterOptions.COPY_SUFFIX);
         live.toggle(addSwitch(filters,activity,
                 "コピー・選択をHaiagaruポップアップで表示する",
@@ -3981,6 +4000,14 @@ public final class Haiagaru {
                 text("投稿上限・残り文字数・行数・1行上限と超過部分を表示", "Show posting limits, remaining length and excess text"),
                 preferences.getBoolean(PostEditorLimits.KEY,true));
         live.toggle(postingLimits,PostEditorLimits.KEY);
+        if ("0.8.10.242 dev".equals(RuntimeVersion.get(activity))) {
+            live.toggle(addSwitch(layout, activity, HIDE_DEVICE_INFO_ONLY_WARNING_LABEL,
+                    preferences.getBoolean(HIDE_DEVICE_INFO_ONLY_WARNING, true)),
+                    HIDE_DEVICE_INFO_ONLY_WARNING);
+            TextView deviceInfoWarningHelp = new TextView(activity);
+            deviceInfoWarningHelp.setText(HIDE_DEVICE_INFO_ONLY_WARNING_HELP);
+            layout.addView(deviceInfoWarningHelp);
+        }
         TextView postingLimitsHelp=new TextView(activity);
         postingLimitsHelp.setText(text("板設定からスレタイ・本文・行数・1行の上限を取得し、超えた部分を赤色で表示します。1行は改行までとして判定します。バイト制限の板はバイト数で判定します。取得できない上限は「上限未取得」と表示します。カウンターの長押しで再取得できます。OFFで上限表示と赤色表示を解除し、入力内容は保持します。",
                 "Reads board limits and highlights excess text in red. Byte-limited boards use their posting byte count. Missing limits stay unknown. Long-press a counter to refresh. Turning this off removes counters and highlights while retaining the draft."));
@@ -4177,6 +4204,11 @@ public final class Haiagaru {
         uaHelp.setText(text("閲覧・投稿・認証に選択したAndroid版を適用し、機種名はこの端末から取得します。3つのテンプレートはAndroid版だけが異なり、ChMateが付ける識別名と版番号は保持します。Cookie・SessionIDを保持します。開いている認証画面のUAは変更しないため、認証中の切替は避けてください。UAの変更は、投稿制限や認証の解除を保証するものではありません。",
                 "Applies the selected Android release to reading, posting and authentication and reads the model name from this device. The three templates differ only by Android release; ChMate's client name and version are retained. Cookies and SessionID are preserved. Existing authentication windows keep their original UA, so avoid switching during authentication. UA does not guarantee removal of restrictions or authentication."));
         layout.addView(uaHelp);
+        live.toggle(addSwitch(layout, activity, FiveChPostingHelp.LABEL,
+                preferences.getBoolean(FiveChPostingHelp.ENABLED, false)), FiveChPostingHelp.ENABLED);
+        TextView postingHelp = new TextView(activity);
+        postingHelp.setText(FiveChPostingHelp.DESCRIPTION);
+        layout.addView(postingHelp);
         Switch boardCookies=addSwitch(layout,activity,text("Cookieを板ごとに管理する","Manage cookies separately for each board"),preferences.getBoolean(BoardCookies.KEY,false));
         live.toggle(boardCookies,BoardCookies.KEY);
         TextView cookieHelp=new TextView(activity);
@@ -4291,6 +4323,7 @@ public final class Haiagaru {
         final Spinner update191TimeoutSetting = update191Timeout;
 
         ExternalBoardAuth.addSettingsButton(layout, activity);
+        SiteBoardSettingsActivity.addBakusaiControls(activity, layout);
         addOptionalSettingsSection(
                 "duplicate board cleanup",
                 () -> addBoardDuplicateCleanupControl(activity, layout)
@@ -4558,6 +4591,7 @@ public final class Haiagaru {
         new LiveSettings(FeatureSwitches.prefs(activity), () -> {}).toggle(videoLandscapeImmersive, "videoLandscapeImmersive");
 
         StorageUsage.addButton(layout,activity);
+        MediaCacheMaintenance.addSettings(layout,activity);
         TextView fetchHelp=new TextView(activity);fetchHelp.setText("ChMate標準の「サムネイル・画像」の自動ダウンロードは、通常の画像を端末へ取得する設定です。「ChMate標準に任せる」は画像URLをChMateへ渡し、画像本体の回線・サイズ条件はChMateに従います。アルバムの画像URLを調べる通信は別途発生します。Wi-Fi限定時も直接の動画・GIFリンクは残し、タップして手動で開けます。以下はHaiagaruが追加するアルバム展開・動画/GIFプレビューの取得設定です。通常の画像ダウンロードを許可する設定ではありません。追加画像を取得できても、ChMate側の自動ダウンロード条件によってサムネイルが表示されない場合があります。動画・GIFはサムネイル作成のためにも本体を受信する場合があります。");layout.addView(fetchHelp);
         EditText previewFileLimit = addTextField(layout,activity,
                 "Haiagaru追加取得の1ファイル上限（MB、0は機能別上限）",
@@ -4837,14 +4871,15 @@ public final class Haiagaru {
         live.toggle(autoNgRedIds, RedIdAutoNg.KEY);
         RedIdAutoNg.addExclusionsButton(layout, activity);
         EdgeLevelSettings.add(layout,activity);
-        Switch disableFirstResponseNg = addSwitch(layout, activity,
-                text(">>1 レスNGを無効化する", "Exclude the first response from NG"),
-                preferences.getBoolean(FirstResponseNg.KEY, FirstResponseNg.DEFAULT));
-        live.toggle(disableFirstResponseNg, FirstResponseNg.KEY);
+        Switch firstResponseNg = addSwitch(layout, activity,
+                text(">>1 レスをNG対象にする", "Apply NG rules to response 1"), !FirstResponseNg.disabled());
+        firstResponseNg.setTag(SettingLinkEntry.KEY_TAG, FirstResponseNg.KEY);
+        firstResponseNg.setOnCheckedChangeListener((button, enabled) ->
+                preferences.edit().putBoolean(FirstResponseNg.KEY, !enabled).apply());
         TextView firstResponseNgHelp = new TextView(activity);
         firstResponseNgHelp.setText(text(
-                "オンにすると1レス目をNGの表示対象から外します。設定を変更したらスレを開き直してください。",
-                "Keeps response 1 visible when it matches an NG rule. Reopen the thread after changing this setting."));
+                "オンにすると1レス目にもNG判定を適用します。変更後はスレを開き直してください。",
+                "When on, NG rules also apply to response 1. Reopen the thread after changing this setting."));
         layout.addView(firstResponseNgHelp, rowParams(activity));
         Switch hideChainedAbone = addSwitch(layout, activity,
                 text("連鎖あぼーんを常に非表示", "Always hide chained aboon rows"),
@@ -4889,6 +4924,13 @@ public final class Haiagaru {
                 "When on, response-based ID, NGName and NG word registration offers a thread-only choice. When off, ChMate's native registration runs unchanged. The recommended preset turns this off."));
         threadScopedNgHelp.setTextSize(13);
         layout.addView(threadScopedNgHelp, rowParams(activity));
+        Switch temporaryIdNg = addSwitch(layout, activity, TemporaryIdNg.OPTION_TITLE,
+                TemporaryIdNg.showOption(activity));
+        live.toggle(temporaryIdNg, TemporaryIdNg.SHOW_OPTION);
+        TextView temporaryIdNgHelp = new TextView(activity);
+        temporaryIdNgHelp.setText(TemporaryIdNg.OPTION_HELP);
+        temporaryIdNgHelp.setTextSize(13);
+        layout.addView(temporaryIdNgHelp, rowParams(activity));
         Switch wacchoiNgFirstMenu = addSwitch(layout, activity,
                 "ワッチョイ長押しメニューをNG登録優先の順番にする",
                 preferences.getBoolean("wacchoiNgFirstMenu", false));
@@ -5425,7 +5467,7 @@ public final class Haiagaru {
         TextView description = new TextView(activity);
         description.setText(text(
                 "5ch.ioの板が「外部板」と「5ch本来の板」の2種類に重複した場合に、ChMate内部の板一覧から片方を一括削除します。"
-                        + "削除する側を選択できます。スレ履歴やDATは削除しません。",
+                        + "IOMate形式の外部板キーや、使われていないループバック板も整理できます。スレ履歴やDATは削除しません。",
                 "If 5ch.io boards exist both as external boards and native 5ch boards, remove one side in ChMate's internal board list."
                         + "Choose which side to remove. Thread history and DAT files are not removed."
         ));
@@ -5450,36 +5492,38 @@ public final class Haiagaru {
     private static void showBoardCleanupChoice(Activity activity) {
         String[] choices = new String[]{
                 text("外部板扱いの5ch.ioを削除（Haiagaruの5ch板を残す）", "Remove external-board 5ch.io entries (keep Haiagaru native boards)"),
-                text("5ch扱いの5ch.ioを削除（外部板扱いを残す）", "Remove native 5ch 5ch.io entries (keep external-board entries)")
+                text("5ch扱いの5ch.ioを削除（外部板扱いを残す）", "Remove native 5ch 5ch.io entries (keep external-board entries)"),
+                text("すべての外部板の登録をクリア（標準板を残す）", "Clear external board entries (keep native boards)")
         };
         new HaiagaruDialog.Builder(activity)
                 .setTitle(text("削除する板の種類", "Boards to remove"))
                 .setSingleChoiceItems(choices, 0, (dialog, which) -> {
                     dialog.dismiss();
-                    boolean removeExternal = which == 0;
+                    String message = which == 0
+                            ? "外部板扱いの5ch.io、IOMate形式の旧登録、使われていないループバック板を削除します。"
+                            : which == 1 ? "5ch扱いの5ch.ioを板一覧から削除します。"
+                            : "ユーザーが登録した外部板を含め、ChMateの板一覧の外部板を削除します。";
                     new HaiagaruDialog.Builder(activity)
                             .setTitle(text("内部データを変更します", "Modify internal data"))
-                            .setMessage(removeExternal
-                                    ? text("外部板扱いの5ch.ioを板一覧から削除します。スレ履歴とDATは残ります。", "External-board 5ch.io entries will be removed from the board list. Thread history and DAT remain.")
-                                    : text("5ch扱いの5ch.ioを板一覧から削除します。スレ履歴とDATは残ります。", "Native 5ch 5ch.io entries will be removed from the board list. Thread history and DAT remain."))
+                            .setMessage(message + "スレ履歴とDATは残ります。")
                             .setNegativeButton(android.R.string.cancel, null)
-                            .setPositiveButton(text("削除", "Remove"), (confirm, ignored) -> removeDuplicateBoardsAsync(activity, removeExternal))
+                            .setPositiveButton(text("削除", "Remove"), (confirm, ignored) -> removeDuplicateBoardsAsync(activity, which))
                             .show();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private static void removeDuplicateBoardsAsync(Activity activity, boolean removeExternal) {
+    private static void removeDuplicateBoardsAsync(Activity activity, int mode) {
         Toast.makeText(activity, text("板一覧を確認中…", "Inspecting board list…"), Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
-                int removed = removeDuplicateBoards(activity.getApplicationContext(), removeExternal);
+                int removed = removeDuplicateBoards(activity.getApplicationContext(), mode);
                 activity.runOnUiThread(() -> {
                     if (activity.isFinishing()) return;
                     Toast.makeText(activity, text(
-                            "5ch.io板を" + removed + "件削除しました。ChMateを再起動してください。",
-                            "Removed " + removed + " 5ch.io board entries. Restart ChMate to refresh the list."
+                            "板を" + removed + "件削除しました。ChMateを再起動してください。",
+                            "Removed " + removed + " board entries. Restart ChMate to refresh the list."
                     ), Toast.LENGTH_LONG).show();
                 });
             } catch (Throwable error) {
@@ -5495,7 +5539,7 @@ public final class Haiagaru {
         }, "Haiagaru-board-cleanup").start();
     }
 
-    private static int removeDuplicateBoards(Context context, boolean removeExternal) throws IOException {
+    private static int removeDuplicateBoards(Context context, int mode) throws IOException {
         File database = context.getDatabasePath("roidon.sqlite");
         if (database == null || !database.isFile()) {
             throw new IOException("roidon.sqlite が見つかりません");
@@ -5506,32 +5550,23 @@ public final class Haiagaru {
             List<String> columns = databaseTableColumns(db, "boards");
             if (columns.isEmpty()) throw new IOException("boardsテーブルが見つかりません");
             String idColumn = findDatabaseColumn(columns, "_id", "id");
-            StringBuilder select = new StringBuilder("SELECT ")
-                    .append(idColumn == null ? "rowid" : quoteDatabaseIdentifier(idColumn));
-            for (String column : columns) {
-                select.append(',').append(quoteDatabaseIdentifier(column));
-            }
-            select.append(" FROM boards");
+            String external = findDatabaseColumn(columns, "is_external", "isExternal");
+            String name = findDatabaseColumn(columns, "name");
+            String server = findDatabaseColumn(columns, "server");
+            if (external == null || name == null || server == null) throw new IOException("外部板を識別する列が見つかりません");
+            String id = idColumn == null ? "rowid" : quoteDatabaseIdentifier(idColumn);
+            String select = "SELECT " + id + "," + quoteDatabaseIdentifier(name) + ","
+                    + quoteDatabaseIdentifier(server) + "," + quoteDatabaseIdentifier(external) + " FROM boards";
+            SiteBoardGateway gateway = mode == 0 ? SiteBoardGateway.get(context) : null;
             ArrayList<String> deleteIds = new ArrayList<>();
             db.beginTransaction();
-            try (Cursor cursor = db.rawQuery(select.toString(), null)) {
+            try (Cursor cursor = db.rawQuery(select, null)) {
                 while (cursor.moveToNext()) {
-                    ArrayList<String> identity = new ArrayList<>();
-                    for (int index = 0; index < columns.size(); index++) {
-                        String column = columns.get(index).toLowerCase(Locale.ROOT);
-                        if (column.contains("server") || column.contains("board")
-                                || column.contains("bbs") || column.equals("name") || column.contains("url")) {
-                            String value = cursor.getString(index + 1);
-                            if (value != null) identity.add(value);
-                        }
-                    }
-                    boolean io = containsIoBoard(identity);
-                    boolean encoded = containsExternalIoBoard(identity);
-                    if (!io || (removeExternal ? !encoded : encoded)) continue;
-                    deleteIds.add(cursor.getString(0));
+                    if (BoardCleanup.matches(mode, cursor.getString(1), cursor.getString(2),
+                            cursor.getInt(3) != 0, gateway)) deleteIds.add(cursor.getString(0));
                 }
                 String where = (idColumn == null ? "rowid" : quoteDatabaseIdentifier(idColumn)) + "=?";
-                for (String id : deleteIds) db.delete("boards", where, new String[]{id});
+                for (String rowId : deleteIds) db.delete("boards", where, new String[]{rowId});
                 db.setTransactionSuccessful();
             } finally {
                 db.endTransaction();
@@ -5555,21 +5590,6 @@ public final class Haiagaru {
             throw new IOException("boardsテーブルの構造を読み取れません", error);
         }
         return columns;
-    }
-
-    private static boolean containsIoBoard(List<String> values) {
-        for (String value : values) {
-            String normalized = value.toLowerCase(Locale.ROOT);
-            if (normalized.contains("5ch.io") || normalized.contains("5ch%2eio")) return true;
-        }
-        return false;
-    }
-
-    private static boolean containsExternalIoBoard(List<String> values) {
-        for (String value : values) {
-            if (value.toLowerCase(Locale.ROOT).contains("5ch.io%2f")) return true;
-        }
-        return false;
     }
 
     private static String findDatabaseColumn(List<String> columns, String... names) {
@@ -6056,10 +6076,21 @@ public final class Haiagaru {
         return applicationContext;
     }
 
+    static final String HIDE_DEVICE_INFO_ONLY_WARNING = "hideDeviceInfoOnlyWarning";
+    static final String HIDE_DEVICE_INFO_ONLY_WARNING_LABEL = "「端末情報以外にも何か書いてください」を非表示";
+    static final String HIDE_DEVICE_INFO_ONLY_WARNING_HELP =
+            "ChMate 242のみ。端末情報だけを入力した際の案内を隠します。送信の入力チェックは維持します。初期ONです。";
+
+    public static boolean hideDeviceInfoOnlyWarning() {
+        return FeatureSwitches.enabled(HIDE_DEVICE_INFO_ONLY_WARNING, true);
+    }
+
     public static int mediaAutoFetchMode() {
+        if (MobileMediaPolicy.manualMediaOnly()) return 3;
         return MobileMediaPolicy.videoMode(MobileMediaPolicy.videoConfigured(),MobileMediaPolicy.wifi());
     }
     public static int gifAutoFetchMode() {
+        if (MobileMediaPolicy.manualMediaOnly()) return 3;
         return MobileMediaPolicy.gifMode(MobileMediaPolicy.gifConfigured(),MobileMediaPolicy.wifi(),mediaImageFetchEnabled());
     }
 
@@ -6178,31 +6209,33 @@ public final class Haiagaru {
     }
 
     private static final Handler MEDIA_REFRESH_HANDLER = new Handler(Looper.getMainLooper());
-    private static boolean mediaRefreshPending;
+    private static long firstMediaCompletion;
+    private static final Runnable MEDIA_REFRESH = () -> {
+        synchronized (MEDIA_REFRESH_HANDLER) { firstMediaCompletion = 0; }
+        Activity activity = resumedActivity.get();
+        if (activity != null && !activity.isFinishing() && !activity.isDestroyed())
+            refreshImgurList(activity.getWindow().getDecorView());
+    };
     static void refreshImgurAttachments() {
         synchronized (MEDIA_REFRESH_HANDLER) {
-            if (mediaRefreshPending) return;
-            mediaRefreshPending = true;
-            // Album/frame completions often arrive together. Rebind once for
-            // the batch instead of relaying out the entire response list each time.
-            MEDIA_REFRESH_HANDLER.postDelayed(() -> {
-                synchronized (MEDIA_REFRESH_HANDLER) { mediaRefreshPending = false; }
-                Activity activity = resumedActivity.get();
-                if (activity != null && !activity.isFinishing() && !activity.isDestroyed())
-                    refreshImgurList(activity.getWindow().getDecorView());
-            }, 80);
+            long now = android.os.SystemClock.uptimeMillis();
+            if (firstMediaCompletion == 0) firstMediaCompletion = now;
+            MEDIA_REFRESH_HANDLER.removeCallbacks(MEDIA_REFRESH);
+            MEDIA_REFRESH_HANDLER.postAtTime(MEDIA_REFRESH, Math.min(now + 130, firstMediaCompletion + 320));
         }
     }
 
     private static void refreshImgurList(android.view.View view) {
         if (!view.isShown()) return;
         if (view instanceof android.widget.ListView) {
-            ReadingPosition.beforeMediaRefresh(view);
             android.widget.ListAdapter adapter = ((android.widget.ListView) view).getAdapter();
             if (adapter instanceof android.widget.HeaderViewListAdapter)
                 adapter = ((android.widget.HeaderViewListAdapter) adapter).getWrappedAdapter();
-            if (adapter instanceof android.widget.BaseAdapter)
+            if (adapter instanceof android.widget.BaseAdapter && ExtraQuickFilters.isResponseAdapter(adapter)) {
+                ReadingPosition.beforeMediaRefresh(view);
                 ((android.widget.BaseAdapter) adapter).notifyDataSetChanged();
+                return;
+            }
         }
         // Later ChMate generations can host responses in a RecyclerView.
         // Notify only existing visible adapters; never recreate tabs or reorder rows.
@@ -6210,9 +6243,10 @@ public final class Haiagaru {
             if (!"androidx.recyclerview.widget.RecyclerView".equals(type.getName())) continue;
             try {
                 Object adapter = type.getMethod("getAdapter").invoke(view);
-                if (adapter != null) {
+                if (ExtraQuickFilters.isResponseAdapter(adapter)) {
                     ReadingPosition.beforeMediaRefresh(view);
                     adapter.getClass().getMethod("notifyDataSetChanged").invoke(adapter);
+                    return;
                 }
             } catch (ReflectiveOperationException | RuntimeException error) {
                 Log.w(LOG_TAG, "Could not refresh resolved Imgur attachments", error);

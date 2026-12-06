@@ -29,12 +29,14 @@ package app.mix.patches.all.misc.clone
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.OptionException
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.util.asSequence
 import app.morphe.util.findElementByAttributeValue
@@ -70,16 +72,15 @@ fun setOrGetFallbackPackageName(fallbackPackageName: String): String {
 /**
  * Selectively changes usage of Context.getPackageName() to the original package name.
  */
-context(patchContext: BytecodePatchContext)
 private fun applyGetPackageName(oldPackageName: String, vararg classesToChange: String) {
-    patchContext.classDefForEach { classDef ->
+    classDefForEach { classDef ->
         if (!classesToChange.any { classToChange ->
                 classDef.type.startsWith(classToChange)
             }
         ) return@classDefForEach
 
         val mutableClass by lazy {
-            patchContext.mutableClassDefBy(classDef)
+            mutableClassDefBy(classDef)
         }
 
         classDef.methods.forEach { method ->
@@ -117,7 +118,7 @@ private fun applyGetPackageName(oldPackageName: String, vararg classesToChange: 
 }
 
 @Suppress("unused")
-val cloneAppPatch = resourcePatch(
+val cloneAppPatch = patch(
     name = "Clone app",
     description = "Changes the app package name to allow installing the same app multiple times. " +
             "By default \".morphe\" is appended to the package name. Each cloned install must " +
@@ -161,7 +162,7 @@ val cloneAppPatch = resourcePatch(
         }
     }
 
-    dependsOn(bytecodePatch {
+    dependsOn(patch {
         execute {
             when (val originalPackageName = packageMetadata.packageName) {
                 PACKAGE_NAME_REDDIT -> {

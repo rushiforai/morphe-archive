@@ -372,19 +372,15 @@ internal object ShowSplashScreenFingerprint : Fingerprint(
             opcode = Opcode.MOVE_RESULT,
             location = MatchAfterImmediately()
         ),
+        // 21.49+ sets the constant of the style before the branch.
         anyInstruction(
             opcode(Opcode.IF_EQZ),
             opcode(Opcode.IF_NEZ),
-            location = MatchAfterImmediately()
-        ),
-        anyInstruction(
-            opcode(Opcode.CONST_4),
-            opcode(Opcode.CONST_16),
-            location = MatchAfterWithin(3)
+            location = MatchAfterWithin(2)
         ),
         opcode(
             opcode = Opcode.IF_NE,
-            location = MatchAfterImmediately()
+            location = MatchAfterWithin(3)
         )
     )
 )
@@ -503,5 +499,56 @@ internal object CinematicBackgroundPropertyFingerprint : Fingerprint(
         ),
         methodCall(smali = "Landroid/widget/FrameLayout;->setBackgroundColor(I)V"),
         methodCall(smali = "Landroid/widget/FrameLayout;->setAlpha(F)V")
+    )
+)
+
+/**
+ * 21.44+ Gives a page, such as the home feed, the background color the server sends for it.
+ */
+internal object PageServerBackgroundColorFeatureFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(45874937L)
+    )
+)
+
+/**
+ * 21.35+ While a page opens or closes, gives the top bar the background of the theme
+ * until the page is in place, as a transparent top bar shows the pages that move below it.
+ */
+internal object PageTransitionTopBarBackgroundFeatureFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(45826171L)
+    )
+)
+
+/**
+ * 21.35+ Makes the top bar transparent, and the page goes on below it.
+ */
+internal object TransparentTopBarFeatureFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(45830993L)
+    )
+)
+
+/**
+ * 21.41+ Makes the top bar and the tabs bar of a channel page transparent,
+ * so the header of the channel page goes on below them.
+ */
+internal object ChannelHeaderBelowTopBarFeatureFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(45850330L)
+    )
+)
+
+/**
+ * Constructor of the linear gradient of an Elements component, which keeps the colors of the gradient. Matches
+ * 2 classes, one for each Elements renderer of the app.
+ */
+internal object ElementsLinearGradientConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "[I"),
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "[F"),
+        fieldAccess(opcode = Opcode.IPUT_OBJECT, type = "Landroid/graphics/PointF;")
     )
 )

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Reports" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_capture" android:persistent="false" android:title="Save report now" android:summary="For a problem that isn't a crash: save right after it happens" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_share" android:persistent="false" android:title="Share last report" android:summary="No report saved" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_diagnostics_clear" android:persistent="false" android:title="Clear report" />
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Tracing" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_diagnostics_trace" android:title="Detailed tracing" android:summary="Records what the patches are doing in more detail, for reports and the system log. Turn on only while reproducing a problem. No addresses, text or account names" android:defaultValue="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

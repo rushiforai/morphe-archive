@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.extension.music.settings.preference;
@@ -20,7 +21,7 @@ import android.util.Pair;
 import android.widget.LinearLayout;
 
 import app.morphe.extension.music.patches.discordrpc.DiscordAuth;
-import app.morphe.extension.music.patches.discordrpc.DiscordLoginActivity;
+import app.morphe.extension.music.patches.discordrpc.DiscordLoginDialog;
 import app.morphe.extension.music.patches.discordrpc.DiscordRpcPatch;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch;
@@ -29,13 +30,13 @@ import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.Utils;
 
 /**
- * Logs in to Discord with OAuth2 in the browser, and logs out.
+ * Logs in to Discord with OAuth2 in a WebView dialog, and logs out.
  */
 @SuppressWarnings({"unused", "deprecation"})
 public class DiscordAccountPreference extends Preference {
 
     /**
-     * Updates the summary when the login completes, which happens after the browser closed.
+     * Updates the summary when the login completes, which happens after the login page closed.
      * Shared preferences keep listeners as weak references, so this field keeps it.
      */
     private final SharedPreferences.OnSharedPreferenceChangeListener accountListener = (preferences, key) -> {
@@ -92,7 +93,7 @@ public class DiscordAccountPreference extends Preference {
     @Override
     protected void onClick() {
         if (!DiscordAuth.isLoggedIn()) {
-            DiscordLoginActivity.start(getContext());
+            DiscordLoginDialog.show(getContext());
             return;
         }
 

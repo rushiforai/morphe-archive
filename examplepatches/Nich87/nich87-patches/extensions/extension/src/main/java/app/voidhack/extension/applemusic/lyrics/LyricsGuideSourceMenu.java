@@ -15,7 +15,8 @@ public final class LyricsGuideSourceMenu {
         } else {
             source = "guide_source_manual";
         }
-        if (karaoke && LrclibParser.PRONUNCIATION_LANGUAGE.equals(script)) {
+        if (karaoke && LrclibParser.PRONUNCIATION_LANGUAGE.equals(script)
+                && KaraokePronunciation.keepOriginalPrimary(context)) {
             title = pronunciationAction(context, title);
         }
         return title + "\n" + LrclibStrings.text(context, source);

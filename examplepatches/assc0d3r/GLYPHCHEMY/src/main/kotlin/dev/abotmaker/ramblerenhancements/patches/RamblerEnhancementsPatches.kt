@@ -27,7 +27,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
         "Takes precedence over Gboard Default (Gradient) Listening Bar: when both are selected the " +
         "Hex animation paints the bar, and the GLIF gradient draws whenever the animation is not " +
         "drawing. $VERSION_NOTE",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -114,7 +114,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
 val ramblerContactNamesPatch = bytecodePatch(
     name = "Rambler Contact Names",
     description = "Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. $VERSION_NOTE",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -133,7 +133,7 @@ val ramblerContactNamesPatch = bytecodePatch(
 val ramblerProductivityToolsPatch = bytecodePatch(
     name = "Rambler Productivity Tools",
     description = "Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. $VERSION_NOTE",
-    default = false,
+    default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
@@ -146,3 +146,4 @@ val ramblerProductivityToolsPatch = bytecodePatch(
         RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.PRODUCTIVITY_TOOLS)
     }
 }
+

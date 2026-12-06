@@ -38,12 +38,12 @@ public final class ArchiveHomeInstrumentation extends Instrumentation {
    for(int i=0;i<settings.getChildCount();i++){
     if(settings.getChildAt(i) instanceof android.widget.Switch){
      android.widget.Switch candidate=(android.widget.Switch)settings.getChildAt(i);
-     if(">>1 レスNGを無効化する".contentEquals(candidate.getText())||"Exclude the first response from NG".contentEquals(candidate.getText())){toggle=candidate;break;}
+     if(">>1 レスをNG対象にする".contentEquals(candidate.getText())||"Apply NG rules to response 1".contentEquals(candidate.getText())){toggle=candidate;break;}
     }
    }
-   ok(toggle!=null&&toggle.isChecked(),"settings initially shows opening post exclusion ON");
+   ok(toggle!=null&&!toggle.isChecked(),"settings initially shows opening-post NG OFF");
    toggle.performClick();
-   ok(prefs.contains(key)&&!prefs.getBoolean(key,true),"switch saves explicit OFF");
+   ok(prefs.contains(key)&&!prefs.getBoolean(key,true),"switch enables opening-post NG while preserving the saved exclusion key");
    for(Boolean configured:new Boolean[]{null,false,true}){
     if(configured==null)prefs.edit().remove(key).commit();else prefs.edit().putBoolean(key,configured).commit();
     boolean exempt=configured==null||configured;

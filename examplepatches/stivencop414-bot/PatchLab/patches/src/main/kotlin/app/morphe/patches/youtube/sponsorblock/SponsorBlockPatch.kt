@@ -11,6 +11,7 @@ import app.morphe.util.addCatchAllToMoveException
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
+import app.morphe.util.requireLocalRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -192,6 +193,7 @@ val sponsorBlockPatch = patch(
                 },
             )
 
+            progressMethod.requireLocalRegisters(4)
             progressMethod.addInstructions(
                 0,
                 """

@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.pinterest.misc.extension.localRegisterCount
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
@@ -85,20 +86,33 @@ class PlainPinLinksFixtureTest {
                 render(body.filterIndexed { index, _ -> index != found.at && index != found.at + 1 }))
 
             // The direct share: the hook right in front of the app start, with the shared object and link
-            // the invite logger gets once the app is open, and the intent the app starts with.
+            // the invite logger gets once the app is open, and the intent the app starts with. One above
+            // v15 is copied into a free local first: 14.46.0 keeps the link in v17.
+            val copied = listOf(share.shared to share.sharedHook, share.url to share.urlHook).filter { it.first != it.second }
+            assertEquals("${build.name} registers copied low", listOf(share.shared, share.url).filter { it > 15 }, copied.map { it.first })
+            assertEquals("${build.name} the link sits above v15", true, share.url > 15)
             val sharer = mutableMethod(context, share.method)
             val shareBody = sharer.implementation!!.instructions.toList()
-            val shareHook = shareBody[share.at]
+            val hookAt = share.at + copied.size
+            for ((index, copy) in copied.withIndex()) {
+                val move = shareBody[share.at + index]
+                assertEquals("${build.name} direct share copy", Opcode.MOVE_OBJECT_FROM16, move.opcode)
+                assertEquals("${build.name} direct share copy", copy, (move as TwoRegisterInstruction).registerB to move.registerA)
+                assertTrue("${build.name} copied into a local", copy.second < share.method.localRegisterCount())
+            }
+            val hookRegisters = listOf(share.sharedHook, share.urlHook, share.intent)
+            assertTrue("${build.name} hook registers $hookRegisters", hookRegisters.all { it <= 15 } && hookRegisters.toSet().size == 3)
+            val shareHook = shareBody[hookAt]
             assertEquals("${build.name} direct share hook opcode", Opcode.INVOKE_STATIC, shareHook.opcode)
             assertEquals("${build.name} direct share hook target", DIRECT_SHARE_HOOK, (shareHook as ReferenceInstruction).reference.toString())
-            assertEquals("${build.name} direct share hook arguments", listOf(share.shared, share.url, share.intent), arguments(shareHook))
-            val start = shareBody[share.at + 1]
+            assertEquals("${build.name} direct share hook arguments", hookRegisters, arguments(shareHook))
+            val start = shareBody[hookAt + 1]
             assertEquals("${build.name} app start", START_ACTIVITY, (start as ReferenceInstruction).reference.toString())
             assertEquals("${build.name} app start's intent", share.intent, arguments(start)[1])
             val tries = sharer.implementation!!.tryBlocks
             assertEquals("${build.name} try blocks opening at the app start", triesAtStart,
-                tries.count { it.start.location.index == share.at + 1 })
-            assertEquals("${build.name} try blocks opening at the hook", 0, tries.count { it.start.location.index == share.at })
+                tries.count { it.start.location.index == hookAt + 1 })
+            assertEquals("${build.name} try blocks opening at the hook", 0, tries.count { it.start.location.index in share.at..hookAt })
             val logged = shareOriginal.instructions.toList().drop(share.at + 1).first { call ->
                 (call.opcode == Opcode.INVOKE_VIRTUAL || call.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                     ((call as ReferenceInstruction).reference as MethodReference).parameterTypes.firstOrNull()?.toString() == SENDABLE
@@ -107,7 +121,7 @@ class PlainPinLinksFixtureTest {
             assertEquals("${build.name} invite link", share.url, arguments(logged)[6])
             assertEquals("${build.name} direct share register count", shareOriginal.registerCount, sharer.implementation!!.registerCount)
             assertEquals("${build.name} the rest of the direct share", outsideLinkCalls(shareOriginal.instructions.toList()),
-                outsideLinkCalls(shareBody.filterIndexed { index, _ -> index != share.at }))
+                outsideLinkCalls(shareBody.filterIndexed { index, _ -> index !in share.at..hookAt }))
 
             // The stubs the direct share reads the shared object through call the log event's own getters.
             for ((stub, getter) in listOf("sharedKind" to found.kindGetter, "sharedId" to found.idGetter)) {

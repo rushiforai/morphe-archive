@@ -34,26 +34,38 @@ Gboard Patches / GboardWu (jasonwu1994/Gboard-patches)
   Author:   Jason Wu (@jasonwu1994)
   Snapshot: commit ac288df (v4.6.0, 2026-12-01)
   License:  GNU General Public License v3.0 (with Morphe Section 7c notice)
-  Modified: 2026-11-27 to 2026-12-02 by muhib-karim (Rambler Bangla v30.0.0–v32.12.0) —
+  Modified: 2026-11-27 to 2026-12-05 by muhib-karim (Rambler Bangla v30.0.0–v37.2.0) —
             integrated all 46 Gboard 18.5.4 patches, target-binding compiler,
             and extensions into the unified Rambler Bangla bundle; set
             enable_agentic_dictation unconditionally true in
             GboardRamblerStockPolicy; ported v4.6.0 Rambler battery/rotation
-            fixes; defaulted Package Rename to "Rambler Bangla" /
-            com.aidev2024.ramblerbangla; updated in-app package metadata.
+            fixes, SwiftKey strip Shift session sync, and SBG coalescing;
+            reorganized and deduplicated Patches settings (AMOLED under
+            Appearance & Theme, Hide launcher icon under System & Preferences,
+            Rambler Bangla & Voice Quick Hub under Voice & Smart Input);
+            hardened Calculator 2.0 (fail-closed password/incognito isolation,
+            %/^, Bengali numerals, AMOLED pill theming); defaulted Package
+            Rename to "Rambler Bangla" / com.aidev2024.ramblerbangla; updated
+            in-app package metadata.
 
 Gboard Rambler Enhancements (abotmaker/gboard-rambler-enhancements)
   Source:   https://github.com/abotmaker/gboard-rambler-enhancements
   Author:   @abotmaker
   Snapshot: commit e1e7406 (v1.3.8, 2026-11-28)
   License:  GNU General Public License v3.0 (incorporating Hex by Anomaly, MIT)
-  Modified: 2026-11-27 to 2026-12-02 by muhib-karim (Rambler Bangla v30.0.0–v32.12.0) —
+  Modified: 2026-11-27 to 2026-12-05 by muhib-karim (Rambler Bangla v30.0.0–v37.2.0) —
             integrated all 7 Rambler enhancement patches, dynamic bytecode
             resolver, and settings hub; extended RamblerFlagRuntime,
-            RamblerTextPipeline, and RamblerSharedPatches with Bengali phonetic
-            engine hooks, nl-morphe-patches 18.5.4 ports, native Gboard
-            suggestion-strip @mention integration, Auto-Learn From Fixes, and
-            opt-in Dictation Haptics.
+            RamblerTextPipeline, RamblerEnhancementsActivity, and
+            RamblerSharedPatches with Bengali phonetic/orthography, RBLM v3
+            trigram + compound-merge Context LM, Pure-Java RBCS v1 Code-Switch
+            & RBPN v1 Auto-Punctuation CRFs, Spoken Bangla ITN & Spoken Edit
+            Commands, Live Dictation Playground, nl-morphe-patches 18.5.4 ports,
+            Personalized Strip 2.0 (@mentions, #hashtags, /commands, /snippets,
+            dynamic macros, pinning & tabbed Strip Manager), Fix & Learn 2.0,
+            Insights 2.0 7-day sparklines, Auto-Learn From Fixes, opt-in
+            Dictation Haptics, Direct-Boot CE-only & ReDoS hardening, atomic
+            two-phase clipboard reorder, and single-flight SHA-256 auto-updater.
 
 nl-morphe-patches / Dutch App Patches (johninnld/nl-morphe-patches)
   Source:   https://gitlab.com/johninnld/nl-morphe-patches
@@ -77,5 +89,8 @@ PixelBoard (Akshayykadam/PixelBoard)
             normalization, loanword transliteration, and Morphe 18.5.4 support.
 
 Full third-party license texts (including MIT notices for Hex by Anomaly and
-QuickJS-NG, MPL-2.0 for Avro Keyboard, and BSD for CMUdict and smali/baksmali)
-are preserved in THIRD-PARTY-NOTICES.md, ATTRIBUTION.md, and NOTICE-cmudict.txt.
+QuickJS-NG, Apache-2.0 build-time calibration credit for
+csebuetnlp/banglabert_generator, MPL-2.0 for Avro Keyboard, CC-BY-4.0 /
+CC-BY-SA-4.0 linguistic corpus credits, and BSD for CMUdict and smali/baksmali)
+are preserved in THIRD-PARTY-NOTICES.md, ATTRIBUTION.md, docs/LICENSING-AUDIT.md,
+and NOTICE-cmudict.txt.

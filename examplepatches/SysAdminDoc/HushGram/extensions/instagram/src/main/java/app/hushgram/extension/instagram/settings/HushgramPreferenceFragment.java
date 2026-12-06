@@ -137,6 +137,7 @@ import app.hushgram.extension.instagram.misc.SpoofLocation;
 import app.hushgram.extension.instagram.share.ShareSheetActions;
 import app.hushgram.extension.instagram.share.SharingDomain;
 import app.hushgram.extension.instagram.stories.StoryBarThickness;
+import app.hushgram.extension.instagram.stories.StoryButtonsPlace;
 import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryCommentLine;
 import app.hushgram.extension.instagram.stories.StoryControlsSpacing;
@@ -1025,6 +1026,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.TAP_TO_PLAY_AUTO_SCROLL_WAITS.key.equals(key));
                     belongs |= family == PatchFamily.STORY_TIME && Settings.STORY_TIME_MODE.key.equals(key);
                     belongs |= family == PatchFamily.STORY_MENTIONS && Settings.STORY_MENTIONS_LOOK.key.equals(key);
+                    belongs |= (family == PatchFamily.STORY_SEEN || family == PatchFamily.STORY_DOWNLOAD)
+                            && Settings.STORY_BUTTONS_PLACE.key.equals(key);
                     belongs |= family == PatchFamily.CAROUSEL_ARROWS && Settings.CAROUSEL_PILL_LOOK.key.equals(key);
                     belongs |= family == PatchFamily.FEED_SEEK_BAR && (Settings.FEED_SEEK_BAR_LOOK.key.equals(key)
                             || Settings.SEEK_BAR_SHAPE.key.equals(key)
@@ -1110,7 +1113,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.HIDDEN_OWN_PROFILE_TABS.key.equals(key));
                     belongs |= family == PatchFamily.MESSAGE_BOX && Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key.equals(key);
                     belongs |= family == PatchFamily.ASK_BEFORE_CALL && Settings.CHAT_HEADER_MENU.key.equals(key);
-                    belongs |= family == PatchFamily.MENU_ITEMS && Settings.HIDDEN_MENU_ITEMS.key.equals(key);
+                    belongs |= family == PatchFamily.MENU_ITEMS
+                            && (Settings.HIDDEN_MENU_ITEMS.key.equals(key) || Settings.MENU_ORDER.key.equals(key));
                     belongs |= family == PatchFamily.COMMENT_TRANSLATE && Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key.equals(key);
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
@@ -1194,6 +1198,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     if (Settings.HIDE_EXPLORE_WIDE_VIDEOS.key.equals(key)) aliases.append(" horizontal landscape long videos");
                     if (Settings.HOLD_STORY_FAST_SIDES.key.equals(key)) aliases.append(" sides edges left right middle");
                     if (Settings.REEL_ABOVE_SHEETS.key.equals(key)) aliases.append(" options three dots send half");
+                    if (Settings.HIDE_REEL_SOCIAL_FOOTER.key.equals(key)) aliases.append(" liked by followed by others commented faces");
+                    if (Settings.HIDDEN_MENU_ITEMS.key.equals(key)) aliases.append(" copy username copy text story menu");
+                    if (Settings.MENU_ORDER.key.equals(key)) aliases.append(" menu order rearrange reorder three dots move up down");
+                    if (Settings.HIDE_SEARCH_RECENT_STORIES.key.equals(key)) aliases.append(" recent stories search circles");
+                    if (Settings.STORY_BUTTONS_PLACE.key.equals(key)) aliases.append(" mark as seen download three dots story menu bottom thumb header");
+                    if (Settings.STORY_MENTIONS_LOOK.key.equals(key)) aliases.append(" mentions three dots story menu");
                     if (Settings.KEEP_PLAYING_IN_BACKGROUND.key.equals(key)) {
                         aliases.append(" background audio minimized screen off notification music");
                     }
@@ -2148,6 +2158,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Loop this story");
             case "PRIORITY":
                 return L10n.t("Add to Stories priority");
+            case "COPY_USERNAME":
+                return L10n.t("Copy username");
+            case "COPY_TEXT":
+                return L10n.t("Copy text");
+            case "STORY_WHOLE":
+                return L10n.t("Show the whole story");
             default:
                 return L10n.t("Playback");
         }
@@ -2190,6 +2206,209 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             row.setSummary(menuItemsSummary(""));
             for (int i = 0; i < names.size(); i++) dialog.getListView().setItemChecked(i, true);
         });
+    }
+
+    /** The row under Feed, below the items, that opens the list to put the three-dot menus' items in your order (#1016). */
+    Row menuOrderRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.MENU_ORDER.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Menu order"));
+        row.setSummary(menuOrderSummary(Settings.MENU_ORDER.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            pickMenuOrder(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** What the order in [saved] puts first in each menu, for the row's summary. */
+    static String menuOrderSummary(String saved) {
+        String posts = menuOrderLabels(MenuItems.postOrder(saved));
+        String stories = menuOrderLabels(MenuItems.storyOrder(saved));
+        if (posts.isEmpty() && stories.isEmpty()) {
+            return L10n.t("Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.");
+        }
+        List<String> parts = new ArrayList<>();
+        if (!posts.isEmpty()) parts.add(L10n.f("Posts and reels start with %1$s.", posts));
+        if (!stories.isEmpty()) parts.add(L10n.f("Stories start with %1$s.", stories));
+        return String.join(" ", parts);
+    }
+
+    /** [names], items of the three-dot menus, as the list calls them, one after the other. */
+    private static String menuOrderLabels(List<String> names) {
+        List<String> labels = new ArrayList<>();
+        for (String name : names) labels.add(L10n.isolate(menuItemLabel(name)));
+        return String.join(", ", labels);
+    }
+
+    /**
+     * Moves [name] in [chosen], the items one part of Menu order puts first, and answers whether it
+     * moved. Up on an item not put first yet adds it after the others; down on the last one sends it
+     * back to Instagram's order. The first can't go up, nor an item not put first go down.
+     */
+    static boolean moveMenuItem(List<String> chosen, String name, boolean up) {
+        int at = chosen.indexOf(name);
+        if (up) {
+            if (at == 0) return false;
+            if (at < 0) chosen.add(name);
+            else java.util.Collections.swap(chosen, at, at - 1);
+            return true;
+        }
+        if (at < 0) return false;
+        if (at == chosen.size() - 1) chosen.remove(at);
+        else java.util.Collections.swap(chosen, at, at + 1);
+        return true;
+    }
+
+    /** One part of Menu order's list as it shows: [chosen] first, then the rest of [offered] in its order. */
+    static List<String> menuOrderShown(List<String> chosen, List<String> offered) {
+        List<String> shown = new ArrayList<>(chosen);
+        for (String name : offered) {
+            if (!shown.contains(name)) shown.add(name);
+        }
+        return shown;
+    }
+
+    /**
+     * Menu order's list (#1016): a part for posts and reels and one for stories, each with the items
+     * put first at the top, in their order, and the rest under them, which keep Instagram's order.
+     * Up and down beside an item save at once and show the next time a menu opens. Reset puts every
+     * menu back in Instagram's order without closing the list.
+     */
+    void pickMenuOrder(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        String saved = Settings.MENU_ORDER.savedValue();
+        List<String> posts = new ArrayList<>(MenuItems.postOrder(saved));
+        List<String> stories = new ArrayList<>(MenuItems.storyOrder(saved));
+        int inset = Math.round(20 * context.getResources().getDisplayMetrics().density);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setLayoutDirection(L10n.rightToLeft(context) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        list.setPaddingRelative(inset, inset / 2, inset / 2, inset / 2);
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(list);
+        fillMenuOrder(list, row, posts, stories);
+        AlertDialog dialog = show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Menu order"))
+                .setView(scroll)
+                .setNeutralButton(L10n.t("Reset"), null)
+                .setPositiveButton(L10n.t("OK"), null));
+        if (dialog == null) return;
+        // A click listener of its own, so Reset puts every menu back without closing the list.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(tapped -> {
+            if (!allowMutation(row, true)) return;
+            posts.clear();
+            stories.clear();
+            Settings.MENU_ORDER.save("");
+            row.setSummary(menuOrderSummary(""));
+            fillMenuOrder(list, row, posts, stories);
+        });
+    }
+
+    /** Fills [list] afresh with Menu order's two parts, [posts] and [stories] the items each puts first. */
+    private static void fillMenuOrder(LinearLayout list, Row row, List<String> posts, List<String> stories) {
+        list.removeAllViews();
+        TextView intro = new TextView(list.getContext());
+        intro.setText(L10n.t("Move an item up to put it first. The items you haven't moved keep Instagram's order after them."));
+        intro.setTextSize(14);
+        intro.setTextColor(ScreenColors.current().summary);
+        list.addView(intro);
+        addMenuOrderPart(list, row, false, posts, stories);
+        addMenuOrderPart(list, row, true, posts, stories);
+    }
+
+    /** The heading of one part of Menu order's list and a line for each of its items, with up and down. */
+    private static void addMenuOrderPart(LinearLayout list, Row row, boolean storyPart, List<String> posts, List<String> stories) {
+        Context context = list.getContext();
+        ScreenColors colors = ScreenColors.current();
+        float density = context.getResources().getDisplayMetrics().density;
+        List<String> chosen = storyPart ? stories : posts;
+        List<String> shown = menuOrderShown(chosen, storyPart ? MenuItems.STORY_ORDER : MenuItems.POST_ORDER);
+        TextView heading = new TextView(context);
+        heading.setText(storyPart ? L10n.t("Stories") : L10n.t("Posts and reels"));
+        heading.setTextSize(14);
+        heading.setTypeface(heading.getTypeface(), android.graphics.Typeface.BOLD);
+        heading.setTextColor(colors.accent);
+        heading.setPaddingRelative(0, Math.round(16 * density), 0, Math.round(4 * density));
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        list.addView(heading);
+        int side = Math.round(48 * density);
+        for (int i = 0; i < shown.size(); i++) {
+            String name = shown.get(i);
+            boolean placed = i < chosen.size();
+            if (i == chosen.size() && i > 0) {
+                TextView rest = new TextView(context);
+                rest.setText(L10n.t("Then in Instagram's order"));
+                rest.setTextSize(13);
+                rest.setTextColor(colors.summary);
+                rest.setPaddingRelative(0, Math.round(8 * density), 0, Math.round(4 * density));
+                list.addView(rest);
+            }
+            LinearLayout item = new LinearLayout(context);
+            item.setOrientation(LinearLayout.HORIZONTAL);
+            item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            item.setMinimumHeight(Math.round(52 * density));
+            TextView label = new TextView(context);
+            label.setText(menuItemLabel(name));
+            label.setTextSize(16);
+            label.setTextColor(colors.title);
+            item.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            item.addView(menuOrderButton(list, row, posts, stories, storyPart, name, true, !placed || i > 0),
+                    new LinearLayout.LayoutParams(side, side));
+            item.addView(menuOrderButton(list, row, posts, stories, storyPart, name, false, placed),
+                    new LinearLayout.LayoutParams(side, side));
+            list.addView(item);
+        }
+    }
+
+    /** Up or down beside [name] in Menu order's list, which moves it and saves at once. */
+    private static ImageView menuOrderButton(LinearLayout list, Row row, List<String> posts, List<String> stories,
+            boolean storyPart, String name, boolean up, boolean enabled) {
+        Context context = list.getContext();
+        ImageView button = new ImageView(context);
+        // The settings' back arrow turned to point up or down. It's mirrored right to left, so there it turns the other way.
+        button.setImageDrawable(SettingsIcons.icon(context, SettingsIcons.BACK, ScreenColors.current().accent));
+        button.setRotation(up != (list.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) ? 90 : -90);
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int inset = Math.round(12 * context.getResources().getDisplayMetrics().density);
+        button.setPadding(inset, inset, inset, inset);
+        String label = menuItemLabel(name);
+        String said = up ? L10n.f("Move %1$s up", label) : L10n.f("Move %1$s down", label);
+        button.setContentDescription(said);
+        button.setTag(menuOrderTag(storyPart, name, up));
+        button.setEnabled(enabled);
+        TypedValue ripple = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+                && ripple.resourceId != 0) {
+            button.setBackgroundResource(ripple.resourceId);
+        }
+        button.setOnClickListener(tapped -> moveInMenuOrder(list, row, posts, stories, storyPart, name, up));
+        return button;
+    }
+
+    private static String menuOrderTag(boolean storyPart, String name, boolean up) {
+        return (storyPart ? MenuItems.STORY_MARK : "") + name + (up ? "+up" : "+down");
+    }
+
+    /**
+     * Moves [name] in its part of Menu order's list, saves the order and builds the list again. A
+     * screen reader's focus goes to the moved item's button that can still be pressed, and it hears
+     * where the item landed.
+     */
+    private static void moveInMenuOrder(LinearLayout list, Row row, List<String> posts, List<String> stories,
+            boolean storyPart, String name, boolean up) {
+        List<String> chosen = storyPart ? stories : posts;
+        if (!allowMutation(row, true) || !moveMenuItem(chosen, name, up)) return;
+        Settings.MENU_ORDER.save(MenuItems.joinOrder(posts, stories));
+        row.setSummary(menuOrderSummary(Settings.MENU_ORDER.savedValue()));
+        fillMenuOrder(list, row, posts, stories);
+        List<String> shown = menuOrderShown(chosen, storyPart ? MenuItems.STORY_ORDER : MenuItems.POST_ORDER);
+        View again = list.findViewWithTag(menuOrderTag(storyPart, name, up));
+        if (again == null || !again.isEnabled()) again = list.findViewWithTag(menuOrderTag(storyPart, name, !up));
+        if (again != null) again.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        list.announceForAccessibility(L10n.f("%1$s is now %2$d of %3$d", menuItemLabel(name), shown.indexOf(name) + 1, shown.size()));
     }
 
     /** The row under Profiles that opens the list of tabs to show on your own profile (#296). */
@@ -9020,14 +9239,45 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
-    /** Where the mention pill goes and what it says (#468). Its values are the setting's own names. */
+    /**
+     * Where the Mark as seen and Download buttons sit on a story (#647, #1012): the header, the
+     * bottom row by your thumb, or the story's three-dot menu, offered when Download any story's menu
+     * rows are in the build. Story buttons at the bottom, the switch before it, carries over first.
+     * Its values are the choices' own names.
+     */
+    static ChoiceRow<StoryButtonsPlace> storyButtonsPlaceRow(Context context) {
+        Settings.carryOverStoryButtonsPlace();
+        StoryButtonsPlace[] places = StoryButtonsPlace.menuInBuild() ? StoryButtonsPlace.values()
+                : new StoryButtonsPlace[] {StoryButtonsPlace.HEADER, StoryButtonsPlace.THUMB};
+        String[] labels = {
+                L10n.t("In the header"),
+                L10n.t("By your thumb"),
+                L10n.t("In the story menu"),
+        };
+        ChoiceRow<StoryButtonsPlace> row = new ChoiceRow<>(context, Settings.STORY_BUTTONS_PLACE, places, new String[] {
+                L10n.t("Mark as seen and Download sit at the top of a story, beside the three dots."),
+                L10n.t("Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like "
+                        + "and Share, where your thumb is. Stories without Like and Share keep them at the top."),
+                L10n.t("Mark as seen and Download leave the story and become rows of its three-dot menu, with "
+                        + "Mark as seen at the top."),
+        }, L10n.t("Turn on Mark as seen button or Download button on stories to use this choice."));
+        fill(row, Settings.STORY_BUTTONS_PLACE, places, Arrays.copyOf(labels, places.length),
+                L10n.t("Where story buttons sit"));
+        return row;
+    }
+
+    /**
+     * Where the mention pill goes and what it says (#468), or the story's menu (#1012), offered when
+     * Download any story's menu rows are in the build. Its values are the setting's own names.
+     */
     static StoryMentionsLookRow storyMentionsLookRow(Context context) {
         StoryMentionsLookRow row = new StoryMentionsLookRow(context);
         row.setKey(Settings.STORY_MENTIONS_LOOK.key);
         row.setTitle(L10n.t("Where the mention pill goes"));
         row.setDialogTitle(L10n.t("Where the mention pill goes"));
         row.setNegativeButtonText(L10n.t("Cancel"));
-        StoryMentionsLook[] looks = StoryMentionsLook.values();
+        StoryMentionsLook[] looks = StoryButtonsPlace.menuInBuild() ? StoryMentionsLook.values()
+                : Arrays.copyOf(StoryMentionsLook.values(), StoryMentionsLook.MENU.ordinal());
         CharSequence[] entries = new CharSequence[looks.length];
         CharSequence[] values = new CharSequence[looks.length];
         for (int i = 0; i < looks.length; i++) {
@@ -9047,6 +9297,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("Top bar, @1 mention");
             case TOP_BAR_SHORT:
                 return L10n.t("Top bar, @1");
+            case MENU:
+                return L10n.t("Story menu, @1 mention");
             default:
                 return L10n.t("Under the name, 1 mention");
         }
@@ -9059,6 +9311,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 return L10n.t("The pill sits in the top bar next to the menu and reads like @1 mention. Its list opens from the bottom of the screen.");
             case TOP_BAR_SHORT:
                 return L10n.t("The pill sits in the top bar next to the menu and shows only the count, like @1. Its list opens from the bottom of the screen.");
+            case MENU:
+                return L10n.t("The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.");
             default:
                 return L10n.t("The pill sits under the story's name and reads like 1 mention. Its list opens over the story.");
         }
@@ -10020,6 +10274,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A row with a picture of what it picks gets its "?" for it; any other is put back as Android drew it.
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
             view.setAccessibilityLiveRegion(("hushgram_export_configuration".equals(getKey())
                     || "hushgram_settings_search_empty".equals(getKey()))
@@ -10082,8 +10338,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A greyed-out row's line says why, so it stays in sight, and its title takes no tap for a picture.
-            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, isEnabled() ? getKey() : null);
+            // A greyed-out row's line says why, so it stays in sight; one with a picture keeps its "?" for it.
+            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, getSummary(), getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }
@@ -11998,8 +12254,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A slider with a picture of what it changes gets its "?" for it; a greyed-out one keeps its reason.
-            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
+            // A slider with a picture of what it changes gets its "?" for it, greyed out too, with its reason in sight.
+            DescriptionInfo.bind(view, null, getKey());
             SeekBar slider = slider(view);
             if (slider == null) return;
             TextView summary = view.findViewById(android.R.id.summary);
@@ -12108,7 +12364,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12212,7 +12468,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12245,7 +12501,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12290,6 +12546,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12818,6 +13075,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            // A choice with a picture of what it changes, like Where story buttons sit (#1012), gets its "?".
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -12993,7 +13252,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            DescriptionInfo.bind(view, null, isEnabled() ? getKey() : null);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 
@@ -13044,6 +13303,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
+            DescriptionInfo.bind(view, null, getKey());
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
         }
 

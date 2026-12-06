@@ -20,8 +20,10 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -54,11 +56,16 @@ class LongPressDownloadFixtureTest {
             val compose = context.longPressCompose(found)
             val ids = context.menuButtonIds()
             assertNotNull("${build.name} button ids", ids)
+            val stays = context.longPressStays()
+            assertNotNull("${build.name} the menu's touch handling for Keep the long-press menu open", stays)
+            val stockTouch = stays!!.touch.implementation!!
+            val stockLandings = landings(stockTouch.instructions.toList())
             val original = found.show.implementation!!
             longPressDownloadPatch.execute(context)
             assertFlag(context, "longPressDownload", 1)
             assertFlag(context, "longPressMenu", 1)
             assertFlag(context, "longPressChoices", 1)
+            assertFlag(context, "longPressStays", 1)
 
             val show = context.mutableClassDefBy(CONTEXT_MENU).methods.single { it.signature() == found.show.signature() }
             val body = show.implementation!!.instructions.toList()
@@ -74,7 +81,56 @@ class LongPressDownloadFixtureTest {
                 references(method).any { it.startsWith(LONG_PRESS) }
             }
             assertEquals("${build.name} host methods calling the extension",
-                setOf(found.show.signature(), compose.dispatcher.signature(), compose.effect.signature()), hosts.map { it.signature() }.toSet())
+                setOf(found.show.signature(), compose.dispatcher.signature(), compose.effect.signature(), stays.touch.signature()),
+                hosts.map { it.signature() }.toSet())
+
+            // Keep the long-press menu open (#48): right after the listener's one cast to the menu, the
+            // menu and the MotionEvent parameter go to the extension through a free local. A 1 returns
+            // true, the touch handled, and a 0 jumps to the listener's own next instruction.
+            val touch = context.mutable(stays.touch)
+            val touched = touch.implementation!!.instructions.toList()
+            val at = stays.castAt
+            assertEquals(build.name, Opcode.CHECK_CAST, touched[at].opcode)
+            assertEquals(build.name, CONTEXT_MENU, (touched[at] as ReferenceInstruction).reference.toString())
+            assertEquals(build.name, stays.menu, (touched[at] as OneRegisterInstruction).registerA)
+            val scratch = stays.scratch
+            assertNotEquals("${build.name} the scratch keeps the menu", stays.menu, scratch)
+            assertTrue("${build.name} the scratch fits the invoke", scratch <= 15 && stays.menu <= 15)
+            assertEquals("${build.name} register count", stockTouch.registerCount, touch.implementation!!.registerCount)
+            val copy = touched[at + 1]
+            assertEquals(build.name, Opcode.MOVE_OBJECT_FROM16, copy.opcode)
+            assertEquals(build.name, scratch, (copy as TwoRegisterInstruction).registerA)
+            // The MotionEvent, the last of this, View and MotionEvent.
+            assertEquals("${build.name} reads the MotionEvent", stockTouch.registerCount - 1, copy.registerB)
+            val call = touched[at + 2]
+            assertEquals(build.name, Opcode.INVOKE_STATIC, call.opcode)
+            assertEquals(build.name, LONG_PRESS_STAYS_HOOK, (call as ReferenceInstruction).reference.toString())
+            assertEquals(build.name, listOf(stays.menu, scratch), (call as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+            assertEquals(build.name, 2, call.registerCount)
+            assertEquals(build.name, Opcode.MOVE_RESULT, touched[at + 3].opcode)
+            assertEquals(build.name, scratch, (touched[at + 3] as OneRegisterInstruction).registerA)
+            assertEquals(build.name, Opcode.IF_EQZ, touched[at + 4].opcode)
+            assertEquals(build.name, scratch, (touched[at + 4] as OneRegisterInstruction).registerA)
+            assertEquals("${build.name} a 0 goes on with the listener's own next instruction",
+                at + 7, (touched[at + 4] as BuilderOffsetInstruction).target.location.index)
+            assertEquals(build.name, Opcode.CONST_4, touched[at + 5].opcode)
+            assertEquals(build.name, scratch, (touched[at + 5] as OneRegisterInstruction).registerA)
+            assertEquals(build.name, 1, (touched[at + 5] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals(build.name, Opcode.RETURN, touched[at + 6].opcode)
+            assertEquals(build.name, scratch, (touched[at + 6] as OneRegisterInstruction).registerA)
+            val stockBody = stockTouch.instructions.toList()
+            assertEquals("${build.name} the rest of the listener", render(stockBody),
+                render(touched.subList(0, at + 1) + touched.subList(at + 7, touched.size)))
+            // Every branch lands where it did, past the six new instructions when it was past the cast.
+            assertEquals("${build.name} branch landings", stockLandings.map { (from, to) -> moved(from, at) to moved(to, at) },
+                builderLandings(touched).filter { it.first !in at + 1..at + 6 })
+            if (build.name.startsWith("pinterest-14.45.0-")) {
+                assertEquals(build.name, "Lcom/google/android/material/search/g;", stays.touch.definingClass)
+                assertEquals(build.name, "$CONTEXT_MENU->k(II)$CONTEXT_MENU_ITEM", stays.choose.signature())
+                assertEquals(build.name, "$CONTEXT_MENU->g(Z)V", stays.close.signature())
+            }
+            println("${build.name}: keep open after the cast at $at in ${stays.touch.signature()}, menu v${stays.menu}, scratch v$scratch, " +
+                "choose ${stays.choose.name}, close ${stays.close.name}")
 
             val extension = context.mutableClassDefBy(LONG_PRESS)
             fun stub(name: String) = references(extension.methods.single { it.name == name })
@@ -111,6 +167,8 @@ class LongPressDownloadFixtureTest {
             assertTrue(build.name, view.any { it.startsWith("${found.factory.definingClass}->${found.factory.name}(") })
             assertTrue(build.name, view.any { it.startsWith("${found.styler.definingClass}->${found.styler.name}(") })
             assertTrue(build.name, view.none { it.startsWith("${found.strings}->") })
+            assertEquals(build.name, listOf(CONTEXT_MENU, stays.choose.signature()), stub("menuChoice"))
+            assertEquals(build.name, listOf(CONTEXT_MENU, stays.close.signature()), stub("closeMenu"))
             // The button's id field and the three ids it's compared with, pinned by hand on 14.44.0
             // so a search that drifts to another int field fails here.
             if (build.name.startsWith("pinterest-14.44.0-")) {
@@ -144,7 +202,7 @@ class LongPressDownloadFixtureTest {
                 references(kinds))
             println("${build.name}: button ids ${ids.owner}, id field $idField")
             // Every member a stub names is declared where it says, so none of them fails to link at run time.
-            for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS) {
+            for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + STAYS_STUBS) {
                 for (target in extension.methods.single { it.name == name }.implementation!!.instructions.mapNotNull {
                     (it as? ReferenceInstruction)?.reference
                 }) {
@@ -171,10 +229,11 @@ class LongPressDownloadFixtureTest {
                 method.implementation?.instructions?.any { it.opcode == Opcode.IPUT_OBJECT &&
                     ((it as ReferenceInstruction).reference as FieldReference).name == found.shown.name } == true
             }.single()
-            val touch = classes.flatMap { it.methods }.filter { it.isMenuTouch() }.single()
-            val calls = touch.implementation!!.instructions.toList().map { (it as? ReferenceInstruction)?.reference }
+            val handler = classes.flatMap { it.methods }.filter { it.isMenuTouch() }.single()
+            assertEquals("${build.name} the hook went into the handler that clicks", handler.signature(), stays.touch.signature())
+            val calls = handler.implementation!!.instructions.toList().map { (it as? ReferenceInstruction)?.reference }
             val firstClose = calls.indexOfFirst { it is MethodReference && it.signature() == clear.signature() }
-            assertTrue("${build.name} no close in ${touch.signature()}", firstClose > 0)
+            assertTrue("${build.name} no close in ${handler.signature()}", firstClose > 0)
             val hit = calls.subList(0, firstClose).indexOfLast { it is MethodReference && it.definingClass == CONTEXT_MENU &&
                 it.returnType == CONTEXT_MENU_ITEM }
             val click = calls.subList(0, firstClose).indexOfLast { it.toString() == "Landroid/view/View;->performClick()Z" }
@@ -185,7 +244,7 @@ class LongPressDownloadFixtureTest {
                     "list ${found.list.name}, items ${found.items.name}, shown ${found.shown.name} cleared by ${clear.name}, " +
                     "id $face->${found.modelId.name}, event ${found.event}.${found.model.name}, pin ${found.pin}, " +
                     "model ${found.buttonModel.type}, icon ${found.icon}, factory ${found.factory.definingClass}->${found.factory.name}, " +
-                    "styler ${found.styler.definingClass}->${found.styler.name}, strings ${found.strings}, touch ${touch.definingClass}",
+                    "styler ${found.styler.definingClass}->${found.styler.name}, strings ${found.strings}, touch ${handler.definingClass}",
             )
         }
     }
@@ -316,6 +375,48 @@ class LongPressDownloadFixtureTest {
         assertFlag(context, "longPressDownload", 1)
         assertFlag(context, "longPressView", 0)
         assertEquals(before, view())
+    }
+
+    /**
+     * Keep the long-press menu open (#48) needs the menu's intercept to name its listener and one close
+     * that takes a boolean. Without either the listener stays as it was, the switch stays out, and
+     * the rest of the patch goes in.
+     */
+    @Test
+    fun `a menu without its touch shape leaves Keep open out and still adds Download`() {
+        val original = read(Fixtures.declaredBuilds().first())
+        val stock = PatchContexts.of(ExtensionDex.classes() + original).longPressStays()!!
+        val shapes = listOf<(ClassDef) -> ClassDef>(
+            { owner -> owner.withMethods(owner.methods.filterNot { it.name == "onInterceptTouchEvent" }) },
+            { owner -> owner.withMethods(owner.methods + owner.methods.single { it.signature() == stock.close.signature() }.copy("hushSecondClose")) },
+        )
+        for (shape in shapes) {
+            val classes = original.map { owner -> if (owner.type == CONTEXT_MENU) shape(owner) else owner }
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            assertNull(context.longPressStays())
+            fun kept() = (STAYS_STUBS.map { name -> context.mutableClassDefBy(LONG_PRESS).methods.single { it.name == name } } +
+                context.mutable(stock.touch)).map { render(it.implementation!!.instructions.toList()) }
+            val before = kept()
+            longPressDownloadPatch.execute(context)
+            assertFlag(context, "longPressMenu", 1)
+            assertFlag(context, "longPressDownload", 1)
+            assertFlag(context, "longPressStays", 0)
+            assertEquals(before, kept())
+        }
+    }
+
+    @Test
+    fun `a missing Keep open stub or status stub refuses before any edit`() {
+        for (name in STAYS_STUBS + "menuTouch") {
+            refuses(message = "missing extension stub $name", extension = { classes ->
+                classes.map { owner -> if (owner.type != LONG_PRESS) owner else owner.withMethods(owner.methods.filterNot { it.name == name }) }
+            }) { it }
+        }
+        refuses(extension = { classes ->
+            classes.map { owner ->
+                if (owner.type != SETTINGS_STATUS) owner else owner.withMethods(owner.methods.filterNot { it.name == "longPressStays" })
+            }
+        }) { it }
     }
 
     @Test
@@ -520,8 +621,34 @@ class LongPressDownloadFixtureTest {
         fun references(method: Method): List<String> =
             method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }.orEmpty()
 
-        /** Opcodes and references, without the alignment nop the builder moves when a payload shifts. */
+        /**
+         * Opcodes and references, without the alignment nop the builder moves when a payload shifts, and
+         * with a goto the builder widened because code went in between it and its target read as a goto.
+         */
         fun render(instructions: List<Instruction>): List<String> =
-            instructions.filter { it.opcode != Opcode.NOP }.map { "${it.opcode} ${(it as? ReferenceInstruction)?.reference ?: ""}" }
+            instructions.filter { it.opcode != Opcode.NOP }.map { "${kind(it.opcode)} ${(it as? ReferenceInstruction)?.reference ?: ""}" }
+
+        private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
+
+        private val TABLES = setOf(Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH, Opcode.FILL_ARRAY_DATA)
+
+        /** Where each branch of a method read from the dex lands, by instruction index. A switch's own offset names its table, so it's left out. */
+        fun landings(code: List<Instruction>): List<Pair<Int, Int>> {
+            val addresses = code.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+            val index = addresses.withIndex().associate { (at, address) -> address to at }
+            return code.indices.mapNotNull { at ->
+                val branch = code[at] as? OffsetInstruction ?: return@mapNotNull null
+                if (branch.opcode in TABLES) null else at to index.getValue(addresses[at] + branch.codeOffset)
+            }
+        }
+
+        /** [landings] for a method being patched, whose labels moved with what went in. */
+        fun builderLandings(code: List<Instruction>): List<Pair<Int, Int>> = code.indices.mapNotNull { at ->
+            val branch = code[at] as? BuilderOffsetInstruction ?: return@mapNotNull null
+            if (branch.opcode in TABLES) null else at to branch.target.location.index
+        }
+
+        /** Where stock instruction [index] sits once six went in after the cast at [cast]. */
+        fun moved(index: Int, cast: Int) = if (index > cast) index + 6 else index
     }
 }

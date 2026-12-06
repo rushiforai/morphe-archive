@@ -16,3 +16,9 @@ internal object CustomFeedsDrawerRowFingerprint : Fingerprint(
         ),
     ),
 )
+
+internal object DrawerHeaderComposableFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Z", "L", "Z", "Ljava/lang/String;", "Z", "L", "I"),
+)

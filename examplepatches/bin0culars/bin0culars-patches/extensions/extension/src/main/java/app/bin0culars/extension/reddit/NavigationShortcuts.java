@@ -26,6 +26,7 @@ public final class NavigationShortcuts {
 
     static final String FAVOURITE_ID = "ShortcutFavourite";
     static final String CUSTOM_FEED_ID = "ShortcutCustomFeed";
+    static final String SAVED_ID = "ShortcutSaved";
     private static final String MODS_ID = "ShortcutMods";
     private static final String KEY_FAVOURITE_SUBREDDIT = "nav_bar_favourite_subreddit";
     private static final String FAVOURITE_SCREEN_CLASS =
@@ -34,6 +35,8 @@ public final class NavigationShortcuts {
             "com.reddit.screen.customfeed.customfeed.CustomFeedScreen";
     private static final String CUSTOM_FEED_POSTS_SCREEN_CLASS =
             "com.reddit.feeds.custom.impl.screen.CustomFeedPostsScreen";
+    private static final String SAVED_SCREEN_CLASS =
+            "com.reddit.profile.ui.screens.detail.ProfileDetailsScreen";
     private static final String TAG = "bin0culars";
     private static final int COMPOSABLE_KEY_BASE = 0x62300000;
     private static final Pattern SUBREDDIT_PATTERN = Pattern.compile("[A-Za-z0-9_]{2,21}");
@@ -99,6 +102,13 @@ public final class NavigationShortcuts {
                 "reddit://reddit/r/popular",
                 4),
         new ShortcutDef(
+                SAVED_ID,
+                "bin0culars_nav_shortcut_saved",
+                "bin0culars_nav_shortcut_saved_editor",
+                "save",
+                null,
+                5),
+        new ShortcutDef(
                 "ShortcutDrafts",
                 "bin0culars_nav_shortcut_drafts",
                 "bin0culars_nav_shortcut_drafts",
@@ -149,6 +159,7 @@ public final class NavigationShortcuts {
     private static volatile Map<Object, String> modelToId = Collections.emptyMap();
     private static volatile int favouriteLabelResId;
     private static volatile int customFeedLabelResId;
+    private static volatile int savedLabelResId;
     private static volatile String pendingId;
     private static volatile String activeId;
     private static volatile int activeResId;
@@ -255,6 +266,8 @@ public final class NavigationShortcuts {
                         favouriteLabelResId = labelResId;
                     } else if (CUSTOM_FEED_ID.equals(def.id)) {
                         customFeedLabelResId = labelResId;
+                    } else if (SAVED_ID.equals(def.id)) {
+                        savedLabelResId = labelResId;
                     }
                     models.add(model);
                     ids.put(model, def.id);
@@ -352,6 +365,13 @@ public final class NavigationShortcuts {
             }
             return true;
         }
+        if (SAVED_ID.equals(id)) {
+            pendingId = SAVED_ID;
+            if (!NavigationBarEditorPatch.openSavedScreen()) {
+                pendingId = null;
+            }
+            return true;
+        }
         Context launchContext = activity != null ? activity : GlassNavPatch.getApplicationContext();
         if (launchContext == null) {
             return true;
@@ -403,12 +423,13 @@ public final class NavigationShortcuts {
             String pending = pendingId;
             if (pending != null && matchesShortcutScreen(pending, screen.getClass().getName())) {
                 int resId = getShortcutLabelResId(pending);
-                String label = resId != 0 ? barLabel(null, resId) : null;
+                String rawLabel = resolveRawLabel(resId);
+                String label = resId != 0 ? barLabel(rawLabel, resId) : null;
                 if (label != null) {
                     boundScreen = new WeakReference<>(screen);
                     activeId = pending;
                     activeResId = resId;
-                    activeRawLabel = resolveRawLabel(resId);
+                    activeRawLabel = rawLabel;
                     setActiveLabel(label);
                 }
                 pendingId = null;
@@ -416,7 +437,7 @@ public final class NavigationShortcuts {
             }
             if (screen == boundScreen.get()) {
                 int resId = activeResId;
-                String label = resId != 0 ? barLabel(null, resId) : null;
+                String label = resId != 0 ? barLabel(resolveRawLabel(resId), resId) : null;
                 if (label != null) {
                     setActiveLabel(label);
                 }
@@ -463,7 +484,7 @@ public final class NavigationShortcuts {
     }
 
     private static boolean isHighlightable(String id) {
-        return FAVOURITE_ID.equals(id) || CUSTOM_FEED_ID.equals(id);
+        return FAVOURITE_ID.equals(id) || CUSTOM_FEED_ID.equals(id) || SAVED_ID.equals(id);
     }
 
     private static boolean matchesShortcutScreen(String id, String className) {
@@ -474,6 +495,9 @@ public final class NavigationShortcuts {
             return CUSTOM_FEED_SCREEN_CLASS.equals(className)
                     || CUSTOM_FEED_POSTS_SCREEN_CLASS.equals(className);
         }
+        if (SAVED_ID.equals(id)) {
+            return SAVED_SCREEN_CLASS.equals(className);
+        }
         return false;
     }
 
@@ -483,6 +507,9 @@ public final class NavigationShortcuts {
         }
         if (CUSTOM_FEED_ID.equals(id)) {
             return customFeedLabelResId;
+        }
+        if (SAVED_ID.equals(id)) {
+            return savedLabelResId;
         }
         return 0;
     }
@@ -634,7 +661,7 @@ public final class NavigationShortcuts {
         return null;
     }
 
-    private static Activity getCurrentActivity() {
+    static Activity getCurrentActivity() {
         Activity activity = activityRef.get();
         if (isUsableActivity(activity)) {
             return activity;

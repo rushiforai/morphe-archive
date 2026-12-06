@@ -1,3 +1,9 @@
+## [2.12.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.11.1...v2.12.0) (2026-12-05)
+
+### ✨ New Features
+
+* Sync upstream v2.6.0-dev.1 (YouTube 21.47.483) and show only the like and dislike counts in the Watch later card layout ([e49834c](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/e49834cfc54b0fc9739cd51195f6391c5de1d0ab))
+
 ## [2.11.1](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.11.0...v2.11.1) (2026-12-01)
 
 ### 🐛 Bug Fixes

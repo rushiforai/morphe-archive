@@ -34,8 +34,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * and the service shows a quiet notification so Android keeps it running. Android 14 and newer get
  * the remote messaging type the manifest patch declares, which has no daily time limit. When
  * Android refuses a foreground start, which it does while Telegram is in the background on Android
- * 12 and newer, Telegram's own start runs as before. Telegram's Keep-Alive switch still decides
- * whether the service runs at all.
+ * 12 and newer, Telegram's own start runs as before, and the next Telegram screen to come to the
+ * front asks for it again (#123). Telegram's Keep-Alive switch still decides whether the service
+ * runs at all.
  */
 public final class KeepAlive {
     private KeepAlive() {}
@@ -53,6 +54,7 @@ public final class KeepAlive {
     static final String ANDROID_REFUSED = "Android refused a foreground start";
     static final String STEPPED_BACK = "Keep-Alive Service back to Telegram's own start";
     static final String NOT_DECLARED = "remote messaging type missing from the manifest";
+    static final String ASKED_AGAIN = "Keep-Alive Service asked again with Telegram on screen";
 
     /**
      * Called in place of Telegram's startService for its Keep-Alive Service. Throws what the stock
@@ -69,6 +71,8 @@ public final class KeepAlive {
                 // Android 12 and newer refuse it while Telegram is in the background. The stock start
                 // keeps the service going until Android stops it, as it always has.
                 intent.removeExtra(IN_FRONT);
+                waiting = intent.getComponent();
+                refusedOnce = true;
                 HookStatus.counted(FamilyNames.REPAIR_FIREBASE_PUSH, ANDROID_REFUSED);
             }
         }
@@ -88,6 +92,7 @@ public final class KeepAlive {
                 if (wasInFront && !wanted(service, new ComponentName(service, service.getClass()))) {
                     service.stopForeground(Service.STOP_FOREGROUND_REMOVE);
                     wasInFront = false;
+                    waiting = null;
                     HookStatus.counted(FamilyNames.REPAIR_FIREBASE_PUSH, STEPPED_BACK);
                 }
             } else if (wanted(service, new ComponentName(service, service.getClass()))) {
@@ -100,6 +105,46 @@ public final class KeepAlive {
 
     /** Whether this process put the service in front, so a plain start knows to take it back out. */
     private static boolean wasInFront;
+
+    /**
+     * The service Android last refused to run in front, until it runs in front again. Android 12 and
+     * newer refuse every foreground start while Telegram is in the background: a restart after
+     * Android stopped the service, Telegram's own start from its broadcast when the service ends,
+     * and a start at boot (#123). The plain service left behind is stopped again within a minute, so
+     * messages waited until Telegram was opened, and opening it while its process was still around
+     * started nothing.
+     */
+    private static volatile ComponentName waiting;
+
+    /** Android refused at least once since Telegram started, for the notification status. */
+    private static volatile boolean refusedOnce;
+
+    static boolean refusedSinceStart() {
+        return refusedOnce;
+    }
+
+    /** Android refused to run the service in front and nothing has started it since. */
+    static boolean waitingForTelegram() {
+        return waiting != null;
+    }
+
+    /**
+     * Called each time a Telegram screen comes to the front, when Android allows a foreground start
+     * again. After a refusal it runs Telegram's own start once more, so Telegram's Keep-Alive switch
+     * still decides whether the service runs. Nothing happens otherwise.
+     */
+    public static void telegramShown(Context context) {
+        ComponentName service = waiting;
+        if (service == null) return;
+        try {
+            if (!wanted(context, service)) return;
+            waiting = null;
+            HookStatus.counted(FamilyNames.REPAIR_FIREBASE_PUSH, ASKED_AGAIN);
+            OwnConnection.apply.run();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REPAIR_FIREBASE_PUSH, "Keep-Alive Service start with Telegram on screen", failure);
+        }
+    }
 
     /** The switch is on and Android can run the service in front with the type it will be given. */
     static boolean wanted(Context context, @Nullable ComponentName service) {
@@ -128,9 +173,12 @@ public final class KeepAlive {
             if (Build.VERSION.SDK_INT >= 34) service.startForeground(NOTIFICATION_ID, notification, REMOTE_MESSAGING);
             else service.startForeground(NOTIFICATION_ID, notification);
             wasInFront = true;
+            waiting = null;
             HookStatus.counted(FamilyNames.REPAIR_FIREBASE_PUSH, KEPT_IN_FRONT);
             return;
         } catch (Throwable refused) {
+            waiting = new ComponentName(service, service.getClass());
+            refusedOnce = true;
             HookStatus.counted(FamilyNames.REPAIR_FIREBASE_PUSH, ANDROID_REFUSED);
             Logger.printException(() -> "Keep-Alive Service couldn't run in front", refused);
             if (!promised) return;
@@ -203,5 +251,7 @@ public final class KeepAlive {
 
     static void reset() {
         wasInFront = false;
+        waiting = null;
+        refusedOnce = false;
     }
 }

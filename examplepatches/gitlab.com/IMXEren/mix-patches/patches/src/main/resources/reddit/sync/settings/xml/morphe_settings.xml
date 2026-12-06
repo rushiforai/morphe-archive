@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Reddit" />
+        <com.laurencedawson.reddit_sync.ui.preferences.custom.RootPreference android:title="Spoof client" android:summary="Configure your Reddit OAuth client" app:custom_icon="@drawable/outline_perm_identity_24" app:preference_ref="-102" />
+        <com.laurencedawson.reddit_sync.ui.preferences.custom.RootPreference android:title="WebView" android:summary="Manage website sessions and automatic sign-in" app:custom_icon="@drawable/outline_perm_identity_24" app:preference_ref="-104" />
+        <com.laurencedawson.reddit_sync.ui.preferences.custom.RootPreference android:title="Restore content" android:summary="Removed content and archive markers" app:custom_icon="@drawable/outline_restore_24" app:preference_ref="-103" />
+    </PreferenceCategory>
+</PreferenceScreen>

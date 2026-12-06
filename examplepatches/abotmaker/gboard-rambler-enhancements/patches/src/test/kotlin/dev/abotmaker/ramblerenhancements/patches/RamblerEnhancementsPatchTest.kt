@@ -465,7 +465,155 @@ class RamblerEnhancementsPatchTest {
 
         val onStart = stubMethod("f", listOf("Lyvx;"))
         val onStop = stubMethod("fH", emptyList())
-        installVoiceLifecycleStatsHooks(VoiceLifecycleTargets(onStart, onStop))
+        val onVoiceStop = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lfhv;",
+                "fI",
+                emptyList(),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    4,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                            0,
+                            com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference("onVoiceStop"),
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                            1,
+                            com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(
+                                "agentic_dictation_session_limit_reminder",
+                            ),
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                            2,
+                            com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(
+                                "Auto-retrying session on voice stop",
+                            ),
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+        val onVoiceError = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lfhv;",
+                "d",
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter("Lshg;", emptySet(), null),
+                ),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    4,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                            0,
+                            com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(
+                                "onVoiceError called after extension inactivation.",
+                            ),
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                            1,
+                            com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(
+                                "Pending auto-retry on voice error: %s",
+                            ),
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+        val abortVoiceSession = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lfhv;",
+                "x",
+                emptyList(),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PROTECTED.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    4,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                            0,
+                            com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(
+                                "Aborting Jetson session.",
+                            ),
+                        ),
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        val stockSoundPlay = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lshf;",
+                "c",
+                listOf(
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter("I", emptySet(), null),
+                ),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.SYNCHRONIZED.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    5,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        installVoiceLifecycleStatsHooks(
+            VoiceLifecycleTargets(
+                onVoiceStartMethod = onStart,
+                onListeningStopMethod = onStop,
+                onVoiceStopMethod = onVoiceStop,
+                onVoiceStopActiveStringIndex = 1,
+                onVoiceStopAutoRetryStringIndex = 2,
+                onVoiceErrorMethod = onVoiceError,
+                onVoiceErrorInactiveStringIndex = 0,
+                onVoiceErrorPendingRetryStringIndex = 2,
+                abortVoiceSessionMethod = abortVoiceSession,
+                abortVoiceSessionActiveStringIndex = 0,
+                voiceSoundManagerPlayMethod = stockSoundPlay,
+            ),
+        )
 
         val startFirst = onStart.implementation!!.instructions.first() as
             com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -481,6 +629,28 @@ class RamblerEnhancementsPatchTest {
             "onListeningStop",
             (stopFirst.reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference).name,
         )
+
+        fun invokedNames(m: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod): List<String> =
+            m.implementation!!.instructions
+                .filter { it.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC }
+                .map {
+                    ((it as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        .reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference).name
+                }
+
+        assertEquals(listOf("onVoiceStop", "onVoiceErrorPendingRetry"), invokedNames(onVoiceStop))
+        assertEquals(
+            listOf(
+                "onVoiceErrorBegin",
+                "onVoiceErrorInactive",
+                "onVoiceErrorFinished",
+                "onVoiceErrorPendingRetry",
+                "onVoiceErrorFinished",
+            ),
+            invokedNames(onVoiceError),
+        )
+        assertEquals(listOf("onVoiceAbort"), invokedNames(abortVoiceSession))
+        assertEquals(listOf("shouldSuppressStockVoiceSound"), invokedNames(stockSoundPlay))
     }
 
     @Test

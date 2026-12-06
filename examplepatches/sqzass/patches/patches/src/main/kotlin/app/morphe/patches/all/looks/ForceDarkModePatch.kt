@@ -1,10 +1,10 @@
 package app.morphe.patches.all.theme
 
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.returnEarly
 
@@ -15,7 +15,7 @@ private val AMOLED_FLAG_RE = Regex(
 )
 
 @Suppress("unused")
-val forceDarkPatch = bytecodePatch(
+val forceDarkPatch = patch(
     name = "Force dark / AMOLED theme",
     description = "Forces AppCompat dark / AMOLED theme.",
     default = false,

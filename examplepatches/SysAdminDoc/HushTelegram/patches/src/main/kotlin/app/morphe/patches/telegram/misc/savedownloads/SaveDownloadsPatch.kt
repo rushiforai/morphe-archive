@@ -127,6 +127,9 @@ val saveDownloadsPatch = bytecodePatch(
         val gallery = resolveGalleryFolder()
         requireStorageFolderRuntime()
         val storage = resolveStorageFolder()
+        requireStatusMethod("plusStorageRows")
+        requirePlusStorageRuntime()
+        val plusRows = resolvePlusStorageRows()
         val older = resolveOlderFiles()
         val olderLoads = resolveOlderLoads()
         requireKnownFilesRuntime()
@@ -144,6 +147,7 @@ val saveDownloadsPatch = bytecodePatch(
         if (storage.missing == null && older.missing == null) older.rehearse()
         if (storage.missing == null && olderLoads.missing == null) olderLoads.rehearse()
         if (known.missing == null) known.rehearse()
+        if (plusRows != null && plusRows.missing == null) plusRows.rehearse(this)
         insertSaveDownloadsHook(callback.method, callback)
         insertFoundFileHook(finishing)
         if (storage.missing == null) {
@@ -161,6 +165,15 @@ val saveDownloadsPatch = bytecodePatch(
             enableCapability("storageFolder")
         } else if (!storage.ownFolder) {
             patchLog.warning("Save downloaded files: ${storage.missing}. The patch goes on without the storage folder.")
+        }
+        // Plus Messenger moves its folder itself, behind rows its Play build hides (#125).
+        if (plusRows != null) {
+            if (plusRows.missing == null) {
+                plusRows.apply(this)
+                enableCapability("plusStorageRows")
+            } else {
+                patchLog.warning("Save downloaded files: ${plusRows.missing}. Plus's own storage folder rows stay hidden.")
+            }
         }
         // After the storage folder's hook, so it sees the path that hook settled on.
         if (known.missing == null) {

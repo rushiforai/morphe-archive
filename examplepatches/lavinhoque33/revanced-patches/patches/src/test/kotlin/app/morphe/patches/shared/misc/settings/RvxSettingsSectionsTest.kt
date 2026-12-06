@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-04.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.patches.shared.misc.settings
@@ -11,6 +12,7 @@ import app.morphe.patches.music.utils.settings.MUSIC_BACKUP
 import app.morphe.patches.music.utils.settings.MUSIC_CAPTIONS
 import app.morphe.patches.music.utils.settings.MUSIC_DOWNLOADS_CATEGORY
 import app.morphe.patches.music.utils.settings.arrangeMusicSettings
+import app.morphe.patches.youtube.utils.settings.addRvxEntryHeading
 import app.morphe.patches.youtube.utils.settings.arrangeYouTubeSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,6 +121,82 @@ class RvxSettingsSectionsTest {
     }
 
     @Test
+    fun youtubeExperimentalFlagsStayInAdvancedUnderTheirTitle() {
+        val root = xml(
+            screen("misc", leaf("misc_control") + EXPERIMENTAL_TITLE + leaf("revanced_change_share_sheet")),
+        )
+
+        arrangeYouTubeSettings(root)
+
+        assertEquals(
+            listOf("misc_control", EXPERIMENTAL_TITLE_NAME, "revanced_change_share_sheet"),
+            rowNames(indexedRows(root).getValue(screenKey("misc"))),
+        )
+        assertNull(indexedRows(root)[PRIVACY_SCREEN])
+    }
+
+    @Test
+    fun youtubeTitleWithoutRowsIsNotShownAlone() {
+        val emptyScreen = "<PreferenceScreen android:key=\"empty\" />"
+        val root = xml(
+            screen("misc", leaf("misc_control") + EXPERIMENTAL_TITLE) +
+                screen("player", leaf("player_control") + EXPERIMENTAL_TITLE + emptyScreen) +
+                screen("video", EXPERIMENTAL_TITLE + EXPERIMENTAL_TITLE + leaf("quality")),
+        )
+
+        arrangeYouTubeSettings(root)
+
+        val rows = indexedRows(root)
+        assertEquals(listOf("misc_control"), rowNames(rows.getValue(screenKey("misc"))))
+        assertEquals(listOf("player_control"), rowNames(rows.getValue(screenKey("player"))))
+        assertEquals(listOf(EXPERIMENTAL_TITLE_NAME, "quality"), rowNames(rows.getValue(screenKey("video"))))
+    }
+
+    @Test
+    fun youtubeMovedFlagsKeepTheirTitleAndMovedRowsStayAboveTheFlagsOfTheirScreen() {
+        val root = xml(
+            screen("general", """
+                <PreferenceScreen android:key="morphe_preference_screen_theme_settings">
+                    ${leaf("theme_control")}
+                </PreferenceScreen>
+                ${screen("navigation_bar", leaf("navigation_control") + EXPERIMENTAL_TITLE + leaf("navigation_flag"))}
+                ${leaf("revanced_enable_gradient_loading_screen")}
+                ${leaf("revanced_change_start_page")}
+                $EXPERIMENTAL_TITLE
+                ${leaf("revanced_force_system_font")}
+                ${leaf("morphe_force_animations")}
+                ${leaf("revanced_disable_layout_updates")}
+            """),
+        )
+
+        arrangeYouTubeSettings(root)
+
+        val rows = indexedRows(root)
+        assertEquals(
+            listOf("theme_control", "revanced_enable_gradient_loading_screen", EXPERIMENTAL_TITLE_NAME,
+                "revanced_force_system_font", "morphe_force_animations"),
+            rowNames(rows.getValue("morphe_preference_screen_theme_settings")),
+        )
+        assertEquals(
+            listOf("navigation_control", "revanced_change_start_page", EXPERIMENTAL_TITLE_NAME, "navigation_flag"),
+            rowNames(rows.getValue(screenKey("navigation_bar"))),
+        )
+        assertEquals(
+            listOf(EXPERIMENTAL_TITLE_NAME, "revanced_disable_layout_updates"),
+            rowNames(rows.getValue(screenKey("general"))),
+        )
+    }
+
+    @Test
+    fun musicTitleWithoutRowsIsNotShownAlone() {
+        val root = xml(screen("misc", leaf("advanced_control") + """<PreferenceCategory android:title="Chapter" />"""))
+
+        arrangeMusicSettings(root)
+
+        assertEquals(listOf("advanced_control"), rowNames(indexedRows(root).getValue(screenKey("misc"))))
+    }
+
+    @Test
     fun musicPromotesDownloadsKeepsLeafKeysAndMovesSettingsActions() {
         val root = xml(
             """
@@ -187,6 +265,73 @@ class RvxSettingsSectionsTest {
         assertParent(withExternalDownloader, "revanced_external_downloader_action", DOWNLOADS_SCREEN)
     }
 
+    @Test
+    fun rootRowsHaveNoSummaryButNestedScreensKeepTheirs() {
+        val root = xml(
+            screen("general", summarized("morphe_preference_screen_theme_settings", leaf("morphe_dark_theme")) +
+                summarized(screenKey("navigation_bar"), leaf("hide_navigation"))) +
+                screen("player", summarized(screenKey("comments"), leaf("hide_comments")) +
+                    summarized("morphe_captions_screen", leaf("bilingual")) +
+                    summarized(screenKey("miniplayer"), leaf("mini"))) +
+                summarized(screenKey("misc"), summarized(screenKey("import_export"), leaf("export")) +
+                    leaf("misc_control")),
+        )
+
+        arrangeYouTubeSettings(root)
+
+        val rows = indexedRows(root)
+        listOf(
+            screenKey("comments"), "morphe_captions_screen", "morphe_preference_screen_theme_settings",
+            screenKey("navigation_bar"), screenKey("import_export"), screenKey("misc"),
+        ).forEach { key -> assertFalse(key, rows.getValue(key).hasAttribute(SUMMARY_ATTRIBUTE)) }
+        assertTrue(rows.getValue(screenKey("miniplayer")).hasAttribute(SUMMARY_ATTRIBUTE))
+    }
+
+    @Test
+    fun youtubeEntryHeadingCopiesTheCategoryLayoutOfEveryCairoVersion() {
+        listOf(
+            "PreferenceCategory",
+            // YouTube 21.45 and newer inflate their own category class, which is not a PreferenceCategory.
+            "com.google.android.apps.youtube.app.settings.SettingsSectionHeaderCategory",
+        ).forEach { categoryTag ->
+            val root = xml(
+                """
+                <Preference android:key="$YOUTUBE_SETTINGS_ENTRY_KEY" android:title="@string/revanced_settings_title" />
+                <$categoryTag android:key="account" android:layout="@layout/preference_group_title">
+                    ${leaf("general")}
+                </$categoryTag>
+                """.trimIndent(),
+            )
+
+            addRvxEntryHeading(root)
+
+            assertEquals(categoryTag, listOf(YOUTUBE_SETTINGS_SECTION_KEY, "account"), directKeys(root))
+            val heading = root.preferenceChild(YOUTUBE_SETTINGS_SECTION_KEY)!!
+            assertEquals("@layout/preference_group_title", heading.getAttribute("android:layout"))
+            assertEquals("@string/revanced_settings_title", heading.getAttribute(TITLE_ATTRIBUTE))
+            assertEquals(listOf(YOUTUBE_SETTINGS_ENTRY_KEY), directKeys(heading))
+            assertEquals("@string/settings", heading.preferenceChildren().single().getAttribute(TITLE_ATTRIBUTE))
+        }
+    }
+
+    @Test
+    fun youtubeEntryWithoutACategoryLayoutStaysUnchanged() {
+        val root = xml(
+            """
+            <Preference android:key="$YOUTUBE_SETTINGS_ENTRY_KEY" android:title="@string/revanced_settings_title" />
+            <PreferenceCategory android:key="account">${leaf("general")}</PreferenceCategory>
+            """.trimIndent(),
+        )
+
+        addRvxEntryHeading(root)
+
+        assertEquals(listOf(YOUTUBE_SETTINGS_ENTRY_KEY, "account"), directKeys(root))
+        assertEquals(
+            "@string/revanced_settings_title",
+            root.preferenceChild(YOUTUBE_SETTINGS_ENTRY_KEY)!!.getAttribute(TITLE_ATTRIBUTE),
+        )
+    }
+
     private fun xml(xml: String): Element = DocumentBuilderFactory.newInstance()
         .newDocumentBuilder().parse("<PreferenceScreen>$xml</PreferenceScreen>".byteInputStream()).documentElement
 
@@ -197,8 +342,14 @@ class RvxSettingsSectionsTest {
     private fun screen(suffix: String, content: String = leaf(suffix + "_control")) =
         """<PreferenceScreen android:key="${screenKey(suffix)}">$content</PreferenceScreen>"""
 
+    private fun summarized(key: String, content: String) =
+        """<PreferenceScreen android:key="$key" android:summary="@string/${key}_summary">$content</PreferenceScreen>"""
+
     private fun directKeys(parent: Element) =
         parent.preferenceChildren().map { it.getAttribute(KEY_ATTRIBUTE) }.toList()
+
+    private fun rowNames(parent: Element) = parent.preferenceChildren()
+        .map { it.getAttribute(KEY_ATTRIBUTE).ifEmpty { it.getAttribute(TITLE_ATTRIBUTE) } }.toList()
 
     private fun sectionNames(root: Element): List<String> = root.preferenceChildren()
         .filter { it.tagName.endsWith("RvxSectionPreferenceCategory") }
@@ -221,3 +372,6 @@ class RvxSettingsSectionsTest {
         index(root)
     }
 }
+
+private const val EXPERIMENTAL_TITLE_NAME = "@string/revanced_preference_category_experimental_flag"
+private const val EXPERIMENTAL_TITLE = """<PreferenceCategory android:title="$EXPERIMENTAL_TITLE_NAME" />"""

@@ -102,11 +102,12 @@ import javax.tools.ToolProvider;
  * honours and which are not part of the Java API. They are looked up by name, and without them, or
  * without the compiler, nothing is merged.
  *
- * <p>The steps and their arguments are the CLI's own (PatchCommand and ApkMerger.merge, 1.18.1):
- * merge with the manifests' split attributes taken out, the resources directory validated, the
- * manifest's own extractNativeLibs kept, and ApkUtils.writeAlignedApk's alignment of 4 with 16384
- * for native libraries. test-resource-table-check.ps1 holds this to the same bytes as
- * {@code ApkMerger.merge}.
+ * <p>The steps and their arguments are the CLI's own (desktop 2.6.3's PatchEngine, which calls
+ * patcher 2.8.2's ApkMerger.mergeBundle, which calls ApkMerger.merge): the modules merged without
+ * force, the manifests' split attributes taken out, the resources directory left as the splits
+ * have it (2.8.2 no longer validates it), the manifest's own extractNativeLibs kept, and
+ * ApkUtils.writeAlignedApk's alignment of 4 with 16384 for native libraries.
+ * test-resource-table-check.ps1 holds this to the same bytes as {@code ApkMerger.merge}.
  *
  * <p>{@code -Dhushtumblr.merge.hold=<directory>} is for that suite: at each of three points
  * (checked, buffered, written) this writes {@code <point>.reached} there and waits for
@@ -298,8 +299,7 @@ public final class MergeSplits {
                 module.setAPKLogger(logger);
                 bundle.addModule(module);
             }
-            ApkModule module = bundle.mergeModules(true);
-            module.validateResourcesDir();
+            ApkModule module = bundle.mergeModules(false);
             try {
                 sanitizeManifest.invoke(merger, module);
             } catch (InvocationTargetException failed) {

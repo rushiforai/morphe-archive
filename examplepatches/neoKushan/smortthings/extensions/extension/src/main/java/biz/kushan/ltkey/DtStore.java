@@ -2,6 +2,8 @@ package biz.kushan.ltkey;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Our own private storage (never touches the app's data): recovered OwnerPSK credentials keyed by
@@ -30,6 +32,49 @@ final class DtStore {
             if (i <= 0) return null;
             return new String[]{ v.substring(0, i), v.substring(i + 1) };
         } catch (Throwable t) { DtLog.w("getCred", t); return null; }
+    }
+
+    /**
+     * @return true if we hold at least one recovered credential for ANY device. Used to tell
+     * "the patch found no keys at all" apart from "it found keys, just not for this device"
+     * (the latter points at a non-OCF device, e.g. a cooktop, that stores no OCF OwnerPSK).
+     */
+    static boolean hasAnyCred(Context c) {
+        try {
+            for (String k : prefs(c).getAll().keySet()) {
+                if (k.startsWith(CRED)) return true;
+            }
+            return false;
+        } catch (Throwable t) { DtLog.w("hasAnyCred", t); return false; }
+    }
+
+    /**
+     * @return the device ids (OCF di) we hold a credential for, comma-joined. Diagnostics only:
+     * di is a device UUID, not a secret — the identity and PSK are never included or logged.
+     * Used to compare against the Edit screen's cloud deviceId when a device shows no key.
+     */
+    static String storedDis(Context c) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            for (String k : prefs(c).getAll().keySet()) {
+                if (k.startsWith(CRED)) {
+                    if (sb.length() > 0) sb.append(',');
+                    sb.append(k.substring(CRED.length()));
+                }
+            }
+            return sb.toString();
+        } catch (Throwable t) { DtLog.w("storedDis", t); return ""; }
+    }
+
+    /** @return the device ids (OCF di) we hold a credential for. Device UUIDs only, no secrets. */
+    static List<String> storedDiList(Context c) {
+        List<String> out = new ArrayList<>();
+        try {
+            for (String k : prefs(c).getAll().keySet()) {
+                if (k.startsWith(CRED)) out.add(k.substring(CRED.length()));
+            }
+        } catch (Throwable t) { DtLog.w("storedDiList", t); }
+        return out;
     }
 
 }

@@ -522,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Hiện bài viết trên trang cá nhân dạng danh sách
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Mở trang cá nhân của ai đó sẽ đưa bạn đến bài viết của họ dạng danh sách cuộn các bài viết đầy đủ. Quay lại để về lưới. Trang cá nhân của bạn vẫn dạng lưới.
 Jump a profile's posts to a date	Nhảy đến một ngày trong bài viết của trang cá nhân
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Thêm lịch vào thanh trên cùng của trang cá nhân. Chọn một ngày và lưới bài viết quay về ngày đó. Kéo xuống để xem mới nhất.
-Open the profile's posts first	Hãy mở bài viết trước
 Still loading, try again	Vẫn đang tải, hãy thử lại
 Going to that date	Đang đến ngày đó
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -1001,9 +999,9 @@ Turn on Show if a profile follows you to use this choice.	Hãy bật Hiện tran
 Show it as an icon at the top	Hiện dạng biểu tượng ở trên cùng
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	Đặt dấu tích xanh lá cạnh menu ở đầu trang cá nhân khi tài khoản đó theo dõi bạn và dấu X đỏ khi không theo dõi, thay cho dòng chữ hoặc nhãn. Chạm vào để xem những gì khác Instagram đã cho biết về hai bạn.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Thanh Thêm bình luận bên dưới reel bạn mở từ mục đăng lại của một trang cá nhân. Nút bình luận vẫn mở phần bình luận.
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Ẩn thanh Thêm bình luận bên dưới reel bạn mở từ mục đăng lại của một trang cá nhân. Nút bình luận vẫn mở phần bình luận.
 Hide the comment bar on all reels	Ẩn thanh bình luận trên mọi reel
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Thanh Thêm bình luận bên dưới mọi reel, kể cả trong tab Reels. Nút bình luận vẫn mở phần bình luận.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Ẩn thanh Thêm bình luận bên dưới mọi reel, kể cả trong tab Reels. Nút bình luận vẫn mở phần bình luận.
 Keep the comment bar's space	Giữ chỗ của thanh bình luận
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	Để lại một dải đen trống ở chỗ thanh bình luận đã ẩn trên các reel ngoài tab Reels, như những reel bạn mở từ Khám phá hoặc trang cá nhân, để reel, các nút và thanh tua không bị tụt xuống.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Thêm Sao chép tên người dùng, Sao chép tên đầy đủ và Sao chép tiểu sử vào menu trên trang cá nhân của ai đó. Mỗi mục sao chép văn bản đúng như tài khoản đó có.
@@ -1877,8 +1875,6 @@ Copy text button on reels	Nút chép văn bản trên reel
 Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Đặt biểu tượng Lens cạnh reel. Nhấn vào đó và Google Lens mở trên nội dung đang hiện, để bạn chọn và sao chép văn bản.
 Copy text button on stories	Nút chép văn bản trên tin
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Đặt biểu tượng Lens ở đầu tin, cạnh ba chấm. Nhấn vào đó và Google Lens mở trên nội dung đang hiện, để bạn chọn và sao chép văn bản.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Nút tin ở dưới cùng
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Chuyển nút Đánh dấu đã xem và Tải xuống xuống góc dưới bên phải của tin, cạnh Thích và Chia sẻ, nơi ngón cái của bạn chạm tới. Tin không có Thích và Chia sẻ vẫn giữ chúng ở trên.
 Copy text	Sao chép văn bản
 Copy text with	Sao chép văn bản bằng
@@ -3608,3 +3604,63 @@ Turn on Expand captions on reels to use this choice.	Hãy bật Mở rộng chú
 Endless carousel	Ảnh nhiều trang vô tận
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Vuốt qua trang cuối của bài viết dạng băng chuyền để quay về trang đầu, hoặc vuốt lùi từ trang đầu để tới trang cuối.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	Ẩn tin gần đây trong Tìm kiếm
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Bỏ hàng vòng tròn tin Gần đây khỏi Tìm kiếm trước khi bạn gõ, cả tiêu đề. Các tìm kiếm gần đây hiện dạng danh sách vẫn giữ nguyên.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Vị trí nút của tin
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	Trên phần đầu
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Gần ngón cái
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Trong menu của tin
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	Đánh dấu đã xem và Tải xuống nằm ở đầu tin, cạnh dấu ba chấm.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	Đánh dấu đã xem và Tải xuống rời khỏi tin và thành các dòng trong menu ba chấm, Đánh dấu đã xem ở trên cùng.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Bật Nút đánh dấu đã xem hoặc Nút tải xuống trên tin để dùng lựa chọn này.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Hoàn tác đánh dấu đã xem
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Đã đánh dấu đã xem
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Đã bỏ đánh dấu đã xem
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Menu tin, @1 lượt nhắc
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Nhãn rời khỏi tin. Số lượt nhắc là dòng đầu tiên trong menu ba chấm của tin, kiểu @1 lượt nhắc, và danh sách mở ra từ cuối màn hình. Tin không nhắc ai thì không có dòng này.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	Thứ tự menu
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	Sắp xếp các mục trong menu ba chấm theo thứ tự của riêng bạn. Hiện mọi menu đều giữ thứ tự của Instagram.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	Bài viết và reels bắt đầu bằng %1$s.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	Tin bắt đầu bằng %1$s.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	Bài viết và reels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	Sau đó theo thứ tự của Instagram
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	Chuyển %1$s lên
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	Chuyển %1$s xuống
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Chuyển một mục lên để đặt nó lên đầu. Các mục bạn chưa chuyển sẽ theo sau theo thứ tự của Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Hãy mở bài viết hoặc reel trước
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Thêm lịch vào thanh trên cùng của trang cá nhân. Chọn một ngày và lưới bài viết quay về ngày đó, hoặc tab Reels cuộn xuống đến ngày đó. Kéo bài viết xuống để xem mới nhất.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Trang cá nhân này không có reel
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Đó là reel cũ nhất của họ
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Đã dừng ở đây vì mất quá lâu
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	Lưu ảnh và video trong đoạn chat
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Thêm Lưu vào menu hiện khi bạn nhấn giữ ảnh hoặc video trong cuộc trò chuyện. Ảnh hoặc video gửi dạng xem một lần hoặc xem lại được thì không bao giờ có mục này, kể cả khi bật Giữ trong cuộc trò chuyện.

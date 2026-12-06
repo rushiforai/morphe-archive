@@ -17,8 +17,13 @@ import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.*
 import org.junit.Test
@@ -26,11 +31,14 @@ import org.junit.experimental.categories.Category
 
 @Category(FixtureTests::class)
 class NativeSettingsEntryFixtureTest {
-    private val model = "Lcom/pinterest/feature/settings/menu/model/"
-    private val builder = "Lco1/b0;"
-    private val click = "Lsb1/n;"
-    private val external = "${model}k1;"
-    private val types = setOf(builder, click, external) + listOf("y", "r1", "s1", "f1").map { "$model$it;" }
+    // 14.46.0 flattened the settings menu model (com/pinterest/feature/settings/menu/model in 14.45.0)
+    // into the root package: the list builder (co1/b0 then), its click (sb1/n), the teen safety row
+    // (model/k1), its base (model/y) and theirs (model/r1), the row text (model/s1) and the header (model/f1).
+    private val builder = "Lnf70;"
+    private val click = "Lz060;"
+    private val external = "Lxi70;"
+    private val base = "Lsg70;"
+    private val types = setOf(builder, click, external, base, "Lnp70;", "Lop70;", "Lsi70;")
 
     private fun classes(build: java.io.File): List<ClassDef> {
         val stock = FixtureDex.classes(build, types)
@@ -43,7 +51,23 @@ class NativeSettingsEntryFixtureTest {
             val classes = classes(build)
             val context = PatchContexts.of(classes)
             context.hookNativeSettingsEntry()
-            assertEquals("${model}y;", context.classDefBy(NATIVE_SETTINGS_ITEM).superclass)
+            assertEquals(base, context.classDefBy(NATIVE_SETTINGS_ITEM).superclass)
+            // The row's text gets a mask of 1, no resource and an empty String, each in the slot its
+            // type takes (14.46.0's op70 takes them as String, int, Integer).
+            val values = mutableMapOf<Int, Any>()
+            val textCalls = context.classDefBy(NATIVE_SETTINGS_ITEM).methods.single { it.name == "<init>" }.instructions().mapNotNull { instruction ->
+                when (instruction.opcode) {
+                    Opcode.CONST_4 -> values[(instruction as OneRegisterInstruction).registerA] = (instruction as NarrowLiteralInstruction).narrowLiteral
+                    Opcode.CONST_STRING -> values[(instruction as OneRegisterInstruction).registerA] =
+                        ((instruction as ReferenceInstruction).reference as StringReference).string
+                    else -> {}
+                }
+                val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                if (instruction.opcode != Opcode.INVOKE_DIRECT || called?.definingClass != "Lop70;" || called.name != "<init>") return@mapNotNull null
+                val call = instruction as FiveRegisterInstruction
+                called.parameterTypes.map(CharSequence::toString).zip(listOf(call.registerD, call.registerE, call.registerF).map { values[it] }).toMap()
+            }
+            assertEquals(listOf(mapOf("I" to 1, "Ljava/lang/Integer;" to 0, "Ljava/lang/String;" to "")), textCalls)
             assertEquals("the native list's marker interface must survive code generation",
                 classes.single { it.type == external }.interfaces,
                 context.classDefBy(NATIVE_SETTINGS_ITEM).interfaces)

@@ -2,7 +2,7 @@
 
 Classic Budget Plus brings more of the YNAB 4 desktop workflow to Android. Add transactions quickly, manage your budget and scheduled transactions, and open reports on your phone. Morphe Manager patches the original APK and installs **YNAB Plus** directly on Android, alongside the original app, without ADB.
 
-[Add to Morphe](https://morphe.software/add-source?github=ysosrsss/classic-budget-plus-patches) · [Download the v1.0.3 MPP](https://github.com/ysosrsss/classic-budget-plus-patches/releases/download/v1.0.3/classic-budget-plus-v1.0.3-production.mpp) · [Release notes](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.3)
+[Add to Morphe](https://morphe.software/add-source?github=ysosrsss/classic-budget-plus-patches) · [Download the v1.0.4 MPP](https://github.com/ysosrsss/classic-budget-plus-patches/releases/download/v1.0.4/classic-budget-plus-v1.0.4-production.mpp) · [Release notes](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.4)
 
 ## What it adds
 
@@ -17,6 +17,7 @@ Open the **Plus** button on the budget screen to get to budgeting, reports, sche
 | Manage recurring payments | Open **Plus → Scheduled transactions** to create a schedule or preview **Upcoming** payments. [Scheduled transactions](docs/USER_GUIDE.md#scheduled-transactions) |
 | See where the money went | Open **Plus → Reports**, choose a view and tap an amount to see the transactions behind it. [Reports and exports](docs/USER_GUIDE.md#reports) |
 | Use Dropbox or another sync provider | Open **Plus settings → Budget and sync** for Dropbox folders, sync status and diagnostics. Koofr, WebDAV and Syncthing are available through an optional patch. [Sync and budget copies](docs/USER_GUIDE.md#sync-and-budget-copies) |
+| Turn bank notifications into expenses (pre-release) | Select the optional **Notification profiles** patch, then open **Plus settings → Notification profiles → Manage profiles…** and teach Plus a notification. Purchases wait in **To review**. [Bank notifications](docs/USER_GUIDE.md#bank-notifications) |
 | Adjust the app for your phone | Open **Plus settings** for theme, language, form layout, alerts and report visibility. [Appearance and widgets](docs/USER_GUIDE.md#appearance-and-widgets) |
 
 [Full user guide](docs/USER_GUIDE.md) · [Feature history](CHANGELOG.md)
@@ -65,7 +66,7 @@ Morphe Manager is the Android app that applies the `.mpp` patches to your origin
 
 ### Update an existing installation
 
-If Morphe still shows an older version, download the MPP above and use **Sources → Update** on the local Classic Budget Plus source, or add it as a local source. Apply its recommended patches to the original APK and install over your existing **YNAB Plus** using the same signing key. The updated app shows **Plus settings · 1.0.3** in its header. [Source management in Morphe](https://github.com/MorpheApp/morphe-manager/blob/v2.5.0/docs/patch-sources.md#local)
+If Morphe still shows an older version, download the MPP above and use **Sources → Update** on the local Classic Budget Plus source, or add it as a local source. Apply its recommended patches to the original APK and install over your existing **YNAB Plus** using the same signing key. The updated app shows **Plus settings · 1.0.4** in its header. [Source management in Morphe](https://github.com/MorpheApp/morphe-manager/blob/v2.5.0/docs/patch-sources.md#local)
 
 ### Choose a Dropbox folder
 

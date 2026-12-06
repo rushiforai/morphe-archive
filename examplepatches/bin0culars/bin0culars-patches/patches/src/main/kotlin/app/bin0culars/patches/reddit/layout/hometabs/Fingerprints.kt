@@ -26,8 +26,27 @@ object PopularHomeTabFlagFingerprint : Fingerprint(
     ),
 )
 
+object PopularHomeTabVariantFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Lcom/reddit/feeds/features/delegates/PopularHomeTabVariant;",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lcom/reddit/feeds/domain/features/ForYouFollowingVariant;",
+            name = "FOR_YOU_NAME",
+        ),
+        methodCall(
+            definingClass = "Lcom/reddit/session/Session;",
+            name = "isLoggedOut",
+        ),
+        methodCall(
+            definingClass = "Lcom/reddit/session/Session;",
+            name = "isIncognito",
+        ),
+    ),
+)
+
 object ForYouTabsFlagFingerprint : Fingerprint(
-    classFingerprint = PopularHomeTabFlagFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = listOf(),

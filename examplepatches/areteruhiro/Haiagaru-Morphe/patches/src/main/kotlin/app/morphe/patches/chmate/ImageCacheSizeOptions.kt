@@ -16,11 +16,7 @@ object ImageCacheSizeOptions {
 
     private fun items(array: Element): List<String> {
         val nodes = array.getElementsByTagName("item")
-        return (0 until nodes.length).map {
-            val value = nodes.item(it).textContent.trim()
-            // Morphe sanitizes numeric string-array items as \300 before patch execution.
-            if (value.matches(Regex("\\\\[0-9]+"))) value.substring(1) else value
-        }
+        return (0 until nodes.length).map { NumericArrayItem.value(nodes.item(it).textContent) }
     }
 
     private fun append(array: Element, values: List<String>) {
@@ -30,8 +26,8 @@ object ImageCacheSizeOptions {
     }
 
     private fun numericOptions(array: Element): List<String> {
-        val escaped = array.getElementsByTagName("item").item(0).textContent.trim().startsWith("\\")
-        return extraGiB.map { (if (escaped) "\\" else "") + (it * 1024).toString() }
+        val prefix = NumericArrayItem.prefix(array.getElementsByTagName("item").item(0).textContent)
+        return extraGiB.map { prefix + (it * 1024).toString() }
     }
 
     @JvmStatic

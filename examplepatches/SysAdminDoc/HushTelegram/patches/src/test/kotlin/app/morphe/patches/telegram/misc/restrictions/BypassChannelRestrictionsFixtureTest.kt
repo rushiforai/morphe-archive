@@ -38,13 +38,13 @@ private const val CHAT_HOOK = "Lapp/hushtelegram/extension/telegram/misc/Channel
 private const val PEER_HOOK = "Lapp/hushtelegram/extension/telegram/misc/ChannelRestrictions;->noForwards(I)I"
 private const val REASON_HOOK = "Lapp/hushtelegram/extension/telegram/misc/ChannelRestrictions;->ignoreRestrictionReason(Ljava/util/ArrayList;)Z"
 
-/** What the protected forward's stubs reach: the forward, the sends, the message and its file. */
+/** What the protected forward reaches: the forward, the sends, the message and its file, and the send by reference (#84). */
 internal val FORWARD_HOSTS = setOf(
     "Lorg/telegram/messenger/SendMessagesHelper;", "Lorg/telegram/messenger/AccountInstance;", "Lorg/telegram/messenger/MessageObject;",
     "Lorg/telegram/tgnet/TLRPC\$Message;", "Lorg/telegram/tgnet/TLRPC\$Document;", "Lorg/telegram/messenger/FileLoader;",
     "Lorg/telegram/messenger/DialogObject;", "Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/TLRPC\$Photo;",
     "Lorg/telegram/tgnet/TLRPC\$PhotoSize;", "Lorg/telegram/messenger/ImageLocation;", "Lorg/telegram/messenger/AndroidUtilities;",
-)
+) + REFERENCE_HOSTS
 
 private val FORWARD_GATE_OWNERS = ConcurrentHashMap<String, List<ClassDef>>()
 

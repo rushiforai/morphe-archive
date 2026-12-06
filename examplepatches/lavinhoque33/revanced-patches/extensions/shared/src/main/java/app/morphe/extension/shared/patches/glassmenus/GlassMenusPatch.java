@@ -12,6 +12,7 @@
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -30,6 +31,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ListPopupWindow;
 import android.widget.PopupWindow;
 
 import androidx.annotation.ChecksSdkIntAtLeast;
@@ -265,17 +267,48 @@ public final class GlassMenusPatch {
     }
 
     public static void onPopupWindow(@Nullable PopupWindow popup) {
+        attachPopupWindow(popup, false);
+    }
+
+    /**
+     * Injection point (YouTube only): the popup window of a menu that is known to be one, such as the Sort menu of
+     * the comments, after it is shown. Its fill can be the popup color of the platform instead of a color that the
+     * app gives to its menus.
+     */
+    public static void onMenuPopupWindow(@Nullable PopupWindow popup) {
+        attachPopupWindow(popup, true);
+    }
+
+    private static void attachPopupWindow(@Nullable PopupWindow popup, boolean knownMenu) {
         if (popup == null || !isEnabled() || !popup.isShowing()) return;
 
         try {
             View content = popup.getContentView();
             if (content != null) {
-                // showAtLocation has built the framework wrapper, but the first traversal has not drawn.
-                View panel = GlassSurface.findPopupPanel(content);
+                // The popup is shown, so the framework wrapper exists, but the first traversal has not drawn.
+                View panel = knownMenu
+                        ? GlassSurface.findMenuPopupPanel(content) : GlassSurface.findPopupPanel(content);
                 if (panel != null) GlassSurface.apply(panel, panel, null, null, GlassSurface.Shape.POPUP, false);
             }
         } catch (RuntimeException ex) {
             Logger.printException(() -> "Could not attach glass popup", ex);
+        }
+    }
+
+    /**
+     * Injection point (YouTube only): a menu shown as a list popup, such as the dropdown of the Shorts header,
+     * after it is shown. Its list is created when it is shown.
+     */
+    public static void onListPopupWindow(@Nullable ListPopupWindow popup) {
+        if (popup == null || !isEnabled() || !popup.isShowing()) return;
+
+        try {
+            View list = popup.getListView();
+            // Never the rows of the list: a dropdown of one row would take that row for its panel.
+            View panel = list == null ? null : GlassSurface.findListPopupPanel(list);
+            if (panel != null) GlassSurface.apply(panel, panel, null, null, GlassSurface.Shape.POPUP, false);
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not attach glass list popup", ex);
         }
     }
 

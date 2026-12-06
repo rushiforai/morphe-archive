@@ -100,17 +100,61 @@ elif [[ -n "${ANDROID_SDK_ROOT:-}" && ! -f "$WORK_DIR/local.properties" ]]; then
   printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > "$WORK_DIR/local.properties"
 fi
 
-GRADLE_COMMON_ARGS=("-x" "test" "--stacktrace")
+GRADLE_COMMON_ARGS=(
+  "-x" "test"
+  "--stacktrace"
+  "-Dorg.gradle.internal.http.connectionTimeout=60000"
+  "-Dorg.gradle.internal.http.socketTimeout=60000"
+)
 if [[ -n "${GITHUB_ACTOR:-}" && -n "${GITHUB_TOKEN:-}" ]]; then
   GRADLE_COMMON_ARGS+=("-Pgpr.user=${GITHUB_ACTOR}" "-Pgpr.key=${GITHUB_TOKEN}")
 fi
+
+run_gradle_with_retry() {
+  local max_attempts=5
+  local attempt=1
+  local delays=(0 20 40 60 90)
+  local log_file
+  log_file="$(mktemp)"
+
+  while (( attempt <= max_attempts )); do
+    local extra_args=()
+    if (( attempt > 1 )); then
+      local delay="${delays[$((attempt - 1))]:-60}"
+      echo "==> Transient HTTP/rate-limit error detected; waiting ${delay}s before retry ${attempt}/${max_attempts} (single-worker mode)..."
+      sleep "$delay"
+      extra_args+=("--no-parallel" "--max-workers=1")
+    fi
+
+    set +e
+    ./gradlew "$@" ${extra_args[@]+"${extra_args[@]}"} 2>&1 | tee "$log_file"
+    local rc="${PIPESTATUS[0]}"
+    set -e
+
+    if (( rc == 0 )); then
+      rm -f "$log_file"
+      return 0
+    fi
+
+    if (( attempt < max_attempts )) && grep -Eqi 'status code (429|502|503|504)|Too Many Requests|Read timed out|Connection reset|Could not GET' "$log_file"; then
+      attempt=$((attempt + 1))
+      continue
+    fi
+
+    rm -f "$log_file"
+    return "$rc"
+  done
+
+  rm -f "$log_file"
+  return 1
+}
 
 echo "==> Generating patches list and building Android DEX .mpp bundle (buildAndroid runs last)"
 (
   cd "$WORK_DIR"
   chmod +x ./gradlew
-  ./gradlew :extensions:music:clean :extensions:youtube:clean :extensions:instagram:clean :patches:generatePatchesList "${GRADLE_COMMON_ARGS[@]}"
-  ./gradlew :patches:buildAndroid "${GRADLE_COMMON_ARGS[@]}"
+  run_gradle_with_retry :extensions:music:clean :extensions:youtube:clean :extensions:instagram:clean :patches:generatePatchesList "${GRADLE_COMMON_ARGS[@]}"
+  run_gradle_with_retry :patches:buildAndroid "${GRADLE_COMMON_ARGS[@]}"
 )
 
 echo "==> Selecting and verifying Android DEX .mpp bundle"

@@ -8,7 +8,11 @@ Patch: **Unlock Royale**
 
 ## Supported version
 
-Transit **6.3.7**, version code **5128316**, Android **12L / API 32** or later. This target was checked against the supplied APK manifest and all four DEX files. Other versions are not declared supported by this source yet.
+Transit **6.4.0**, version code **5129148**. This patch requires Android **12L / API 32** or later.
+
+All three fingerprints and the Application startup layout were checked against the five supplied DEX files. Transit's initialization code contains both the version name and build number. The new APK manifest was not supplied, so its declared minimum SDK was not reverified. The patch retains its API 32 minimum.
+
+Only this Transit version is supported. Each update replaces the previous compatibility target.
 
 Use an original APK matching this version. Morphe can also accept a complete split bundle for the same app version. Select **Ben's Morphe Patches → Unlock Royale** in Manager.
 
@@ -36,6 +40,6 @@ Morphe extracts the original signing certificate from the full input APK at patc
 
 ## Attribution
 
-Adapted from the [Transit patch and TransitHelper in rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches/tree/92c0fca0ae103a419c7fc61f9c5b8b38b7d6b82a/patches/src/main/kotlin/app/template/patches/thetransit), with updates for 6.3.7 and Morphe Patcher 2.4.0. The helper uses [LSPosed AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass).
+Adapted from the [Transit patch and TransitHelper in rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches/tree/92c0fca0ae103a419c7fc61f9c5b8b38b7d6b82a/patches/src/main/kotlin/app/template/patches/thetransit), with updates for 6.4.0 and Morphe Patcher 2.8.2. The helper uses [LSPosed AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass).
 
 See the repository's [license](../../LICENSE) and [notices](../../NOTICE).

@@ -8,8 +8,9 @@
     changes nothing, so any of them can be run again after a fix.
 
       prepare    Holds the Unreleased section to what a release can carry (one-line Tumblr and
-                 Tooling bullets only, naming any other bullet it finds) and the source census to
-                 its 14 days (Test-SourceReleaseGate), cuts the section as the release,
+                 Tooling bullets only, naming any other bullet it finds), checks the source ledger
+                 (Test-SourceReleaseGate, which names a census past 14 days without refusing it),
+                 cuts the section as the release,
                  bumps gradle.properties and the README badge, regenerates patches-list.json and
                  runs the release facts check. Then commits "release: prepare X.Y.Z". A failure
                  puts the four files back. Before the first release (no patches-bundle.json and

@@ -22,6 +22,8 @@ import android.widget.TextView;
  */
 final class LocketSheetComponents {
 
+    private static final String TAG_CARD_DIVIDER = "lp_card_divider";
+
     interface ToggleListener {
         void onChanged(boolean checked);
     }
@@ -33,8 +35,11 @@ final class LocketSheetComponents {
         final ImageView chevronIcon;
         final LinearLayout trayContainer;
         private final LocketTheme theme;
+        private boolean userExpanded;
+        private boolean searchForced;
         private boolean expanded;
         private boolean active = true;
+        private boolean groupVisible = true;
 
         OptionGroupViews(
                 LocketTheme theme,
@@ -54,12 +59,51 @@ final class LocketSheetComponents {
             if (!active) {
                 return;
             }
-            setExpanded(!expanded, true);
+            if (searchForced) {
+                searchForced = false;
+                userExpanded = !expanded;
+            } else {
+                userExpanded = !userExpanded;
+            }
+            applyExpansionState(true);
         }
 
-        void setExpanded(boolean open, boolean animate) {
-            boolean target = open && active;
-            if (expanded == target && (target ? trayContainer.getVisibility() == View.VISIBLE : trayContainer.getVisibility() == View.GONE)) {
+        void setSearchExpanded(boolean forceOpen) {
+            if (this.searchForced == forceOpen) {
+                if (groupVisible) {
+                    applyExpansionState(false);
+                }
+                return;
+            }
+            this.searchForced = forceOpen;
+            if (groupVisible) {
+                applyExpansionState(false);
+            }
+        }
+
+        void setGroupVisible(boolean visible) {
+            this.groupVisible = visible;
+            if (!visible) {
+                summaryTrigger.setVisibility(View.GONE);
+                trayContainer.animate().cancel();
+                trayContainer.setVisibility(View.GONE);
+                return;
+            }
+            summaryTrigger.setVisibility(View.VISIBLE);
+            applyExpansionState(false);
+        }
+
+        private void applyExpansionState(boolean animate) {
+            boolean target = searchForced || (userExpanded && active);
+            float targetTrayAlpha = active ? 1f : 0.45f;
+            boolean alreadyMatches = expanded == target
+                    && (target
+                    ? trayContainer.getVisibility() == View.VISIBLE
+                    : trayContainer.getVisibility() == View.GONE);
+            if (alreadyMatches) {
+                if (target) {
+                    trayContainer.setAlpha(targetTrayAlpha);
+                }
                 return;
             }
             expanded = target;
@@ -87,12 +131,13 @@ final class LocketSheetComponents {
                 if (animate) {
                     trayContainer.setAlpha(0f);
                     trayContainer.animate()
-                            .alpha(1f)
+                            .alpha(targetTrayAlpha)
                             .setDuration(160L)
                             .setInterpolator(new DecelerateInterpolator())
                             .start();
                 } else {
-                    trayContainer.setAlpha(1f);
+                    trayContainer.animate().cancel();
+                    trayContainer.setAlpha(targetTrayAlpha);
                 }
             } else {
                 trayContainer.animate().cancel();
@@ -102,13 +147,16 @@ final class LocketSheetComponents {
 
         void setActive(boolean isActive) {
             this.active = isActive;
-            if (!isActive && expanded) {
-                setExpanded(false, false);
+            if (!isActive && userExpanded) {
+                userExpanded = false;
             }
             summaryTrigger.setEnabled(isActive);
             summaryTrigger.setClickable(isActive);
             summaryTrigger.setAlpha(isActive ? 1.0f : 0.45f);
             setEnabledRecursive(trayContainer, isActive);
+            if (groupVisible) {
+                applyExpansionState(false);
+            }
         }
 
         void refreshSummary(String text) {
@@ -154,7 +202,7 @@ final class LocketSheetComponents {
         return card;
     }
 
-    void addSection(LinearLayout parent, String titleText, LinearLayout card) {
+    TextView addSection(LinearLayout parent, String titleText, LinearLayout card) {
         TextView label = new TextView(theme.context);
         label.setText(titleText);
         label.setTextColor(LocketTheme.COLOR_WHITE_50);
@@ -169,6 +217,40 @@ final class LocketSheetComponents {
         label.setLayoutParams(lp);
         parent.addView(label);
         parent.addView(card);
+        return label;
+    }
+
+    /**
+     * Synchronizes hairline divider visibility inside a filtered {@code card} so dividers appear
+     * strictly between visible content rows (never at the top or bottom). Returns {@code true} if
+     * the card has at least one visible non-divider child.
+     */
+    boolean syncCardDividers(LinearLayout card) {
+        if (card == null) {
+            return false;
+        }
+        int count = card.getChildCount();
+        boolean[] hasVisibleBelow = new boolean[count];
+        boolean seenBelow = false;
+        for (int i = count - 1; i >= 0; i--) {
+            hasVisibleBelow[i] = seenBelow;
+            View child = card.getChildAt(i);
+            if (!TAG_CARD_DIVIDER.equals(child.getTag()) && child.getVisibility() == View.VISIBLE) {
+                seenBelow = true;
+            }
+        }
+        boolean seenAbove = false;
+        boolean anyVisible = false;
+        for (int i = 0; i < count; i++) {
+            View child = card.getChildAt(i);
+            if (TAG_CARD_DIVIDER.equals(child.getTag())) {
+                child.setVisibility(seenAbove && hasVisibleBelow[i] ? View.VISIBLE : View.GONE);
+            } else if (child.getVisibility() == View.VISIBLE) {
+                seenAbove = true;
+                anyVisible = true;
+            }
+        }
+        return anyVisible;
     }
 
     View buildIconBadge(String drawableName, int tintColor, int bgColor, int containerSize, int iconSize) {
@@ -695,6 +777,7 @@ final class LocketSheetComponents {
             return;
         }
         View divider = new View(theme.context);
+        divider.setTag(TAG_CARD_DIVIDER);
         divider.setBackgroundColor(LocketTheme.COLOR_WHITE_08);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1);

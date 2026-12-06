@@ -48,7 +48,7 @@ public class L10nTest {
 
     @Test
     public void everyLanguageTheBundleCarriesHasATableWithTheKey() {
-        assertEquals(Arrays.asList("bg", "de", "es", "in", "it", "pt-rbr", "tr", "zh-hans"), Arrays.asList(L10nTranslations.LANGUAGES));
+        assertEquals(Arrays.asList("bg", "de", "es", "in", "it", "pt-rbr", "ru", "tr", "zh-hans"), Arrays.asList(L10nTranslations.LANGUAGES));
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = L10nTranslations.of(language);
             assertNotNull(language, table);
@@ -265,6 +265,13 @@ public class L10nTest {
         assertEquals("f", L10n.pluralRow("few", one, other, polish));
         assertEquals("o", L10n.pluralRow("many", one, other, polish));
         assertEquals(one, L10n.pluralRow("one", one, other, polish));
+        // Russian takes the one form again at 21, few at 2 to 4 and 22, and many at 5 to 20, 25 and 111.
+        Context russian = in(new Locale("ru", "RU"));
+        String[][] days = {{"1", "1 день"}, {"2", "2 дня"}, {"4", "4 дня"}, {"5", "5 дней"}, {"11", "11 дней"},
+                {"21", "21 день"}, {"22", "22 дня"}, {"25", "25 дней"}, {"111", "111 дней"}};
+        for (String[] day : days) {
+            assertEquals(day[1], L10n.quantity(russian, Long.parseLong(day[0]), "%1$d day", "%1$d days"));
+        }
     }
 
     @Test

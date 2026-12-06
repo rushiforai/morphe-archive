@@ -7,19 +7,28 @@ import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewGroup;
 
 final class GlassLensDrawable extends Drawable {
-    private final GlassController controller;
+    interface Host {
+        View surface();
+        GlassDrawable material();
+        ViewGroup inkView();
+        default int activeColor() { return 0; }
+    }
+
+    private final Host host;
     private final RectF lens = new RectF();
     private final Paint composite = new Paint();
     private int opacity = 255;
 
-    GlassLensDrawable(GlassController controller) { this.controller = controller; }
+    GlassLensDrawable(Host host) { this.host = host; }
 
     @Override public void draw(Canvas canvas) {
-        GlassDrawable glass = controller.material;
-        View navigation = controller.navigation;
-        if (glass.backdrop == null || glass.press <= 0.001f || controller.menu == null
+        GlassDrawable glass = host.material();
+        View navigation = host.surface();
+        ViewGroup ink = host.inkView();
+        if (glass.backdrop == null || glass.press <= 0.001f || ink == null
                 || !navigation.isShown() || navigation.getAlpha() <= 0f) return;
         float inset = GlassDrawable.INSET_DP * glass.density;
         float expansion = 16f * glass.density * glass.press;
@@ -34,7 +43,7 @@ final class GlassLensDrawable extends Drawable {
         canvas.translate(navigation.getLeft(), navigation.getTop());
         canvas.concat(navigation.getMatrix());
         composite.setAlpha(alpha);
-        glass.backdrop.drawLens(canvas, lens, glass.dark, glass.press, controller.menu, composite);
+        glass.backdrop.drawLens(canvas, lens, glass.dark, glass.press, ink, composite, host.activeColor());
         canvas.restoreToCount(save);
     }
 

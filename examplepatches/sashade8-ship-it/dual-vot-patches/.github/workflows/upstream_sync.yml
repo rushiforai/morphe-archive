@@ -45,7 +45,7 @@ jobs:
     needs: stable
     if: >-
       always() &&
-      (needs.stable.result == 'success' || needs.stable.result == 'skipped') &&
+      needs.stable.result != 'cancelled' &&
       (
         github.event_name == 'schedule' ||
         inputs.channel == 'all' ||

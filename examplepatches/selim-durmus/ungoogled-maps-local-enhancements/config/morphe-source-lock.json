@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "bundle_name": "Tutto Enhancements",
-  "bundle_version": "1.7.1",
+  "bundle_version": "1.8.0",
   "maps_version": "26.44.06.1006895251",
   "maps_version_code": "1068856906",
   "upstream_release": "v2.10.4",
@@ -12,7 +12,7 @@
   "kotlin_zip_sha256": "59e9ca74c7904ef2c122b12114937673ccce68de820a663f0ed66ccf8799e0b7",
   "files": {
     "vendor/artifacts/patches-2.10.4.mpp": "844a86ee857d2b4c4234a4a0b444468549f81c6e3114545be23de68bffd92111",
-    "vendor/artifacts/tutto-enhancements-1.7.1.mpp": "f12f52077587eca3b4256765022b33a03f156d63108971eecd65f36758c2fabd",
+    "vendor/artifacts/tutto-enhancements-1.8.0.mpp": "550ff2446fd4fa8a23a3cf50ce75472653475781689cbab1911c498eecb7143e",
     "vendor/artifacts/morphe-patches-2.10.4-source.tar.gz": "89ecff0063617cbdbfae7e7e966b0a7eeaffb5c2aee69108f94b45c5b911d357"
   }
 }

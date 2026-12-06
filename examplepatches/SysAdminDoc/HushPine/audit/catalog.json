@@ -3289,7 +3289,7 @@
   "checks": [
    {
     "id": "record-and-report",
-    "what": "A recording starts, PineDrama's gate reads during a few feed swipes are captured, and the report names the 48.0.3 target with at least one gate.",
+    "what": "A recording starts, PineDrama's gate reads during a few feed swipes are captured, and the report names the 48.0.4 target with at least one gate.",
     "steps": [
      {
       "open": "feed"
@@ -11471,6 +11471,12 @@
     "default": false,
     "type": "bool",
     "row": "Force original dub"
+   },
+   {
+    "key": "original_sound_track",
+    "default": false,
+    "type": "bool",
+    "row": "Original voices on dubbed copies"
    },
    {
     "key": "hide_no_preferred_subtitle",

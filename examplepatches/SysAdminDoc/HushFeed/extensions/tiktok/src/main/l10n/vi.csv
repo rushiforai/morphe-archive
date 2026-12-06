@@ -148,9 +148,8 @@ A press on Share under a video copies its link instead of opening the share shee
 "A screen's layout is recorded. Export the diagnostic report to send it, or tap to record another.",Bố cục màn hình đã được ghi lại. Hãy xuất báo cáo chẩn đoán để gửi hoặc chạm để ghi lại bố cục khác.
 "A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.","Một nhãn nhỏ trên bảng tin hiển thị số phút hoặc số video còn lại trong ngân sách hôm nay, tùy theo cái nào sắp hết trước."
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.,Chạm vào nút Trang chủ hoặc thẻ Dành cho bạn khi thẻ này đang hiển thị sẽ không còn tải lại trang nữa. Video bạn đang xem sẽ được giữ nguyên.
-A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,Video bạn tạm dừng sẽ tiếp tục ở trạng thái dừng khi bạn quay lại ứng dụng thay vì phát lại từ đầu. Video đang phát dở sẽ phát bình thường. Tính năng này hoạt động trên Android 10 trở lên.
+A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,Video bạn tạm dừng sẽ tiếp tục ở trạng thái dừng khi bạn quay lại ứng dụng hoặc đóng ảnh từ bình luận thay vì phát lại từ đầu. Video đang phát dở sẽ phát bình thường. Tính năng này hoạt động trên Android 10 trở lên.
 A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.,Địa chỉ web do ai đó để lại trong bình luận có thể được chạm vào thay vì phải sao chép thủ công. Chạm vào bất kỳ vị trí nào khác trong bình luận vẫn thực hiện chức năng ban đầu của nó.
-AI Self,AI tự thân
 AI chat,Trò chuyện AI
 AI-generated posts,Bài đăng do AI tạo
 About,Giới thiệu
@@ -3064,7 +3063,6 @@ Show how long a LIVE has been on,Hiện LIVE đã phát được bao lâu
 "Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.","Thêm một dòng nhỏ vào phòng LIVE cho biết chủ phòng đã phát trực tiếp bao lâu, tính từ lúc phòng bắt đầu. Nếu ID phòng cũng đang bật, dòng này nằm bên dưới. Nhấn vào dòng để thu nhỏ thành một chấm."
 LIVE for %1$s,Đã LIVE %1$s
 %1$s watching,%1$s người xem
-Open %1$s's profile,Mở hồ sơ của %1$s
 Show exact LIVE battle scores,Hiện điểm đấu LIVE chính xác
 "In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.","Trong một trận đấu LIVE, TikTok giới hạn điểm số lớn mà người xem thấy, còn chủ phòng thấy con số đầy đủ. Tùy chọn này hiện điểm đầy đủ trên thanh trận đấu và trong cửa sổ đồng chủ phòng."
 Start LIVEs at,Bắt đầu LIVE ở chất lượng
@@ -3403,3 +3401,43 @@ What to do,Cần làm gì
 "Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Hushfeed while you wait.","Mở thông báo cấm trong TikTok và nhấn Kháng nghị. Nếu thông báo không còn, hãy vào Cài đặt và quyền riêng tư, rồi Báo cáo sự cố, và yêu cầu xem xét lại. Hãy tạm dừng Hushfeed trong lúc chờ."
 TikTok's help page for banned accounts,Trang trợ giúp của TikTok về tài khoản bị cấm
 Read the warning from the top of these settings again,Đọc lại cảnh báo ở đầu phần cài đặt này
+Schedule posts,Lên lịch bài đăng
+"Shows TikTok's own Schedule option on the post page, so you can pick a date and time for a post. TikTok's servers still decide whether a scheduled post goes up.","Hiện tùy chọn Lên lịch của chính TikTok trên trang đăng, để bạn chọn ngày giờ cho bài đăng. Máy chủ TikTok vẫn quyết định bài đăng đã lên lịch có được đăng hay không."
+Open shared links privately,Mở liên kết được chia sẻ một cách riêng tư
+"A TikTok link you open from another app loses the parts that say who shared it, so TikTok isn't told whose share you opened. Short links are opened on this phone first, without your account. Needs Ghost mode on.","Liên kết TikTok bạn mở từ ứng dụng khác sẽ mất những phần cho biết ai đã chia sẻ, nên TikTok không biết bạn đã mở lượt chia sẻ của ai. Liên kết rút gọn được mở trên điện thoại này trước, không dùng tài khoản của bạn. Yêu cầu bật Chế độ ẩn danh."
+Link opened the usual way,Đã mở liên kết theo cách thường
+Open profile,Mở hồ sơ
+Show %1$s's profile card,Hiện thẻ hồ sơ của %1$s
+Stories tray shows,Khay chứa tin hiển thị
+Stories and LIVEs,Tin và LIVE
+Stories only,Chỉ tin
+LIVEs only,Chỉ LIVE
+The trays at the top of the Inbox and the Following feed. Your own circle always stays.,Các khay ở đầu Hộp thư và bảng tin Đang Follow. Vòng tròn của chính bạn luôn được giữ lại.
+Story circle size,Kích thước vòng tròn tin
+The circles in the trays at the top of the Inbox and the Following feed. The names under them keep their size.,Các vòng tròn trong khay ở đầu Hộp thư và bảng tin Đang Follow. Tên bên dưới vẫn giữ nguyên kích thước.
+Story ring color,Màu vòng tin
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.,Vòng quanh tin bạn chưa xem. Vòng quanh tin bạn đã xem vẫn giữ màu xám.
+Hide Thoughts in the Inbox,Ẩn mục Suy nghĩ trong Hộp thư đến
+"The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.","Các vòng tròn Suy nghĩ trong khay chứa tin sẽ bị gỡ, cùng bong bóng ghi chú. Bong bóng phía trên ảnh đại diện do ""Ẩn mục Suy nghĩ trên trang cá nhân"" ẩn."
+Count my likes and follows,Đếm lượt thích và theo dõi của tôi
+"After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.","Sau mỗi lượt thích hoặc theo dõi bạn gửi, một ghi chú ngắn cho biết bạn đã gửi bao nhiêu trong 24 giờ qua. Bỏ thích và bỏ theo dõi không được tính. Số đếm chỉ lưu trên điện thoại này."
+Daily like limit,Giới hạn lượt thích mỗi ngày
+Daily follow limit,Giới hạn lượt theo dõi mỗi ngày
+Wait between likes and follows,Chờ giữa các lượt thích và theo dõi
+"A reminder you set for yourself, not one from TikTok. The note after each like says when you're close to it and when you've reached it, and the like still goes through. It needs Count my likes and follows on.","Một lời nhắc bạn tự đặt, không phải giới hạn của TikTok. Ghi chú sau mỗi lượt thích cho biết khi bạn sắp chạm và khi đã chạm mức này, và lượt thích vẫn được gửi. Cần bật “Đếm lượt thích và theo dõi của tôi”."
+"A reminder you set for yourself, not one from TikTok. The note after each follow says when you're close to it and when you've reached it, and the follow still goes through. It needs Count my likes and follows on.","Một lời nhắc bạn tự đặt, không phải giới hạn của TikTok. Ghi chú sau mỗi lượt theo dõi cho biết khi bạn sắp chạm và khi đã chạm mức này, và lượt theo dõi vẫn được gửi. Cần bật “Đếm lượt thích và theo dõi của tôi”."
+"A like from the heart or a double tap, or a tap on Follow, that comes sooner than this after your last like or follow doesn't go through, and a note asks you to wait. Unlikes and unfollows aren't held.","Lượt thích từ trái tim hoặc nhấn đúp, hay một lần chạm nút Theo dõi, đến sớm hơn khoảng này sau lượt thích hoặc theo dõi gần nhất sẽ không được gửi, và một ghi chú nhắc bạn chờ. Bỏ thích và bỏ theo dõi không bị giữ lại."
+%1$d likes a day,%1$d lượt thích mỗi ngày
+%1$d follows a day,%1$d lượt theo dõi mỗi ngày
+1 second,1 giây
+2 seconds,2 giây
+3 seconds,3 giây
+5 seconds,5 giây
+"Likes today: %1$d, follows: %2$d","Lượt thích hôm nay: %1$d, theo dõi: %2$d"
+%1$d of %2$d likes today. Limit reached.,%1$d/%2$d lượt thích hôm nay. Đã đạt giới hạn.
+%1$d of %2$d follows today. Limit reached.,%1$d/%2$d lượt theo dõi hôm nay. Đã đạt giới hạn.
+%1$d of %2$d likes today. Close to your limit.,%1$d/%2$d lượt thích hôm nay. Sắp đạt giới hạn.
+%1$d of %2$d follows today. Close to your limit.,%1$d/%2$d lượt theo dõi hôm nay. Sắp đạt giới hạn.
+%1$d of %2$d likes today,%1$d/%2$d lượt thích hôm nay
+%1$d of %2$d follows today,%1$d/%2$d lượt theo dõi hôm nay
+Wait a moment before your next like or follow,Chờ một chút rồi hãy thích hoặc theo dõi tiếp

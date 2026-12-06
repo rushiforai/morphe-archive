@@ -105,7 +105,7 @@ final class ReportFilterDialog {
             public void onTextChanged(CharSequence s, int start, int before, int count) { refresh.run(); }
             public void afterTextChanged(Editable s) {}
         });
-        final AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(title).setView(box)
+        final AlertDialog dialog = new PlusTheme.Alert(activity).setTitle(title).setView(box)
             .setPositiveButton("OK", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { saved.apply(new TreeSet<String>(excluded)); } })
             .setNeutralButton(tr("Select all", "Zaznacz wszystkie"), null)
             .setNegativeButton(mine != null && !mine.isEmpty() ? tr("My accounts", "Moje konta") : tr("Select none", "Odznacz wszystkie"), null).create();

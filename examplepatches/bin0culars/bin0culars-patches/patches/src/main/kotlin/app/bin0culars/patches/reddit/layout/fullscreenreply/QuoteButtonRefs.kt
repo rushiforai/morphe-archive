@@ -3,11 +3,8 @@ package app.bin0culars.patches.reddit.layout.fullscreenreply
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
-import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -60,29 +57,7 @@ internal fun findQuoteIconField(iconType: String): FieldReference {
     return iconField
 }
 
-internal fun findSecondaryButtonStyleField(): FieldReference {
-    val styleClass = ButtonStyleToStringFingerprint.classDef
-    val clinit = styleClass.methods.firstOrNull { it.name == "<clinit>" }
-        ?: fail("Could not find <clinit> in ${styleClass.type}")
-    val instructions = clinit.instructions
-    val invokeIdx = instructions.indices.firstOrNull { i ->
-        val ref = instructions[i].invokeRefOrNull(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
-            ?: return@firstOrNull false
-        val isInit = ref.definingClass == styleClass.type &&
-            ref.name == "<init>" &&
-            ref.parameterTypes.map { it.toString() } == listOf("I")
-        if (!isInit) return@firstOrNull false
-        val argReg = instructions[i].registersUsed.getOrNull(1) ?: return@firstOrNull false
-        (maxOf(0, i - 2) until i).any { prev ->
-            (instructions[prev] as? OneRegisterInstruction)?.registerA == argReg &&
-                (instructions[prev] as? NarrowLiteralInstruction)?.narrowLiteral == 7
-        }
-    } ?: fail("Could not find Secondary button style (7) in ${styleClass.type}.<clinit>")
-    return instructions.drop(invokeIdx + 1)
-        .firstOrNull { it.opcode == Opcode.SPUT_OBJECT }
-        ?.let { (it as? ReferenceInstruction)?.reference as? FieldReference }
-        ?: fail("Could not find SPUT_OBJECT for Secondary button style")
-}
+internal fun findSecondaryButtonStyleField(): FieldReference = findButtonStyleFieldByName("Secondary")
 
 internal fun findTextComposableRef(): MethodReference {
     val literalIdx = TextCallSiteFingerprint.instructionMatches.first().index

@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.23.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.23.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;36 patches total
+> **[v1.25.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.25.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;38 patches total
 
 **Apps at a glance:**
 
@@ -31,12 +31,12 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [Crossrope](#app-crossrope) | 9.3.9 | XAPK |  | 1 |
 | [Gym Day](#app-gym-day) | 1.62.0 | APK |  | 2 |
 | [Half Marathon 13.1](#app-half-marathon-13-1) | 96.03 | APK |  | 1 |
-| [HealthifyMe](#app-healthifyme) | v31.5<br>v31.6 | XAPK |  | 3 |
+| [HealthifyMe](#app-healthifyme) | v31.5<br>v31.6 | XAPK |  | 5 |
 | [Home workouts BeStronger](#app-home-workouts-bestronger) | 7.6.9 | XAPK |  | 1 |
 | [JuggernautAI](#app-juggernautai) | 3.1.0 | APKS |  | 2 |
 | [Jump Rope Challenge](#app-jump-rope-challenge) | 1.8.1 | XAPK |  | 1 |
 | [MacroFactor](#app-macrofactor) | 5.8.13 | XAPK | 🔒 | 2 |
-| [MacroFactor Workouts](#app-macrofactor-workouts) | 1.4.3 | XAPK | 🔒 | 1 |
+| [MacroFactor Workouts](#app-macrofactor-workouts) | 1.5.0 | XAPK | 🔒 | 1 |
 | [Marathon 26.2](#app-marathon-26-2) | 2.58 | APK |  | 1 |
 | [MovieBox TV](#app-moviebox-tv) | 1.2.3.1113.03 | APK |  | 5 |
 | [RP Hypertrophy](#app-rp-hypertrophy) | 1.11.0 | XAPK |  | 1 |
@@ -198,7 +198,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 <a id="app-healthifyme"></a>
 <details>
-<summary>HealthifyMe&nbsp;&nbsp;•&nbsp;&nbsp;3 patches&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
+<summary>HealthifyMe&nbsp;&nbsp;•&nbsp;&nbsp;5 patches&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
 <br>
 
 **Supported versions:**
@@ -209,8 +209,10 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Bypass Root Detection** | Removes the root-detection block so the app can be used on rooted devices. |  |
+| **Disable update nags** | Disables the hard force-update screen and the soft Play Core update prompt, so the app no longer blocks or asks for updates. Users may miss security updates. |  |
 | **Remove analytics** | Stops Firebase Analytics and CleverTap reporting, AppsFlyer attribution, and Facebook automatic app events/advertiser-ID collection. CleverTap push/in-app initialisation is disabled; crash reporting and Branch deep links are kept. |  |
 | **Unlock Premium** | Unlocks premium and freemium features in the app, including the full macro and micronutrient breakdown for food items and the dashboard freemium card locks, locked-state CTAs (e.g. "Unlock Macros"), and the expired-trial tag chips. Server-delivered content such as diet plans, coaching, and AI features may still require a real subscription. |  |
+| **Unlock premium workouts** | Unlocks the client-side premium workout locks: workout categories, workout sets, workout details, and the workout set detail response are always treated as unlocked, so lock badges and paywall overlays are removed. Media playback and workout content may still be gated by the server. |  |
 
 </details>
 
@@ -287,7 +289,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 
 **Supported versions:**
 
-| 1.4.3 |
+| 1.5.0 |
 | :---: |
 
 | Patch | Description | Options |

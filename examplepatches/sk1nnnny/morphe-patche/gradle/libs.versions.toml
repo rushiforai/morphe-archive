@@ -4,7 +4,7 @@
 morphe-patcher = "2.0.0"
 morphe-patches-library = "2.1.0-dev.2"
 smali = "4220ae75f7"
-agp = "9.1.0"
+agp = "9.5.3"
 annotation = "1.11.0"
 gson = "2.15.0"
 junit = "4.13.2"

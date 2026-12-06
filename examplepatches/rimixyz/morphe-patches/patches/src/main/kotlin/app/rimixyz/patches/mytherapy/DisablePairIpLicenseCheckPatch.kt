@@ -3,13 +3,14 @@ package app.rimixyz.patches.mytherapy
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_MYTHERAPY
+import app.rimixyz.patches.shared.verifyTarget
 
 /**
  * Neutraliza a checagem de licença do PairIP para que o APK re-assinado possa abrir.
  *
  * O manifesto declara `com.pairip.application.Application`, cujo `attachBaseContext` chama
  * `LicenseClient.checkLicense(Context)` antes de delegar à Application real do app. Essa é a única
- * referência ao PairIP fora do próprio `classes2.dex` (confirmada por varredura dos 17 DEX): uma
+ * referência ao PairIP fora do próprio `classes2.dex` (confirmada por varredura dos 16 DEX): uma
  * vez que `checkLicense` retorna sem fazer nada, `LicenseActivity` (declarada no manifesto apenas
  * para o caminho de falha) nunca é iniciada.
  *
@@ -30,7 +31,7 @@ val disablePairIpLicenseCheckInMyTherapyPatch = patch(
     compatibleWith(COMPATIBILITY_MYTHERAPY)
 
     execute {
-        verifyMyTherapyTarget()
+        verifyTarget(COMPATIBILITY_MYTHERAPY)
 
         PairIpLicenseCheckFingerprint.method.addInstructions(0, "return-void")
     }

@@ -594,7 +594,6 @@ Loaded-value file export failed	A exportação do arquivo de valores carregados 
 Loading gates…	Carregando os gates…
 Creators hidden on this phone	Criadores escondidos neste aparelho
 Lock today's budget	Travar o limite de hoje
-Logging, hook status and reports	Registros, status dos hooks e relatórios
 Long press	Toque longo
 Lowest	A mais baixa
 Manager	Gerenciador
@@ -1678,7 +1677,6 @@ Unknown resolution	Resolução desconhecida
 Your settings	Suas configurações
 Report a problem	Relatar um problema
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Abre um relatório no GitHub com suas versões e configurações já preenchidas. Conte o que aconteceu.
-Support HushPine	Apoie o HushPine
 No app on this phone opens web links	Nenhum app deste celular abre links da web
 # context: a heading on the settings home page, over HushPine's status, Pause, Diagnostics, About, Report a problem and Support; the app's name, usually kept as is
 HushPine	HushPine
@@ -1849,6 +1847,8 @@ Force dub	Forçar dublagem
 Always use the first dub on your list that a video has, even with dubbing off. A video with none of them plays as usual.	Sempre usa a primeira dublagem da sua lista que o vídeo tiver, mesmo com a dublagem desativada. Um vídeo sem nenhuma delas toca normalmente.
 Force original dub	Forçar áudio original
 Always play the video's own audio, never an AI dub.	Sempre toca o áudio do próprio vídeo, nunca uma dublagem por IA.
+Original voices on dubbed copies	Vozes originais em cópias dubladas
+With Force original dub on, a drama whose copy has the dub mixed into its sound plays the original voices from a second copy of the video. Uses more data, and can stutter on a slow connection.	Com Forçar áudio original ligado, um drama cuja cópia tem a dublagem misturada ao som toca as vozes originais de uma segunda cópia do vídeo. Usa mais dados e pode engasgar em uma conexão lenta.
 Hide videos without a preferred subtitle	Ocultar vídeos sem uma legenda preferida
 Hides videos with no subtitle from Subtitle priority in Playback, and that includes videos with no subtitles at all. If a whole page would be hidden, one video stays so the feed keeps loading. Does nothing while the list is empty.	Oculta vídeos sem uma legenda da Prioridade de legendas em Reprodução, incluindo vídeos sem nenhuma legenda. Se uma página inteira seria ocultada, um vídeo fica para o feed continuar carregando. Não faz nada enquanto a lista estiver vazia.
 Hide videos without a preferred dub	Ocultar vídeos sem uma dublagem preferida
@@ -1863,3 +1863,35 @@ Tap the tab you're on to go back to the top	Toque na aba em que você está para
 Tapping the tab you're already on in History or Favorites takes that list back to its first row.	Tocar na aba em que você já está no Histórico ou nos Favoritos leva essa lista de volta à primeira linha.
 Search History and Favorites	Buscar no Histórico e nos Favoritos
 Puts a search bar above these lists. It looks through the whole list, loading the rest as it goes, and tapping a result opens it.	Coloca uma barra de busca acima dessas listas. Ela percorre a lista inteira, carregando o resto no caminho, e tocar em um resultado o abre.
+# context: the redesigned settings main page. Group titles over the category cards, the tools at the bottom (Export, Import, Support, the grid or list switch) and the About row that shows the notice again
+About your PineDrama account	Sobre sua conta do PineDrama
+Content	Conteúdo
+Media and storage	Mídia e armazenamento
+Look	Aparência
+Pause and diagnostics	Pausa e diagnóstico
+Pause HushPine, logging, hook status and reports	Pausar o HushPine, registros, status dos hooks e relatórios
+Export settings	Exportar configurações
+Import settings	Importar configurações
+Support	Suporte
+Show all settings as a list	Mostrar todas as configurações em lista
+Show categories as a grid	Mostrar categorias em grade
+Read the warning from the top of these settings again	Leia de novo o aviso do topo destas configurações
+# context: the Reset row at the end of each settings page, its two toasts, the green button under a page when a change needs PineDrama to restart, and the red line under a switch that changes what the app tells TikTok
+Reset to defaults	Restaurar o padrão
+Page reset to defaults	Página restaurada ao padrão
+This page is already at its defaults	Esta página já está no padrão
+Tap to apply changes	Toque para aplicar as mudanças
+TikTok can see this.	O TikTok pode ver isto.
+# context: the If your account gets suspended row and the steps it opens. The help page is TikTok's, since TikTok makes PineDrama and PineDrama has no help center of its own
+If your account gets suspended	Se sua conta for suspensa
+What to do	O que fazer
+TikTok's help page for banned accounts	Página de ajuda do TikTok sobre contas banidas
+# context: the help sheet behind a switch's ?. On names a switch's on state under its picture; the Picture line is read aloud by screen readers: the setting's name, then its two ends (Off, then On)
+On	Ligado
+Picture: %1$s, %2$s, then %3$s	Imagem: %1$s, %2$s e depois %3$s
+# context: the notice at the top of the settings main page. Keep it saying only what reports show: none so far
+TikTok, the company behind PineDrama, doesn't allow changed versions of its apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when they're on. Leave those off if you'd rather play it safe.	O TikTok, a empresa por trás do PineDrama, não permite versões alteradas dos apps dele como este. Até agora não vimos nenhum relato de conta do PineDrama banida por usar o HushPine. As chaves com um ! vermelho mudam o que o app informa ao TikTok, então o TikTok consegue ver quando estão ligadas. Deixe-as desligadas se preferir não arriscar.
+# context: the steps under If your account gets suspended. Appeal is the button on PineDrama's ban notice, written as TikTok labels it in this language; the help page below is TikTok's, since PineDrama has none
+Open the ban notice in PineDrama and tap Appeal if it offers one. TikTok makes PineDrama, and its help page below explains how a review works. Pause HushPine while you wait.	Abra o aviso de banimento no PineDrama e toque em Recorrer, se ele oferecer. O PineDrama é do TikTok, e a página de ajuda do TikTok abaixo explica como funciona uma revisão. Pause o HushPine enquanto espera.
+# context: what screen readers say for a setting an update added, next to its dot; %1$s is the setting's title
+%1$s, new	%1$s, novo

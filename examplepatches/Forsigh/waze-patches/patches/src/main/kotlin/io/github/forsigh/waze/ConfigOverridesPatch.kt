@@ -25,9 +25,14 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 private const val CONFIG_MANAGER = "Lcom/waze/ConfigManager;"
 private const val NATIVE_HELPER = "uaNativeOverrides"
 
-/** The two callbacks Waze's native layer fires once a server config has landed. */
-private val SYNC_HOOKS = listOf(
+/**
+ * Callbacks Waze fires once a server config has landed. Older builds had a Java wrapper on
+ * ConfigManager; 5.29 removed it and calls the JNI base directly, so every known shape is a
+ * candidate and the patch hooks whichever ones this build actually has.
+ */
+private val SYNC_HOOK_CANDIDATES = listOf(
     CONFIG_MANAGER to "onConfigSyncedFromServer",
+    "Lcom/waze/ConfigManagerBase;" to "onConfigSyncedFromServerJNI",
     "Lcom/waze/config/PreferencesConfigNativeManagerBase;" to "onPreferencesConfigSyncedJNI",
 )
 
@@ -45,6 +50,26 @@ val configOverridesPatch = bytecodePatch(
             ?.fields?.mapTo(mutableSetOf()) { it.name to it.type }
         if (declared == null) {
             println("configOverridesPatch: WARNING - ConfigValues not found, keys are not gated")
+        }
+
+        // Hook whatever sync callbacks this build carries. Hooking none would leave the forced values
+        // alive only until the first server sync, which is worse than failing here.
+        fun hookSync(helperName: String) {
+            val targets = SYNC_HOOK_CANDIDATES.mapNotNull { (cls, method) ->
+                runCatching { mutableClassDefBy(cls) }.getOrNull()
+                    ?.methods?.firstOrNull { it.name == method }
+            }
+            if (targets.isEmpty()) {
+                throw PatchException(
+                    "configOverridesPatch: none of the config-sync callbacks exist " +
+                        "(${SYNC_HOOK_CANDIDATES.joinToString { (c, m) -> "$c.$m" }}), so the native " +
+                        "config values could not be re-applied after a server sync"
+                )
+            }
+            targets.forEach { hook ->
+                hook.addInstructions(0, "invoke-static {}, $CONFIG_MANAGER->$helperName()V")
+            }
+            println("configOverridesPatch: $helperName hooked on ${targets.size} sync callback(s)")
         }
 
         val skipped = mutableSetOf<String>()
@@ -93,17 +118,9 @@ val configOverridesPatch = bytecodePatch(
                     ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList()),
                 ),
             )
-            helper.addInstructions(0, nativeSyncBlock(natives))
+            helper.addInstructions(0, nativeSyncBlock(natives, configSymbols()))
             manager.methods.add(helper)
-            SYNC_HOOKS.forEach { (cls, method) ->
-                val hook = runCatching { mutableClassDefBy(cls) }.getOrNull()
-                    ?.methods?.firstOrNull { it.name == method }
-                    ?: throw PatchException(
-                        "configOverridesPatch: $cls.$method is missing, so the native config " +
-                            "values could not be re-applied after a server sync"
-                    )
-                hook.addInstructions(0, "invoke-static {}, $CONFIG_MANAGER->$NATIVE_HELPER()V")
-            }
+            hookSync(NATIVE_HELPER)
             println("configOverridesPatch: ${natives.size} key(s) written to the native config store on every sync")
         }
         val absoluteLongs = Overrides.nativeLongs.onlyDeclared("Lcom/waze/config/c;")
@@ -121,17 +138,9 @@ val configOverridesPatch = bytecodePatch(
                     ImmutableMethodImplementation(8, emptyList(), emptyList(), emptyList()),
                 ),
             )
-            helper.addInstructions(0, nativeLongSyncBlock(absoluteLongs))
+            helper.addInstructions(0, nativeLongSyncBlock(absoluteLongs, configSymbols()))
             manager.methods.add(helper)
-            SYNC_HOOKS.forEach { (cls, method) ->
-                val hook = runCatching { mutableClassDefBy(cls) }.getOrNull()
-                    ?.methods?.firstOrNull { it.name == method }
-                    ?: throw PatchException(
-                        "configOverridesPatch: $cls.$method is missing, so the native long values " +
-                            "could not be re-applied after a server sync"
-                    )
-                hook.addInstructions(0, "invoke-static {}, $CONFIG_MANAGER->$helperName()V")
-            }
+            hookSync(helperName)
             println("configOverridesPatch: ${absoluteLongs.size} long key(s) written to the native config store on every sync")
         }
         val absoluteStrings = Overrides.nativeStrings.onlyDeclared("Lcom/waze/config/d;")
@@ -149,18 +158,40 @@ val configOverridesPatch = bytecodePatch(
                     ImmutableMethodImplementation(4, emptyList(), emptyList(), emptyList()),
                 ),
             )
-            helper.addInstructions(0, nativeStringSyncBlock(absoluteStrings))
+            helper.addInstructions(0, nativeStringSyncBlock(absoluteStrings, configSymbols()))
             manager.methods.add(helper)
-            SYNC_HOOKS.forEach { (cls, method) ->
-                val hook = runCatching { mutableClassDefBy(cls) }.getOrNull()
-                    ?.methods?.firstOrNull { it.name == method }
-                    ?: throw PatchException(
-                        "configOverridesPatch: $cls.$method is missing, so the native string values " +
-                            "could not be re-applied after a server sync"
-                    )
-                hook.addInstructions(0, "invoke-static {}, $CONFIG_MANAGER->$helperName()V")
-            }
+            hookSync(helperName)
             println("configOverridesPatch: ${absoluteStrings.size} string key(s) written to the native config store on every sync")
+        }
+        // Per row: what actually reached the build. The individual rows print what they asked for,
+        // and this is the line that says whether the build got it - a row whose key this Waze
+        // version dropped is visible here instead of only in the aggregate skip list.
+        //
+        // A row whose every key is gone is a version mismatch, not a partial: it would install,
+        // report "Applied", and change nothing. Fail the build instead, so a dead row is a loud
+        // error at patch time rather than a field report months later.
+        //
+        // The `manifest` line is machine-readable on purpose: the dex audit compares it with the
+        // injected getters, and without it the audit has to guess which optional rows were on for
+        // this build (an option that is off is not a missing key).
+        Overrides.owners.toSortedMap().forEach { (id, keys) ->
+            val missing = keys.filter { it in skipped }.sorted()
+            if (missing.size == keys.size && keys.isNotEmpty()) {
+                throw PatchException(
+                    "configOverridesPatch: row '$id' forces ${keys.size} config key(s) and none of " +
+                        "them exist on this build (${keys.sorted().joinToString()}) - the row would " +
+                        "apply and do nothing. Repoint it at this version's key or disable it."
+                )
+            }
+            if (missing.isEmpty()) {
+                println("configOverridesPatch: $id -> ${keys.size}/${keys.size} key(s) written")
+            } else {
+                println(
+                    "configOverridesPatch: $id -> ${keys.size - missing.size}/${keys.size} key(s) " +
+                        "written, ${missing.size} absent on this build: $missing"
+                )
+            }
+            println("configOverridesPatch: manifest $id -> ${keys.sorted().joinToString(",")}")
         }
         if (skipped.isNotEmpty()) {
             println("configOverridesPatch: skipped ${skipped.size} key(s) absent on this build: ${skipped.sorted()}")

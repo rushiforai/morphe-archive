@@ -201,11 +201,11 @@ class RuntimeViewIdAnchorsTest {
     /** Each group handed another group's id on each declared build, by that build's name for it. */
     @Test
     fun `semantic owners reject an unrelated id for every group that needs one`() {
-        val dislike = "comment/CommentTools.java|DISLIKE_BUTTON_IDS|48.0.3:ged"
-        val dislikeIcon = "comment/CommentTools.java|DISLIKE_ICON_IDS|48.0.3:hj4"
-        val captionText = "captions/CaptionStyle.java|TEXT_IDS|48.0.3:d1k"
+        val dislike = "comment/CommentTools.java|DISLIKE_BUTTON_IDS|48.0.4:ged"
+        val dislikeIcon = "comment/CommentTools.java|DISLIKE_ICON_IDS|48.0.4:hj4"
+        val captionText = "captions/CaptionStyle.java|TEXT_IDS|48.0.4:d1k"
         val wrongNames = mapOf(
-            "48.0.3" to mapOf(dislike to "d1j", dislikeIcon to "d1j", captionText to "ged"),
+            "48.0.4" to mapOf(dislike to "d1j", dislikeIcon to "d1j", captionText to "ged"),
         )
         assertEquals(Fixtures.declaredVersions().toSet(), wrongNames.keys)
         for ((version, wrong) in wrongNames) {
@@ -1020,7 +1020,7 @@ class RuntimeViewIdAnchorsTest {
         val METHOD_NAME = Regex("""[A-Za-z_$][A-Za-z0-9_$]*""")
         /** A type in a tell: a dotted class name, or a bare framework tag such as LinearLayout. */
         val TYPE_NAME = Regex("""[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)*""")
-        /** R8's names, new on every build: `X.05y1`. A tell that carries one is a tell that dies with the build. */
+        /** R8's names, new on every build: `X.05Ss`. A tell that carries one is a tell that dies with the build. */
         val OBFUSCATED = Regex("""(?:.*\.)?X\.[0-9A-Za-z_$]{3,6}""")
 
         /** An owner written `layout:<class>`: the class loads a layout that sets the id. */
@@ -1042,7 +1042,7 @@ class RuntimeViewIdAnchorsTest {
 
         /**
          * The groups whose owner is PineDrama's DM code, as `source|group`. 47.7.3's bundle carried
-         * that code in split_df_a_dex and 48.0.3's ships no such split, so these views can't be held
+         * that code in split_df_a_dex and 48.0.4's ships no such split, so these views can't be held
          * on 48.0.3 and keep 47.7.3's names, which resolve on no other build. The list only shrinks:
          * a bundle that ships the owner again fails until the group has that build's name.
          */

@@ -7,7 +7,12 @@
 package app.hushpinterest.extension.pinterest.actions;
 
 import android.content.Context;
+import android.graphics.Rect;
+import android.os.SystemClock;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 
 import java.lang.ref.WeakReference;
@@ -55,6 +60,11 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * full-screen icon and its own localized "View" string. Releasing on it opens the pin's picture full
  * screen in {@link PinViewer}. It has its own switch and needs neither Download pins nor Download,
  * and a video pin, which has no picture to show, never gets it.
+ *
+ * <p>Keep the long-press menu open (#48) changes what the lift that opened the round menu does when it
+ * lands on no button: Pinterest closes the menu, and with the switch on it stays open for a tap.
+ * {@link #menuTouch} runs ahead of the menu's own touch handling for that. The newer list closes
+ * the Compose way and doesn't have it.
  */
 public final class LongPressDownload {
     private LongPressDownload() {}
@@ -132,6 +142,27 @@ public final class LongPressDownload {
     /** Rewritten to compare the native Save, Send and Search option constants. */
     private static int composeKind(Object option) { return OTHER; }
 
+    /**
+     * Rewritten to the round menu's own pick of the button a release at (x, y) chooses, the one its
+     * release handler clicks, or null for none.
+     */
+    private static Object menuChoice(Object menu, int x, int y) { return null; }
+
+    /** Rewritten to the round menu's own close: animated, or at once the way it closes after a click. */
+    private static void closeMenu(Object menu, boolean animated) {}
+
+    private static final WeakReference<ViewGroup> NO_MENU = new WeakReference<>(null);
+    private static final WeakReference<View> NO_BUTTON = new WeakReference<>(null);
+
+    /** The round menu the last show call was for, and when that was. Main thread only, like the menu. */
+    private static WeakReference<ViewGroup> heldMenu = NO_MENU;
+    private static long openedAt;
+    /** Set while a lift left the menu open, with the button a finger is down on, if any. */
+    private static boolean kept;
+    private static WeakReference<View> pressed = NO_BUTTON;
+    private static int wasFocusable;
+    private static boolean wasFocusableInTouchMode;
+
     static boolean active() {
         try {
             return Utils.settingsReady() && PatchFamily.Capability.LONG_PRESS_MENU.installed()
@@ -161,6 +192,17 @@ public final class LongPressDownload {
                     && Settings.LONG_PRESS_VIEW.get();
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "view switch read", failure);
+            return false;
+        }
+    }
+
+    /** Whether a lift on no button leaves the round menu open. It needs its switch and its hook only. */
+    static boolean staying() {
+        try {
+            return Utils.settingsReady() && PatchFamily.Capability.LONG_PRESS_STAYS.installed()
+                    && Settings.LONG_PRESS_STAYS.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "stay switch read", failure);
             return false;
         }
     }
@@ -293,6 +335,7 @@ public final class LongPressDownload {
      */
     public static void show(Object menu, Object event) {
         HookStatus.invoked(FamilyNames.LONG_PRESS_DOWNLOAD);
+        opened(menu);
         boolean download = active(), choosing = choosing(), viewing = viewing();
         if (!(download || choosing || viewing) || !(menu instanceof ViewGroup)) return;
         try {
@@ -390,5 +433,130 @@ public final class LongPressDownload {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press view", failure);
         }
+    }
+
+    /** The round menu is opening: one a lift left open before lets go, and this one starts fresh. Null forgets it. */
+    static void opened(Object menu) {
+        release();
+        heldMenu = menu instanceof ViewGroup ? new WeakReference<>((ViewGroup) menu) : NO_MENU;
+        openedAt = SystemClock.uptimeMillis();
+    }
+
+    /**
+     * The round menu's touch handling, ahead of Pinterest's: 0 lets Pinterest's run, 1 means this took
+     * the touch and Pinterest's doesn't see it.
+     *
+     * <p>Pinterest closes the menu when the lift that opened it lands on no button. With the switch on
+     * that lift leaves it open instead, told apart from later ones by its press starting before the
+     * menu showed. While it stays, Pinterest still hands the menu every touch on the screen: a tap on
+     * a button clicks it and closes the menu the way a release on it does, and a press anywhere else
+     * goes to Pinterest, which closes the menu on it. The menu's own pick can't serve the tap, since it
+     * measures from where the latest press began, so buttons are found by where they're drawn.
+     */
+    public static int menuTouch(Object menu, MotionEvent event) {
+        try {
+            if (event == null) return 0;
+            int action = event.getActionMasked();
+            if (!kept && action != MotionEvent.ACTION_UP) return 0;
+            ViewGroup group = heldMenu.get();
+            if (group == null || group != menu || !group.isShown() || !staying()) {
+                release();
+                return 0;
+            }
+            if (!kept) {
+                if (event.getDownTime() > openedAt || menuChoice(menu, (int) event.getX(), (int) event.getY()) != null) return 0;
+                keep(group);
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press menu kept open");
+                return 1;
+            }
+            switch (action) {
+                case MotionEvent.ACTION_DOWN: {
+                    // Pinterest hands a press to this twice, from the menu's intercept and its listener.
+                    View button = buttonAt(menu, group, event);
+                    if (button == null) {
+                        release();
+                        return 0;
+                    }
+                    pressed = new WeakReference<>(button);
+                    return 1;
+                }
+                case MotionEvent.ACTION_UP: {
+                    View button = pressed.get();
+                    pressed = NO_BUTTON;
+                    if (button == null || button != buttonAt(menu, group, event)) return 1;
+                    release();
+                    button.performClick();
+                    closeMenu(menu, false);
+                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "button tapped in kept long-press menu");
+                    return 1;
+                }
+                case MotionEvent.ACTION_CANCEL:
+                    pressed = NO_BUTTON;
+                    return 1;
+                default:
+                    return 1;
+            }
+        } catch (Throwable failure) {
+            release();
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "kept long-press menu", failure);
+            return 0;
+        }
+    }
+
+    /** The menu's button drawn under the touch, a little past its edge as a tap allows, or null. */
+    private static View buttonAt(Object menu, ViewGroup group, MotionEvent event) {
+        ArrayList<Object> items = menuItems(menu);
+        if (items == null) return null;
+        int slop = ViewConfiguration.get(group.getContext()).getScaledTouchSlop();
+        Rect bounds = new Rect();
+        // The first item is the menu's origin marker, not a button.
+        for (int at = items.size() - 1; at > 0; at--) {
+            Object item = items.get(at);
+            if (!(item instanceof View)) continue;
+            View button = (View) item;
+            if (button.getParent() != group || button.getVisibility() != View.VISIBLE) continue;
+            button.getHitRect(bounds);
+            bounds.inset(-slop, -slop);
+            if (bounds.contains((int) event.getX(), (int) event.getY())) return button;
+        }
+        return null;
+    }
+
+    /** Back closes a menu a lift left open. Pinterest 14.45.0 opts out of back callbacks, so the key reaches the focused menu. */
+    private static final View.OnKeyListener BACK = (view, keyCode, event) -> {
+        if (keyCode != KeyEvent.KEYCODE_BACK) return false;
+        if (!kept || heldMenu.get() != view || !view.isShown()) {
+            release();
+            return false;
+        }
+        if (event.getAction() == KeyEvent.ACTION_UP) {
+            release();
+            closeMenu(view, true);
+            HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "kept long-press menu closed by Back");
+        }
+        return true;
+    };
+
+    private static void keep(ViewGroup group) {
+        kept = true;
+        pressed = NO_BUTTON;
+        wasFocusable = group.getFocusable();
+        wasFocusableInTouchMode = group.isFocusableInTouchMode();
+        group.setFocusableInTouchMode(true);
+        group.setOnKeyListener(BACK);
+        group.requestFocus();
+    }
+
+    /** Lets go of a menu a lift left open, giving its focus back. Nothing to do for any other. */
+    private static void release() {
+        ViewGroup group = heldMenu.get();
+        if (kept && group != null) {
+            group.setOnKeyListener(null);
+            if (group.isFocused()) group.clearFocus();
+            group.setFocusable(wasFocusable);
+            group.setFocusableInTouchMode(wasFocusableInTouchMode);
+        }
+        kept = false;
+        pressed = NO_BUTTON;
     }
 }

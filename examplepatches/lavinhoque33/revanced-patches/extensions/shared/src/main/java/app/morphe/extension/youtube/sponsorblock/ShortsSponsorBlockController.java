@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-05.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -55,6 +56,7 @@ import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.shared.RootView;
 import app.morphe.extension.youtube.shared.ShortsPlayerState;
+import app.morphe.extension.youtube.shared.ShortsSeekbar;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.sponsorblock.objects.SponsorSegment;
 import app.morphe.extension.youtube.sponsorblock.ui.SkipSponsorButton;
@@ -66,12 +68,6 @@ import kotlin.Unit;
  */
 @SuppressWarnings("unused")
 public final class ShortsSponsorBlockController {
-    /** Implemented on YouTube's shared seekbar by the bytecode patch. */
-    public interface Seekbar {
-        void patch_seekTo(long time);
-        boolean patch_isScrubbing();
-    }
-
     private static final int reelTimeBarId = ResourceUtils.getIdIdentifier("reel_time_bar");
     private static WeakReference<View> seekbarRef = new WeakReference<>(null);
     private static WeakReference<SkipSponsorButton> skipButtonRef = new WeakReference<>(null);
@@ -128,7 +124,7 @@ public final class ShortsSponsorBlockController {
     public static boolean canSeek() {
         View view = seekbarRef.get();
         return isCurrentSeekbar(view) && SegmentPlaybackController.getVideoLength() > 0
-                && !((Seekbar) view).patch_isScrubbing();
+                && !((ShortsSeekbar.Seekbar) view).patch_isScrubbing();
     }
 
     @Nullable
@@ -143,7 +139,7 @@ public final class ShortsSponsorBlockController {
 
         View view = seekbarRef.get();
         try {
-            ((Seekbar) view).patch_seekTo(Math.max(0, Math.min(time,
+            ((ShortsSeekbar.Seekbar) view).patch_seekTo(Math.max(0, Math.min(time,
                     Math.max(0, SegmentPlaybackController.getVideoLength() - 1))));
             return true;
         } catch (Exception ex) {

@@ -75,8 +75,10 @@ public final class RecordingSender {
      * ownership of {@code source}: it is sent and kept until the send ends, or deleted right away.
      */
     static void sendIfEnabled(Context context, File source, String name, String extension, long peerUid,
-            RecordingSaver.Saved saved, RecordingProgress.Job progress) {
-        if (!NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_AUTO_SEND, false)) {
+            boolean group, RecordingSaver.Saved saved, RecordingProgress.Job progress) {
+        // Group recordings are kept on the device only: the 1-1 send path must never pick a recipient for
+        // them (the 1-1 call model still holds the last 1-1 call during a group call).
+        if (group || !NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_AUTO_SEND, false)) {
             delete(source);
             progress.sendOff();
             return;

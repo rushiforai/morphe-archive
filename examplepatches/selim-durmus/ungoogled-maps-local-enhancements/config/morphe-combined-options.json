@@ -111,14 +111,17 @@
   },
   {
     "meta": {
-      "source": "tutto-enhancements-1.7.1.mpp",
-      "sha256": "f12f52077587eca3b4256765022b33a03f156d63108971eecd65f36758c2fabd"
+      "source": "tutto-enhancements-1.8.0.mpp",
+      "sha256": "550ff2446fd4fa8a23a3cf50ce75472653475781689cbab1911c498eecb7143e"
     },
     "patches": {
       "Home and Work shortcuts": {
         "enabled": true
       },
       "Label search suggestions": {
+        "enabled": true
+      },
+      "Hide sponsored results": {
         "enabled": true
       }
     }

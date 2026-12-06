@@ -198,7 +198,8 @@ val devicePrivacyGuardPatch = bytecodePatch(
     description = "Stops PineDrama reading what you copied and gives it a blank advertising ID. " +
         "Can also hide a VPN connection and root status with details about root tools, " +
         "and give PineDrama a new device identity. " +
-        "Each switch starts off in HushPine settings > Privacy. Changing Hide root needs a restart.",
+        "Each switch starts off in HushPine settings > Privacy. Changing Hide root needs a restart." +
+        " TikTok, which makes PineDrama, can see a new device identity.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, sharedExtensionPatch)

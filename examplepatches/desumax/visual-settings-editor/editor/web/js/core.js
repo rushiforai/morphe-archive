@@ -414,7 +414,8 @@ const SHOWS_NOTHING_UNLESS = {
 // A Morphe setting that works only with one of YouTube's own settings (its description: "only works if <thing> is turned
 // off. You can change it in YouTube: Settings → … → <setting>") is locked the same way while YouTube's setting has its
 // default, with the lock's line naming YouTube's setting; unlike other locked cards it stays shown (keepShown: Max,
-// Dec 4), as nothing in Morphe can unlock it.
+// Dec 4), as nothing in Morphe can unlock it. Like a device lock it has no button (Max, Dec 5: an "It's off" button
+// that told the editor YouTube's setting was changed "is not standard"); the line's tooltip says where to change it.
 const YT_NEED = /only works if ([^.\n]+?) is turned (on|off)\b[\s\S]*?change it in YouTube:\s*([^\n]+)/i;
 function ytAppRules(prefs) {
   for (const p of prefs) {

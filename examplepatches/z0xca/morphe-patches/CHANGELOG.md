@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/z0xca/morphe-patches/compare/v1.0.1...v1.0.2) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* let the tab row follow the selection instead of sticking ([ebda059](https://github.com/z0xca/morphe-patches/commit/ebda0591b2d91919ef3f11f5cd3a4943e3faca22))
+
 ## [1.0.1](https://github.com/z0xca/morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-03)
 
 ### 🐛 Bug Fixes

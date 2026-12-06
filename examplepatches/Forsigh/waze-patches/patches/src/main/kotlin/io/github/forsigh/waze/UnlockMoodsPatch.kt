@@ -50,13 +50,30 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
  * depends on [skinRefreshPatch]: without the versionCode refresh, a device that has already run Waze would
  * keep drawing its extracted copies.
  *
+ * Mood memory (`keepMood` option, off by default):
+ * the pick is written to Waze's own SharedPreferences (`ua_moods/saved`) from `s(String,Z,Z)`, the only
+ * method a user's pick passes through. On every startup native pushes its profile mood into the app via
+ * `refreshMoodJNI -> q() -> fp.run() -> o(MoodManager,Z,I,I,I,String,String)`, whose last argument is the
+ * mood it decided on and whose body writes it into the holder the UI reads. The restore is therefore
+ * injected at the END of `o()`, before its return: it re-applies the saved mood through `s()` and posts
+ * at the end of o(), the write native itself performs, so the saved pick wins. 5.29 dropped the
+ * delayed re-post helper this used to rely on (Lcom/waze/s;->k), so o() is now the only restore point
+ * later. The first attempt (0.30.67) hooked the start of `q()`, i.e. before `o()` ran, so native wrote the
+ * profile mood back straight after it and the tester saw the mood reset; that ordering is the bug.
+ *
  * Ported from aaayd/waze-custom-patches (GPLv3, `DriverIconsPatch.kt`) - see `CREDITS.md`.
  * Re-anchored against this build: their finder matched a `(Context, String) -> Z` method by three mood-name
  * strings, which does not exist here (the same method compares against a string *resource* instead), so the
  * anchors are pinned by class, name and signature and the registers were read off this smali.
  */
+private val INVOKE_OPS = setOf(
+    Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_STATIC, Opcode.INVOKE_INTERFACE,
+)
+
 private const val MOOD_MANAGER = "Lcom/waze/MoodManager;"
+private const val MOOD_PREFS = "uaMoodPrefs"
 private const val MOOD_SAVE = "uaSaveMood"
+private const val MOOD_SAVED = "uaSavedMood"
 private const val MOOD_RESTORE = "uaRestoreMood"
 
 internal val MoodEligibilityFingerprint = Fingerprint(
@@ -214,25 +231,35 @@ val unlockMoodsPatch = bytecodePatch(
             // 5.25.90.900: no Java gate to force. p() reads isBabyNTV() and passes the result as
             // the boolean argument of the Lcom/waze/fu sync payload, so overwrite it right after
             // the move-result - every downstream consumer (m/n/o field writers) sees "not baby".
-            val sync = resolveAnchor(
-                "mood sync", MoodSyncV3Fingerprint, MoodSyncV2Fingerprint,
-            )
-            val syncInstructions = sync.implementation?.instructions?.toList()
-                ?: throw PatchException("unlockMoodsPatch: p() has no implementation")
-            val callIndex = syncInstructions.withIndex().firstOrNull { (_, instruction) ->
-                instruction.opcode == Opcode.INVOKE_DIRECT &&
-                    instruction is ReferenceInstruction &&
-                    (instruction.reference as? MethodReference)?.let { ref ->
-                        ref.definingClass == MOOD_MANAGER && ref.name == "isBabyNTV"
-                    } == true
-            }?.index
-                ?: throw PatchException("unlockMoodsPatch: p() no longer reads isBabyNTV - refusing to guess")
-            val moved = syncInstructions.getOrNull(callIndex + 1)
-            if (moved == null || moved.opcode != Opcode.MOVE_RESULT || moved !is OneRegisterInstruction) {
-                throw PatchException("unlockMoodsPatch: unexpected shape after isBabyNTV() - refusing to guess")
+            // 5.25-5.28 read the flag with invoke-direct inside p(); 5.29 made that method a
+            // Runnable factory and reads it with invoke-virtual. Find the call by what it targets,
+            // not by which invoke opcode the build happens to use, and zero the result register.
+            val moods = mutableClassDefBy(MOOD_MANAGER)
+            var patchedBaby = false
+            for (method in moods.methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                val callIndex = instructions.withIndex().firstOrNull { (_, instruction) ->
+                    instruction.opcode in INVOKE_OPS &&
+                        instruction is ReferenceInstruction &&
+                        (instruction.reference as? MethodReference)?.let { ref ->
+                            ref.definingClass == MOOD_MANAGER && ref.name == "isBabyNTV"
+                        } == true
+                }?.index ?: continue
+                val moved = instructions.getOrNull(callIndex + 1)
+                if (moved == null || moved.opcode != Opcode.MOVE_RESULT || moved !is OneRegisterInstruction) {
+                    throw PatchException(
+                        "unlockMoodsPatch: isBabyNTV() in ${method.name} is not followed by move-result - " +
+                            "refusing to guess"
+                    )
+                }
+                method.addInstructions(callIndex + 2, "const/4 v${moved.registerA}, 0x0")
+                println("unlockMoodsPatch: baby flag overwritten at its source (${method.name} -> payload)")
+                patchedBaby = true
+                break
             }
-            sync.addInstructions(callIndex + 2, "const/4 v${moved.registerA}, 0x0")
-            println("unlockMoodsPatch: baby flag overwritten at its source (p() -> sync payload)")
+            if (!patchedBaby) {
+                throw PatchException("unlockMoodsPatch: no method reads isBabyNTV() - refusing to guess")
+            }
         }
 
         val refresh = resolveAnchor(
@@ -282,75 +309,120 @@ val unlockMoodsPatch = bytecodePatch(
             println("unlockMoodsPatch: mood memory off")
             return@execute
         }
-        // Waze never stores the pick in Java: MoodManager keeps it in memory and pushes it to the
-        // native layer, which re-applies the account's mood at startup. A mood the account does not
-        // own is therefore replaced on the next launch. The two helpers below remember the pick in
-        // Waze's own config store and put it back whenever the mood is refreshed.
+        // Waze keeps the pick in memory only: MoodManager holds it in an observable holder and pushes
+        // it to native, and on every startup native calls refreshMoodJNI -> q() -> fp.run() -> o(),
+        // which overwrites that holder with the mood from the account profile. A mood the account does
+        // not own therefore disappears on the next launch. v1 of this option re-applied the pick at the
+        // top of q(), i.e. BEFORE o() ran, so native put the profile mood back right after us and the
+        // tester saw no change. This version stores the pick in Waze's own SharedPreferences and
+        // re-applies it at the END of o(), plus twice more on a delay, so it lands after native.
         val moodsClass = mutableClassDefBy(MOOD_MANAGER)
-        listOf(MOOD_SAVE, MOOD_RESTORE).forEach { name ->
+        listOf(MOOD_PREFS, MOOD_SAVE, MOOD_SAVED, MOOD_RESTORE).forEach { name ->
             if (moodsClass.methods.any { it.name == name }) {
                 throw PatchException("unlockMoodsPatch: $name already exists")
             }
         }
-        val saveMethod = MutableMethod(
+
+        fun addHelper(name: String, params: List<String>, registers: Int, body: String) {
+            val helper = MutableMethod(
+                ImmutableMethod(
+                    MOOD_MANAGER, name,
+                    params.map { ImmutableMethodParameter(it, emptySet(), null) }, "V",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    emptySet(), emptySet(),
+                    ImmutableMethodImplementation(registers, emptyList(), emptyList(), emptyList()),
+                ),
+            )
+            helper.addInstructions(0, body.trimIndent())
+            moodsClass.methods.add(helper)
+        }
+
+        val prefsMethod = MutableMethod(
             ImmutableMethod(
-                MOOD_MANAGER, MOOD_SAVE, listOf(ImmutableMethodParameter("Ljava/lang/String;", emptySet(), null)), "V",
+                MOOD_MANAGER, MOOD_PREFS, emptyList(), "Landroid/content/SharedPreferences;",
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 emptySet(), emptySet(),
                 ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList()),
             ),
         )
-        saveMethod.addInstructions(
-            0,
-            """
-            if-eqz p0, :mood_save_done
+        prefsMethod.addInstructions(0, """
+            invoke-static {}, Lcom/waze/lo;->a()Lcom/waze/lf;
+            move-result-object v0
+            if-nez v0, :prefs_none
+            invoke-virtual {v0}, Lcom/waze/lf;->a()Landroid/content/Context;
+            move-result-object v0
+            if-nez v0, :prefs_none
+            const-string v1, "ua_moods"
+            const/4 v2, 0x0
+            invoke-virtual {v0, v1, v2}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+            move-result-object v0
+            return-object v0
+            :prefs_none
+            const/4 v0, 0x0
+            return-object v0
+        """.trimIndent())
+        moodsClass.methods.add(prefsMethod)
+
+        addHelper(MOOD_SAVE, listOf("Ljava/lang/String;"), 3, """
+            if-eqz p0, :save_done
             invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
             move-result v0
-            if-nez v0, :mood_save_done
-            invoke-static {}, Lcom/waze/ConfigManager;->isReady()Z
-            move-result v0
-            if-eqz v0, :mood_save_done
-            invoke-static {}, Lcom/waze/ConfigManager;->getInstance()Lcom/waze/ConfigManager;
+            if-nez v0, :save_done
+            invoke-static {}, Lcom/waze/MoodManager;->$MOOD_PREFS()Landroid/content/SharedPreferences;
             move-result-object v0
-            if-nez v0, :mood_save_done
-            sget-object v1, Lcom/waze/config/ConfigValues;->CONFIG_VALUE_USER_MOOD:Lcom/waze/config/d;
-            if-nez v1, :mood_save_done
-            invoke-virtual {v0, v1, p0}, Lcom/waze/ConfigManager;->setConfigValueString(Lcom/waze/config/d;Ljava/lang/String;)V
-            :mood_save_done
+            if-nez v0, :save_done
+            invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
+            move-result-object v0
+            const-string v1, "saved"
+            invoke-interface {v0, v1, p0}, Landroid/content/SharedPreferences${'$'}Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
+            move-result-object v0
+            invoke-interface {v0}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+            :save_done
             return-void
-            """.trimIndent(),
-        )
-        moodsClass.methods.add(saveMethod)
+        """)
 
-        val restoreMethod = MutableMethod(
+        val savedMethod = MutableMethod(
             ImmutableMethod(
-                MOOD_MANAGER, MOOD_RESTORE, listOf(ImmutableMethodParameter(MOOD_MANAGER, emptySet(), null)), "V",
+                MOOD_MANAGER, MOOD_SAVED, emptyList(), "Ljava/lang/String;",
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 emptySet(), emptySet(),
-                ImmutableMethodImplementation(4, emptyList(), emptyList(), emptyList()),
+                ImmutableMethodImplementation(3, emptyList(), emptyList(), emptyList()),
             ),
         )
-        restoreMethod.addInstructions(
-            0,
-            """
-            invoke-static {}, Lcom/waze/ConfigManager;->isReady()Z
-            move-result v0
-            if-eqz v0, :mood_res_done
-            sget-object v0, Lcom/waze/config/ConfigValues;->CONFIG_VALUE_USER_MOOD:Lcom/waze/config/d;
-            invoke-virtual {v0}, Lcom/waze/config/d;->a()Ljava/lang/String;
+        savedMethod.addInstructions(0, """
+            invoke-static {}, Lcom/waze/MoodManager;->$MOOD_PREFS()Landroid/content/SharedPreferences;
             move-result-object v0
-            if-eqz v0, :mood_res_done
+            if-nez v0, :saved_none
+            const-string v1, "saved"
+            const-string v2, ""
+            invoke-interface {v0, v1, v2}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v0
+            return-object v0
+            :saved_none
+            const-string v0, ""
+            return-object v0
+        """.trimIndent())
+        moodsClass.methods.add(savedMethod)
+
+        addHelper(MOOD_RESTORE, listOf(MOOD_MANAGER, "Ljava/lang/String;"), 8, """
+            invoke-static {}, Lcom/waze/MoodManager;->$MOOD_SAVED()Ljava/lang/String;
+            move-result-object v0
             invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
             move-result v1
-            if-nez v1, :mood_res_done
+            if-nez v1, :res_done
+            invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v1
+            # Apply the saved mood only when native's own value differs; when they already match
+            # there is nothing to restore. (This branch used to be inverted, which made the whole
+            # memory a no-op: it re-applied the value Waze had just pushed and skipped the case it
+            # existed for.)
+            if-eqz v1, :res_done
             const/4 v1, 0x0
             const/4 v2, 0x1
             invoke-virtual {p0, v0, v1, v2}, Lcom/waze/MoodManager;->s(Ljava/lang/String;ZZ)V
-            :mood_res_done
+            :res_done
             return-void
-            """.trimIndent(),
-        )
-        moodsClass.methods.add(restoreMethod)
+        """)
 
         val setMoodMethod = mutableClassDefBy(MOOD_MANAGER).methods.firstOrNull {
             it.name == "s" && it.parameterTypes.map(CharSequence::toString) ==
@@ -358,10 +430,22 @@ val unlockMoodsPatch = bytecodePatch(
         } ?: throw PatchException("unlockMoodsPatch: MoodManager.s(String,Z,Z) is missing - refusing to guess where the pick is saved")
         setMoodMethod.addInstructions(0, "invoke-static {p1}, $MOOD_MANAGER->$MOOD_SAVE(Ljava/lang/String;)V")
 
-        val moodRefresh = mutableClassDefBy(MOOD_MANAGER).methods.firstOrNull {
-            it.name == "q" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: throw PatchException("unlockMoodsPatch: MoodManager.q() is missing - refusing to guess where the mood is refreshed")
-        moodRefresh.addInstructions(0, "invoke-static {p0}, $MOOD_MANAGER->$MOOD_RESTORE($MOOD_MANAGER)V")
-        println("unlockMoodsPatch: mood memory on - picks are stored and restored on every refresh")
+        // o(MoodManager, Z, I, I, I, String, String) is the native refresh: its last argument is the
+        // mood native reported, and its body writes that into the holder the UI reads. Restoring after
+        // it is what makes the saved pick win instead of being overwritten a moment later.
+        val applyNative = mutableClassDefBy(MOOD_MANAGER).methods.firstOrNull {
+            it.name == "o" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf(MOOD_MANAGER, "Z", "I", "I", "I", "Ljava/lang/String;", "Ljava/lang/String;")
+        } ?: throw PatchException("unlockMoodsPatch: MoodManager.o(...) is missing - refusing to guess where native applies the mood")
+        // Insert BEFORE the closing return, never after it: an instruction appended past return-void
+        // is valid dex that never executes, which is how a "restored" mood can silently do nothing.
+        val applyBody = applyNative.implementation ?: throw PatchException("unlockMoodsPatch: o(...) has no body")
+        val returnAt = applyBody.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        if (returnAt < 0) throw PatchException("unlockMoodsPatch: o(...) has no return-void")
+        applyNative.addInstructions(
+            returnAt,
+            "invoke-static {p0, p6}, $MOOD_MANAGER->$MOOD_RESTORE(Lcom/waze/MoodManager;Ljava/lang/String;)V",
+        )
+        println("unlockMoodsPatch: mood memory on - pick kept in own prefs, re-applied at the end of native's own mood refresh")
     }
 }

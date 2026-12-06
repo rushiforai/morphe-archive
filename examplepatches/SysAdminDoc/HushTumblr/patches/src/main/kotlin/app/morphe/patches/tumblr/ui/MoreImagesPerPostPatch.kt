@@ -63,7 +63,7 @@ internal class ImageLimitPlan(
 )
 
 /**
- * Tumblr's post editor builds its block limits once (`kn3.<clinit>` in 47.3.0.110): 1000 blocks of
+ * Tumblr's post editor builds its block limits once (`tn3.<clinit>` in 47.4.1.100): 1000 blocks of
  * any kind, 1000 text blocks, 10 images, 10 links, 10 videos, and so on, each with the message shown
  * at its limit. The image limit's number goes through the extension on its way into its constructor,
  * and the same register then gets 10 back for the link, video and audio limits after it. Adding

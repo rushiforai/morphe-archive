@@ -9,14 +9,13 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/nicovideo/SwipeFullsc
 /**
  * Swipe to fullscreen (YouTube-style), via the bundled extension.
  *
- * A hook in VideoPlayerFragment.onResume calls the extension, which finds
- * the player view's ComposeView and installs a non-consuming touch
- * listener. v2 drives the app's own display-mode routines instead of
- * requesting an orientation directly (which the app's controller could
- * override): swipe up calls the mode controller ec6.c(LANDSCAPE_FULLSCREEN),
- * swipe down calls the fragment's own H0() ("Switch to portrait"), so the
- * layout state, system bars, sensor observer and orientation flow all stay
- * consistent with the app's state machine.
+ * A hook in VideoPlayerFragment.onResume calls the extension, which
+ * observes touches at the Window level (nothing in the app is replaced).
+ * The current implementation (v9 in the extension) does not fight the
+ * app's display-mode flow: a swipe up forces a landscape orientation
+ * request and a swipe down a portrait one, and the app's own rotation
+ * handling (sensor observer / config change) enters or leaves
+ * fullscreen by itself.
  */
 @Suppress("unused")
 val swipeFullscreenPatch = patch(

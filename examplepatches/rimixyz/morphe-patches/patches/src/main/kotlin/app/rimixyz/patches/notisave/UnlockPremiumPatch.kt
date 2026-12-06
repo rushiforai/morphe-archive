@@ -3,6 +3,7 @@ package app.rimixyz.patches.notisave
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.returnEarly
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_NOTISAVE
+import app.rimixyz.patches.shared.verifyTarget
 
 /**
  * Concede o estado premium local lido pelo Notisave 274.1.3.2.
@@ -34,7 +35,7 @@ val unlockPremiumInNotisavePatch = patch(
     compatibleWith(COMPATIBILITY_NOTISAVE)
 
     execute {
-        verifyNotisaveTarget()
+        verifyTarget(COMPATIBILITY_NOTISAVE)
 
         // Árbitro único. Equivale a: const/4 v0, 0x1 ; return v0
         HasActivePurchaseFingerprint.method.returnEarly(true)

@@ -10,8 +10,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 
 private const val UPGRADE_EXTENSIONS =
     "Leu/darken/sdmse/common/upgrade/UpgradeRepoExtensionsKt;"
@@ -27,7 +27,7 @@ private val INFO_CONSTRUCTOR_PARAMS = listOf(
 )
 
 @Suppress("unused")
-val unlockProPatch = bytecodePatch(
+val unlockProPatch = patch(
     name = "Unlock Pro",
     description = "Forces SD Maid SE FOSS upgrade state to Pro.",
 ) {

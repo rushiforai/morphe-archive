@@ -49,9 +49,11 @@ internal object PatchContexts {
         val metadataType = Class.forName("app.morphe.patcher.PackageMetadata")
         val metadata = metadataType.getConstructor(
             String::class.java, String::class.java, String::class.java,
-            // Patcher 2.4.0 takes the bundle's OBB files after the signature block; no APK, no OBBs.
+            // Patcher 2.4.0 takes the bundle's OBB files after the signature block, and 2.7.0 whether
+            // the app uses embedded dex and its minSdk after those; no APK, no OBBs, nothing read.
             Class.forName("com.reandroid.archive.block.ApkSignatureBlock"), Map::class.java,
-        ).newInstance("com.tumblr", "0", "0", null, emptyMap<String, File>())
+            Boolean::class.javaPrimitiveType, Integer::class.java,
+        ).newInstance("com.tumblr", "0", "0", null, emptyMap<String, File>(), false, null)
         val context = BytecodePatchContext::class.java.getConstructor(PatcherConfig::class.java, metadataType)
             .newInstance(config, metadata)
         val poolType = Class.forName("app.morphe.patcher.util.PatchClasses")

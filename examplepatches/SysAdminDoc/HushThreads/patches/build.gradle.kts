@@ -893,12 +893,13 @@ dependencies {
     // exact version at run time; this puts it on the test compile classpath as well.
     testImplementation("com.android.tools.build:apksig:9.1.1")
     // Reads the resource tables of the fixtures, for the Material You theme's colour table. This is
-    // the module and commit patcher 2.5.0 (like 2.4.0) brings at run time; it puts that copy on the test compile
-    // classpath as well. Gradle keeps whichever of two commits sorts higher, and 675bed2de3 (2.3.0's)
-    // sorts above 50418a07a8, so this pin moves with the patcher. REAndroid's own arsclib is a
+    // the module and commit patcher 2.8.2 brings at run time, as 2.7.0 did (2.6.0 pinned 6435903152, 2.5.0 and 2.4.0
+    // 50418a07a8); it puts that copy on the test compile classpath as well. Gradle keeps whichever of
+    // two commits sorts higher, and 675bed2de3 (2.3.0's) sorts above 50418a07a8, so this pin moves
+    // with the patcher. REAndroid's own arsclib is a
     // different module sharing most of its com.reandroid classes, so it sat beside the patcher's copy
     // and won: the resource coder then failed on ApkModule.setTableReadProgress.
-    testImplementation("com.github.MorpheApp:ARSCLib:50418a07a8")
+    testImplementation("com.github.MorpheApp:ARSCLib:e016e76dcc")
 }
 
 // The patch tests run in two parts. fixtureTest takes the ones that read the Threads fixtures,
@@ -1240,7 +1241,7 @@ tasks {
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
-        // jar, not build. build runs check, which runs test, and ReadmePatchNamesTest asserts
+        // jar, not build. build runs check, which runs test, and PatchListNamesTest asserts
         // that the checked-in patches-list.json names exactly the patches the Kotlin sources
         // declare. Adding or renaming a patch therefore failed the test before the task that
         // regenerates the list could run, and the only ways through were -x test or editing the

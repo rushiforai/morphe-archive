@@ -195,6 +195,8 @@ Pure black dark mode	Saf siyah karanlık mod
 Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	Karanlık mod koyu gri yerine gerçek siyahı kullanır. Görmek için Threads'te karanlık modu aç. Değişikliği görmek için Threads'i yeniden başlat.
 Hide the Instagram button	Instagram düğmesini gizle
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	Kendi profilinin ve başkalarının profillerinin üstündeki Instagram düğmesini kaldırır. Değişikliği görmek için Threads'i yeniden başlat.
+Hide the Create group button	Grup oluştur düğmesini gizle
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	Paylaşım sayfasında iki veya daha fazla kişi seçtiğinde yalnızca Ayrı olarak gönder çıkar, Grup oluştur çıkmaz. Mesajlarından yine grup başlatabilirsin.
 Hide ghost post bubbles	Hayalet gönderi balonlarını gizle
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	Profil fotoğraflarındaki hayalet gönderi balonlarını kaldırır, profillerde ve akışının üstündeki sırada. Değişikliği görmek için Threads'i yeniden başlat.
 Full size profile pictures	Tam boyutlu profil fotoğrafları
@@ -302,12 +304,10 @@ Restore diagnostic data	Tanılama verilerini geri yükle
 # context: TalkBack action for a long press on the Threads logo in the feed header
 Open HushThreads settings	HushThreads ayarlarını aç
 
-# context: the restart row's title while one change waits for a restart; a tap restarts Threads
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
 Restart Threads to apply this change	Bu değişikliği uygulamak için Threads'i yeniden başlat
-# context: the same row with several changes waiting; %1$d is how many
+# context: the same with several changes waiting; %1$d is how many
 Restart Threads to apply %1$d changes	%1$d değişikliği uygulamak için Threads'i yeniden başlat
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Threads closes and reopens on this page.	Threads kapanır ve bu sayfada yeniden açılır.
 # Copy text on long press (#9): its heading, the heading's line on the main page, the switch and its summary. Copy text is the name of Threads' own menu item for copying a post, so use the name Threads shows in this language.
 Posts	Gönderiler
 Copy text when you hold a post	Bir gönderiye basılı tutunca metni kopyala
@@ -317,26 +317,12 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Metin kopyalama ve tam gönderi saatleri
 Show the date and time	Tarihi ve saati göster
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Gönderiler ve yanıtlar, ne kadar önce paylaşıldıkları yerine paylaşıldıkları tarihi ve saati telefonunuzun 12 veya 24 saatlik biçiminde gösterir.
-# Quick setups: the main page row and its summary, the three choices, the toast after one applies (%1$d is how many switches changed). Quiet, Privacy and Back to defaults are names of a set of switches.
-Quick setups	Hızlı kurulumlar
-Quiet	Sessiz
-Hides ads and the cards that suggest accounts to follow.	Reklamları ve takip edilecek hesap öneren kartları gizler.
-Stops most usage reports and takes tracking off the links you share. Threads isn't told about your screenshots either.	Kullanım raporlarının çoğunu durdurur ve paylaştığın bağlantılardan izlemeyi kaldırır. Threads'e ekran görüntülerin de bildirilmez.
-Back to defaults	Varsayılanlara dön
-Puts every feature switch back the way it started.	Her özellik anahtarını başlangıçtaki hâline döndürür.
-Changed %1$d setting	%1$d ayar değiştirildi
-Changed %1$d settings	%1$d ayar değiştirildi
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	Sorun bildir
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümlerin ve ayarların doldurulmuş bir GitHub raporu açar. Ne olduğunu ekle.
 # The Links page's line beside a Meta-signed Instagram (#8): Instagram's own launcher won't hand a post or profile to a patched Threads, and the error is Instagram's.
 Instagram won't open posts here	Instagram burada gönderi açmaz
 Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	Instagram'ın Meta tarafından imzalı ve Threads gönderilerini ve profillerini yalnızca Meta tarafından imzalanmış bir Threads'te açar. Instagram'da birine dokunmak, web sitesinin yüklenemediğini söyleyen bir hata gösterir. Threads'in kendisinde açtığın gönderiler her zamanki gibi çalışır. Instagram'ı HushGram ile yamalayıp HushThreads ile aynı anahtarla imzalarsan onları burada açar.
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Bir grup anahtarı tek dokunuşla aç veya tüm anahtarları başlangıçtaki hâline döndür. Gizlemek için bu satıra basılı tut.
-Quick setups on the home page	Ana sayfada hızlı kurulumlar
-Hidden. Tap to show it again.	Gizli. Yeniden göstermek için dokun.
-Shown. Tap to hide it.	Gösteriliyor. Gizlemek için dokun.
-Quick setups hidden. Bring it back from Pause, backup and diagnostics.	Hızlı kurulumlar gizlendi. Duraklatma, yedekleme ve tanılama sayfasından geri getirebilirsin.
 # Android 9 only, a save without Threads' Storage permission: the toast, then the same advice as the line under a carousel's counts. Storage and Permissions are the names Android's app info screen shows in this language.
 Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Kaydedilmedi: Android 9'da Threads'in kaydetmek için Depolama iznine ihtiyacı var. Threads'in uygulama bilgilerinde İzinler bölümünden bu izni aç, sonra tekrar kaydet.
 Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Android 9'da Threads'in kaydetmek için Depolama iznine ihtiyacı var. Threads'in uygulama bilgilerinde İzinler bölümünden bu izni aç, sonra tekrar kaydet.
@@ -359,24 +345,18 @@ Adds a HushThreads row just above More settings in Threads' settings. Off, the r
 Open settings from the logo	Ayarları logodan aç
 A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	Akışın üstündeki Threads logosuna basılı tutmak bu ayarları açar. Kapalıyken basılı tutmak hiçbir şey yapmaz.
 Stays on, since it's the only way left into these settings.	Bu ayarlara açılan son yol olduğu için açık kalır.
-# context: the toggle under search that shows every section's rows on one page
+# context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	Tüm ayarları liste olarak göster
-# context: the same toggle while the list view shows, back to one button per section
+# context: the button under search while that list shows, back to the category cards
 Show settings by category	Ayarları kategoriye göre göster
-# context: what a screen reader says about a section button that is folded open
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	Kategorileri ızgara olarak göster
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	Kategorileri satır olarak göster
+# context: what a screen reader says about the If your account gets suspended row while its steps show
 Expanded	Genişletildi
-# context: what a screen reader says about a section button that is folded shut
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
 Collapsed	Daraltıldı
-# context: the last section button: Report a problem, Restart Threads and the Ko-fi link
-Support	Destek
-# context: the line under the Support section button
-Reports, restart and app information	Raporlar, yeniden başlatma ve uygulama bilgileri
-# context: small heading over Report a problem and Restart Threads in Support
-Help and restart	Yardım ve yeniden başlatma
-# context: small heading over the Ko-fi link in Support
-Support the project	Projeyi destekle
-# context: a row in Support that closes Threads and reopens it on the settings page
-Restart Threads	Threads'i yeniden başlat
 Version %1$s	Sürüm %1$s
 Build %1$s (modified)	Derleme %1$s (değiştirilmiş)
 Build %1$s (source known)	Derleme %1$s (kaynak biliniyor)
@@ -419,3 +399,40 @@ Font file saved. Restart Threads to see it.	Yazı tipi dosyası kaydedildi. Gör
 Font file saved. Turn on Custom font to use it.	Yazı tipi dosyası kaydedildi. Kullanmak için Özel yazı tipi'ni aç.
 That file is too large to be a font. Nothing was changed.	Bu dosya bir yazı tipi olamayacak kadar büyük. Hiçbir şey değiştirilmedi.
 That isn't a font file Android can use. Nothing was changed.	Bu, Android'in kullanabileceği bir yazı tipi dosyası değil. Hiçbir şey değiştirilmedi.
+Hide interest prompts	İlgi sorularını gizle
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Bir gönderiyle ilgilenip ilgilenmediğinizi veya arama sonuçlarının alakalı olup olmadığını soran kartları kaldırır. Sizin yerinize hiçbir şey yanıtlanmaz.
+Hide the Activity badge	Etkinlik rozetini gizle
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Etkinlik sekmesindeki kırmızı noktayı veya sayıyı kaldırır, böylece yeni yanıtlar ve beğeniler rozet göstermez. Mesajlar kendi rozetini korur. Değişikliği görmek için Threads'i yeniden başlat.
+Floating tab bar	Yüzen sekme çubuğu
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	Sekme çubuğu, akışının üzerinde yuvarlak ve yarı saydam bir çubuk olarak durur, bulunduğun sekme vurgulanır. Aşağı kaydırınca kaybolur, yukarı kaydırınca geri gelir. Değişikliği görmek için Threads'i yeniden başlat.
+# The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
+About your account	Hesabın hakkında
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threads, uygulamasının değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Threads hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar uygulamanın Meta'ya söylediklerini değiştirir, bu yüzden Meta açık olduklarını görebilir. Bunu gizli tutmayı tercih ediyorsan kapalı bırak.
+Got it	Anladım
+Content	İçerik
+Media and storage	Medya ve depolama
+Look	Görünüm
+App	Uygulama
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	Varsayılanlara sıfırla
+This page is already at its defaults.	Bu sayfa zaten varsayılanlarında.
+This page is back to its defaults.	Bu sayfa varsayılanlarına döndü.
+Settings restored.	Ayarlar geri yüklendi.
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	Değişiklikleri uygulamak için dokun
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Meta bunu görebilir.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	Açıklamayı göster
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	Kapalı
+On	Açık
+Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
+# The If your account gets suspended row near the bottom of the main page: its title and line, the four steps it opens in place, and the row that opens Threads' help page in a browser.
+If your account gets suspended	Hesabın askıya alınırsa
+What to do and how to appeal	Ne yapmalı ve nasıl itiraz edilir
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Threads'i veya threads.com'u aç, giriş yap ve askıya alma ekranındaki adımları izle. İtiraz için ne kadar süren olduğunu orada görürsün.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Senden bir video selfie ya da kimliğinin fotoğrafı istenebilir. Bu, Meta'nın olağan kontrolüdür.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Beklerken yeni hesap açma ve hesabını para karşılığında geri getirmeyi teklif eden herkesi görmezden gel.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Tekrar girdiğinde, yeniden risk almak istemiyorsan kırmızı ! ile işaretli anahtarları kapat.
+Open Threads' help page	Threads yardım sayfasını aç

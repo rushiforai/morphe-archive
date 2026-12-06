@@ -6,6 +6,11 @@ Every HushGram release, newest first.
 
 ### Features
 
+* `Menu order` is new under Feed, below `Items in the three-dot menus`. Move the items you use most to the top of the menus on posts, reels and stories. The rest follow in Instagram's order. Asked for in #1016.
+* `Where story buttons sit` under Stories can move Mark as seen and Download into a story's three-dot menu, with Mark as seen first. `Where the mention pill goes` can put the mention count there too. Asked for in #1012.
+* `Hide Recent stories in Search` under Explore takes the Recent row of story circles off Search before you type, header and all, so no gap is left. Recent searches shown as a list stay. Starts off. Asked for in #1014.
+* `Items in the three-dot menus` under Feed can leave Copy username, Copy text and Show the whole story out of a story's menu too. Report and Mute are the only rows of Instagram's own there it can tell apart. Asked for in #1017.
+* `Save chat photos and videos` is new under Downloads. Holding a photo or video in a chat shows Save. One sent to be viewed once or replayed never gets it. Starts off. Thanks to @jizzy002 for PR #1040.
 * `Show view counts on reels` is new under Reels. A reel's play count shows under its comment count, with a play sign in front. Instagram doesn't send it with every reel, so some show none. Starts off. Asked for in #936.
 * `Liquid glass` gains `Stretch between tabs`, `Glass buttons on Home's header`, `Glass share and comments sheets`, `Soft fade under glass top bars` and frosted edges for Home, Search, reels and stories. All start off. Asked for in #912.
 * `Home header buttons` is new in `Liquid glass`. It puts the buttons at the top of Home on one side of the centered logo, left or right. Asked for in #912.
@@ -53,9 +58,12 @@ Every HushGram release, newest first.
 * `Lines before "more"` is new under `Expand captions on reels`, with the same choices as the feed's. The whole caption shows to start. Asked for in #771.
 * `Hide hashtags in captions` is new under Feed and under Reels. It takes the #tags out of captions, leaving mentions and links. Copying or sharing still gives the whole caption. Starts off. Asked for in #771.
 * `Endless carousel` is new under Feed, below the other carousel switches. A swipe past a carousel post's last photo or video goes back to the first, and back from the first goes to the last. Starts off. Asked for in #1009.
+* The `?` beside settings that change how Instagram looks, like `Tab bar height` and `Full screen Home`, now shows a small picture of the screen with the setting off and on, so you can see what it changes.
 
 ### Bug Fixes
 
+* In Arabic, the help under `Download voice messages` said it adds Select text instead of Save, and the Chinese settings misspelled "voice message" everywhere. Both read right now.
+* `Hide friends' activity and comment previews` under Reels hides the "Liked by", "Followed by" and "others commented" lines over a reel again. On 457 they showed even with it on. Reported in #1013.
 * With `Start tab` set to `Always Home`, coming back from the icon or recent apps after Android closed Instagram in the background opens Home again instead of Reels. Reported in #929.
 * With the glass tint at 0, dark glass no longer looks lighter at the top, and a chat's glass top bar no longer shows a gray band. Reported in #875 and #841.
 * The Save icon under a post keeps its size with the download switch off. It came out stretched in 0.0.23. Reported in #840.
@@ -109,11 +117,12 @@ Every HushGram release, newest first.
 * A color typed under `Custom tint color` or the accent's `Custom color` can be taken back now. Save the field empty and it goes back to none typed, where before it said the empty field wasn't a color.
 * Diagnostics says why a feed caption kept Instagram's cut, and counts labels under names of a kind HushGram doesn't know, so a post that still shows "more" or a song under the name can be traced. Reported in #771.
 * A video story no longer gets stuck after a seek, a pause or a pinch. If it sits still, it plays on unless you paused it last. A seek that ends on the next story leaves it alone. Reported in #1012.
+* A reel opened from a chat no longer looks dimmer than in the Reels tab when the glass bars, chat glass or ambient light are on. Reported in #1029.
 
 ### Improvements
 
 * `Lock your messages` and `Lock all of Instagram` open as soon as your face is recognized, with no Confirm button to tap after it. Asked for in #1011.
-* HushGram now builds on Morphe patcher 2.8.1, so patching needs Morphe Manager 2.10.1 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.6.1 or newer.
+* HushGram now builds on Morphe patcher 2.8.2, so patching needs Morphe Manager 2.10.2 or newer. Older Managers ask for an update instead of patching. On a computer, use Morphe Desktop 2.6.3 or newer.
 * Every glass and blur switch now sits in one `Liquid glass` section. Your saved choices stay, and the tab bar's slide, sounds and hiding stay under Tab bar. Asked for in #912.
 * HushGram's own timers, like the full screen video slider and the feed seek bar, now rest while Instagram is in the background or the screen is off. Downloads and Background play still finish. Diagnostics gets a Background work part. Reported in #890.
 * The diagnostic report shows how far a hold on Share got with `Turn on Hold Share to send`, from Instagram's update prompt to whether the row of people opened. Reported in #889.
@@ -128,7 +137,6 @@ Every HushGram release, newest first.
 * HushGram settings have a new look, with the logo beside the name. Categories sit on cards in five groups with colored icons, Ads and Privacy first. Each opens its own page, with chips to jump between them. Thanks to StarDust-rs for the design in #970, and to [southstar21](https://github.com/southstar21dev/southstar21-patches), whose settings menu the category tiles follow.
 * When a switch needs Instagram to restart, a green `Tap to apply changes` button now shows under the settings, so it's hard to miss.
 * The `Liquid glass` preview now shows the glass pill alone in its card, with Instagram's tab icons and the highlight on Home. It follows the tint and outline, and the liquid look puts Search in its own circle.
-* The `?` beside about twenty look settings, like `Tab bar height` and `Full screen Home`, now shows a small picture of the screen with the setting off and on, so you can see what it changes.
 
 ## 0.0.23 (2026-11-30)
 

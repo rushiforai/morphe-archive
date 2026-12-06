@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -208,7 +209,7 @@ private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit) {
         is SettingsSection -> {
             val target = LocalSettingHighlight.current
             fun containsTarget(row: BoundSetting): Boolean = row.label == target || row.children.orEmpty().any { containsTarget(it) }
-            var expanded by remember(view, target) { mutableStateOf(!view.collapsed || target.isNotBlank() && containsTarget(item)) }
+            var expanded by rememberSaveable(item.label, target) { mutableStateOf(!view.collapsed || target.isNotBlank() && containsTarget(item)) }
             Column(Modifier.fillMaxWidth()) {
                 ListItem(headlineContent = { SelectableSettingLabel { Text(item.label, style = MaterialTheme.typography.titleMedium, fontSize = 17.sp,
                     color = MaterialTheme.colorScheme.onSurface) } },
@@ -224,7 +225,7 @@ private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit) {
                         item.children.orEmpty().forEachIndexed { index, child ->
                             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp),
                                 color = MaterialTheme.colorScheme.outlineVariant)
-                            BoundSettingRow(child.refreshed(), changed)
+                            key(child.label, index) { BoundSettingRow(child.refreshed(), changed) }
                         }
                     }
                 }

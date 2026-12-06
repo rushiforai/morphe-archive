@@ -7,6 +7,7 @@
 package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.ui.UI_HOOKS
 import app.morphe.patches.pinterest.ui.calls
 import app.morphe.patches.pinterest.ui.instructions
@@ -28,8 +29,8 @@ internal const val FEEDBACK_FLYOUT = "show_feedback_flyout"
 
 internal const val FEEDBACK_FLYOUT_HOOK = "$UI_HOOKS->feedbackFlyout(Ljava/lang/Boolean;)Ljava/lang/Boolean;"
 
-/** The pin's getter for that field, and where it hands the answer back. */
-internal class FeedbackFlyout(val getter: Method, val returnAt: Int, val register: Int)
+/** The pin's getter for that field, and each place it hands an answer back, with the register the answer is in. */
+internal class FeedbackFlyout(val getter: Method, val returns: List<Pair<Int, Int>>)
 
 /** True when one of [field]'s annotations names it [json], the way Pinterest's models name their JSON. */
 internal fun Field.isJson(json: String) = annotations.any { annotation ->
@@ -55,9 +56,12 @@ internal fun BytecodePatchContext.feedbackFlyoutOrNull(): FeedbackFlyout? {
             method.returnType == "Ljava/lang/Boolean;" && method.instructions().any { reads(it, field) }
     }.one("The pin's $FEEDBACK_FLYOUT getter")
     val body = getter.instructions()
-    val returnAt = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }.one("The $FEEDBACK_FLYOUT getter's return")
-    val register = (body[returnAt] as OneRegisterInstruction).registerA
-    return FeedbackFlyout(getter, returnAt, register)
+    // 14.45.0's getter had one return. 14.46.0's (`ihw.s7`) answers FALSE straight away when the
+    // field is unset and the field otherwise, so every return carries the answer out.
+    val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
+        .map { it to (body[it] as OneRegisterInstruction).registerA }
+    if (returns.isEmpty()) throw PatchException("The $FEEDBACK_FLYOUT getter never returns")
+    return FeedbackFlyout(getter, returns)
 }
 
 private fun reads(instruction: Instruction, field: Field): Boolean {
@@ -67,14 +71,17 @@ private fun reads(instruction: Instruction, field: Field): Boolean {
 }
 
 /**
- * Hands the getter's answer to [FEEDBACK_FLYOUT_HOOK] on its way out. The return is where both of
- * the getter's paths meet, so the hook goes in on its label. Goes in once.
+ * Hands the getter's answer to [FEEDBACK_FLYOUT_HOOK] on its way out of every return. Each hook
+ * goes in on its return's label, so a branch to the return passes through it, and the last return
+ * goes first so the earlier indices still hold. Goes in once.
  */
 internal fun BytecodePatchContext.installFeedbackFlyout(flyout: FeedbackFlyout) = with(flyout) {
     val method = mutable(getter)
     if (method.calls().any { "$it" == FEEDBACK_FLYOUT_HOOK }) return@with
-    method.addInstructionsAtControlFlowLabel(returnAt, """
-        invoke-static/range { v$register .. v$register }, $FEEDBACK_FLYOUT_HOOK
-        move-result-object v$register
-    """)
+    for ((at, register) in returns.sortedByDescending { it.first }) {
+        method.addInstructionsAtControlFlowLabel(at, """
+            invoke-static/range { v$register .. v$register }, $FEEDBACK_FLYOUT_HOOK
+            move-result-object v$register
+        """)
+    }
 }

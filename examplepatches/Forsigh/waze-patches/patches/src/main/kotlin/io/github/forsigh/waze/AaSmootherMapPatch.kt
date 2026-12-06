@@ -12,12 +12,12 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
  *  - `CAR_LIB_CAR_GPS_FILTERING_ENABLED` gates the car-GPS filtering stage (read in
  *    `com.waze.location.g`, applied in `com.waze.location.k`),
  *  - `AAP_USE_NORMAL_CAR_GPS_UPDATE_RATE` was removed by Waze in 5.28.4.900 (the key is gone from
- *    ConfigValues), so the row no longer records it; the three keys below are what remains.
+ *    ConfigValues) and is no longer recorded; the three keys below are what remains.
  *  - `CAR_LIB_LISTEN_TO_CAR_COMPASS` makes the car map take heading from the car's compass
  *    (read in `com.waze.car_lib.h.c`).
  *  - 5.25.90.900 renamed the update-rate switch to `GPS_ALIGN_AAP_AND_DEVICE_UPDATE_RATE`
- *    (read in `com.waze.location.af`) and 5.26.0.0 dropped it, so the emitter skips that one; both are recorded, and the
- *    emitter skips whichever the build does not declare.
+ *    (read in `com.waze.location.af`); it is recorded too, and the emitter skips whichever key the
+ *    build does not declare.
  *
  * All of them are server-controlled; which side of each switch a given device gets is why one
  * head unit can feel smooth and another choppy. This row forces them on (read-path, like every

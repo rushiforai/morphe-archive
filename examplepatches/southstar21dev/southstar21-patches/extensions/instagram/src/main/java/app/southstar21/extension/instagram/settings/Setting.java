@@ -38,6 +38,17 @@ public abstract class Setting {
         return (T) this;
     }
 
+    /** Whether a value is stored that differs from the default, for the menu's "changed" dot. */
+    public boolean isChanged() {
+        android.content.SharedPreferences prefs = Settings.preferencesOrNull();
+        return prefs != null && prefs.contains(key) && !storedMatchesDefault();
+    }
+
+    /** Whether the stored value equals the default; settings that can tell override it. */
+    boolean storedMatchesDefault() {
+        return false;
+    }
+
     /** Forgets the stored value, falling back to the default. */
     public void reset() {
         Settings.preferences().edit().remove(key).apply();

@@ -26,7 +26,7 @@ val enableOpenDebugPatch = bytecodePatch(
     name = "Diagnostic tools",
     description = "Adds logs and reports you can save or share when something goes wrong, so " +
         "a problem is easier to report and fix. Starts off. Turn it on in HushPine settings > " +
-        "Diagnostics.",
+        "Pause and diagnostics.",
 ) {
     category("Settings")
     dependsOn(sharedExtensionPatch, settingsPatch)

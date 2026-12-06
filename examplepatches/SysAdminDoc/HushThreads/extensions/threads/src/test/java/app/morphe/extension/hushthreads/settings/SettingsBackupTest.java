@@ -115,7 +115,7 @@ public class SettingsBackupTest {
                 BaseSettings.DEBUG_LOG_FILTERS, BaseSettings.DEBUG_STACKTRACE, BaseSettings.DEBUG_TOAST_ON_ERROR,
                 BaseSettings.CAPTURE_JAVA_CRASHES, BaseSettings.MORPHE_LANGUAGE, BaseSettings.SHOW_MENU_ICONS,
                 BaseSettings.FIRST_TIME_APP_LAUNCHED, BaseSettings.EXPERIMENTAL_APP_CONFIRMED,
-                BaseSettings.CHECK_ENVIRONMENT_WARNINGS_ISSUED, BaseSettings.HIDE_QUICK_SETUPS,
+                BaseSettings.CHECK_ENVIRONMENT_WARNINGS_ISSUED, BaseSettings.RISK_NOTICE_DISMISSED,
                 BaseSettings.SETTINGS_SHORTCUT, BaseSettings.SETTINGS_ROW, BaseSettings.SETTINGS_LOGO_PRESS);
     }
 
@@ -185,12 +185,14 @@ public class SettingsBackupTest {
         assertEquals("a setting in Settings isn't a switch, and a settings file has no format for it",
                 Collections.emptyList(), notSwitches);
         assertEquals(Arrays.asList(Settings.HIDE_ADS, Settings.HIDE_SUGGESTED_USERS, Settings.HIDE_SEARCH_SUGGESTIONS,
-                Settings.HIDE_SUGGESTED_THREADS, Settings.BLOCK_RETURN_REFRESH,
+                Settings.HIDE_SUGGESTED_THREADS, Settings.HIDE_INTEREST_PROMPTS, Settings.BLOCK_RETURN_REFRESH,
                 Settings.RETURN_REFRESH_NO_LIMIT, Settings.DISABLE_VIDEO_AUTOPLAY, Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SWIPE_TO_SEARCH,
                 Settings.SANITIZE_SHARING_LINKS, Settings.OPEN_LINKS_EXTERNALLY,
                 Settings.DISABLE_ANALYTICS, Settings.DISABLE_SCREENSHOT_DETECTION, Settings.SPOOF_SIM_REGION,
                 Settings.PURE_BLACK, Settings.HEADER_LOGO, Settings.CUSTOM_FONT,
-                Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_GHOST_POST_BUBBLES, Settings.FULL_SIZE_PROFILE_PICTURES,
+                Settings.HIDE_INSTAGRAM_BUTTON, Settings.HIDE_CREATE_GROUP_BUTTON, Settings.HIDE_ACTIVITY_BADGE,
+                Settings.FLOATING_TAB_BAR, Settings.HIDE_GHOST_POST_BUBBLES,
+                Settings.FULL_SIZE_PROFILE_PICTURES,
                 Settings.EXACT_POST_TIMES,
                 Settings.HIDE_LIKE_BUTTON, Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON,
                 Settings.HIDE_SHARE_BUTTON, Settings.HIDE_SAVE_BUTTON,
@@ -754,12 +756,10 @@ public class SettingsBackupTest {
         }
     }
 
+    /** Whether Tap to apply changes is under the page. */
     private static boolean restartRowShown(SettingsDialog dialog) {
-        android.widget.ListView list = dialog.getView().findViewById(android.R.id.list);
-        for (int i = 0; i < list.getCount(); i++) {
-            if (SettingsNavigation.RESTART.equals(((Preference) list.getItemAtPosition(i)).getKey())) return true;
-        }
-        return false;
+        android.view.View bar = dialog.getView().findViewWithTag(SettingsDialog.RESTART_BAR);
+        return bar != null && bar.getVisibility() == android.view.View.VISIBLE;
     }
 
     @Test

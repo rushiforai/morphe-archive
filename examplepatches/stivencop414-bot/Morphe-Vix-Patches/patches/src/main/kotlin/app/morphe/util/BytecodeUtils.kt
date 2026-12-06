@@ -3,6 +3,7 @@ package app.morphe.util
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -74,4 +75,29 @@ internal fun Method.indexOfFirstStringInstructionOrThrow(value: String): Int {
     val idx = indexOfFirstStringInstruction(value)
     if (idx < 0) throw PatchException("String \"$value\" not found in $definingClass->$name")
     return idx
+}
+
+/**
+ * The number of registers of this method that are not parameter registers: v0 up to this count minus one.
+ */
+internal fun Method.localRegisterCount(): Int {
+    val registerCount = implementation?.registerCount
+        ?: throw PatchException("No implementation in $definingClass->$name")
+    var parameterRegisters = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+    for (type in parameterTypes) {
+        val descriptor = type.toString()
+        parameterRegisters += if (descriptor == "J" || descriptor == "D") 2 else 1
+    }
+    return registerCount - parameterRegisters
+}
+
+/**
+ * For code added at the start of this method that then runs the original code: throws if registers
+ * v0 to v([count] - 1) are not all local registers, as writing them would overwrite a parameter.
+ */
+internal fun Method.requireLocalRegisters(count: Int) {
+    val locals = localRegisterCount()
+    if (locals < count) {
+        throw PatchException("$definingClass->$name has $locals local registers, but the hook writes v0 to v${count - 1}")
+    }
 }

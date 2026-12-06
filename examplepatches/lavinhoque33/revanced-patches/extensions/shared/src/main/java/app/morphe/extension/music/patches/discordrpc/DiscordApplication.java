@@ -2,8 +2,13 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 package app.morphe.extension.music.patches.discordrpc;
+
+import android.net.Uri;
+
+import androidx.annotation.Nullable;
 
 /**
  * The Discord application that Discord Rich Presence signs in to and shows the presence for.
@@ -12,8 +17,7 @@ package app.morphe.extension.music.patches.discordrpc;
  * app path work, but Discord's sign-in page names that application and its OAuth redirect is registered to
  * Morphe's scheme. To use an application of this fork, register one at https://discord.com/developers
  * (public client, redirect {@link #REDIRECT_URI}, so no client secret is needed), then replace
- * {@link #APPLICATION_ID} and the redirect values. The scheme, host and path must also be changed in
- * DiscordRpcPatch.kt, which declares the redirect activity in the manifest.
+ * {@link #APPLICATION_ID} and the redirect values.
  */
 final class DiscordApplication {
 
@@ -28,7 +32,7 @@ final class DiscordApplication {
     static final String REDIRECT_PATH = "/callback";
 
     /**
-     * Registered with the Discord application. {@link DiscordLoginRedirectActivity} receives it.
+     * Registered with the Discord application. {@link DiscordLoginDialog} reads it in its WebView.
      */
     static final String REDIRECT_URI = REDIRECT_SCHEME + "://" + REDIRECT_HOST + REDIRECT_PATH;
 
@@ -38,5 +42,15 @@ final class DiscordApplication {
     static final String CLIENT_NAME = "RVX";
 
     private DiscordApplication() {
+    }
+
+    /**
+     * @return If the uri is the redirect of the login page, which has the result of the login as its query.
+     */
+    static boolean isRedirect(@Nullable Uri uri) {
+        return uri != null
+                && REDIRECT_SCHEME.equalsIgnoreCase(uri.getScheme())
+                && REDIRECT_HOST.equalsIgnoreCase(uri.getHost())
+                && REDIRECT_PATH.equals(uri.getPath());
     }
 }

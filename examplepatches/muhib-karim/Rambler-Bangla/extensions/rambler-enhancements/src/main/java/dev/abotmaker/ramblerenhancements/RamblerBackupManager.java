@@ -11,6 +11,7 @@ import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettin
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -20,7 +21,7 @@ import java.util.Set;
  * Exports and imports the full Rambler Enhancements configuration (Hex waveform, per-app custom
  * instruction &amp; behavior rules, voice snippets, find &amp; replace rules, hands-free voice
  * actions, dictation behavior/reliability/session settings, Bangla script settings, Auto-Learn
- * fixes, SwiftKey shortcuts, @mentions, keyboard preferences, and MUSE_STATS voice dictionary
+ * fixes, SwiftKey shortcuts, @mentions &amp; /commands, keyboard preferences, and MUSE_STATS voice dictionary
  * words) as a single portable JSON file.
  *
  * <p>Intentionally excludes local dictation history entries from exports to protect privacy.</p>
@@ -28,10 +29,17 @@ import java.util.Set;
 public final class RamblerBackupManager {
     private static final String TAG = "RamblerEnhancements";
     public static final int SCHEMA_VERSION = 1;
+    public static final int MAX_BACKUP_JSON_BYTES = 5 * 1024 * 1024; // 5 MB hard cap
+    public static final int MAX_IMPORT_RULES = 200;
+    public static final int MAX_IMPORT_SNIPPETS = 200;
+    public static final int MAX_IMPORT_FIXES = 200;
+    public static final int MAX_IMPORT_STRIP = 250;
+    public static final int MAX_IMPORT_DICT = 500;
     public static final String BACKUP_FILE_NAME = "rambler-enhancements-backup.json";
     public static final String PREF_KEY_PENDING_RESTORE_WORDS =
             "pref_rambler_pending_restore_words_v1";
     private static final long PENDING_FLUSH_COOLDOWN_MS = 15_000L;
+    private static final Object PENDING_FLUSH_LOCK = new Object();
     private static final String PREF_KEY_AMOLED_DARK_KEYBOARD = "pref_rambler_amoled_dark_keyboard";
     private static final String PREF_KEY_CLIPBOARD_DRAG_REORDER =
             "pref_rambler_clipboard_drag_reorder";
@@ -40,6 +48,16 @@ public final class RamblerBackupManager {
             "enable_system_clipboard_direct_paste_for_quick_paste";
     private static final String FLAG_NATIVE_EMAIL_COMPLETION =
             "enable_email_provider_completion";
+    static final String PREF_KEY_SWIFTKEY_SHIFT_CASE =
+            "pref_rambler_swiftkey_strip_case_enabled";
+    static final String PREF_KEY_SWIFTKEY_PUNCT_TRIM =
+            "pref_rambler_swiftkey_punct_trim_enabled";
+    static final String PREF_KEY_SWIFTKEY_TYPING_STATS =
+            "pref_rambler_swiftkey_typing_stats_enabled";
+    static final String PREF_KEY_SWIFTKEY_AUTO_SPACE =
+            "pref_rambler_swiftkey_auto_space";
+    private static final String SWIFTKEY_RUNTIME_CLASS =
+            "dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyRuntime";
     private static volatile long lastPendingFlushMs = -1L;
 
     public static final class ImportResult {
@@ -57,6 +75,11 @@ public final class RamblerBackupManager {
 
     public static String exportJson(Context context) {
         if (context == null) {
+            return "{}";
+        }
+        SharedPreferences cePrefs =
+                RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+        if (cePrefs == null) {
             return "{}";
         }
         try {
@@ -126,9 +149,11 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context));
             behavior.put("autoLearnToastEnabled",
                     RamblerEnhancementsSettings.readAutoLearnToastEnabled(context));
+            behavior.put("autoCheckUpdates",
+                    RamblerEnhancementsSettings.readAutoCheckUpdates(context));
             root.put("behavior", behavior);
 
-            // 3. Hands-free voice actions
+            // 3. Hands-free voice actions & spoken edit commands
             JSONObject voiceActions = new JSONObject();
             voiceActions.put("voiceSendEnabled",
                     RamblerEnhancementsSettings.readVoiceSendEnabled(context));
@@ -142,6 +167,10 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readSearchStripTrailingPeriod(context));
             voiceActions.put("autoSearchOnCommitEnabled",
                     RamblerEnhancementsSettings.readAutoSearchOnCommitEnabled(context));
+            voiceActions.put("spokenEditCommandsEnabled",
+                    RamblerEnhancementsSettings.readSpokenEditCommandsEnabled(context));
+            voiceActions.put("spokenEditBanglaAliases",
+                    RamblerEnhancementsSettings.readSpokenEditBanglaAliases(context));
             JSONArray autoSearchAppsArr = new JSONArray();
             for (String pkg : RamblerEnhancementsSettings.readAutoSearchApps(context)) {
                 autoSearchAppsArr.put(pkg);
@@ -182,11 +211,17 @@ public final class RamblerBackupManager {
                 root.put("voiceDictionaryWords", wordsArr);
             }
 
-            // 7. Bangla script & layout pairing
+            // 7. Bangla script, layout pairing, ITN & auto-punctuation
             JSONObject banglaObj = new JSONObject();
             banglaObj.put("scriptFixEnabled", GboardRamblerScriptFixSettings.isEnabled(context));
             banglaObj.put("banglaDigitsEnabled", GboardRamblerScriptFixSettings.isBanglaDigitsEnabled(context));
             banglaObj.put("enBnLayoutPair", GboardRamblerLayoutPair.isToggleOn(context));
+            banglaObj.put("autoPunctuationEnabled",
+                    RamblerEnhancementsSettings.readAutoPunctuationEnabled(context));
+            banglaObj.put("autoPunctuationMode",
+                    RamblerEnhancementsSettings.readAutoPunctuationMode(context));
+            banglaObj.put("banglaItnEnabled",
+                    RamblerEnhancementsSettings.readBanglaItnEnabled(context));
             root.put("banglaScript", banglaObj);
 
             // 8. Auto-Learn fixes & disabled IDs
@@ -201,9 +236,11 @@ public final class RamblerBackupManager {
             learnedObj.put("disabledIds", disabledFixesArr);
             root.put("learnedFixes", learnedObj);
 
-            // 9. Personalized @mentions & email store
+            // 9. Personalized Strip 2.0 (@mentions, #hashtags, /commands, /snippets & emails)
             JSONObject mentionsObj = new JSONObject();
             mentionsObj.put("enabled", RamblerAtMentionStore.isEnabled(context));
+            mentionsObj.put("hashtagsEnabled", RamblerAtMentionStore.isHashtagsEnabled(context));
+            mentionsObj.put("macrosEnabled", RamblerAtMentionStore.isMacrosEnabled(context));
             JSONArray mentionEntriesArr = new JSONArray();
             for (RamblerAtMentionStore.Entry entry : RamblerAtMentionStore.readEntries(context)) {
                 if (entry == null || entry.token == null) {
@@ -213,19 +250,32 @@ public final class RamblerBackupManager {
                 item.put("token", entry.token);
                 item.put("count", entry.count);
                 item.put("lastUsedMs", entry.lastUsedMs);
+                item.put("pinned", entry.pinned);
+                if (entry.expansion != null && !entry.expansion.isEmpty()) {
+                    item.put("expansion", entry.expansion);
+                }
                 mentionEntriesArr.put(item);
             }
             mentionsObj.put("entries", mentionEntriesArr);
             root.put("atMentions", mentionsObj);
 
             // 10. SwiftKey Mode & custom text-expansion shortcuts
-            SharedPreferences rPrefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            SharedPreferences rPrefs = cePrefs;
             JSONObject swiftKeyObj = new JSONObject();
-            swiftKeyObj.put("swiftKeyEnabled", rPrefs != null && rPrefs.getBoolean(
+            swiftKeyObj.put("swiftKeyEnabled", rPrefs.getBoolean(
                     RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED,
                     RamblerSwiftKeyShortcutsStore.DEFAULT_SWIFTKEY_ENABLED));
-            swiftKeyObj.put("shortcutsEnabled", rPrefs != null && rPrefs.getBoolean(
-                    RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED, false));
+            swiftKeyObj.put("shortcutsEnabled", rPrefs.getBoolean(
+                    RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED,
+                    RamblerSwiftKeyShortcutsStore.DEFAULT_SHORTCUTS_ENABLED));
+            swiftKeyObj.put("shiftCaseEnabled", rPrefs.getBoolean(
+                    PREF_KEY_SWIFTKEY_SHIFT_CASE, false));
+            swiftKeyObj.put("punctTrimEnabled", rPrefs.getBoolean(
+                    PREF_KEY_SWIFTKEY_PUNCT_TRIM, false));
+            swiftKeyObj.put("typingStatsEnabled", rPrefs.getBoolean(
+                    PREF_KEY_SWIFTKEY_TYPING_STATS, false));
+            swiftKeyObj.put("autoSpaceEnabled", rPrefs.getBoolean(
+                    PREF_KEY_SWIFTKEY_AUTO_SPACE, true));
             JSONArray shortcutsArr = new JSONArray();
             for (RamblerSwiftKeyShortcutsStore.Shortcut s :
                     RamblerSwiftKeyShortcutsStore.readShortcuts(context)) {
@@ -235,6 +285,7 @@ public final class RamblerBackupManager {
                 JSONObject item = new JSONObject();
                 item.put("trigger", s.trigger);
                 item.put("expansion", s.expansion);
+                item.put("pinned", s.pinned);
                 shortcutsArr.put(item);
             }
             swiftKeyObj.put("shortcuts", shortcutsArr);
@@ -243,15 +294,27 @@ public final class RamblerBackupManager {
             // 11. Keyboard preferences shared with Patches UI
             JSONObject kbObj = new JSONObject();
             kbObj.put("amoledDarkKeyboard",
-                    rPrefs != null && rPrefs.getBoolean(PREF_KEY_AMOLED_DARK_KEYBOARD, false));
+                    rPrefs.getBoolean(PREF_KEY_AMOLED_DARK_KEYBOARD, false));
             kbObj.put("clipboardDragReorder",
-                    rPrefs == null || rPrefs.getBoolean(PREF_KEY_CLIPBOARD_DRAG_REORDER, true));
+                    rPrefs.getBoolean(PREF_KEY_CLIPBOARD_DRAG_REORDER, true));
             kbObj.put("atMentionsEnabled", RamblerAtMentionStore.isEnabled(context));
             kbObj.put("quickPasteDirectChip", RamblerHiddenFlagOverrideRuntime.isEnabled(
                     context, FLAG_QUICK_PASTE_DIRECT_CHIP, true));
             kbObj.put("nativeEmailCompletion", RamblerHiddenFlagOverrideRuntime.isEnabled(
                     context, FLAG_NATIVE_EMAIL_COMPLETION, false));
             root.put("keyboardPrefs", kbObj);
+
+            // 12. All curated Gboard hidden flag overrides (all 8 entries)
+            JSONObject hiddenFlagsObj = new JSONObject();
+            for (RamblerHiddenFlagOverrideRuntime.Entry entry :
+                    RamblerHiddenFlagOverrideRuntime.entries()) {
+                boolean flagValue = RamblerFlagRuntime.AUTO_PARALLEL_RETRY_FLAG.equals(entry.flagName)
+                        ? RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context)
+                        : RamblerHiddenFlagOverrideRuntime.isEnabled(
+                                context, entry.flagName, entry.defaultEnabled);
+                hiddenFlagsObj.put(entry.flagName, flagValue);
+            }
+            root.put("hiddenFlags", hiddenFlagsObj);
 
             return root.toString(2) + "\n";
         } catch (Throwable err) {
@@ -261,8 +324,23 @@ public final class RamblerBackupManager {
     }
 
     public static ImportResult importJson(Context context, String rawJson) {
-        if (context == null || rawJson == null || rawJson.trim().isEmpty()) {
+        if (context == null || rawJson == null || rawJson.isEmpty()) {
             return new ImportResult(false, "Backup file is empty.");
+        }
+        if (rawJson.length() > MAX_BACKUP_JSON_BYTES
+                || (rawJson.length() > MAX_BACKUP_JSON_BYTES / 4
+                        && rawJson.getBytes(StandardCharsets.UTF_8).length > MAX_BACKUP_JSON_BYTES)) {
+            return new ImportResult(false, "Backup file is too large (maximum supported size is 5 MB).");
+        }
+        if (rawJson.trim().isEmpty()) {
+            return new ImportResult(false, "Backup file is empty.");
+        }
+        SharedPreferences cePrefs =
+                RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+        if (cePrefs == null) {
+            return new ImportResult(
+                    false,
+                    "Unlock your device before restoring a backup (credential storage is locked).");
         }
         try {
             JSONObject root = new JSONObject(rawJson);
@@ -273,6 +351,8 @@ public final class RamblerBackupManager {
             }
 
             int restoredSections = 0;
+            List<String> failedSections = new ArrayList<String>();
+            JSONObject hiddenFlagsObj = root.optJSONObject("hiddenFlags");
 
             // 1. Waveform
             JSONObject wf = root.optJSONObject("waveform");
@@ -352,9 +432,11 @@ public final class RamblerBackupManager {
                                     RamblerEnhancementsSettings.DEFAULT_APP_CONTEXT_ENABLED));
                 }
                 if (behavior.has("autoParallelRetry")) {
-                    RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(
-                            context, behavior.optBoolean("autoParallelRetry",
-                                    RamblerEnhancementsSettings.DEFAULT_AUTO_PARALLEL_RETRY));
+                    boolean retryVal = behavior.optBoolean("autoParallelRetry",
+                            RamblerEnhancementsSettings.DEFAULT_AUTO_PARALLEL_RETRY);
+                    RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(context, retryVal);
+                    RamblerHiddenFlagOverrideRuntime.setEnabled(
+                            context, RamblerFlagRuntime.AUTO_PARALLEL_RETRY_FLAG, retryVal);
                 }
                 if (behavior.has("maxSessionSeconds")) {
                     RamblerEnhancementsSettings.writeMaxSessionSeconds(
@@ -415,10 +497,17 @@ public final class RamblerBackupManager {
                                     "autoLearnToastEnabled",
                                     RamblerEnhancementsSettings.DEFAULT_AUTO_LEARN_TOAST));
                 }
+                if (behavior.has("autoCheckUpdates")) {
+                    RamblerEnhancementsSettings.writeAutoCheckUpdates(
+                            context,
+                            behavior.optBoolean(
+                                    "autoCheckUpdates",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_CHECK_UPDATES));
+                }
                 restoredSections++;
             }
 
-            // 3. Hands-free voice actions
+            // 3. Hands-free voice actions & spoken edit commands
             JSONObject voiceActions = root.optJSONObject("voiceActions");
             if (voiceActions != null) {
                 if (voiceActions.has("voiceSendEnabled")) {
@@ -453,10 +542,25 @@ public final class RamblerBackupManager {
                                     "autoSearchOnCommitEnabled",
                                     RamblerEnhancementsSettings.DEFAULT_AUTO_SEARCH_ON_COMMIT));
                 }
+                if (voiceActions.has("spokenEditCommandsEnabled")) {
+                    RamblerEnhancementsSettings.writeSpokenEditCommandsEnabled(
+                            context,
+                            voiceActions.optBoolean(
+                                    "spokenEditCommandsEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_SPOKEN_EDIT_COMMANDS_ENABLED));
+                }
+                if (voiceActions.has("spokenEditBanglaAliases")) {
+                    RamblerEnhancementsSettings.writeSpokenEditBanglaAliases(
+                            context,
+                            voiceActions.optBoolean(
+                                    "spokenEditBanglaAliases",
+                                    RamblerEnhancementsSettings.DEFAULT_SPOKEN_EDIT_BANGLA_ALIASES));
+                }
                 JSONArray autoSearchAppsArr = voiceActions.optJSONArray("autoSearchApps");
                 if (autoSearchAppsArr != null) {
-                    List<String> apps = new ArrayList<String>(autoSearchAppsArr.length());
-                    for (int i = 0; i < autoSearchAppsArr.length(); i++) {
+                    int appCap = Math.min(autoSearchAppsArr.length(), MAX_IMPORT_DICT);
+                    List<String> apps = new ArrayList<String>(appCap);
+                    for (int i = 0; i < autoSearchAppsArr.length() && apps.size() < MAX_IMPORT_DICT; i++) {
                         String pkg = autoSearchAppsArr.optString(i, "").trim();
                         if (!pkg.isEmpty()) {
                             apps.add(pkg);
@@ -467,7 +571,7 @@ public final class RamblerBackupManager {
                 restoredSections++;
             }
 
-            // 4. Custom instructions & per-app rules
+            // 4. Custom instructions & per-app rules (capped at MAX_IMPORT_RULES)
             JSONObject customInstr = root.optJSONObject("customInstructions");
             if (customInstr != null) {
                 if (customInstr.has("defaultInstruction")) {
@@ -476,14 +580,21 @@ public final class RamblerBackupManager {
                 }
                 JSONArray rulesArr = customInstr.optJSONArray("rules");
                 if (rulesArr != null) {
-                    RamblerCustomInstructionRules.writeRules(
-                            context,
-                            RamblerCustomInstructionRules.parseRulesJson(rulesArr.toString()));
+                    List<RamblerCustomInstructionRules.Rule> parsedRules =
+                            RamblerCustomInstructionRules.parseRulesJson(rulesArr.toString());
+                    if (parsedRules.size() > MAX_IMPORT_RULES) {
+                        parsedRules = new ArrayList<RamblerCustomInstructionRules.Rule>(
+                                parsedRules.subList(0, MAX_IMPORT_RULES));
+                    }
+                    if (!RamblerCustomInstructionRules.writeRules(context, parsedRules)) {
+                        failedSections.add("app rules");
+                    }
                 }
                 JSONArray disabledArr = customInstr.optJSONArray("disabledApps");
                 if (disabledArr != null) {
-                    List<String> disabled = new ArrayList<String>(disabledArr.length());
-                    for (int i = 0; i < disabledArr.length(); i++) {
+                    int disCap = Math.min(disabledArr.length(), MAX_IMPORT_DICT);
+                    List<String> disabled = new ArrayList<String>(disCap);
+                    for (int i = 0; i < disabledArr.length() && disabled.size() < MAX_IMPORT_DICT; i++) {
                         String pkg = disabledArr.optString(i, "").trim();
                         if (!pkg.isEmpty()) {
                             disabled.add(pkg);
@@ -494,47 +605,63 @@ public final class RamblerBackupManager {
                 restoredSections++;
             }
 
-            // 5. Snippets & Find/Replace rules
+            // 5. Snippets & Find/Replace rules (capped at MAX_IMPORT_SNIPPETS / MAX_IMPORT_RULES)
             JSONArray snippetsArr = root.optJSONArray("snippets");
             if (snippetsArr != null) {
-                RamblerTextPipeline.writeSnippets(
-                        context, RamblerTextPipeline.parseSnippetsJson(snippetsArr.toString()));
+                List<RamblerTextPipeline.SnippetRule> parsedSnippets =
+                        RamblerTextPipeline.parseSnippetsJson(snippetsArr.toString());
+                if (parsedSnippets.size() > MAX_IMPORT_SNIPPETS) {
+                    parsedSnippets = new ArrayList<RamblerTextPipeline.SnippetRule>(
+                            parsedSnippets.subList(0, MAX_IMPORT_SNIPPETS));
+                }
+                if (!RamblerTextPipeline.writeSnippets(context, parsedSnippets)) {
+                    failedSections.add("voice snippets");
+                }
                 restoredSections++;
             }
             JSONArray replaceArr = root.optJSONArray("replaceRules");
             if (replaceArr != null) {
-                RamblerTextPipeline.writeReplaceRules(
-                        context,
-                        RamblerTextPipeline.parseReplaceRulesJson(replaceArr.toString()));
+                List<RamblerTextPipeline.ReplaceRule> parsedReplace =
+                        RamblerTextPipeline.parseReplaceRulesJson(replaceArr.toString());
+                if (parsedReplace.size() > MAX_IMPORT_RULES) {
+                    parsedReplace = new ArrayList<RamblerTextPipeline.ReplaceRule>(
+                            parsedReplace.subList(0, MAX_IMPORT_RULES));
+                }
+                if (!RamblerTextPipeline.writeReplaceRules(context, parsedReplace)) {
+                    failedSections.add("find & replace rules");
+                }
                 restoredSections++;
             }
 
-            // 6. Voice dictionary words (best-effort merge when MUSE_STATS store is ready;
-            // staged persistently if UFC isn't initialized yet so the first commit flushes it).
+            // 6. Voice dictionary words (capped at MAX_IMPORT_DICT; clears stale pending words on empty)
             int dictAdded = 0;
             boolean dictPending = false;
             JSONArray wordsArr = root.optJSONArray("voiceDictionaryWords");
-            if (wordsArr != null && wordsArr.length() > 0) {
+            if (wordsArr != null) {
                 LinkedHashSet<String> words = new LinkedHashSet<String>();
-                for (int i = 0; i < wordsArr.length(); i++) {
+                for (int i = 0; i < wordsArr.length() && words.size() < MAX_IMPORT_DICT; i++) {
                     String w = wordsArr.optString(i, "").trim();
                     if (!w.isEmpty()) {
                         words.add(w);
                     }
                 }
-                if (!words.isEmpty()) {
-                    if (RamblerMuseStatsBridge.addWords(context, words)) {
-                        dictAdded = words.size();
-                        clearPendingDictionaryWords(context);
-                    } else {
-                        savePendingDictionaryWords(context, words);
-                        lastPendingFlushMs = 0L;
-                        dictPending = true;
+                if (words.isEmpty()) {
+                    clearPendingDictionaryWords(context);
+                } else if (RamblerMuseStatsBridge.addWords(context, words)) {
+                    dictAdded = words.size();
+                    clearPendingDictionaryWords(context);
+                } else if (RamblerMuseStatsBridge.isAtCeiling(context)) {
+                    clearPendingDictionaryWords(context);
+                } else {
+                    savePendingDictionaryWords(context, words);
+                    synchronized (PENDING_FLUSH_LOCK) {
+                        lastPendingFlushMs = -1L;
                     }
+                    dictPending = true;
                 }
             }
 
-            // 7. Bangla script & layout pairing
+            // 7. Bangla script, layout pairing, ITN & auto-punctuation
             JSONObject banglaObj = root.optJSONObject("banglaScript");
             if (banglaObj != null) {
                 if (banglaObj.has("scriptFixEnabled")) {
@@ -549,32 +676,66 @@ public final class RamblerBackupManager {
                     GboardRamblerLayoutPair.setToggleOn(
                             context, banglaObj.optBoolean("enBnLayoutPair", false));
                 }
+                if (banglaObj.has("autoPunctuationEnabled")) {
+                    RamblerEnhancementsSettings.writeAutoPunctuationEnabled(
+                            context,
+                            banglaObj.optBoolean(
+                                    "autoPunctuationEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_PUNCTUATION_ENABLED));
+                }
+                if (banglaObj.has("autoPunctuationMode")) {
+                    RamblerEnhancementsSettings.writeAutoPunctuationMode(
+                            context,
+                            banglaObj.optString(
+                                    "autoPunctuationMode",
+                                    RamblerEnhancementsSettings.DEFAULT_AUTO_PUNCTUATION_MODE));
+                }
+                if (banglaObj.has("banglaItnEnabled")) {
+                    RamblerEnhancementsSettings.writeBanglaItnEnabled(
+                            context,
+                            banglaObj.optBoolean(
+                                    "banglaItnEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_BANGLA_ITN_ENABLED));
+                }
                 restoredSections++;
             }
 
-            // 8. Auto-Learn fixes & disabled IDs
+            // 8. Auto-Learn fixes & disabled IDs (capped at MAX_IMPORT_FIXES; CE-only store)
             JSONObject learnedObj = root.optJSONObject("learnedFixes");
             if (learnedObj != null) {
+                boolean learnedOk = true;
                 JSONArray recArr = learnedObj.optJSONArray("records");
                 if (recArr != null) {
-                    RamblerLearnedFixes.writeRecords(
-                            context, RamblerLearnedFixes.parseRecordsJson(recArr.toString()));
+                    List<RamblerLearnedFixes.FixRecord> parsedRecs =
+                            RamblerLearnedFixes.parseRecordsJson(recArr.toString());
+                    if (parsedRecs.size() > MAX_IMPORT_FIXES) {
+                        parsedRecs = new ArrayList<RamblerLearnedFixes.FixRecord>(
+                                parsedRecs.subList(0, MAX_IMPORT_FIXES));
+                    }
+                    if (!RamblerLearnedFixes.writeRecords(context, parsedRecs)) {
+                        learnedOk = false;
+                    }
                 }
                 JSONArray disArr = learnedObj.optJSONArray("disabledIds");
                 if (disArr != null) {
                     LinkedHashSet<String> disIds = new LinkedHashSet<String>();
-                    for (int i = 0; i < disArr.length(); i++) {
+                    for (int i = 0; i < disArr.length() && disIds.size() < MAX_IMPORT_FIXES; i++) {
                         String id = disArr.optString(i, "").trim();
                         if (!id.isEmpty()) {
                             disIds.add(id);
                         }
                     }
-                    RamblerLearnedFixes.writeDisabledIds(context, disIds);
+                    if (!RamblerLearnedFixes.writeDisabledIds(context, disIds)) {
+                        learnedOk = false;
+                    }
+                }
+                if (!learnedOk) {
+                    failedSections.add("learned fixes");
                 }
                 restoredSections++;
             }
 
-            // 9. Personalized @mentions & email store
+            // 9. Personalized Strip 2.0 (@mentions, #hashtags, /commands, /snippets & emails)
             JSONObject mentionsObj = root.optJSONObject("atMentions");
             if (mentionsObj != null) {
                 if (mentionsObj.has("enabled")) {
@@ -583,24 +744,41 @@ public final class RamblerBackupManager {
                             mentionsObj.optBoolean(
                                     "enabled", RamblerAtMentionStore.DEFAULT_ENABLED));
                 }
+                if (mentionsObj.has("hashtagsEnabled")) {
+                    RamblerAtMentionStore.setHashtagsEnabled(
+                            context, mentionsObj.optBoolean("hashtagsEnabled", true));
+                }
+                if (mentionsObj.has("macrosEnabled")) {
+                    RamblerAtMentionStore.setMacrosEnabled(
+                            context, mentionsObj.optBoolean("macrosEnabled", true));
+                }
                 JSONArray entriesArr = mentionsObj.optJSONArray("entries");
                 if (entriesArr != null) {
+                    int cap = Math.min(entriesArr.length(), MAX_IMPORT_STRIP);
                     List<RamblerAtMentionStore.Entry> entries =
-                            new ArrayList<RamblerAtMentionStore.Entry>(entriesArr.length());
-                    for (int i = 0; i < entriesArr.length(); i++) {
+                            new ArrayList<RamblerAtMentionStore.Entry>(cap);
+                    for (int i = 0; i < entriesArr.length() && entries.size() < MAX_IMPORT_STRIP; i++) {
                         JSONObject item = entriesArr.optJSONObject(i);
                         if (item == null) {
                             continue;
                         }
                         String tok = item.optString("token", "").trim();
                         if (!tok.isEmpty()) {
+                            boolean pinned = item.optBoolean("pinned", false);
+                            String expansion = (item.has("expansion") && !item.isNull("expansion"))
+                                    ? item.optString("expansion", null)
+                                    : null;
                             entries.add(new RamblerAtMentionStore.Entry(
                                     tok,
                                     item.optInt("count", 1),
-                                    item.optLong("lastUsedMs", 0L)));
+                                    item.optLong("lastUsedMs", 0L),
+                                    pinned,
+                                    expansion));
                         }
                     }
-                    RamblerAtMentionStore.replaceEntries(context, entries);
+                    if (!RamblerAtMentionStore.replaceEntries(context, entries)) {
+                        failedSections.add("personalized strip");
+                    }
                 }
                 restoredSections++;
             }
@@ -608,65 +786,93 @@ public final class RamblerBackupManager {
             // 10. SwiftKey Mode & custom shortcuts (written through store API so cache updates)
             JSONObject swiftKeyObj = root.optJSONObject("swiftKeyShortcuts");
             if (swiftKeyObj != null) {
-                SharedPreferences rPrefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-                if (rPrefs != null) {
-                    SharedPreferences.Editor ed = rPrefs.edit();
-                    if (swiftKeyObj.has("swiftKeyEnabled")) {
-                        ed.putBoolean(
-                                RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED,
-                                swiftKeyObj.optBoolean("swiftKeyEnabled", false));
-                    }
-                    if (swiftKeyObj.has("shortcutsEnabled")) {
-                        ed.putBoolean(
-                                RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED,
-                                swiftKeyObj.optBoolean("shortcutsEnabled", false));
-                    }
-                    ed.commit();
+                SharedPreferences.Editor ed = cePrefs.edit();
+                if (swiftKeyObj.has("swiftKeyEnabled")) {
+                    ed.putBoolean(
+                            RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED,
+                            swiftKeyObj.optBoolean("swiftKeyEnabled", false));
+                }
+                if (swiftKeyObj.has("shortcutsEnabled")) {
+                    ed.putBoolean(
+                            RamblerSwiftKeyShortcutsStore.PREF_KEY_SHORTCUTS_ENABLED,
+                            swiftKeyObj.optBoolean("shortcutsEnabled", false));
+                }
+                if (swiftKeyObj.has("shiftCaseEnabled")) {
+                    ed.putBoolean(
+                            PREF_KEY_SWIFTKEY_SHIFT_CASE,
+                            swiftKeyObj.optBoolean("shiftCaseEnabled", false));
+                }
+                if (swiftKeyObj.has("punctTrimEnabled")) {
+                    ed.putBoolean(
+                            PREF_KEY_SWIFTKEY_PUNCT_TRIM,
+                            swiftKeyObj.optBoolean("punctTrimEnabled", false));
+                }
+                if (swiftKeyObj.has("typingStatsEnabled")) {
+                    ed.putBoolean(
+                            PREF_KEY_SWIFTKEY_TYPING_STATS,
+                            swiftKeyObj.optBoolean("typingStatsEnabled", false));
+                }
+                if (swiftKeyObj.has("autoSpaceEnabled")) {
+                    ed.putBoolean(
+                            PREF_KEY_SWIFTKEY_AUTO_SPACE,
+                            swiftKeyObj.optBoolean("autoSpaceEnabled", true));
+                }
+                if (!ed.commit()) {
+                    failedSections.add("SwiftKey settings");
                 }
                 JSONArray shortcutsArr = swiftKeyObj.optJSONArray("shortcuts");
                 if (shortcutsArr != null) {
-                    RamblerSwiftKeyShortcutsStore.clearAll(context);
-                    for (int i = 0; i < shortcutsArr.length(); i++) {
+                    int shortcutCap = Math.min(
+                            RamblerSwiftKeyShortcutsStore.MAX_SHORTCUTS, MAX_IMPORT_SNIPPETS);
+                    List<RamblerSwiftKeyShortcutsStore.Shortcut> imported =
+                            new ArrayList<RamblerSwiftKeyShortcutsStore.Shortcut>(
+                                    Math.min(shortcutsArr.length(), shortcutCap));
+                    for (int i = 0; i < shortcutsArr.length() && imported.size() < shortcutCap; i++) {
                         JSONObject item = shortcutsArr.optJSONObject(i);
                         if (item == null) {
                             continue;
                         }
-                        RamblerSwiftKeyShortcutsStore.putShortcut(
-                                context,
+                        imported.add(new RamblerSwiftKeyShortcutsStore.Shortcut(
                                 item.optString("trigger", ""),
-                                item.optString("expansion", ""));
+                                item.optString("expansion", ""),
+                                item.optBoolean("pinned", false)));
+                    }
+                    if (!RamblerSwiftKeyShortcutsStore.replaceShortcuts(context, imported)) {
+                        failedSections.add("SwiftKey shortcuts");
                     }
                 }
+                invalidateSwiftKeyRuntimeCacheSafely();
                 restoredSections++;
             }
 
             // 11. Keyboard preferences shared with Patches UI
             JSONObject kbObj = root.optJSONObject("keyboardPrefs");
             if (kbObj != null) {
-                SharedPreferences rPrefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-                if (rPrefs != null) {
-                    SharedPreferences.Editor ed = rPrefs.edit();
-                    if (kbObj.has("amoledDarkKeyboard")) {
-                        ed.putBoolean(PREF_KEY_AMOLED_DARK_KEYBOARD,
-                                kbObj.optBoolean("amoledDarkKeyboard", false));
-                    }
-                    if (kbObj.has("clipboardDragReorder")) {
-                        ed.putBoolean(PREF_KEY_CLIPBOARD_DRAG_REORDER,
-                                kbObj.optBoolean("clipboardDragReorder", true));
-                    }
-                    ed.commit();
+                SharedPreferences.Editor ed = cePrefs.edit();
+                if (kbObj.has("amoledDarkKeyboard")) {
+                    ed.putBoolean(PREF_KEY_AMOLED_DARK_KEYBOARD,
+                            kbObj.optBoolean("amoledDarkKeyboard", false));
+                }
+                if (kbObj.has("clipboardDragReorder")) {
+                    ed.putBoolean(PREF_KEY_CLIPBOARD_DRAG_REORDER,
+                            kbObj.optBoolean("clipboardDragReorder", true));
+                }
+                if (!ed.commit()) {
+                    failedSections.add("keyboard preferences");
                 }
                 if (kbObj.has("atMentionsEnabled") && mentionsObj == null) {
                     RamblerAtMentionStore.setEnabled(
                             context, kbObj.optBoolean("atMentionsEnabled", true));
                 }
-                if (kbObj.has("quickPasteDirectChip")) {
+                if (kbObj.has("quickPasteDirectChip")
+                        && (hiddenFlagsObj == null || !hiddenFlagsObj.has(FLAG_QUICK_PASTE_DIRECT_CHIP))) {
                     RamblerHiddenFlagOverrideRuntime.setEnabled(
                             context,
                             FLAG_QUICK_PASTE_DIRECT_CHIP,
                             kbObj.optBoolean("quickPasteDirectChip", true));
                 }
-                if (kbObj.has("nativeEmailCompletion")) {
+                if (kbObj.has("nativeEmailCompletion")
+                        && (hiddenFlagsObj == null || !hiddenFlagsObj.has(FLAG_NATIVE_EMAIL_COMPLETION))) {
                     RamblerHiddenFlagOverrideRuntime.setEnabled(
                             context,
                             FLAG_NATIVE_EMAIL_COMPLETION,
@@ -675,7 +881,40 @@ public final class RamblerBackupManager {
                 restoredSections++;
             }
 
+            // 12. All curated Gboard hidden flag overrides (all 8 entries)
+            if (hiddenFlagsObj != null) {
+                boolean hasBehaviorAutoParallelRetry =
+                        behavior != null && behavior.has("autoParallelRetry");
+                for (RamblerHiddenFlagOverrideRuntime.Entry entry :
+                        RamblerHiddenFlagOverrideRuntime.entries()) {
+                    if (hiddenFlagsObj.has(entry.flagName)) {
+                        if (RamblerFlagRuntime.AUTO_PARALLEL_RETRY_FLAG.equals(entry.flagName)
+                                && hasBehaviorAutoParallelRetry) {
+                            continue;
+                        }
+                        boolean val = hiddenFlagsObj.optBoolean(entry.flagName, entry.defaultEnabled);
+                        RamblerHiddenFlagOverrideRuntime.setEnabled(context, entry.flagName, val);
+                        if (RamblerFlagRuntime.AUTO_PARALLEL_RETRY_FLAG.equals(entry.flagName)) {
+                            RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(context, val);
+                        }
+                    }
+                }
+                restoredSections++;
+            }
+
             RamblerFlagRuntime.refreshLiveFlags();
+
+            if (!failedSections.isEmpty()) {
+                StringBuilder errSummary = new StringBuilder("Could not save ");
+                for (int i = 0; i < failedSections.size(); i++) {
+                    if (i > 0) {
+                        errSummary.append(", ");
+                    }
+                    errSummary.append(failedSections.get(i));
+                }
+                errSummary.append(" (credential storage locked or unavailable).");
+                return new ImportResult(false, errSummary.toString());
+            }
 
             StringBuilder summary = new StringBuilder("Restored ");
             summary.append(restoredSections).append(" setting section(s)");
@@ -704,65 +943,111 @@ public final class RamblerBackupManager {
         if (context == null) {
             return 0;
         }
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-        if (prefs == null) {
-            return 0;
-        }
-        String raw = prefs.getString(PREF_KEY_PENDING_RESTORE_WORDS, null);
-        if (raw == null || raw.isEmpty()) {
-            return 0;
-        }
-        long now = SystemClock.uptimeMillis();
-        if (!force && lastPendingFlushMs >= 0L && now - lastPendingFlushMs < PENDING_FLUSH_COOLDOWN_MS) {
-            return 0;
-        }
-        lastPendingFlushMs = now;
-        try {
-            JSONArray arr = new JSONArray(raw);
-            LinkedHashSet<String> words = new LinkedHashSet<String>();
-            for (int i = 0; i < arr.length(); i++) {
-                String w = arr.optString(i, "").trim();
-                if (!w.isEmpty()) {
-                    words.add(w);
-                }
-            }
-            if (words.isEmpty()) {
-                clearPendingDictionaryWords(context);
+        synchronized (PENDING_FLUSH_LOCK) {
+            SharedPreferences prefs =
+                    RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+            if (prefs == null) {
                 return 0;
             }
-            if (RamblerMuseStatsBridge.addWords(context, words)) {
-                clearPendingDictionaryWords(context);
-                return words.size();
+            String raw = prefs.getString(PREF_KEY_PENDING_RESTORE_WORDS, null);
+            if (raw == null || raw.isEmpty()) {
+                return 0;
             }
-        } catch (Throwable err) {
-            Log.w(TAG, "Failed to flush pending backup dictionary words", err);
+            long now = SystemClock.uptimeMillis();
+            if (!force
+                    && lastPendingFlushMs >= 0L
+                    && now - lastPendingFlushMs < PENDING_FLUSH_COOLDOWN_MS) {
+                return 0;
+            }
+            lastPendingFlushMs = now;
+            try {
+                JSONArray arr = new JSONArray(raw);
+                LinkedHashSet<String> words = new LinkedHashSet<String>();
+                for (int i = 0; i < arr.length() && words.size() < MAX_IMPORT_DICT; i++) {
+                    String w = arr.optString(i, "").trim();
+                    if (!w.isEmpty()) {
+                        words.add(w);
+                    }
+                }
+                if (words.isEmpty()) {
+                    clearPendingDictionaryWordsLocked(prefs);
+                    return 0;
+                }
+                List<String> existing = RamblerMuseStatsBridge.readWords(context);
+                if (existing == null) {
+                    // MUSE_STATS store genuinely not initialized yet; retry later.
+                    return 0;
+                }
+                if (existing.size() >= RamblerMuseStatsBridge.MAX_WORDS) {
+                    // Dictionary is already at ceiling; stop retrying on every commit.
+                    clearPendingDictionaryWordsLocked(prefs);
+                    return 0;
+                }
+                if (RamblerMuseStatsBridge.addWords(context, words)) {
+                    clearPendingDictionaryWordsLocked(prefs);
+                    int room = Math.max(0, RamblerMuseStatsBridge.MAX_WORDS - existing.size());
+                    return Math.min(words.size(), room);
+                }
+                if (RamblerMuseStatsBridge.isAtCeiling(context)) {
+                    clearPendingDictionaryWordsLocked(prefs);
+                }
+            } catch (Throwable err) {
+                Log.w(TAG, "Failed to flush pending backup dictionary words", err);
+            }
+            return 0;
         }
-        return 0;
     }
 
     private static void savePendingDictionaryWords(Context context, Set<String> words) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-        if (prefs == null || words == null || words.isEmpty()) {
+        if (words == null || words.isEmpty()) {
             return;
         }
-        try {
-            JSONArray arr = new JSONArray();
-            for (String w : words) {
-                arr.put(w);
+        synchronized (PENDING_FLUSH_LOCK) {
+            SharedPreferences prefs =
+                    RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+            if (prefs == null) {
+                return;
             }
-            prefs.edit().putString(PREF_KEY_PENDING_RESTORE_WORDS, arr.toString()).apply();
+            try {
+                JSONArray arr = new JSONArray();
+                int count = 0;
+                for (String w : words) {
+                    if (count >= MAX_IMPORT_DICT) {
+                        break;
+                    }
+                    arr.put(w);
+                    count++;
+                }
+                prefs.edit().putString(PREF_KEY_PENDING_RESTORE_WORDS, arr.toString()).commit();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void invalidateSwiftKeyRuntimeCacheSafely() {
+        try {
+            Class<?> runtimeCls = Class.forName(SWIFTKEY_RUNTIME_CLASS);
+            runtimeCls.getMethod("invalidateCache").invoke(null);
         } catch (Throwable ignored) {
+            // Extension class optional in standalone unit tests.
         }
     }
 
     private static void clearPendingDictionaryWords(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-        if (prefs == null) {
-            return;
+        synchronized (PENDING_FLUSH_LOCK) {
+            SharedPreferences prefs =
+                    RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+            if (prefs == null) {
+                return;
+            }
+            clearPendingDictionaryWordsLocked(prefs);
         }
+    }
+
+    private static void clearPendingDictionaryWordsLocked(SharedPreferences prefs) {
         try {
-            if (prefs.contains(PREF_KEY_PENDING_RESTORE_WORDS)) {
-                prefs.edit().remove(PREF_KEY_PENDING_RESTORE_WORDS).apply();
+            if (prefs != null && prefs.contains(PREF_KEY_PENDING_RESTORE_WORDS)) {
+                prefs.edit().remove(PREF_KEY_PENDING_RESTORE_WORDS).commit();
             }
         } catch (Throwable ignored) {
         }

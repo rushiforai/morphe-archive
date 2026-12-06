@@ -65,4 +65,27 @@ public final class GboardSwiftKeyRuntimeTest {
         assertEquals("hello", GboardSwiftKeyRuntime.lastWordBeforeTrailingBreak("say hello. "));
         assertEquals(null, GboardSwiftKeyRuntime.lastWordBeforeTrailingBreak("say hello"));
     }
+
+    @Test
+    public void stripCaseResetAndSessionBoundaryResyncShiftState() {
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_UPPER);
+        assertEquals(GboardSwiftKeyRuntime.CASE_UPPER, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // When the strip resets to CASE_NONE after tapping a re-cased suggestion, the mirrored
+        // caseMode must reset too so the very next Shift tap advances to CASE_TITLE.
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_NONE);
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+        assertEquals(GboardSwiftKeyRuntime.CASE_TITLE,
+                GboardSwiftKeyRuntime.nextCaseModeOnShiftTap(
+                        GboardSwiftKeyRuntime.currentCaseMode(), -1L));
+
+        // Keyboard hide / input-view change clears transient Shift state cleanly.
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(GboardSwiftKeyRuntime.CASE_UPPER);
+        GboardSwiftKeyRuntime.onKeyboardSessionReset();
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+
+        // Invalid modes normalize safely to CASE_NONE.
+        GboardSwiftKeyRuntime.syncCaseModeFromStrip(99);
+        assertEquals(GboardSwiftKeyRuntime.CASE_NONE, GboardSwiftKeyRuntime.currentCaseMode());
+    }
 }

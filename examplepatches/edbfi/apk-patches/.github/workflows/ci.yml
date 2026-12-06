@@ -31,26 +31,9 @@ jobs:
         with: { python-version: "${{ steps.python.outputs.version }}", enable-cache: false }
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with: { extra-args: "--all-files --hook-stage manual" }
-  # The ReVanced bundle's own Gradle build, in revanced/.
-  revanced:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # packages: read lets GITHUB_TOKEN resolve ReVanced's plugin and patcher from GitHub Packages.
-    permissions: { contents: read, packages: read }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      # The JDK in revanced/gradle/gradle-daemon-jvm.properties.
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: "25" }
-      # Also validates the wrapper jar.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-      - run: ./gradlew check :patches:buildAndroid
-        working-directory: revanced
-        env:
-          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
-          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
-  # The Morphe bundle's own Gradle build, in morphe/.
+      - name: Check legacy and Morphe Manager feeds
+        run: bash scripts/release/tests/release-feeds.sh
+  # The Morphe bundle's own Gradle build, in ecosystems/morphe/.
   morphe:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -59,13 +42,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      # The JDK in morphe/gradle/gradle-daemon-jvm.properties.
+      # The JDK in ecosystems/morphe/gradle/gradle-daemon-jvm.properties.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "25" }
       # Also validates the wrapper jar.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - run: ./gradlew check :patches:buildAndroid
-        working-directory: morphe
+        working-directory: ecosystems/morphe
         env:
           ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
@@ -87,11 +70,11 @@ jobs:
           tar -xzf "$archive" -C "$RUNNER_TEMP" just
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Check APK test key creation, migration and signer verification
-        run: bash scripts/tests/test-signing.sh
+        run: bash scripts/dev/tests/test-signing.sh
       - run: just reseam-check
   ci-ok:
     if: always()
-    needs: [checks, revanced, morphe, reseam]
+    needs: [checks, morphe, reseam]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

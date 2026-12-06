@@ -32,7 +32,7 @@ class PostTimestampsFixtureTest {
             val classes = FixtureDex.classes(build, setOf(TIMESTAMP_USER_INFO, TIMESTAMP_HEADER, "Lcom/tumblr/Remember;"))
             val context = PatchContexts.of(ExtensionDex.classes() + classes.values)
             val plan = context.resolvePostTimestamps()
-            assertEquals("L", plan.method.name)
+            assertEquals("M", plan.method.name)
             assertEquals(0, plan.result)
             showPostTimestampsPatch.execute(context)
             val body = plan.method.instructionList()

@@ -1,8 +1,8 @@
 package app.morphe.patches.all.screeny
 
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.returnEarly
@@ -35,7 +35,7 @@ private val DETECTION_TOKENS = listOf(
 )
 
 @Suppress("unused")
-val bypassScreenRecordingDetectionPatch = bytecodePatch(
+val bypassScreenRecordingDetectionPatch = patch(
     name = "Bypass screen recording detection",
     description = "Blinds display/recording callbacks and recorder-package checks.",
     default = false,

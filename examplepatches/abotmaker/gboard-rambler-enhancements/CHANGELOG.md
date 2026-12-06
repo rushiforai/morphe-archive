@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.9](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v1.3.8...v1.3.9) (2026-12-05)
+
+### ✨ New Features
+
+* **Gboard - Dictation Sounds:** Add optional Start & Commit sounds in 5 styles (Soft, Click, Wood, Thock, Classic) — plays on mic start and text insert only, and automatically mutes Gboard's built-in mic beep
+* **Gboard - Dictation Sounds:** Add Sound volume (Subtle / Medium / Loud), Headphones & earbuds only mode, Silent/Vibrate speaker protection, live preview, and Backup & Restore support
+* **Gboard - How to enable:** Open Rambler Settings → Dictation & reliability → Dictation feedback, toggle "Dictation sounds" ON, and tap "Sound style" to preview and pick a sound
+
+### ✨ Improvements
+
+* **Gboard - Settings UI:** Redesigned the Sound style, Sound volume, and Spacebar mode popups into cleaner rounded cards
+* **Gboard - Dictation Haptics:** Fixed double haptics when cancelling and added subtle haptic feedback when dictation fails or returns no text
+
 ## [1.3.8](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v1.3.7...v1.3.8) (2026-11-28)
 
 ### 🐛 Bug Fixes

@@ -11,6 +11,7 @@ import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
+import app.morphe.util.requireLocalRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -110,6 +111,7 @@ val patchLabSettingsPatch = patch(
             } ?: throw PatchException("Could not resolve FragmentActivity getter in ${treeClickMethod.name}")
         }
 
+        treeClickMethod.requireLocalRegisters(2)
         treeClickMethod.addInstructionsWithLabels(
             0,
             """

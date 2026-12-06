@@ -168,7 +168,11 @@ Privacy	Privacidad
 Pin actions	Acciones del pin
 Interface	Interfaz
 Hide shopping and product pins	Ocultar compras y pines de productos
-Hides product pins, shopping stories, featured boards and Shop the look under pins. Visit and Paid link stay.	Oculta pines de productos, historias de compras, tableros destacados y Shop the look bajo los pines. El enlace de visita y la etiqueta de enlace pagado se quedan.
+# context: a Feed switch right under Hide shopping and product pins. "Paid link" is the tag Pinterest puts under pins whose links earn their creator money; use the tag Pinterest shows in your language.
+Hide Paid link pins	Ocultar pines con «Enlace pagado»
+Hides product pins, shopping stories, other people's shop boards and Shop the look under pins. Your own boards and a pin's Visit button stay.	Oculta pines de productos, historias de compras, tableros de tienda de otras personas y Shop the look bajo los pines. Tus propios tableros y el enlace de visita de un pin se quedan.
+# context: the summary under Hide Paid link pins. Use Pinterest's own word for the Paid link tag.
+Removes pins tagged Paid link, whose links pay their creator, from your home feed, search, related pins and other people's boards. Your own pins stay.	Quita los pines con la etiqueta «Enlace pagado», cuyos enlaces le pagan a su creador, de tu feed de inicio, la búsqueda, los pines relacionados y los tableros de otras personas. Tus propios pines se quedan.
 # context: a Feed switch under Hide shopping and product pins, from the Filter feed patch. It removes pins that play a video (video pins and idea pins with video) from the lists Pinterest shows. Photos and animated GIFs stay. The title is also the name of that part of the patch in the build report.
 Hide video pins	Ocultar pines de video
 Removes pins that play a video from your home feed, search, related pins and other people's boards. Photos and GIFs stay.	Quita los pines que reproducen un video de tu feed de inicio, la búsqueda, los pines relacionados y los tableros de otras personas. Las fotos y los GIF se quedan.
@@ -211,6 +215,8 @@ Hide Create button	Ocultar botón Crear
 Hide Notifications button	Ocultar botón Notificaciones
 Hide Search button	Ocultar botón Buscar
 Hide header buttons	Ocultar botones del encabezado
+# context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
+Hide Creator Hub and board suggestions	Ocultar Espacio para creadores y sugerencias de tableros
 Filter pin menu	Filtrar menú del pin
 Hide collage menu items	Ocultar opciones de collage
 Hide Search image menu item	Ocultar opción Buscar imagen
@@ -240,6 +246,21 @@ That app can't share the sound. Pick one saved on the phone.	Esa app no comparte
 Saving a pin will play the sound you picked.	Al guardar un pin sonará el sonido que elegiste.
 Saving a pin will play %s.	Al guardar un pin sonará %s.
 Saving a pin will play Pinterest's sound again.	Al guardar un pin volverá a sonar el sonido de Pinterest.
+Pick a board save sound	Elegir un sonido al guardar en tableros
+Board save sound	Sonido al guardar en tableros
+Plays when you save a pin into a board you choose, instead of the sound above. With none picked, the sound above plays there.	Suena cuando guardas un pin en un tablero que eliges, en lugar del sonido de arriba. Si no eliges ninguno, ahí suena el de arriba.
+Saving a pin into a board plays the sound you picked. Tap to pick another sound or use the sound above again.	Al guardar un pin en un tablero suena el sonido que elegiste. Toca para elegir otro sonido o volver al de arriba.
+Saving a pin into a board plays %s. Tap to pick another sound or use the sound above again.	Al guardar un pin en un tablero suena %s. Toca para elegir otro sonido o volver al de arriba.
+Use the sound above again	Volver al sonido de arriba
+Saving into a board will play the sound you picked.	Al guardar en un tablero sonará el sonido que elegiste.
+Saving into a board will play %s.	Al guardar en un tablero sonará %s.
+Board saves will play the sound above again.	Al guardar en un tablero volverá a sonar el de arriba.
+Save sound volume	Volumen del sonido al guardar
+%s. How loud the sounds you pick play, as a share of your phone's media volume.	%s. Qué tan alto suenan los sonidos que eliges, como parte del volumen multimedia del teléfono.
+Full	Completo
+Three quarters	Tres cuartos
+Half	La mitad
+A quarter	Un cuarto
 Custom splash logo	Logo de inicio personalizado
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Muestra el logo elegido al parchear en la pantalla que ves mientras Pinterest se inicia, en lugar del de Pinterest. Android 13 y posteriores. Se ve desde el próximo inicio.
 Disable update nag	Ocultar aviso de actualización
@@ -355,6 +376,8 @@ Hides Create in the bottom bar and at the top of Home. The change shows the next
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	Oculta Notificaciones en la barra inferior, y Notificaciones o Bandeja de entrada en la parte superior de Inicio. El cambio se ve la próxima vez que se actualicen.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Oculta Buscar en la barra inferior. El cambio se ve la próxima vez que se actualice la barra.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Oculta los botones pequeños con icono al final de la barra superior. Atrás, los botones de texto y los controles de la cuenta se quedan. El cambio se ve la próxima vez que se actualice la barra.
+# context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
+Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	Quita de tu perfil el botón Espacio para creadores y las sugerencias de tableros «Lleva un registro de lo que te inspira». Espacio para creadores sigue en la configuración de Pinterest. El cambio se ve la próxima vez que se cargue tu perfil.
 Hides Add to collage and Remix collage in pin menus you open from now on. A menu that's already open won't change.	Oculta Añadir al collage y Remezclar collage en los menús de pin que abras a partir de ahora. Un menú que ya está abierto no cambia.
 Hides Search image in pin menus you open from now on. A menu that's already open won't change.	Oculta Buscar imagen en los menús de pin que abras a partir de ahora. Un menú que ya está abierto no cambia.
 Hides Promote pin in pin menus you open from now on. A menu that's already open won't change.	Oculta Promocionar pin en los menús de pin que abras a partir de ahora. Un menú que ya está abierto no cambia.
@@ -449,8 +472,16 @@ With nothing left in it, the menu keeps Pinterest's buttons.	Sin nada más, el m
 hiding Pinterest's long-press buttons	ocultar los botones de Pinterest al mantener pulsado
 # context: Long-press view, a View button added after Download in the round menu a held grid pin opens (Pinterest's own word for it in that menu: Ver), and its switch on the Pin actions page. It shows the pin's picture full screen. The toasts show when the picture can't be opened. The third line names this part of the patch in a coverage summary.
 Long-press view	Ver con pulsación larga
-Adds View to a grid pin's long-press menu. It shows the picture full screen without opening the pin. Pinch or double-tap to zoom.	Añade Ver al menú que se abre al mantener pulsado un pin de la cuadrícula. Muestra la imagen a pantalla completa sin abrir el pin. Pellizca o toca dos veces para hacer zoom.
+Adds View to a grid pin's long-press menu. It shows the picture full screen without opening the pin. Pinch or double-tap to zoom. Swipe sideways for the next pin, or up or down to close.	Añade Ver al menú que se abre al mantener pulsado un pin de la cuadrícula. Muestra la imagen a pantalla completa sin abrir el pin. Pellizca o toca dos veces para hacer zoom. Desliza de lado para ir al siguiente pin, o hacia arriba o abajo para cerrar.
 View in the long-press menu	Ver en el menú al mantener pulsado
+# context: Arrows in View, a switch under Long-press view on the Pin actions page (View is Pinterest's own word for the button: Ver). With it on, View's full-screen picture gets two round arrow buttons at its sides; Previous pin and Next pin are what a screen reader says for them.
+Arrows in View	Flechas en Ver
+Adds arrow buttons to View's full-screen picture for the pins before and after it in the grid. Swiping sideways works either way.	Añade botones de flecha a la imagen a pantalla completa de Ver para los pines anterior y siguiente de la cuadrícula. Deslizar de lado también funciona.
+Previous pin	Pin anterior
+Next pin	Pin siguiente
+# context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
+Keep the long-press menu open	Mantener abierto el menú al mantener pulsado
+Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Si levantas el dedo del menú al mantener pulsado un pin de la cuadrícula sin elegir nada, se queda abierto para que puedas tocar un botón. Toca fuera o pulsa Atrás para cerrarlo.
 That image is too big to open.	La imagen es demasiado grande para abrirla.
 Couldn't open the image. Check your connection and try again.	No se pudo abrir la imagen. Revisa tu conexión y reintenta.
 # context: Hide ads coverage in a partial build: each list holder or ad-only view the patch did or didn't hook, named in the Feed page summary. The last row adds how many of a target's hooks went in.
@@ -727,6 +758,12 @@ Hide suggested boards	Ocultar tableros sugeridos
 When you save a pin, hides the board Pinterest suggests under your own boards. Your own boards stay. The change shows the next time you save a pin.	Al guardar un pin, oculta el tablero que Pinterest sugiere debajo de tus propios tableros. Tus tableros se quedan. El cambio se ve la próxima vez que guardes un pin.
 Expand board list	Abrir toda la lista de tableros
 Opens the sheet that lists your boards all the way up when you save a pin, so more boards show without dragging it. The change shows the next time you save a pin.	Abre por completo la hoja con tus tableros al guardar un pin, para que se vean más tableros sin arrastrarla. El cambio se ve la próxima vez que guardes un pin.
+Board list height	Altura de la lista de tableros
+%s. How far Expand board list opens the sheet when you save a pin. Fit your boards stops under your last board, or at the top of the screen when they don't all fit.	%s. Hasta dónde abre la hoja Abrir toda la lista de tableros cuando guardas un pin. Ajustar a tus tableros se detiene bajo tu último tablero, o arriba de la pantalla si no caben todos.
+Fit your boards	Ajustar a tus tableros
+Full screen	Pantalla completa
+Save right away	Guardar al instante
+When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Cuando guardas desde un pin abierto, Pinterest espera un momento tras tocar un tablero antes de guardar. Con esto activado, guarda y cierra la hoja al instante. Si el guardado falla, te lo sigue diciendo.
 Install microG-RE to use Google sign-in.	Instala microG-RE para iniciar sesión con Google.
 Turn on microG-RE to use Google sign-in.	Activa microG-RE para iniciar sesión con Google.
 microG-RE didn't answer. Open it, then try again.	microG-RE no respondió. Ábrelo e inténtalo de nuevo.
@@ -877,6 +914,9 @@ Hide suggested searches	Ocultar búsquedas sugeridas
 The colored searches under the search bar on search results no longer show. The filter button stays. The change shows the next time you search.	Las búsquedas de colores bajo la barra de búsqueda en los resultados ya no se muestran. El botón de filtros se queda. El cambio se ve la próxima vez que busques.
 Swipe down to close pins	Desliza hacia abajo para cerrar pines
 Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to some accounts. Back and the back arrow work as before. The change shows on the next pin you open.	Cierra un pin que abriste deslizándolo hacia abajo. Pinterest creó este gesto, pero solo se lo da a algunas cuentas. Atrás y la flecha para volver funcionan como antes. El cambio se ve en el próximo pin que abras.
+# context: Arrows on pin pages, a switch under Swipe down to close pins on the Interface page. With it on, a pin opened from a grid gets two round arrow buttons at its sides that move to the pin before or after it, the way a sideways swipe does. Previous pin and Next pin are what a screen reader says for them.
+Arrows on pin pages	Flechas en las páginas de pines
+Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. The change shows on the next pin you open.	Añade botones de flecha a un pin que abriste para los pines anterior y siguiente, a donde te llevaría deslizar de lado. Deslizar también funciona. El cambio se ve en el próximo pin que abras.
 Full-size profile photos	Fotos de perfil a tamaño completo
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Toca la foto de perfil de alguien en su perfil para verla a tamaño completo. Pinterest ya lo hace para algunas cuentas. El cambio se ve en el próximo perfil que abras.
 Best video quality	Mejor calidad de video
@@ -946,6 +986,9 @@ Shows Pinterest's text in the font you pick below, the system font or a font fil
 # context: a Pin page switch under Hide Remix button on pins. Pinterest's own chip on the picture of a pin made in its Shuffles app reads Made with Shuffles (Pinterest string shuffles_closeup_made_with_shuffles); use that language's label for it.
 Hide Made with Shuffles	Ocultar Hecho con Shuffles
 Takes the Made with Shuffles label off the picture of a pin made in Pinterest's Shuffles app. The change shows on the next pin you open.	Quita la etiqueta Hecho con Shuffles de la imagen de un pin creado en la app Shuffles de Pinterest. El cambio se ve en el siguiente pin que abras.
+# context: a Pin page switch under Hide Made with Shuffles. Pinterest's own line under a remixed pin's picture reads Remixed from <name> (Pinterest string collage_closeup_remix_attribution); use that language's wording for it.
+Hide Remixed from	Ocultar Versionado desde
+Takes the Remixed from line, with the name of the pin it came from, off a remixed pin you open. The change shows on the next pin you open.	Quita la línea Versionado desde, con el nombre del pin original, de un pin remezclado que abras. El cambio se ve en el siguiente pin que abras.
 # context: an Interface switch under Hide pin title and description. It takes the title off every pin in the grids (Home, search results, boards, related pins), not the pin page.
 Hide titles under grid pins	Ocultar títulos bajo los pines de la cuadrícula
 Takes the title off the pins in Home, search, boards and related pins, with no space left behind. The change shows the next time a list loads.	Quita el título de los pines en Inicio, la búsqueda, los tableros y los pines relacionados, sin dejar hueco. El cambio se ve la próxima vez que cargue una lista.
@@ -970,3 +1013,27 @@ Width and height	Ancho y alto
 File size	Tamaño del archivo
 # context: a choice under Image size shows.
 Width, height and file size	Ancho, alto y tamaño del archivo
+# context: Transparent gesture bar is a switch under Interface, part of AMOLED black. The gesture bar is Android's own strip at the very bottom of the screen (the swipe handle, or the Back, Home and Recents buttons). Use the word Android uses for it in this language.
+Transparent gesture bar	Barra de gestos transparente
+Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Deja que la página se vea por detrás de la barra de gestos o de los botones de navegación en la parte inferior de la pantalla. Pinterest ya lo hace para algunas cuentas. Su barra inferior sube para no tapar la barra de gestos. Un cambio se aplica la próxima vez que Pinterest se inicie.
+# context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
+Black gesture strip	Franja de gestos negra
+In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	En modo oscuro, pinta de negro puro la franja detrás de la barra de gestos o de los botones de navegación, en cuanto desaparece el logo de inicio de Pinterest. Con solo Barra inferior negra activada, esa franja conserva el color de Pinterest. El modo claro se queda como está.
+# context: two rows on the Interface page under Hide navigation buttons, from the Hide navigation buttons patch. The switch hides the red dot (the unread badge) Pinterest puts on its Notifications tab (nav_bar_tab_label_notifications) in the bottom bar and on the bell at the top of Home. The second row opens a box for a hex color that paints the dot while it shows. %1$s is a color code like #3366FF. The first line also names this part of the patch in a build report and the settings import preview.
+Hide Notifications dot	Ocultar el punto de Notificaciones
+Hides the red dot on Notifications in the bottom bar and at the top of Home. Your notifications still come in. The change shows the next time the dot updates.	Oculta el punto rojo de Notificaciones en la barra inferior y en la parte superior de Inicio. Tus notificaciones siguen llegando. El cambio se ve la próxima vez que se actualice el punto.
+Notifications dot color	Color del punto de Notificaciones
+Paints the dot on Notifications in a color you pick. It's Pinterest's red for now.	Pinta el punto de Notificaciones del color que elijas. Por ahora es el rojo de Pinterest.
+Painting the Notifications dot %1$s. Tap to change it.	El punto de Notificaciones se pinta de %1$s. Toca para cambiarlo.
+Type a hex color, like #3366FF, or three digits, like #36F. A light color gets dark text so a count on the dot stays readable.	Escribe un color hexadecimal, como #3366FF, o tres dígitos, como #36F. Un color claro lleva texto oscuro para que un número en el punto se siga leyendo.
+Couldn't open the Notifications dot color. Try again.	No se pudo abrir el color del punto de Notificaciones. Inténtalo de nuevo.
+Couldn't save the Notifications dot color. Try again.	No se pudo guardar el color del punto de Notificaciones. Inténtalo de nuevo.
+The Notifications dot goes back to Pinterest's red.	El punto de Notificaciones vuelve al rojo de Pinterest.
+The Notifications dot turns %1$s.	El punto de Notificaciones se vuelve %1$s.
+# context: headings of the settings import preview when the file changes no switch, only texts: the muted words and both colors (Save button color and Notifications dot color), only the colors, or only the Notifications dot color.
+Your muted words and colors will change.	Tus palabras silenciadas y tus colores cambiarán.
+Your colors will change.	Tus colores cambiarán.
+Your Notifications dot color will change.	El color de tu punto de Notificaciones cambiará.
+# context: a switch on the Interface page under Hide offline banner, from the Hide pop-up banners patch. It turns down Pinterest's how-to tips (tooltips and coach marks, like the hint on the Save button), the first-run tours Pinterest shows again to people who've used the app for a long time, and the pop-up after saving a pin whose button reads Invite collaborators (Pinterest's invite_collaborators_literal). The title also names this part of the patch in a build report and the settings import preview.
+Hide tips and tooltips	Ocultar consejos y sugerencias
+Turns down Pinterest's how-to tips, like the hint on the Save button, the first-time tours it shows again and the "Invite collaborators" pop-up after you save. A tip that's already open stays.	Rechaza los consejos de uso de Pinterest, como la pista del botón Guardar, los recorridos de bienvenida que vuelve a mostrar y la ventana «Invitar a colaboradores» después de guardar. Un consejo que ya está abierto se queda.

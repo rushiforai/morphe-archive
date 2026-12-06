@@ -53,6 +53,8 @@ public final class ActivityHistory {
     static final int TITLE_LIMIT = 120;
     /** The same comment on the same pin again this soon is Pinterest retrying it, not a second comment. */
     static final long SAME_COMMENT_MILLIS = 60_000L;
+    /** The pin link's query value that opens the pin's comments. */
+    static final String COMMENTS_QUERY = "comment_id";
 
     private static final String FAMILY = FamilyNames.LIKE_COMMENT_HISTORY;
     private static final Object LOCK = new Object();
@@ -89,6 +91,13 @@ public final class ActivityHistory {
         }
 
         public String pinUrl() { return "https://www.pinterest.com/pin/" + pinId + "/"; }
+
+        /**
+         * What a tap opens: the pin for a like, and for a comment or reply the pin with its comments
+         * open over it. Pinterest's pin link opens its comments for any comment_id, and an empty one
+         * features none of them (14.45.0 reads a missing id as the same empty one).
+         */
+        public String openUrl() { return kind == Kind.LIKE ? pinUrl() : pinUrl() + "?" + COMMENTS_QUERY + "="; }
 
         JSONObject json() throws JSONException {
             JSONObject out = new JSONObject();

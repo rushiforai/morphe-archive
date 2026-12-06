@@ -3,7 +3,13 @@ package app.morphe.extension.chmate;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.widget.Button;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -15,8 +21,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -27,7 +35,9 @@ final class CrashReportDelivery {
     private static final int MAX_PENDING = 6;
     private static final AtomicBoolean SENDING = new AtomicBoolean();
     private static final String CHOICE = "consent_at";
-    private static final String EXPLANATION = "クラッシュ・ANRの発生時刻、アプリとOSのバージョン、機種、処理スレッド名、エラーとスタックトレースを、Haiagaruの管理者が管理するGoogleスプレッドシートに送信します。エラーやトレースに端末の状態や利用中の情報が含まれる場合があります。端末への保存は送信設定に関係なく行います。";
+    private static final String SENT = "sent_signatures";
+    private static final int MAX_SENT = 128;
+    private static final String EXPLANATION = "クラッシュ・ANRの発生時刻、アプリとOSのバージョン、機種、処理スレッド名、エラーとスタックトレースを、Haiagaruの管理者が管理するGoogleスプレッドシートに送信します。エラーやトレースに端末の状態や利用中の情報が含まれる場合があります。受理されたログの端末コピーは削除し、同じ内容を繰り返し送信しません。";
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("haiagaru_crash_reporting", Context.MODE_PRIVATE);
@@ -67,7 +77,7 @@ final class CrashReportDelivery {
         if (files != null) for (File file : files) file.delete();
     }
 
-    static synchronized void enqueue(Context c, String type, long time, String report) {
+    static synchronized void enqueue(Context c, String type, long time, String report, String fileName, Uri saved) {
         long consent = prefs(c).getLong(CHOICE, 0);
         if (consent <= 0 || time < consent) return;
         File dir = outbox(c);
@@ -83,7 +93,9 @@ final class CrashReportDelivery {
             int end = Math.min(REPORT_LIMIT, report.length());
             if (end < report.length() && Character.isHighSurrogate(report.charAt(end-1))) end--;
             byte[] bytes = new JSONObject().put("id", id).put("type", type).put("time", time)
-                    .put("report", report.substring(0, end)).toString().getBytes(StandardCharsets.UTF_8);
+                    .put("report", report.substring(0, end)).put("localName", fileName)
+                    .put("localUri", saved == null ? "" : saved.toString())
+                    .toString().getBytes(StandardCharsets.UTF_8);
             try (FileOutputStream output = new FileOutputStream(temp)) { output.write(bytes); }
             temp.renameTo(new File(dir, id + ".json"));
         } catch (Exception ignored) {
@@ -98,19 +110,84 @@ final class CrashReportDelivery {
             try {
                 File[] files = outbox(app).listFiles(file -> file.getName().endsWith(".json"));
                 if (files == null) return;
+                LinkedHashSet<String> sent = sentSignatures(app);
                 Arrays.sort(files, Comparator.comparingLong(File::lastModified));
                 for (File file : files) {
                     if (prefs(app).getLong(CHOICE, 0) <= 0) break;
                     if (!file.isFile()) continue;
                     byte[] contents;
                     try (FileInputStream input = new FileInputStream(file)) { contents = read(input, 128 * 1024); }
-                    if (!send(contents)) break;
-                    file.delete();
+                    JSONObject item = new JSONObject(new String(contents, StandardCharsets.UTF_8));
+                    String name = item.optString("localName");
+                    String uri = item.optString("localUri");
+                    item.remove("localName");
+                    item.remove("localUri");
+                    String signature = signature(item);
+                    if (!sent.contains(signature)) {
+                        if (!send(item.toString().getBytes(StandardCharsets.UTF_8))) break;
+                        sent.add(signature);
+                        while (sent.size() > MAX_SENT) sent.remove(sent.iterator().next());
+                        if (!prefs(app).edit().putString(SENT, new JSONArray(sent).toString()).commit()) break;
+                    }
+                    if (deleteLocalCopy(app, name, uri)) file.delete();
                 }
             } catch (Exception error) {
                 // Keep pending files for the next start after a transient failure.
             } finally { SENDING.set(false); }
         }, "Haiagaru-report-delivery").start();
+    }
+
+    private static LinkedHashSet<String> sentSignatures(Context context) {
+        LinkedHashSet<String> result = new LinkedHashSet<>();
+        try {
+            JSONArray array = new JSONArray(prefs(context).getString(SENT, "[]"));
+            for (int i = 0; i < array.length(); i++) result.add(array.getString(i));
+        } catch (Exception invalid) {
+            android.util.Log.w("Haiagaru", "Unable to read sent diagnostics");
+        }
+        return result;
+    }
+
+    static String signature(JSONObject item) throws Exception {
+        String report = item.getString("report");
+        // Keep the version, error and stack. A later occurrence only changes the report timestamp.
+        if ("Crash".equals(item.getString("type"))) {
+            int end = report.indexOf('\n', "Haiagaru crash log\nTime: ".length());
+            if (end >= 0 && report.startsWith("Haiagaru crash log\nTime: ")) {
+                report = report.substring(end + 1);
+            }
+        }
+        return android.util.Base64.encodeToString(MessageDigest.getInstance("SHA-256")
+                .digest(report.getBytes(StandardCharsets.UTF_8)), android.util.Base64.NO_WRAP);
+    }
+
+    private static boolean deleteLocalCopy(Context context, String name, String address) {
+        if (!name.matches("chmate-(?:crash|anr)-[0-9-]+[.]txt") || address.isEmpty()) return true;
+        Uri uri = Uri.parse(address);
+        try {
+            if (Build.VERSION.SDK_INT >= 29 && "content".equals(uri.getScheme()) && "media".equals(uri.getAuthority())
+                    && uri.getPath() != null && uri.getPath().matches("/external[^/]*/downloads/[0-9]+")) {
+                String[] columns = {MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH};
+                try (Cursor row = context.getContentResolver().query(uri, columns, null, null, null)) {
+                    if (row == null) return false;
+                    if (!row.moveToFirst()) return true;
+                    String path = Environment.DIRECTORY_DOWNLOADS + "/Haiagaru";
+                    if (!name.equals(row.getString(0))
+                            || !(path.equals(row.getString(1)) || (path + "/").equals(row.getString(1)))) {
+                        return true;
+                    }
+                }
+                return context.getContentResolver().delete(uri, null, null) > 0;
+            } else if ("file".equals(uri.getScheme())) {
+                File logs = new File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS), "Haiagaru");
+                File expected = new File(logs, name);
+                if (expected.getAbsolutePath().equals(uri.getPath())) return !expected.exists() || expected.delete();
+            }
+            return true;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private static boolean send(byte[] contents) throws Exception {

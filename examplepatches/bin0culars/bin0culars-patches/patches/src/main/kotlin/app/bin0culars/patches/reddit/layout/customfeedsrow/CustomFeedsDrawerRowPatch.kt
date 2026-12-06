@@ -1,16 +1,20 @@
 package app.bin0culars.patches.reddit.layout.customfeedsrow
 
+import app.bin0culars.patches.reddit.layout.fullscreenreply.fail
+import app.bin0culars.patches.reddit.layout.glassnav.orThrow
+import app.bin0culars.patches.reddit.layout.navbareditor.hookCustomFeedsList
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSection.NAVIGATION
 import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.registersUsed
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -20,9 +24,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/CustomFeedsDrawerRowPatch;"
+internal const val EXTENSION_CLASS = "Lapp/bin0culars/extension/reddit/CustomFeedsDrawerRowPatch;"
 
-private fun Instruction.fieldReference(): FieldReference? =
+internal fun Instruction.fieldReference(): FieldReference? =
     (this as? ReferenceInstruction)?.reference as? FieldReference
 
 private fun Instruction.methodReference(): MethodReference? =
@@ -82,17 +86,18 @@ private fun findRowField(): FieldReference {
         } else {
             null
         }
-    } ?: throw PatchException("Could not find Custom Feeds row field in $presenterType")
+    }.orThrow("Could not find Custom Feeds row field in $presenterType")
 }
 
 @Suppress("unused")
 val customFeedsDrawerRowPatch =
     patch(
         name = "Custom Feeds sidebar row",
-        description = "Adds an option to show Custom Feeds as its own row above Favorites in the sidebar instead of at the end of Communities. Turn it on in Settings → bin0culars mods.",
+        description = "Adds an option to show Custom Feeds as its own collapsible section above Favorites in the sidebar, listing each of your custom feeds. Turn it on in Settings → bin0culars mods.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.NAVIGATION)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -101,15 +106,16 @@ val customFeedsDrawerRowPatch =
                 BinocularsModsSetting(
                     key = "custom_feeds_drawer_row",
                     section = NAVIGATION,
-                    title = "Custom Feeds as its own row",
-                    summary = "Moves Custom Feeds out of the Communities list in the sidebar to its own row above Favorites, so you don't have to scroll past every community.",
+                    title = "Custom Feeds as its own section",
+                    summary = "Moves Custom Feeds out of the Communities list into its own collapsible section above Favorites that lists each of your custom feeds. Open Custom Feeds once so the list can fill in.",
                     default = false,
                 ),
             )
 
             val rowField = findRowField()
             val presenterClass = CustomFeedsDrawerRowFingerprint.classDef
-            val builderMethod = mutableClassDefBy(presenterClass).methods.firstOrNull { method ->
+            val mutablePresenter = mutableClassDefBy(presenterClass)
+            val builderMethod = mutablePresenter.methods.firstOrNull { method ->
                 (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
                     method.returnType == "V" &&
                     method.parameterTypes.isEmpty() &&
@@ -117,31 +123,34 @@ val customFeedsDrawerRowPatch =
                         method.implementation?.instructions?.toList().orEmpty(),
                         rowField,
                     ).isNotEmpty()
-            } ?: throw PatchException("Could not find drawer list builder method in ${presenterClass.type}")
+            }.orThrow("Could not find drawer list builder method in ${presenterClass.type}")
 
             val instructions = builderMethod.instructions.toList()
             val communityAddIndices = findCommunityAddIndices(instructions, rowField)
             if (communityAddIndices.isEmpty()) {
-                throw PatchException("Could not find Communities List.add calls in ${builderMethod.name}")
+                fail("Could not find Communities List.add calls in ${builderMethod.name}")
             }
 
             val favoritesPrependIndex = (0 until instructions.size - 1).firstOrNull { i ->
                 isRowFieldGet(instructions[i], rowField) && isCollectionsKtCall(instructions[i + 1])
-            } ?: throw PatchException("Could not find Favorites prepend in ${builderMethod.name}")
+            }.orThrow("Could not find Favorites prepend in ${builderMethod.name}")
 
             val favoritesCallIndex = (favoritesPrependIndex + 2 until instructions.size).firstOrNull { i ->
                 isFavoritesSectionCall(instructions[i])
-            } ?: throw PatchException("Could not find Favorites section call in ${builderMethod.name}")
+            }.orThrow("Could not find Favorites section call in ${builderMethod.name}")
+
+            val favoritesCall = instructions[favoritesCallIndex].methodReference()
+                .orThrow("Missing method reference at Favorites section call")
 
             val listReg = (instructions[favoritesCallIndex] as RegisterRangeInstruction).startRegister
             if (listReg <= 0 || listReg >= 16) {
-                throw PatchException("Favorites list register out of range: v$listReg")
+                fail("Favorites list register out of range: v$listReg")
             }
 
             for (idx in communityAddIndices) {
                 val regs = instructions[idx].registersUsed
                 if (regs.size != 2 || regs[0] >= 16 || regs[1] >= 16) {
-                    throw PatchException("Unexpected registers for List.add at $idx: $regs")
+                    fail("Unexpected registers for List.add at $idx: $regs")
                 }
                 builderMethod.replaceInstruction(
                     idx,
@@ -149,13 +158,21 @@ val customFeedsDrawerRowPatch =
                 )
             }
 
+            if (builderMethod.p0Register >= 16) {
+                fail("Builder p0 register out of range: p0=${builderMethod.p0Register}")
+            }
             val rowFieldRef = "${rowField.definingClass}->${rowField.name}:${rowField.type}"
             builderMethod.addInstructions(
                 favoritesCallIndex,
                 """
                     iget-object v0, p0, $rowFieldRef
-                    invoke-static { v$listReg, v0 }, $EXTENSION_CLASS->addStandaloneRow(Ljava/util/List;Ljava/lang/Object;)V
+                    invoke-static { v$listReg, v0, p0 }, $EXTENSION_CLASS->addSection(Ljava/util/List;Ljava/lang/Object;Ljava/lang/Object;)V
                 """.trimIndent(),
             )
+
+            hookCustomFeedsList()
+            installCustomFeedsSectionBridges(favoritesCall)
+            hookClickMethod(mutablePresenter, builderMethod)
+            hookCreateButton()
         }
     }

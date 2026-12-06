@@ -318,9 +318,38 @@ public final class GboardSpacebarCursorSender {
         try {
             // Request up to 2 chars per step to cover UTF-16 surrogate pairs (e.g. emoji).
             int probeChars = Math.max(2, requestedSteps * 2);
-            CharSequence adjacent = moveLeft
-                    ? adapter.getTextBeforeCursor(probeChars)
-                    : adapter.getTextAfterCursor(probeChars);
+            CharSequence before = adapter.getTextBeforeCursor(probeChars);
+            CharSequence after = adapter.getTextAfterCursor(probeChars);
+            if (before == null && after == null) {
+                return requestedSteps;
+            }
+            boolean rtlBefore = containsRtlCodePoint(before);
+            boolean rtlAfter = containsRtlCodePoint(after);
+            if (rtlBefore || rtlAfter) {
+                // In RTL text (e.g. Arabic/Hebrew), visual RIGHT (moveLeft=false) moves logically
+                // backward into `before`, while visual LEFT (moveLeft=true) moves logically forward
+                // into `after`. In mixed Bidi where both sides have text, allow movement up to the
+                // larger available span; at a pure-RTL boundary, clamp cleanly to 0 so DPAD never
+                // escapes the editor via focusSearch.
+                int beforeCount = countCodePoints(before);
+                int afterCount = countCodePoints(after);
+                if (beforeCount == 0 && afterCount == 0) {
+                    return 0;
+                }
+                if (afterCount == 0 && rtlBefore) {
+                    // Cursor at logical end (visual left) of RTL text: RIGHT moves into `before`.
+                    return moveLeft ? 0 : Math.min(requestedSteps, beforeCount);
+                }
+                if (beforeCount == 0 && rtlAfter) {
+                    // Cursor at logical start (visual right) of RTL text: LEFT moves into `after`.
+                    return moveLeft ? Math.min(requestedSteps, afterCount) : 0;
+                }
+                int available = moveLeft
+                        ? (rtlAfter ? afterCount : Math.max(beforeCount, afterCount))
+                        : (rtlBefore ? beforeCount : Math.max(beforeCount, afterCount));
+                return Math.min(requestedSteps, available);
+            }
+            CharSequence adjacent = moveLeft ? before : after;
             if (adjacent == null) {
                 return requestedSteps;
             }
@@ -332,6 +361,28 @@ public final class GboardSpacebarCursorSender {
         } catch (Throwable ignored) {
             return requestedSteps;
         }
+    }
+
+    private static boolean containsRtlCodePoint(CharSequence text) {
+        if (text == null || text.length() == 0) {
+            return false;
+        }
+        int index = 0;
+        int length = text.length();
+        while (index < length) {
+            int cp = Character.codePointAt(text, index);
+            byte dir = Character.getDirectionality(cp);
+            if (dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_EMBEDDING
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_OVERRIDE
+                    || dir == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ISOLATE
+                    || dir == Character.DIRECTIONALITY_FIRST_STRONG_ISOLATE) {
+                return true;
+            }
+            index += Character.charCount(cp);
+        }
+        return false;
     }
 
     static int computeTargetSelectionOffset(

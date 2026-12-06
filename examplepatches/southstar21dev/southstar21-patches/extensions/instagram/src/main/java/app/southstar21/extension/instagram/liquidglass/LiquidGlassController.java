@@ -45,8 +45,15 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private EdgeBlurView bottomBlur;
     /** Progressive blur under the Home and Explore headers. Null when switched off or in a preview. */
     private HeaderBlurController headerBlur;
-    /** Frosted strip at the bottom of each reel on the Reels tab. Null when switched off or in a preview. */
+    /**
+     * Frosted strip at the bottom of each reel on the Reels tab, or under the solid bar a plain
+     * one (see ReelsBlur). Null when neither style may use it, or in a preview.
+     */
     private ReelsBlur reelsBlur;
+    /** Whether the glass bar runs Reels behind it (Blur under Reels with Blur videos). */
+    private boolean glassReels;
+    /** Whether the solid bar runs Reels behind it (Content behind bar with Reels behind solid bar). */
+    private boolean solidReels;
     /** Paints the gesture bar strip under open sheets. Null in a preview. */
     private SheetInsetFill sheetFill;
     /** The DM inbox's Instants stack, kept above the bar. Null in a preview. */
@@ -65,8 +72,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private int appliedGrow = -1;
     /** The side padding of Instagram's that the padding was last applied with (see sidePadding). */
     private int keptPadLeft = -1, keptPadRight = -1;
-    /** The NavbarStyle version the geometry and shadow were last applied for. */
+    /** The NavbarStyle version the shadow was last applied for. */
     private int appliedStyleVersion = -1;
+    /** The sizes and margins the padding was last applied for. */
+    private long appliedGeometry = Long.MIN_VALUE;
     /** Driving a preview in the settings rather than Instagram's bar. */
     private boolean preview;
     /** This pre-draw changed a size or margin, so the frame about to be drawn is stale. */
@@ -156,8 +165,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS));
         }
 
-        if (!preview && LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.REELS_BLUR)
-                && LiquidGlassNavBarPatch.BLUR_VIDEOS.get()) {
+        glassReels = LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.REELS_BLUR)
+                && LiquidGlassNavBarPatch.BLUR_VIDEOS.get();
+        // The solid bar's plain strip doesn't copy the video, so it needs neither of those, only
+        // its own switch (off by default: solid bars kept stock Reels before it existed).
+        solidReels = extendContent && LiquidGlassNavBarPatch.SOLID_REELS.get();
+        if (!preview && (glassReels || solidReels)) {
             ReelsBlur reels = new ReelsBlur(bar.getRootView(), density);
             if (reels.usable()) reelsBlur = reels;
         }
@@ -172,6 +185,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         android.view.Window window = BackdropSampler.windowOf(bar.getContext());
         if (window != null && !preview) TouchRouter.install(window, lens);
 
+        if (!preview) REAL.add(this);
         bar.getViewTreeObserver().addOnPreDrawListener(this);
         bar.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
@@ -204,11 +218,182 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         return new ViewGroup.LayoutParams(barLp.width, height);
     }
 
+    /** A still preview that has settled: nothing it shows changes, so its frames are skipped. */
+    private boolean frozen;
+
+    void freeze(boolean frozen) {
+        if (this.frozen == frozen) return;
+        this.frozen = frozen;
+        // A frozen preview draws nothing new: the glint mustn't redraw it either.
+        lens.setTiltFrozen(frozen);
+        if (!frozen) glass.invalidateSelf();
+    }
+
+    /** Instagram's own bars (not previews), for {@link #pauseReal}. */
+    private static final java.util.Set<LiquidGlassController> REAL =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /**
+     * What covers Instagram right now (the settled settings menu): each a view of ours on a window
+     * over it. Weak, and checked every frame (see {@link #pausedByCover}), so a cover that went
+     * away without saying so (its window torn down with a recreated activity) can't keep the
+     * bars paused.
+     */
+    private static final java.util.Set<View> COVERS =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** Instagram drew a frame while its bars were paused, so what it shows has stale glass. */
+    private static boolean drewWhilePaused;
+    /** This bar sat out its last frame for a cover (see {@link #pausedByCover}). */
+    private boolean paused;
+
+    /**
+     * While something of ours covers Instagram completely (the settings menu, settled), its bar
+     * has nothing to show anyone: it stops following what's behind it. {@code cover} is a view
+     * of the covering window; covers can stack, and the last one gone wakes the bars, which
+     * catch up on their next frame. A cover only pauses the bars of its own activity, and only
+     * while it is attached and shown.
+     */
+    static void pauseReal(View cover, boolean pause) {
+        if (cover == null) return;
+        if (pause) {
+            if (!COVERS.add(cover)) return;
+            drewWhilePaused = false;
+            // The glint needs no sensor while nobody sees the bar.
+            for (LiquidGlassController c : new java.util.ArrayList<>(REAL)) {
+                if (c.pausedByCover()) c.setPaused(true);
+            }
+            return;
+        }
+        if (!COVERS.remove(cover)) return;
+        for (LiquidGlassController c : new java.util.ArrayList<>(REAL)) {
+            if (c.paused && !c.pausedByCover()) c.setPaused(false);
+        }
+    }
+
+    /** Whether a live cover in this bar's activity hides it. Drops covers that have gone. */
+    private boolean pausedByCover() {
+        if (COVERS.isEmpty()) return false;
+        android.app.Activity mine = activityOf(bar.getContext());
+        boolean covered = false;
+        for (java.util.Iterator<View> it = COVERS.iterator(); it.hasNext(); ) {
+            View cover = it.next();
+            if (cover == null) continue;
+            if (!cover.isAttachedToWindow()) {
+                it.remove();
+                continue;
+            }
+            if (mine != null && activityOf(cover.getContext()) == mine && cover.isShown()) covered = true;
+        }
+        return covered;
+    }
+
+    private void setPaused(boolean paused) {
+        if (this.paused == paused) return;
+        this.paused = paused;
+        lens.setTiltPaused(paused);
+        if (!paused) wake();
+    }
+
+    static android.app.Activity activityOf(android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof android.app.Activity) return (android.app.Activity) context;
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /** Whether Instagram drew while its bars were paused (see {@link #pauseReal}). */
+    static boolean drewWhilePaused() {
+        return drewWhilePaused;
+    }
+
+    /** Back from a pause: catch up on whatever changed behind the bar meanwhile. */
+    private void wake() {
+        forceFrames(WAKE_FRAMES);
+        glass.invalidateSelf();
+    }
+
+    /**
+     * Instagram's bar redraws its glass on the frames where what's behind it changed (see
+     * onPreDraw). A few events (back from a pause, a relayout of ours) also redraw it for this
+     * many frames after, for what moves on once they're done.
+     */
+    private static final int WAKE_FRAMES = 4;
+    /** Frames still to redraw the glass on whether or not anything changed (see {@link #forceFrames}). */
+    private int forcedFrames;
+
+    private void forceFrames(int frames) {
+        if (forcedFrames < frames) forcedFrames = frames;
+    }
+
+    /** Takes one sample of what's behind the bar once changes have stopped (see onPreDraw). */
+    private final Runnable sampleLater = this::sampleSettled;
+    private boolean samplePosted;
+    /** When (uptime ms) something behind the bar last changed. */
+    private long lastChange;
+    /** A sample is taken this long after the last change. */
+    private static final long SETTLED_SAMPLE_MS = 150;
+
+    private void sampleSoon() {
+        lastChange = android.os.SystemClock.uptimeMillis();
+        if (samplePosted) return;
+        samplePosted = true;
+        bar.postDelayed(sampleLater, SETTLED_SAMPLE_MS);
+    }
+
+    private void sampleSettled() {
+        samplePosted = false;
+        long since = android.os.SystemClock.uptimeMillis() - lastChange;
+        if (since < SETTLED_SAMPLE_MS) {
+            samplePosted = true;
+            bar.postDelayed(sampleLater, SETTLED_SAMPLE_MS - since);
+            return;
+        }
+        if (paused || !bar.isAttachedToWindow() || bar.getVisibility() != View.VISIBLE
+                || styleSource.get().solid) return;
+        glass.getPill().round(sampleRect);
+        // What the window shows now has the last change in it: the samples taken while it
+        // changed copied the frame before.
+        if (!sampler.sampleNow(sampleRect, dp(20))) {
+            samplePosted = true;
+            bar.postDelayed(sampleLater, 50);
+        }
+    }
+
     @Override
     public boolean onPreDraw() {
+        // Every preview on a page hears every frame the page draws; a settled still sits them out.
+        if (frozen) return true;
+        // A preview that's hidden (its page put away, the garage's twin while there's no line)
+        // shows nothing: invalidating its glass would only keep its window drawing empty frames.
+        if (preview && !bar.isShown()) return true;
+        if (!preview) {
+            // Covered by the settled menu: nobody sees the bar. Checked every frame, so a cover
+            // that went away without a word (its window torn down) never leaves it stopped.
+            if (pausedByCover()) {
+                setPaused(true);
+                drewWhilePaused = true;
+                return true;
+            }
+            setPaused(false);
+        }
+        // Instagram's bar redraws its glass only on the frames where what's behind it changed (a
+        // view below the bar invalidated, scrolled or moved). Invalidating it from here asks for
+        // another frame, so doing it on frames where nothing changed would keep the window
+        // drawing. Our own views (the lens, the bar's tint and glint, the edge blur) don't count:
+        // they ask for their own frames. Checked before anything here invalidates.
+        boolean live = true;
+        boolean barDirty = false;
+        if (!preview) {
+            barDirty = bar.isDirty();
+            live = contentChanged();
+            if (forcedFrames > 0) {
+                forcedFrames--;
+                live = true;
+            }
+        }
         relaidOut = false;
         try {
-            enforce();
+            enforce(live);
             // A solid bar shows nothing of what's behind it: no copies, redraws or sampling for it.
             boolean solid = styleSource.get().solid;
             if (bar.getVisibility() == View.VISIBLE && !preview && !solid) {
@@ -217,18 +402,25 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 ViewGroup parent = (ViewGroup) bar.getParent();
                 float top = bar.getTop() + bar.getTranslationY() - dp(100);
                 snapshotRegion.set(bar.getLeft(), top, bar.getRight(), Math.max(top, parent.getHeight() + bottomInset));
-                snapshots.update(snapshotRegion);
+                // A copy of a playing video changes every frame without the views knowing.
+                if (!live && snapshots.copying(snapshotRegion)) {
+                    live = true;
+                    if (bottomBlur != null && bottomBlur.getVisibility() == View.VISIBLE) bottomBlur.invalidate();
+                }
+                if (live) snapshots.update(snapshotRegion);
             }
-            if (bar.getVisibility() == View.VISIBLE && !solid) {
-                // Content behind the bar may have changed this frame. Invalidating during
-                // pre-draw folds the redraw into the current frame instead of scheduling a new one.
+            if (bar.getVisibility() == View.VISIBLE && !solid && live) {
+                // Content behind the bar may have changed this frame: record it again.
                 glass.invalidateSelf();
             }
-            lens.sync();
+            // The solid bar's lens shows nothing of what's behind the bar, only the bar itself.
+            lens.sync((live && !solid) || barDirty);
             View tab = lens.selectedTabView();
             if (tab != lastTab) {
                 boolean switched = lastTab != null && tab != null;
                 lastTab = tab;
+                // Also on the first page: Instagram can start on the DM inbox.
+                if (instants != null && tab != null) instants.lookSoon();
                 if (switched && !preview) {
                     // A new page is coming in. Give it the frosted header on its first frame
                     // instead of up to a scan interval later (which popped it in and dropped a
@@ -242,7 +434,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     boolean shown = isBarShown();
                     if (shown && !barWasShown) headerBlur.rescanSoon();
                     barWasShown = shown;
-                    if (headerBlur.onPreDraw(isDark())) relaidOut = true;
+                    if (headerBlur.onPreDraw(isDark(), live)) relaidOut = true;
                 } catch (Throwable t) {
                     // Keep the bar working if the header can't be handled.
                     headerBlur = null;
@@ -254,13 +446,18 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     // Slid off by another patch (HushGram's Hide the tab bar on Reels), the reels still
                     // fill the screen and shrink above sheets; only the strip under the bar goes.
                     boolean slidOff = isBarSlidOff();
-                    boolean on = !solid && (isBarShown() || slidOff) && isReelsSelected();
+                    boolean on = reelsBehindBar(solid) && (isBarShown() || slidOff) && isReelsSelected();
                     ViewGroup parent = (ViewGroup) bar.getParent();
                     parent.getLocationInWindow(location);
                     // A little above the pill, from its layout position: the bar shrinking while
-                    // scrolling mustn't move the strip or the caption above it.
-                    int stripTop = location[1] + bar.getTop() + Math.round(glass.getPill().top) - dp(REELS_STRIP_ABOVE_PILL_DP);
-                    reelsBlur.onPreDraw(on, slidOff ? -1 : stripTop);
+                    // scrolling mustn't move the strip or the caption above it. That room is for
+                    // the glass bar's frost under the caption. The solid bar's strip is only a
+                    // shade, so its caption and seek bar stay where stock Reels has them, right
+                    // on top of the bar, instead of floating a strip's height above the pill.
+                    int barTop = location[1] + bar.getTop();
+                    int stripTop = solid ? barTop
+                            : barTop + Math.round(glass.getPill().top) - dp(REELS_STRIP_ABOVE_PILL_DP);
+                    reelsBlur.onPreDraw(on, solid, slidOff ? -1 : stripTop);
                     // The bar goes with the reel's own UI while the reel is small above a sheet.
                     float alpha = 1f - reelsBlur.smallReel();
                     if (bar.getAlpha() != alpha) bar.setAlpha(alpha);
@@ -278,10 +475,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     android.util.Log.e(LiquidGlassNavBarPatch.TAG, "Disabling the sheet inset fill", t);
                 }
             }
-            if (bar.getVisibility() == View.VISIBLE && !preview && !solid) {
+            if (bar.getVisibility() == View.VISIBLE && !preview && !solid && live) {
                 glass.getPill().round(sampleRect);
                 sampler.maybeSample(sampleRect, dp(20));
+                // These samples copy the frame before this one: one more once it has settled.
+                sampleSoon();
             }
+            // A size or margin changed: the frames after it may still move things.
+            if (relaidOut && !preview) forceFrames(WAKE_FRAMES);
         } catch (Throwable t) {
             bar.getViewTreeObserver().removeOnPreDrawListener(this);
             android.util.Log.e(LiquidGlassNavBarPatch.TAG, "Disabling liquid glass", t);
@@ -289,7 +490,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         // A frame drawn now would still show the old layout: the reel's video blanks and the
         // feed and reel swap back and forth while it opens or closes. Skip it and draw once the
         // new layout is in. The cap keeps a fight with Instagram from stalling drawing.
-        if (relaidOut && skippedFrames < MAX_SKIPPED_FRAMES) {
+        // A preview has no video to blank: it draws every frame, which keeps a slider being
+        // dragged in step with the finger.
+        if (relaidOut && !preview && skippedFrames < MAX_SKIPPED_FRAMES) {
             skippedFrames++;
             return false;
         }
@@ -297,7 +500,56 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         return true;
     }
 
+    /** The state of the views below the bar last frame (see {@link #contentChanged}). */
+    private long contentState;
+
+    /**
+     * Whether what the glass shows may have changed since the last frame: a view below the bar
+     * (the pages) was invalidated, scrolled or moved, or one came or went, or the bar itself
+     * moved. Their positions and looks are compared too, as changing them doesn't mark the view
+     * itself dirty. The frosted headers' pages count as well.
+     */
+    private boolean contentChanged() {
+        ViewGroup parent = (ViewGroup) bar.getParent();
+        int barIndex = parent.indexOfChild(bar);
+        boolean changed = false;
+        long state = barIndex;
+        for (int i = 0; i < barIndex; i++) {
+            View child = parent.getChildAt(i);
+            if (child == shadow || child instanceof EdgeBlurView) continue;
+            if (child.isDirty()) changed = true;
+            state = state * 31 + System.identityHashCode(child);
+            state = state * 31 + child.getVisibility();
+            state = state * 31 + child.getLeft();
+            state = state * 31 + child.getTop();
+            state = state * 31 + child.getRight();
+            state = state * 31 + child.getBottom();
+            state = state * 31 + Float.floatToIntBits(child.getTranslationX());
+            state = state * 31 + Float.floatToIntBits(child.getTranslationY());
+            state = state * 31 + Float.floatToIntBits(child.getAlpha());
+            state = state * 31 + Float.floatToIntBits(child.getScaleX());
+            state = state * 31 + Float.floatToIntBits(child.getScaleY());
+        }
+        // The bar moved over what's behind it (slid away by another patch, say): what shows through
+        // it is somewhere else now.
+        state = state * 31 + bar.getLeft();
+        state = state * 31 + bar.getTop();
+        state = state * 31 + Float.floatToIntBits(bar.getTranslationX());
+        state = state * 31 + Float.floatToIntBits(bar.getTranslationY());
+        if (state != contentState) {
+            contentState = state;
+            changed = true;
+        }
+        if (!changed && headerBlur != null && headerBlur.pagesDirty()) changed = true;
+        return changed;
+    }
+
     private void enforce() {
+        enforce(true);
+    }
+
+    /** @param live whether what's behind the bar may have changed this frame (see onPreDraw) */
+    private void enforce(boolean live) {
         if (bar.getBackground() != glass) {
             captureForeignBackground();
             bar.setBackground(glass);
@@ -313,7 +565,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         updateSystemBarInsets();
         enforceGeometry();
         enforceContentMargins();
-        enforceEdgeBlurs();
+        enforceEdgeBlurs(live);
         enforceFloating();
     }
 
@@ -326,7 +578,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             // scrolling mustn't move what sits above it); a little into its faint top edge.
             ViewGroup parent = (ViewGroup) bar.getParent();
             parent.getLocationInWindow(location);
-            int top = bottomBlur != null ? bottomBlur.getTop() : bar.getTop() - dp(36);
+            // Only while the blur is shown and laid out: under the solid bar it's always gone,
+            // never laid out, and its top of 0 lifted the stack to the top of the screen.
+            boolean blurLaidOut = bottomBlur != null && bottomBlur.getVisibility() == View.VISIBLE
+                    && bottomBlur.getHeight() > 0;
+            int top = blurLaidOut ? bottomBlur.getTop() : bar.getTop() - dp(36);
             limit = location[1] + top + dp(8);
         }
         if (instants.enforce(limit)) relaidOut = true;
@@ -337,6 +593,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      * window itself already stops there).
      */
     private void updateSystemBarInsets() {
+        // A preview sits inside a page, never on the navigation bar. Moving (a page zooming in)
+        // it can pass near the screen bottom, and unclipping its parents then lets their
+        // scrolling content draw outside them.
+        if (preview) {
+            bottomInset = 0;
+            return;
+        }
         ViewGroup parent = (ViewGroup) bar.getParent();
         android.view.WindowInsets insets = bar.getRootWindowInsets();
         if (insets == null || parent.getHeight() == 0) return;
@@ -363,7 +626,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
     }
 
-    private void enforceEdgeBlurs() {
+    private void enforceEdgeBlurs(boolean live) {
         if (bottomBlur == null) return;
         boolean barShown = bar.getVisibility() == View.VISIBLE && bar.getHeight() > 0;
         boolean dark = isDark();
@@ -379,13 +642,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         // A solid bar has no glass, and no blur along the bottom either.
         NavbarStyle style = styleSource.get();
         // On Reels each reel brings its own strip, which scrolls with it.
-        setShown(bottomBlur, barShown && !style.solid && !style.demoVideoHole && !reelsBlurShown());
+        setShown(bottomBlur, barShown && !style.solid && !style.demoVideoHole && !reelsBlurShown(), live);
     }
 
-    private static void setShown(View v, boolean shown) {
+    private static void setShown(View v, boolean shown, boolean live) {
         int visibility = shown ? View.VISIBLE : View.GONE;
         if (v.getVisibility() != visibility) v.setVisibility(visibility);
-        if (shown) v.invalidate();
+        // Records what's behind it again, like the glass: only while that may have changed.
+        if (shown && live) v.invalidate();
     }
 
     /**
@@ -475,7 +739,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         NavbarStyle style = styleSource.get();
         if (style.version != appliedStyleVersion) {
             appliedStyleVersion = style.version;
-            appliedForWidth = -1;
+            // Only a size or margin needs the padding again. A preview dragging a slider makes a
+            // new version every frame, and a needless relayout would throw that frame away.
+            long geometry = ((long) style.sideMarginDp << 48) ^ ((long) style.tabInsetDp << 32)
+                    ^ ((long) style.bottomGapDp << 16) ^ style.heightDp;
+            if (geometry != appliedGeometry) {
+                appliedGeometry = geometry;
+                appliedForWidth = -1;
+            }
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 // 3dp at the default 50%; the lens stays just above the bar.
                 float elevation = 6f * density * style.shadow;
@@ -549,8 +820,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         appliedForWidth = width;
 
         glass.setPillInsets(padLeft + side, padRight + side, basePadBottom + gap);
-        bar.setPadding(appliedPadLeft, appliedPadTop, appliedPadRight, appliedPadBottom);
-        relaidOut = true;
+        if (bar.getPaddingLeft() != appliedPadLeft || bar.getPaddingTop() != appliedPadTop
+                || bar.getPaddingRight() != appliedPadRight || bar.getPaddingBottom() != appliedPadBottom) {
+            bar.setPadding(appliedPadLeft, appliedPadTop, appliedPadRight, appliedPadBottom);
+            relaidOut = true;
+        }
         bar.invalidateOutline();
     }
 
@@ -610,9 +884,17 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         return extendContent && (!isReelsSelected() || reelsBlurShown());
     }
 
-    /** Reels runs behind the bar with a frosted strip per reel (see ReelsBlur). */
+    /** Reels runs behind the bar, with a strip per reel (see ReelsBlur). */
     private boolean reelsBlurShown() {
-        return reelsBlur != null && !styleSource.get().solid && isReelsSelected();
+        return reelsBlur != null && reelsBehindBar(styleSource.get().solid) && isReelsSelected();
+    }
+
+    /**
+     * Whether Reels may run behind the bar in this style: each style has its own switch for it,
+     * Blur under Reels for the glass bar and Reels behind solid bar for the solid one.
+     */
+    private boolean reelsBehindBar(boolean solid) {
+        return solid ? solidReels : glassReels;
     }
 
     /** False while Instagram hides the bar (gone, collapsed or slid off screen). */

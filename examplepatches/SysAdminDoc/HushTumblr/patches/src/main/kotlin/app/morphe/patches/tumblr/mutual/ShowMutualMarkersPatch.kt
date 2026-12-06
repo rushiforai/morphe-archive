@@ -77,21 +77,21 @@ internal data class MutualPlan(val bind: MutableMethod, val fullBind: MutableMet
 
 internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
     listOf(MUTUAL_BIND, MUTUAL_CLEAR).forEach { requireExtensionHook(PATCH, it) }
-    val bind = mutualMethod(MUTUAL_HEADER, "t2", listOf("Lf3g;", "Lwzn;", "Z", MUTUAL_BLOG, "Z"), "V")
+    val bind = mutualMethod(MUTUAL_HEADER, "t2", listOf("Lgcg;", "Lpao;", "Z", MUTUAL_BLOG, "Z"), "V")
     val body = bind.instructionList()
     requireShape(PATCH, bind.implementation!!.registerCount == 21 && body.size == 128 && bind.implementation!!.tryBlocks.isEmpty()
         && body[1].opcode == Opcode.MOVE_OBJECT_FROM16 && body[1].namedRegisters() == listOf(5, 19)
-        && body[14].methodRef()?.toString() == "$MUTUAL_HEADER->Z0(Lf3g;$MUTUAL_BLOG)$STRING"
+        && body[14].methodRef()?.toString() == "$MUTUAL_HEADER->Z0(Lgcg;$MUTUAL_BLOG)$STRING"
         && body[14].namedRegisters() == listOf(15, 2, 5) && body[15].opcode == Opcode.MOVE_RESULT_OBJECT && body[15].namedRegisters() == listOf(13)
         && body[104].fieldRef()?.toString() == "$MUTUAL_HEADER->K:Landroid/widget/TextView;" && body[104].namedRegisters() == listOf(0, 15)
         && body[105].methodRef()?.toString() == "Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V"
         && body[105].namedRegisters() == listOf(0, 8) && body.subList(2, 106).none { writesRegister(it, 5) }
         && body.subList(16, 106).none { writesRegister(it, 13) }, "the native displayed blog, name span or holder changed")
-    val name = mutualMethod(MUTUAL_HEADER, "Z0", listOf("Lf3g;", MUTUAL_BLOG), STRING).instructionList()
+    val name = mutualMethod(MUTUAL_HEADER, "Z0", listOf("Lgcg;", MUTUAL_BLOG), STRING).instructionList()
     requireShape(PATCH, name.size == 17 && name[4].methodRef()?.toString() == "$MUTUAL_BLOG->P()$STRING",
         "the native displayed-name fallback changed")
     val full = classDefByOrNull(MUTUAL_HEADER)?.methods?.filter { it.name == "S0" && it.returnType == "V" }.orEmpty().only(PATCH, "full post-header bind")
-    requireShape(PATCH, full.implementation?.registerCount == 35 && full.parameterTypes.size == 18 && full.parameterTypes.first() == "Lf3g;"
+    requireShape(PATCH, full.implementation?.registerCount == 35 && full.parameterTypes.size == 18 && full.parameterTypes.first() == "Lgcg;"
         && full.instructionList().size == 297 && full.instructionList()[7].methodRef()?.toString() == "$MUTUAL_HEADER->X1()V",
         "the unconditional post-header recycle boundary changed")
     val detach = mutualMethod(MUTUAL_HEADER, "onDetachedFromWindow", emptyList(), "V")
@@ -99,9 +99,9 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
         && detach.instructionList().first().opcode == Opcode.INVOKE_SUPER, "the native post-header detach boundary changed")
 
     val fresh = mutualMethod(MUTUAL_USER, "<init>", listOf("Lcom/tumblr/rumblr/response/UserInfoResponse;"), "V").instructionList()
-    requireShape(PATCH, fresh.size == 127 && fresh[39].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getBlogs()$LIST"
-        && fresh[41].fieldRef()?.toString() == "$MUTUAL_USER->k:$LIST", "the fresh authenticated account blog list changed")
-    requireField(MUTUAL_USER, "k", LIST, immutable = true)
+    requireShape(PATCH, fresh.size == 130 && fresh[42].methodRef()?.toString() == "Lcom/tumblr/rumblr/model/UserInfo;->getBlogs()$LIST"
+        && fresh[44].fieldRef()?.toString() == "$MUTUAL_USER->l:$LIST", "the fresh authenticated account blog list changed")
+    requireField(MUTUAL_USER, "l", LIST, immutable = true)
     val primary = mutualJsonGetter(MUTUAL_PRIMARY, "primary", "Z")
     requireDirectGetter(primary, "Y", "Z")
     val primaryDefaultMethod = classDefByOrNull(MUTUAL_PRIMARY)?.methods?.filter { it.name == "<init>" && AccessFlags.SYNTHETIC.isSet(it.accessFlags) }
@@ -112,7 +112,7 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
     requireShape(PATCH, primaryDefaultMethod.implementation?.registerCount == 129 && primaryDefaults.size == 283
         && primaryConstructor.implementation?.registerCount == 111 && primaryBody.size == 84
         && primaryConstructor.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } == 60
-        && primaryDefaultMethod.parameterTypes.takeLast(3) == listOf("I", "I", "Lc47;")
+        && primaryDefaultMethod.parameterTypes.takeLast(3) == listOf("I", "I", "Lw77;")
         && primaryBody[12].opcode == Opcode.MOVE_OBJECT_FROM16 && primaryBody[12].namedRegisters() == listOf(0, 50)
         && primaryBody.subList(13, 61).none { writesRegister(it, 0) }
         && primaryBody[59].opcode == Opcode.MOVE_FROM16 && primaryBody[59].namedRegisters() == listOf(1, 95)
@@ -153,7 +153,7 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
     val followerBody = followerConstructor.instructionList()
     requireShape(PATCH, followerDefaultMethod.implementation?.registerCount == 10 && followerDefaults.size == 18
         && followerConstructor.implementation?.registerCount == 7 && followerBody.size == 7
-        && followerDefaultMethod.parameterTypes == followerConstructor.parameterTypes + listOf("I", "Lc47;")
+        && followerDefaultMethod.parameterTypes == followerConstructor.parameterTypes + listOf("I", "Lw77;")
         && followerBody[4].opcode == Opcode.IPUT_BOOLEAN && followerBody[4].namedRegisters() == listOf(5, 0)
         && followerBody[4].fieldRef()?.toString() == "$MUTUAL_FOLLOWER->isFollowing:Z"
         && followerDefaults[10].opcode == Opcode.AND_INT_LIT8 && followerDefaults[10].namedRegisters() == listOf(9, 8)
@@ -191,21 +191,21 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
         && listOf(get, getNext).all { method -> method.parameters[1].annotations.any { it.type == "Lretrofit2/http/Query;"
             && it.elements.any { e -> e.name == "value" && (e.value as? StringEncodedValue)?.value == "fields[blogs]" } } },
         "the native follower reads are no longer scoped GET requests")
-    val original = mutualMethod("Lcom/tumblr/ui/fragment/FollowerFragment;", "e5", emptyList(), CALL).instructionList()
+    val original = mutualMethod("Lcom/tumblr/ui/fragment/FollowerFragment;", "f5", emptyList(), CALL).instructionList()
     val fields = original.getOrNull(13)?.stringRef()
     requireShape(PATCH, original.size == 18 && original[9].stringRef() == ".tumblr.com"
         && original[14].methodRef()?.toString() == get.toString() && fields != null && "uuid" in fields.split(','), "the native primary-domain follower request changed")
     requireShape(PATCH, mutualMethod("Lcom/tumblr/CoreApp;", "X", emptyList(), MUTUAL_SERVICE).isStatic(), "the native authenticated service getter changed")
-    listOf("execute" to RESPONSE, "timeout" to "Li1m;", "cancel" to "V").forEach { (method, result) ->
+    listOf("execute" to RESPONSE, "timeout" to "Lhbm;", "cancel" to "V").forEach { (method, result) ->
         val declared = mutualMethod(CALL, method, emptyList(), result)
         requireShape(PATCH, AccessFlags.ABSTRACT.isSet(declared.accessFlags), "the native Retrofit call interface changed")
     }
-    mutualMethod("Li1m;", "timeout", listOf("J", "Ljava/util/concurrent/TimeUnit;"), "Li1m;")
+    mutualMethod("Lhbm;", "timeout", listOf("J", "Ljava/util/concurrent/TimeUnit;"), "Lhbm;")
     mutualMethod(RESPONSE, "isSuccessful", emptyList(), "Z"); mutualMethod(RESPONSE, "body", emptyList(), OBJECT)
 
     val bridges = listOf(
         mutualBridge(MUTUAL_HEADER, "HushMutualHeader", listOf("hushMutualNameView" to (OBJECT to "iget-object v0, p0, $MUTUAL_HEADER->K:Landroid/widget/TextView;\nreturn-object v0"))),
-        mutualBridge(MUTUAL_USER, "HushMutualAccount", listOf("hushMutualBlogs" to (LIST to "iget-object v0, p0, $MUTUAL_USER->k:$LIST\nreturn-object v0"))),
+        mutualBridge(MUTUAL_USER, "HushMutualAccount", listOf("hushMutualBlogs" to (LIST to "iget-object v0, p0, $MUTUAL_USER->l:$LIST\nreturn-object v0"))),
         mutualBridge(MUTUAL_PRIMARY, "HushPrimaryBlog", listOf("hushMutualPrimary" to ("Z" to getter(primary, "Z")))),
         mutualBridge(MUTUAL_SHORT, "HushMutualBlog", listOf("hushMutualName" to (STRING to getter(shortName, STRING)), "hushMutualUuid" to (STRING to getter(shortUuid, STRING)))),
         mutualBridge(MUTUAL_BLOG, "HushMutualBlog", listOf("hushMutualName" to (STRING to getter("$MUTUAL_BLOG->P()$STRING", STRING)), "hushMutualUuid" to (STRING to getter("$MUTUAL_BLOG->t0()$STRING", STRING)))),
@@ -230,10 +230,10 @@ internal fun BytecodePatchContext.resolveMutualMarkers(): MutualPlan {
         replacement(mutualMethod(MUTUAL_SOURCE, "execute", listOf(OBJECT, "J"), OBJECT), 8, """
             move-object v0, p1
             check-cast v0, $CALL
-            invoke-interface { v0 }, $CALL->timeout()Li1m;
+            invoke-interface { v0 }, $CALL->timeout()Lhbm;
             move-result-object v1
             sget-object v2, Ljava/util/concurrent/TimeUnit;->MILLISECONDS:Ljava/util/concurrent/TimeUnit;
-            invoke-virtual { v1, p2, p3, v2 }, Li1m;->timeout(JLjava/util/concurrent/TimeUnit;)Li1m;
+            invoke-virtual { v1, p2, p3, v2 }, Lhbm;->timeout(JLjava/util/concurrent/TimeUnit;)Lhbm;
             invoke-interface { v0 }, $CALL->execute()$RESPONSE
             move-result-object v1
             invoke-virtual { v1 }, $RESPONSE->isSuccessful()Z
@@ -282,7 +282,7 @@ private fun BytecodePatchContext.requireDirectGetter(descriptor: String, field: 
         && body[1].namedRegisters() == listOf(0), "$descriptor direct getter changed")
 }
 private fun BytecodePatchContext.mutualJsonGetter(owner: String, key: String, result: String): String {
-    val writer = mutualMethod(owner.removeSuffix(";") + "JsonAdapter;", "toJson", listOf("Lkdb;", OBJECT), "V").instructionList()
+    val writer = mutualMethod(owner.removeSuffix(";") + "JsonAdapter;", "toJson", listOf("Lqib;", OBJECT), "V").instructionList()
     val at = writer.indexOfFirst { it.stringRef() == key }
     requireShape(PATCH, at >= 0, "$owner JSON key $key is missing")
     val getter = writer.drop(at + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull {

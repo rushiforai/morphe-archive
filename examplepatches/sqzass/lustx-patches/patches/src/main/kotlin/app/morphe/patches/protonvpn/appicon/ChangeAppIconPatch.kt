@@ -8,9 +8,10 @@ package app.morphe.patches.protonvpn.appicon
 import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.imageOption
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.protonvpn.shared.PROTON_VPN
 import app.morphe.patches.protonvpn.shared.PROTON_VPN_FOSS
@@ -31,7 +32,7 @@ private const val REAL_APP_NAME = "Proton VPN"
 private val SPOOFED_SLOTS = listOf("calculator", "notes", "weather")
 
 @Suppress("unused")
-val changeAppIconPatch = resourcePatch(
+val changeAppIconPatch = patch(
     name = "Change App Icon",
     description = "Custom PNG icons + labels for the spoofed Calculator / Notes / Weather slots. " +
         "Real Proton logos are never touched.",

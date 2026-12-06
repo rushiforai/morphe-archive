@@ -33,8 +33,8 @@ final class HeaderGlass {
         void draw(Canvas canvas);
     }
 
-    /** Four drops (this one and up to three neighbours), a tint, lift, the scalars and the light. */
-    static final int UNIFORMS = 32;
+    /** Four drops (this one and up to three neighbours), a tint, lift, the scalars, the light and the rim light. */
+    static final int UNIFORMS = 33;
 
     private static final String[] DROP_NAMES = {"s0", "s1", "s2", "s3"};
 
@@ -60,6 +60,7 @@ final class HeaderGlass {
             "uniform float2 light;\n" +    // unit direction towards the light, in screen axes
             "uniform float4 glint;\n" +    // tilt glint: anchor x, y from the drop center (px), sigma (px), peak (0 = off)
             "uniform float2 glintOpp;\n" + // the weaker glint opposite it
+            "uniform float rimLight;\n" +  // how bright the rim's light is, 1 as it always was
 
             "float drop(float2 p, float4 s) {\n" +
             "  return s.z <= 0.5 ? 10000.0 : length(p - s.xy) - s.z;\n" +
@@ -145,7 +146,7 @@ final class HeaderGlass {
             "  float rim = smoothstep(0.25, 1.0, t);\n" +
             "  float facing = dot(n, light);\n" +
             "  float spec = pow(max(facing, 0.0), 3.0) + 0.55 * pow(max(-facing, 0.0), 3.0);\n" +
-            "  half glow = half(rim * (0.05 + 0.04 * press) + rim * rim * pow(max(facing, 0.0), 4.0) * 0.08);\n" +
+            "  half glow = half((rim * (0.05 + 0.04 * press) + rim * rim * pow(max(facing, 0.0), 4.0) * 0.08) * rimLight);\n" +
             "  col.rgb += glow * w;\n" +
             "  col.a += glow * (1.0 - col.a);\n" +
             "  float edge = 1.0 - smoothstep(0.0, 1.0 * dp, -d);\n" +
@@ -155,7 +156,7 @@ final class HeaderGlass {
             "  float2 gb = p - glintOpp;\n" +
             "  float gk = -0.5 / max(glint.z * glint.z, 1.0);\n" +
             "  float g = exp(dot(ga, ga) * gk) + 0.35 * exp(dot(gb, gb) * gk);\n" +
-            "  half shine = half(edge * (0.03 + 0.35 * spec) + rim * g * glint.w);\n" +
+            "  half shine = half((edge * (0.03 + 0.35 * spec) + rim * g * glint.w) * rimLight);\n" +
             "  col.rgb += shine * w;\n" +
             "  col.a += shine * (1.0 - col.a);\n" +
 
@@ -179,10 +180,37 @@ final class HeaderGlass {
     private final float[] glintAt = new float[5];
     private final float[] nx = new float[3], ny = new float[3], nr = new float[3], np = new float[3];
 
+    /** The header's Frost, Milk and Rim light (see GlassLook), and the GlassLook version they're from. */
+    private float frost = 1f;
+    float milk = 1f, rim = 1f;
+    private int lookVersion;
+
     HeaderGlass(float density, Backdrop backdrop, ArrayList<GlassButtonDrawable> drops) {
         this.density = density;
         this.backdrop = backdrop;
         this.drops = drops;
+        readLook();
+    }
+
+    /** Reads the look again if GlassLook changed since: a cheap int compare otherwise. */
+    void syncLook() {
+        if (lookVersion != GlassLook.version()) readLook();
+    }
+
+    /**
+     * Reads the header's Frost, Milk and Rim light. Milk and Rim light reach the shader with the
+     * uniforms; the blur is only made again when Frost changed.
+     */
+    private void readLook() {
+        lookVersion = GlassLook.version();
+        float f = GlassLook.frost(GlassLook.HEADER);
+        milk = GlassLook.milk(GlassLook.HEADER);
+        rim = GlassLook.rim(GlassLook.HEADER);
+        if (f != frost) {
+            frost = f;
+            blur = null;
+            for (int i = 0; i < drops.size(); i++) drops.get(i).uniformsSet = false;
+        }
     }
 
     /**
@@ -226,6 +254,7 @@ final class HeaderGlass {
     boolean draw(Canvas canvas, GlassButtonDrawable self) {
         float r = self.diameter / 2f;
         if (r < 1f || !ensureBackdrop()) return false;
+        syncLook();
         Rect b = self.getBounds();
         float si = Math.max(0.5f, self.scaleValue());
         float k = 8f * density, kPress = 9f * density;
@@ -257,16 +286,17 @@ final class HeaderGlass {
         Arrays.fill(u, 0f);
         put(u, 0, c, c, r, clamp01(self.press.value));
         for (int i = 0; i < n; i++) put(u, 4 * (i + 1), c + nx[i], c + ny[i], nr[i], np[i]);
+        float tint = Math.min(1f, 0.80f * milk);
         if (self.dark) {
-            put(u, 16, 0.24f, 0.24f, 0.26f, 0.80f);
+            put(u, 16, 0.24f, 0.24f, 0.26f, tint);
             u[20] = 1.0f;
             u[21] = 0.03f;
             u[22] = 0f;
         } else {
-            put(u, 16, 1f, 1f, 1f, 0.80f);
+            put(u, 16, 1f, 1f, 1f, tint);
             u[20] = 1.08f;
             u[21] = 0.025f;
-            u[22] = 0.08f;
+            u[22] = Math.min(1f, 0.08f * rim);
         }
         u[23] = clamp01(self.reveal);
         boolean tilt = NavbarStyle.get().tiltLight;
@@ -283,6 +313,7 @@ final class HeaderGlass {
         } else {
             u[28] = 1f;
         }
+        u[32] = rim;
 
         if (self.node == null) {
             self.node = new RenderNode("HeaderGlassButton");
@@ -293,10 +324,10 @@ final class HeaderGlass {
             self.shader.setFloatUniform("bezel", 8f * density);
             self.shader.setFloatUniform("strength", strength);
             self.shader.setFloatUniform("dp", density);
-            if (blur == null) {
-                float radius = 9f * density;
-                blur = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP);
-            }
+        }
+        if (blur == null) {
+            float radius = 9f * frost * density;
+            blur = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP);
         }
         // Only a change of what the shader is given needs a new effect.
         if (!self.uniformsSet || !Arrays.equals(u, self.lastUniforms)) {
@@ -309,6 +340,7 @@ final class HeaderGlass {
             s.setFloatUniform("light", u[24], u[25]);
             s.setFloatUniform("glint", u[26], u[27], u[28], u[29]);
             s.setFloatUniform("glintOpp", u[30], u[31]);
+            s.setFloatUniform("rimLight", u[32]);
             // Blur first, then the lens.
             self.effect = RenderEffect.createChainEffect(
                     RenderEffect.createRuntimeShaderEffect(s, "content"), blur);

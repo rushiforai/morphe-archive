@@ -161,7 +161,7 @@ sourceSets["test"].java.srcDir(project(":extensions:extension").file("src/test/j
 tasks.named<JavaCompile>("compileTestJava") {
     options.release.set(11)
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/glass") {
-        include("GlassSpring.java", "GlassPlayerGesture.java", "GlassPlayerMorph.java")
+        include("GlassSpring.java", "GlassPlayerGesture.java", "GlassPlayerMorph.java", "GlassTabletPolicy.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/library") {
         include("LibraryBackup.java", "LibraryImportPlan.java", "LibraryFailure.java", "DaapCodec.java",
@@ -172,8 +172,11 @@ tasks.named<JavaCompile>("compileTestJava") {
         include("LrclibModels.java", "LrclibMatcher.java", "LrclibParser.java", "LrclibApiClient.java",
             "LocalLrcParser.java", "LocalLrcMatcher.java", "LyricsLrcExporter.java",
             "OfficialLyricsTtml.java", "LyricsEditTtml.java", "LyricsEditorModel.java", "LyricsInterludes.java",
-            "LyricsFeatures.java", "TimedPronunciation.java", "LyricsScrollHost.java", "LyricsScrollSyncPolicy.java",
-            "LyricsPillVisibilityPolicy.java")
+            "LyricsFeatures.java", "LyricsBlurPolicy.java", "TimedPronunciation.java", "LyricsScrollHost.java",
+            "LyricsScrollSyncPolicy.java", "LyricsPillVisibilityPolicy.java")
+    })
+    source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/tablet") {
+        include("SplitControlsPolicy.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/font") {
         include("FontInspector.java")
@@ -181,8 +184,11 @@ tasks.named<JavaCompile>("compileTestJava") {
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/playlist") {
         include("ClassicPlaylistArtwork.java")
     })
+    source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/replay") {
+        include("ReplayBundleRewriter.java")
+    })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/quality") {
-        include("AudioQualityModels.java", "UsbAudioDescriptorParser.java", "Uac2Clock.java")
+        include("AudioQualityModels.java", "UsbAudioDescriptorParser.java", "Uac2Clock.java", "UsbDirectLifecyclePolicy.java")
     })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/twitter/spaces/mute") {
         include("SpaceLocalMuteLogic.java")

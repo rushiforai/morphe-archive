@@ -91,6 +91,17 @@ def clean_cmu(lo: str, bn: str) -> str:
     if lo.startswith("exp") and s.startswith("ইক্স্প"):
         s = "এক্সপ" + s[6:]
     s = s.replace("ির্লি", "িয়ারলি").replace("াইঅন্ট", "ায়েন্ট").replace("ন্চওয়", "নচুয়া")
+    if any(g in lo for g in ("ear", "eer", "ier")):
+        s = s.replace("ির্স", "িয়ারস").replace("ির্ড", "িয়ার্ড").replace("ির্ল", "িয়ার্ল")
+    if lo.endswith("ed") and len(s) >= 3:
+        for bad_ed, good_ed in (
+            ("শট", "শড"), ("চট", "চড"), ("ফট", "ফড"), ("সট", "সড"),
+            ("পট", "পড"), ("কট", "কড"), ("ক্সট", "ক্সড"), ("ষ্ট", "শড"),
+            ("শ্ট", "শড"), ("চ্ট", "চড"), ("ফ্ট", "ফড"), ("স্ট", "সড"),
+        ):
+            if s.endswith(bad_ed) and not lo.endswith(("sted", "fted", "cted", "pted")):
+                s = s[:-len(bad_ed)] + good_ed
+                break
     if lo.endswith("body") and s.endswith("বোডি"):
         s = s[:-4] + "বডি"
     if lo.endswith("one") and s.endswith("ওয়ন"):
@@ -128,7 +139,7 @@ def clean_cmu(lo: str, bn: str) -> str:
     if (lo.endswith("s") and not lo.endswith(("ss", "se", "ze", "ge", "ges", "ays", "eys", "oys"))
             and s.endswith("র্জ") and len(s) >= 3):
         s = s[:-1] + "স"
-    if (lo.endswith("s") and not lo.endswith(("ss", "se", "ze", "ge", "ges", "ays", "eys", "oys"))
+    if (lo.endswith("s") and not lo.endswith(("ss", "se", "ze", "ge", "ges", "zes", "ses", "ays", "eys", "oys", "ies"))
             and s.endswith("জ") and len(s) >= 2 and s[-2] in "ডংনমলবগরভদটকপ"):
         s = s[:-1] + "স"
     if lo.startswith("number") and "নামবার" in s:
@@ -269,10 +280,69 @@ def main():
             return "V"
         return c
 
+    def bn_consonant_skeleton(s: str) -> str:
+        s = unicodedata.normalize("NFC", s)
+        s = s.replace("\u09a1\u09bc", "র").replace("\u09dc", "র").replace("\u09a2\u09bc", "র").replace("\u09dd", "র")
+        s = s.replace("\u09af\u09bc", "")
+        out = []
+        for ch in s:
+            if ch in "কখ":
+                out.append("K")
+            elif ch in "গঘ":
+                out.append("G")
+            elif ch in "চছ":
+                out.append("C")
+            elif ch in "জঝয":
+                out.append("J")
+            elif ch in "টঠতথৎ":
+                out.append("T")
+            elif ch in "ডঢদধ":
+                out.append("D")
+            elif ch in "পফ":
+                out.append("P")
+            elif ch in "বভ":
+                out.append("B")
+            elif ch in "নণঙং":
+                out.append("N")
+            elif ch == "ম":
+                out.append("M")
+            elif ch == "র":
+                out.append("R")
+            elif ch == "ল":
+                out.append("L")
+            elif ch in "শষস":
+                out.append("S")
+            elif ch == "হ":
+                out.append("H")
+        return "".join(out)
+
+    def _levenshtein(a: str, b: str) -> int:
+        if a == b:
+            return 0
+        if not a:
+            return len(b)
+        if not b:
+            return len(a)
+        prev = list(range(len(b) + 1))
+        for i, ca in enumerate(a, 1):
+            curr = [i] + [0] * len(b)
+            for j, cb in enumerate(b, 1):
+                curr[j] = min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (0 if ca == cb else 1))
+            prev = curr
+        return prev[-1]
+
+    # Top native Bengali words that Aksharantar frequently substitutes semantically for English inputs
+    _NATIVE_BN_HIJACK_BLOCK = frozenset({
+        "গত", "মত", "এটি", "এসে", "ফেলে", "গেল", "কাজ", "জানেন", "ব্যবহার", "আগ্রহী",
+        "গণ", "ভায়া", "বহির্গত", "সাইফ", "নেড", "রউফ", "লগিং", "আমার", "তোমার",
+        "করে", "হবে", "আছে", "ছিল", "থেকে", "জন্য", "কিছু", "কিন্তু", "তাই", "এখন",
+        "বারি", "জর্জ", "ডিন", "সাব", "নেম",
+    })
+
     def score_en(en: str, nat: str, raw_wt: int, cmu_cand: str | None) -> int:
         s = raw_wt * 10
         # Small tie-breaker only (large bonuses caused Bengali homographs like ঠেসে/বলল/বেশী/একই to hijack English words!)
-        if nat in valid_bn:
+        if nat in valid_bn and bn_rank.get(nat, 999999) > 5000:
             s += 5
         # Strict phonetic sanity against English spelling & CMUdict pronunciation
         if en.startswith("th") and nat[0] in ("ট", "ঠ", "ড", "ঢ"):
@@ -291,15 +361,43 @@ def main():
         # Reject Bengali chandrabindu (ঁ) in English loanwords (e.g. সূঁচ, হাঁফ, তাঁর)
         if "\u0981" in nat:
             s -= 100
-        # Cross-check initial consonant group against CMUdict when available (kills translations like will->বলল, each->একই, who->ভিওএ)
+        # Cross-check initial consonant group AND full consonant skeleton against CMUdict
+        # (kills Aksharantar translations/garbles like get->গত, said->সাইফ, agree->আগ্রহী, genuine->জানেন, brought->বহির্গত)
         if cmu_cand:
             g_nat = bn_init_group(nat)
             g_cmu = bn_init_group(cmu_cand)
             if g_nat != g_cmu:
-                # Allow H<->V for wh-/h- words (what->হোয়াট/ওয়াট) and C<->S for soft c/s
                 allowed = ({g_nat, g_cmu} in ({"H", "V"}, {"C", "S"}))
                 if not allowed:
-                    s -= 130
+                    s -= 150
+            sk_nat = bn_consonant_skeleton(nat)
+            sk_cmu = bn_consonant_skeleton(cmu_cand)
+            sk_dist = _levenshtein(sk_nat, sk_cmu)
+            if sk_dist == 0:
+                s += 15
+            elif sk_dist == 1 and len(sk_cmu) >= 3:
+                s -= 15
+            else:
+                s -= 220
+            # Systemic dental-vs-retroflex guard: English /t/,/d/ are retroflex ট/ড in Bengali loanwords,
+            # never dental ত/দ (except English "th"). Kills tools->তুলস, goods->গুদস, donors->দোনরস, rafting->রাফতিং, etc.
+            if "th" not in en:
+                nat_dental = sum(1 for ch in nat if ch in "তদৎ")
+                cmu_dental = sum(1 for ch in cmu_cand if ch in "তদৎ")
+                if nat_dental > cmu_dental:
+                    s -= 200
+            # Systemic -er Bengali genitive hijack guard (kills deeper->দ্বীপের, parser->পার্শ্বের, sober->শবের, shorter->শর্তের, chaser->চাষের)
+            if en.endswith("er") and nat.endswith("ের") and not cmu_cand.endswith("ের"):
+                s -= 220
+            # Reject top-500 native Bengali words diverging from CMUdict (kills key->কে, teen->তিন, aka->একা, gunn->জন, hao->হও)
+            if nat != cmu_cand and bn_rank.get(nat, 999999) <= 500 and (sk_dist >= 1 or _levenshtein(nat, cmu_cand) >= 2):
+                s -= 220
+            # Reject top-5000 native Bengali words hijacking English loanwords when diverging from CMUdict
+            elif nat != cmu_cand and (nat in _NATIVE_BN_HIJACK_BLOCK or bn_rank.get(nat, 999999) <= 5000):
+                if _levenshtein(nat, cmu_cand) >= 2 or sk_dist >= 1:
+                    s -= 220
+        elif nat in _NATIVE_BN_HIJACK_BLOCK:
+            s -= 220
         # Morphological integrity: reject dropped/extra suffixes
         if not en.endswith("s") and (nat.endswith("স") or nat.endswith("সেস") or nat.endswith("গুলো")):
             if not en.endswith(("ce", "se", "ss", "x", "sh", "ch", "us", "is", "as", "os")):
@@ -366,6 +464,7 @@ def main():
                 "nom", "rom", "som", "tom", "bor", "cor", "dor", "gor", "hor", "jor", "kor",
                 "mor", "nor", "por", "sor", "tor", "age", "ore", "hobe", "ache",
                 "mas", "doi", "dei", "kara", "nie",
+                "ei", "oi", "ni", "koto", "asa", "jana", "mara", "bos", "hao", "qi", "amor", "neu",
                 "chilo", "koro", "bolo", "cholo", "dekho", "shono", "khao", "jao", "dao", "nao"}
 
     loan_final = {}
@@ -480,7 +579,188 @@ def main():
         "heatsink": "হিটসিংক",
         "firewire": "ফায়ারওয়্যার",
         "directx": "ডাইরেক্টএক্স",
+        # Verified fixes for previously polluted Aksharantar / CMUdict entries
+        "get": "গেট",
+        "said": "সেইড",
+        "need": "নিড",
+        "needs": "নিডস",
+        "push": "পুশ",
+        "pushed": "পুশড",
+        "agree": "অ্যাগ্রি",
+        "agreed": "অ্যাগ্রিড",
+        "buy": "বাই",
+        "brought": "ব্রট",
+        "genuine": "জেনুইন",
+        "gone": "গন",
+        "rough": "রাফ",
+        "eighty": "এইটি",
+        "met": "মেট",
+        "meta": "মেটা",
+        "login": "লগইন",
+        "logout": "লগআউট",
+        "signin": "সাইনইন",
+        "signup": "সাইনআপ",
+        "cause": "কজ",
+        "essay": "এসেই",
+        "flee": "ফ্লি",
+        "gale": "গেইল",
+        "behaviour": "বিহেভিয়ার",
+        "behavior": "বিহেভিয়ার",
+        "appears": "অ্যাপিয়ারস",
+        "appear": "অ্যাপিয়ার",
+        "cleared": "ক্লিয়ার্ড",
+        "crashed": "ক্র্যাশড",
+        "cached": "ক্যাশড",
+        "gboard": "জিবোর্ড",
+        "ready": "রেডি",
+        "neural": "নিউরাল",
+        "draw": "ড্র",
+        "launch": "লঞ্চ",
+        "bundle": "বান্ডল",
+        "active": "অ্যাক্টিভ",
+        "service": "সার্ভিস",
+        "widget": "উইজেট",
+        "quick": "কুইক",
+        "unique": "ইউনিক",
+        "embed": "এমবেড",
+        "align": "অ্যালাইন",
+        "codes": "কোডস",
+        "bytes": "বাইটস",
+        "files": "ফাইলস",
+        "coder": "কোডার",
+        "careful": "কেয়ারফুল",
+        "pagination": "প্যাজিনেশন",
+        # Verified fixes for top-500 Bengali collisions & voiced vowel+/z/ words
+        "was": "ওয়াজ",
+        "has": "হ্যাজ",
+        "does": "ডাজ",
+        "goes": "গোজ",
+        "says": "সেজ",
+        "days": "ডেজ",
+        "ways": "ওয়েজ",
+        "pays": "পেজ",
+        "shows": "শোজ",
+        "knows": "নোজ",
+        "shoes": "শুজ",
+        "key": "কি",
+        "array": "অ্যারে",
+        "arrays": "অ্যারেস",
+        "pour": "পোর",
+        "teen": "টিন",
+        "cain": "কেইন",
+        "cane": "কেইন",
+        "kane": "কেইন",
+        "corps": "কোর",
+        "cory": "কোরি",
+        "gunn": "গান",
+        "niche": "নিশ",
+        "aka": "একেএ",
+        "mane": "মেইন",
+        "hobo": "হোবো",
+        # Audited Aksharantar/CMUdict hijacks & vowel/dental corruptions (#22)
+        "seeks": "সিক্স",
+        "treaty": "ট্রিটি",
+        "cynical": "সিনিক্যাল",
+        "defeat": "ডিফিট",
+        "deeper": "ডিপার",
+        "barber": "বার্বার",
+        "parser": "পার্সার",
+        "sober": "সোবার",
+        "shit": "শিট",
+        "shorter": "শর্টার",
+        "toil": "টয়েল",
+        "chaser": "চেসার",
+        "sake": "সেক",
+        "omit": "ওমিট",
+        "pet": "পেট",
+        "bed": "বেড",
+        "hit": "হিট",
+        "id": "আইডি",
+        "ditto": "ডিটো",
+        "deep": "ডিপ",
+        "dip": "ডিপ",
+        "storey": "স্টোরি",
+        "moto": "মোটো",
+        "seo": "এসইও",
+        "uk": "ইউকে",
+        "messiah": "মেসায়া",
+        "fife": "ফাইফ",
+        "mana": "মানা",
+        "cross": "ক্রস",
+        "tree": "ট্রি",
+        "spree": "স্প্রি",
+        "tools": "টুলস",
+        "trash": "ট্র্যাশ",
+        "trio": "ট্রিও",
+        "past": "পাস্ট",
+        "pasta": "পাস্তা",
+        "stack": "স্ট্যাক",
+        "grass": "গ্রাস",
+        "sort": "সর্ট",
+        "sock": "সক",
+        "suit": "সুট",
+        "farm": "ফার্ম",
+        "pharma": "ফার্মা",
+        "held": "হেল্ড",
+        "flute": "ফ্লুট",
+        "lane": "লেইন",
+        "scare": "স্কেয়ার",
+        "scared": "স্কেয়ার্ড",
+        "tame": "টেইম",
+        "tome": "টোম",
+        "feast": "ফিস্ট",
+        "lease": "লিজ",
+        "crap": "ক্র্যাপ",
+        "rookie": "রুকি",
+        "spook": "স্পুক",
+        "jeez": "জিজ",
+        "redeem": "রিডিম",
+        "misty": "মিস্টি",
+        "rot": "রট",
+        "goods": "গুডস",
+        "material": "মেটিরিয়াল",
+        "subscribed": "সাবস্ক্রাইবড",
+        "tariffs": "ট্যারিফস",
+        "donors": "ডোনারস",
+        "elevated": "এলিভেটেড",
+        "grinding": "গ্রাইন্ডিং",
+        "affordable": "অ্যাফোর্ডেবল",
+        "rafting": "রাফটিং",
+        "ruined": "রুইন্ড",
+        "shady": "শেডি",
+        "licensee": "লাইসেন্সি",
+        "perfect": "পারফেক্ট",
+        "if": "ইফ",
+        "save": "সেভ",
+        "saved": "সেভড",
+        "saving": "সেভিং",
+        "git": "গিট",
+        "repo": "রেপো",
+        "standup": "স্ট্যান্ডআপ",
+        "append": "অ্যাপেন্ড",
+        "mobile": "মোবাইল",
+        "bake": "বেক",
+        "bits": "বিটস",
+        "bets": "বেটস",
+        "aims": "এইমস",
+        "pea": "পি",
+        "ions": "আয়নস",
+        "ifs": "ইফস",
+        "unable": "আনএবল",
+        "equation": "ইকুয়েশন",
     }
+    gpu_tsv = REPO / "data/loanspell/gpu_audited_loans.tsv"
+    if gpu_tsv.is_file():
+        gpu_applied = 0
+        for line in gpu_tsv.read_text(encoding="utf-8").splitlines():
+            parts = line.split("\t")
+            if len(parts) == 2:
+                ek = parts[0].strip().lower()
+                bv = unicodedata.normalize("NFC", parts[1].strip())
+                if ek and ek.isascii() and ek.isalpha() and ek not in bn_block and is_clean_bn(bv) and "-" not in bv:
+                    loan_final[ek] = bv
+                    gpu_applied += 1
+        print(f"Applied GPU-audited loanword overrides: {gpu_applied}", flush=True)
     loan_final.update(LOAN_OVERRIDES)
 
     print(f"Loanword table built: total={len(loan_final)} (Aksharantar={ak_used}, CleanedCMU={cmu_used})", flush=True)
@@ -502,7 +782,7 @@ def main():
 
     banglish_scored = []
     for rom, cnt in ak_raw.items():
-        if len(rom) < 2 or rom in en_dict or (rom in en_rank and en_rank[rom] <= 18000):
+        if len(rom) < 2 or rom in en_dict or rom in LOAN_OVERRIDES or (rom in en_rank and en_rank[rom] <= 18000):
             continue
         expected_init = ROM_INIT_GROUPS.get(rom[0])
         has_plain_r = "r" in rom and "rh" not in rom and "d" not in rom
@@ -532,6 +812,19 @@ def main():
             if n.endswith("তে") and not rom.endswith(("te", "t", "ta", "ti", "to")):
                 continue
             if n.endswith("কাল") and not rom.endswith(("kal", "kaal")):
+                continue
+            # Verbal person/tense consistency guards (kills diyechi->দিয়েছে, korechi->করেছে, korbo->করবে, etc.)
+            if rom.endswith(("chi", "chhi", "si", "shi")) and n.endswith(("ছে", "ছেন", "ছো", "চে", "চেন", "চো")):
+                continue
+            if rom.endswith(("che", "chhe", "se", "she")) and n.endswith(("ছি", "ছো", "ছেন", "চি", "চো")):
+                continue
+            if rom.endswith(("cho", "chho", "so", "sho")) and n.endswith(("ছি", "ছে", "ছেন")):
+                continue
+            if rom.endswith(("lam", "ilam")) and not n.endswith("লাম"):
+                continue
+            if rom.endswith("bo") and len(rom) >= 4 and n.endswith(("বে", "বেন", "বি", "বা")):
+                continue
+            if rom.endswith("be") and len(rom) >= 4 and n.endswith(("ব", "বো", "বা", "বি", "বেন")):
                 continue
             r = bn_rank.get(n, 999999)
             sc = wt * 20 + (max(1, 50 - r // 1000) if r < 50000 else 0)
@@ -649,6 +942,24 @@ def main():
         "agrohayan": "অগ্রহায়ণ",
         "ogrohayon": "অগ্রহায়ণ",
         "magh": "মাঘ",
+        "diyechi": "দিয়েছি",
+        "diyecho": "দিয়েছো",
+        "diyeche": "দিয়েছে",
+        "korechi": "করেছি",
+        "koreche": "করেছে",
+        "bolechi": "বলেছি",
+        "boleche": "বলেছে",
+        "niyechi": "নিয়েছি",
+        "niyeche": "নিয়েছে",
+        "giyechi": "গিয়েছি",
+        "giyeche": "গিয়েছে",
+        "kheyechi": "খেয়েছি",
+        "kheyeche": "খেয়েছে",
+        "dekhechi": "দেখেছি",
+        "dekheche": "দেখেছে",
+        "shunechi": "শুনেছি",
+        "shuneche": "শুনেছে",
+        "mota": "মোটা",
     }
     banglish_final.update(BANGLISH_OVERRIDES)
     print(f"Banglish table built: total={len(banglish_final)} (from {len(banglish_scored)} valid candidates)", flush=True)

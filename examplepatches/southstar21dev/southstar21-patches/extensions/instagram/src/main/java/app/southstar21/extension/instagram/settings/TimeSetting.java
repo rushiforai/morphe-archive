@@ -22,6 +22,11 @@ public final class TimeSetting extends Setting {
         return value >= 0 && value < 24 * 60 ? value : defaultMinutes;
     }
 
+    @Override
+    boolean storedMatchesDefault() {
+        return get() == defaultMinutes;
+    }
+
     public void set(int minutes) {
         Settings.preferences().edit().putInt(key, ((minutes % (24 * 60)) + 24 * 60) % (24 * 60)).apply();
     }

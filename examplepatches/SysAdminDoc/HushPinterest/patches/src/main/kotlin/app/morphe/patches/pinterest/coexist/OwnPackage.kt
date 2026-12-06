@@ -18,6 +18,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -193,7 +194,12 @@ internal fun BytecodePatchContext.routeOwnAuthorities(owner: String, packageName
 internal const val REPORTED_PACKAGE_CALL =
     "$EXTENSION_PACKAGE/coexist/OwnAuthorities;->reportedPackage(Landroid/content/Context;)Ljava/lang/String;"
 
-/** The reCAPTCHA SDK Pinterest's sign-in carries, which keeps its package even in an R8 build. */
+/**
+ * The reCAPTCHA SDK Pinterest's sign-in carries. R8 kept all of it in this package through 14.45.0
+ * (548 classes); 14.46.0 kept 20 there and flattened the rest into the root package, so a class is
+ * reCAPTCHA's when it's in this package, names something in it, or extends a class that is
+ * ([recaptchaClasses]).
+ */
 internal const val RECAPTCHA_SDK = "Lcom/google/android/recaptcha/"
 
 private val PACKAGE_OWNERS = setOf("Landroid/content/Context;", "Landroid/content/ContextWrapper;", "Landroid/app/Application;")
@@ -208,9 +214,10 @@ private const val REPORT_REACH = 10
  * class (the request fields, the init request's among them, which is the one the server refuses a
  * copy on). R8 moves some of those builders out of the SDK's package, so the sender can sit
  * anywhere. The SDK's other reads of the package look the app up in PackageManager, which needs
- * the real name, and none of them reaches a send.
+ * the real name, and none of them reaches a send. On 14.46.0 that's `nvc0.invokeSuspend` and
+ * `chc0.t`, setting a String on `n5u0` and `q7u0`, and `zmu0.g`, putting it in the signals map.
  */
-internal fun Method.reportedPackageSites(): List<Int> {
+internal fun Method.reportedPackageSites(isRecaptcha: (String) -> Boolean): List<Int> {
     val body = implementation?.instructions?.toList() ?: return emptyList()
     return body.indices.filter { at ->
         val call = body[at]
@@ -222,7 +229,7 @@ internal fun Method.reportedPackageSites(): List<Int> {
         if (kept?.opcode != Opcode.MOVE_RESULT_OBJECT) return@filter false
         val value = (kept as OneRegisterInstruction).registerA
         for (next in body.subList(at + 2, minOf(body.size, at + REPORT_REACH))) {
-            if (next.sendsToRecaptcha(value, definingClass)) return@filter true
+            if (next.sendsToRecaptcha(value, definingClass, isRecaptcha)) return@filter true
             val op = next.opcode
             if (!op.canContinue() || next is OffsetInstruction) return@filter false
             if (op.setsRegister() && next is OneRegisterInstruction &&
@@ -234,14 +241,35 @@ internal fun Method.reportedPackageSites(): List<Int> {
 }
 
 /** Whether this call hands register [value] to reCAPTCHA: a signals `put` inside the SDK, or a one-String setter of an SDK class. */
-private fun Instruction.sendsToRecaptcha(value: Int, owner: String): Boolean {
+private fun Instruction.sendsToRecaptcha(value: Int, owner: String, isRecaptcha: (String) -> Boolean): Boolean {
     val call = this as? FiveRegisterInstruction ?: return false
     val to = (this as ReferenceInstruction).reference as? MethodReference ?: return false
     val put = (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_INTERFACE) && to.name == "put" &&
-        to.parameterTypes.size == 2 && call.registerCount == 3 && call.registerE == value && owner.startsWith(RECAPTCHA_SDK)
-    val setter = opcode == Opcode.INVOKE_VIRTUAL && to.definingClass.startsWith(RECAPTCHA_SDK) && call.registerCount == 2 &&
-        call.registerD == value && to.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") && to.returnType == "V"
+        to.parameterTypes.size == 2 && call.registerCount == 3 && call.registerE == value && isRecaptcha(owner)
+    val setter = opcode == Opcode.INVOKE_VIRTUAL && call.registerCount == 2 && call.registerD == value &&
+        to.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") && to.returnType == "V" && isRecaptcha(to.definingClass)
     return put || setter
+}
+
+/**
+ * Whether a class is reCAPTCHA's: in [RECAPTCHA_SDK], naming anything in it, or extending a class
+ * that is. On 14.46.0 the request classes `n5u0` and `q7u0` name nothing of the SDK's but extend
+ * `c3u0`, which names `internal/zzals`, and the signals holder `zmu0` names `internal/zzhm`.
+ * Remembered per class, since a send is checked once per package read that reaches one.
+ */
+private fun BytecodePatchContext.recaptchaClasses(): (String) -> Boolean {
+    val known = HashMap<String, Boolean>()
+    fun namesSdk(owner: ClassDef) = owner.methods.any { method ->
+        method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString()?.contains(RECAPTCHA_SDK) == true } == true
+    }
+    fun isRecaptcha(type: String): Boolean = known[type] ?: run {
+        known[type] = false
+        val owner = if (type.startsWith(RECAPTCHA_SDK)) null else classDefByOrNull(type)
+        val answer = type.startsWith(RECAPTCHA_SDK) || owner != null && (namesSdk(owner) || owner.superclass?.let(::isRecaptcha) == true)
+        known[type] = answer
+        answer
+    }
+    return ::isRecaptcha
 }
 
 /**
@@ -252,14 +280,15 @@ private fun Instruction.sendsToRecaptcha(value: Int, owner: String): Boolean {
  * form like the call it replaces. Answers how many it replaced.
  */
 internal fun BytecodePatchContext.reportPinterestToRecaptcha(): Int {
+    val recaptcha = recaptchaClasses()
     val found = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
-        owner.methods.filterTo(found) { it.reportedPackageSites().isNotEmpty() }
+        owner.methods.filterTo(found) { it.reportedPackageSites(recaptcha).isNotEmpty() }
     }
     return found.sumOf { original ->
         val method = mutableClassDefBy(original.definingClass).methods.single { MethodUtil.methodSignaturesMatch(it, original) }
-        val sites = method.reportedPackageSites()
+        val sites = method.reportedPackageSites(recaptcha)
         sites.forEach { at ->
             val context = method.getInstruction<FiveRegisterInstruction>(at).registerC
             method.replaceInstruction(at, "invoke-static { v$context }, $REPORTED_PACKAGE_CALL")

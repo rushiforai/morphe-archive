@@ -138,6 +138,16 @@ def typed(value, kind: str) -> bool:
     return type(value) is PYTHON_TYPES[kind]
 
 
+def single_line(value: object) -> bool:
+    return isinstance(value, str) and "\n" not in value and "\r" not in value
+
+
+def heading_slug(value: str) -> str:
+    """Approximate GitHub's slug for the literal text shown in a heading."""
+    value = " ".join(value.split())
+    return re.sub(r"[^\w -]", "", value.lower()).replace(" ", "-")
+
+
 def check(app: App) -> None:
     """Fail on a catalog that doesn't follow the schema."""
     where = f"catalog/{app.id}.toml"
@@ -151,6 +161,11 @@ def check(app: App) -> None:
         require(set(versions) <= {"label", "versions", "codes"} and versions.get("label") in
                 ("Tested version", "Compatible version") and versions.get("versions"),
                 f"{where}: {ecosystem} compatibility needs a label and versions")
+    require(single_line(app.name) and bool(app.name.strip()), f"{where}: app.name must be non-empty single-line text")
+    # Notes may reuse a title in disjoint edition sections, but not a built-in or overlapping heading.
+    headings = {e: {"app-versions", "patches"} for e in app.ecosystems()}
+    # Check user-supplied headings once all optional sections have been discovered.
+    titles = [(e, app.name, f"{where}: app.name") for e in app.ecosystems()]
     ids, reseam_ids = set(), set()
     names = {ecosystem: set() for ecosystem in ECOSYSTEMS}
     for patch in app.patches:
@@ -161,7 +176,7 @@ def check(app: App) -> None:
         require(ID.fullmatch(patch.get("id", "")) is not None and patch["id"] not in ids, f"{label}: bad or repeated id")
         ids.add(patch["id"])
         require(patch.get("area") in AREAS, f"{label}: area must be one of {AREAS}")
-        require(isinstance(patch.get("name"), str) and bool(patch["name"]), f"{label}: needs a name")
+        require(single_line(patch.get("name")) and bool(patch["name"].strip()), f"{label}: needs a name")
         require(isinstance(patch.get("description"), str) and patch["description"].endswith("."),
                 f"{label}: description must be a sentence")
         require(type(patch.get("default")) is bool, f"{label}: default must be true or false")
@@ -186,7 +201,7 @@ def check(app: App) -> None:
             require(option.get("type") in TYPES and type(option.get("required")) is bool and
                     isinstance(option.get("title"), str), f"{label}: option {option['id']} needs title, type, required")
             require("default" not in option or typed(option["default"], option["type"]),
-                    f"{label}: option {option['id']} default must be a {option['type']}")
+                    f"{label}: option {option['id']} default must have type {option['type']}")
             require(set(option.get("keys", {})) == set(ecosystems), f"{label}: option {option['id']} needs a key per ecosystem")
         for ecosystem in ecosystems:
             keys = [option["keys"][ecosystem] for option in options.values()]
@@ -197,6 +212,8 @@ def check(app: App) -> None:
         for difference in patch.get("difference", []):
             require(set(difference) <= {"ecosystem", "field", "option", "value", "absent"}, f"{label}: unknown difference key")
             require(difference.get("ecosystem") in ecosystems, f"{label}: difference for an ecosystem it isn't in")
+            require("option" not in difference or isinstance(difference.get("option"), str),
+                    f"{label}: difference option must be text")
             option = options.get(difference.get("option")) if "option" in difference else None
             require("option" not in difference or option is not None, f"{label}: difference for an unknown option")
             field = difference.get("field")
@@ -204,12 +221,12 @@ def check(app: App) -> None:
             key = (difference["ecosystem"], difference.get("option"), field)
             require(key not in declared, f"{label}: difference {key} declared twice")
             declared.add(key)
-            if difference.get("absent"):
+            if "absent" in difference:
                 require(difference["absent"] is True and "value" not in difference and option is not None and
-                        field == "default", f"{label}: only an option's default can be absent")
+                        field == "default", f"{label}: absent must be true and can only replace an option default")
                 require("default" in option, f"{label}: option {option['id']} has no default to leave out")
                 continue
-            require("value" in difference, f"{label}: difference needs value or absent")
+            require(difference.get("value") is not None, f"{label}: difference needs value or absent")
             value = difference["value"]
             if option is None:
                 expected = bool if field == "default" else str
@@ -217,13 +234,13 @@ def check(app: App) -> None:
             else:
                 expected = {"title": str, "type": str, "required": bool}.get(field)
                 shared = option.get(field)
-            require(typed(value, option["type"]) if option is not None and field == "default" else type(value) is expected,
-                    f"{label}: difference {key} has a value of the wrong type")
+            if option is None or field != "default":
+                require(type(value) is expected, f"{label}: difference {key} has a value of the wrong type")
+            if field == "name":
+                require(single_line(value) and bool(value.strip()), f"{label}: name must be non-empty single-line text")
+            if option is not None and field == "type":
+                require(value in TYPES, f"{label}: difference {key} has an unknown option type {value!r}")
             require(value != shared or type(value) is not type(shared), f"{label}: difference {key} repeats the shared value")
-        for ecosystem in ecosystems:
-            name = resolve(patch, ecosystem).name
-            require(name not in names[ecosystem], f"{label}: {ecosystem} already has a patch named {name!r}")
-            names[ecosystem].add(name)
         texts = patch.get("options_text", {})
         require(not texts or options, f"{label}: options_text without options")
         require("all" not in texts or set(ecosystems) == set(app.ecosystems()),
@@ -232,15 +249,50 @@ def check(app: App) -> None:
             require(ecosystem in ("all", *ecosystems) and isinstance(text, str), f"{label}: options_text keys are all or ecosystems")
         for ecosystem in ecosystems:
             text = texts.get("all", "") + texts.get(ecosystem, "")
-            for option in resolve(patch, ecosystem).options:
+            resolved = resolve(patch, ecosystem)
+            require(resolved.name not in names[ecosystem], f"{label}: {ecosystem} already has a patch named {resolved.name!r}")
+            names[ecosystem].add(resolved.name)
+            if "all" in texts:
+                headings[ecosystem].add("options")
+                titles.append((ecosystem, patch["name"], label))
+            # A patch can describe the same option in both its shared and edition-specific sections.
+            if ecosystem in texts and ("all" not in texts or heading_slug(resolved.name) != heading_slug(patch["name"])):
+                headings[ecosystem].add("options")
+                titles.append((ecosystem, resolved.name, label))
+            if any(d["ecosystem"] == ecosystem for d in patch.get("difference", [])):
+                headings[ecosystem].add("differences")
+            if ecosystems == [ecosystem] and len(app.ecosystems()) > 1:
+                headings[ecosystem].add(heading_slug(f"Only in {LABELS[ecosystem]}"))
+            for option in resolved.options:
+                require(option.default is None or typed(option.default, option.type),
+                        f"{label}: {ecosystem} option {option.id} default must have type {option.type}")
                 require(f"`{option.title}`" in text,
                         f"{label}: its {ecosystem} options text must name `{option.title}` in backticks")
     for kind in ("known_issue", "note"):
-        for entry in data.get(kind, []):
-            keys = {"ecosystems", "symptom", "cause"} if kind == "known_issue" else {"ecosystems", "title", "text"}
-            require(set(entry) == keys and bool(entry["ecosystems"]) and set(entry["ecosystems"]) <= set(app.ecosystems())
-                    and len(set(entry["ecosystems"])) == len(entry["ecosystems"]),
-                    f"{where}: {kind} needs exactly {sorted(keys)}")
+        entries = data.get(kind, [])
+        require(isinstance(entries, list), f"{where}: {kind} must be an array of tables")
+        for index, entry in enumerate(entries, 1):
+            label = f"{where}: {kind} #{index}"
+            fields = ("symptom", "cause") if kind == "known_issue" else ("title", "text")
+            require(isinstance(entry, dict) and set(entry) == {"ecosystems", *fields},
+                    f"{label} needs ecosystems, {fields[0]} and {fields[1]}")
+            editions = entry["ecosystems"]
+            require(isinstance(editions, list) and bool(editions) and all(e in app.ecosystems() for e in editions)
+                    and len(set(editions)) == len(editions), f"{label} needs a list of distinct supported ecosystems")
+            for field in fields:
+                require(isinstance(entry[field], str) and bool(entry[field].strip()),
+                        f"{label}: {field} must be non-empty text")
+            require(single_line(entry[fields[0]]), f"{label}: {fields[0]} must be single-line text")
+            if kind == "known_issue":
+                for ecosystem in editions:
+                    headings[ecosystem].add("known-issues")
+            else:
+                titles.extend((ecosystem, entry["title"], label) for ecosystem in editions)
+    for ecosystem, title, label in titles:
+        slug = heading_slug(title)
+        require(bool(slug), f"{label}: heading {title!r} has an empty anchor")
+        require(slug not in headings[ecosystem], f"{label}: title {title!r} repeats a page heading")
+        headings[ecosystem].add(slug)
 
 
 def load(path: Path) -> App:

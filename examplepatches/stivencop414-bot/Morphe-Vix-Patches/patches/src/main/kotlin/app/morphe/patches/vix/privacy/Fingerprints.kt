@@ -3,7 +3,9 @@ package app.morphe.patches.vix.privacy
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
+import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 
 internal const val NEW_RELIC_DESCRIPTOR = "Lcom/newrelic/agent/android/NewRelic;"
 internal const val PERMUTIVE_DESCRIPTOR = "Lcom/permutive/android/Permutive;"
@@ -92,4 +94,55 @@ internal object OneTrustInitFingerprint : Fingerprint(
             name = "startSDK",
         ),
     ),
+)
+
+
+internal object SegmentProcessEventFingerprint : Fingerprint(
+    definingClass = "Lcom/segment/analytics/kotlin/core/a;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Lcom/segment/analytics/kotlin/core/BaseEvent;", "Lkotlin/jvm/functions/Function1;"),
+    filters = listOf(
+        string("applying base attributes on "),
+    ),
+)
+
+internal object SegmentSetEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/segment/analytics/kotlin/core/a;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Z"),
+    filters = listOf(
+        opcode(Opcode.IPUT_BOOLEAN),
+        methodCall(definingClass = "Lcom/segment/analytics/kotlin/core/a;", name = "c"),
+    ),
+)
+
+
+internal object ConvivaConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/plugins/ConvivaConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object OpenMeasurementConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/plugins/OpenMeasurementConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object LuraAnalyticsConfigEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/analytics/LuraAnalyticsConfiguration;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object LuraAnalyticsDiagnosticsEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/akta/luraplayer/api/configs/analytics/LuraAnalyticsConfiguration\$Diagnostics;",
+    name = "getEnabled",
+    returnType = "Z",
+    parameters = emptyList(),
 )

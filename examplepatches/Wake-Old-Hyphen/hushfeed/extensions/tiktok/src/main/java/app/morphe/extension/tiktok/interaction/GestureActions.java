@@ -31,6 +31,7 @@ import app.morphe.extension.tiktok.download.OriginalSoundDownloads;
 import app.morphe.extension.tiktok.download.ExternalDownloader;
 import app.morphe.extension.tiktok.download.FrameSaver;
 import app.morphe.extension.tiktok.download.OriginalPhotos;
+import app.morphe.extension.tiktok.download.ScrollLoader;
 import app.morphe.extension.tiktok.share.ShareUrlSanitizer;
 import app.morphe.extension.tiktok.feedfilter.SoundIdentity;
 import app.morphe.extension.tiktok.notinterested.AlsoFilter;
@@ -120,6 +121,8 @@ public final class GestureActions {
             return answeredTap;
         }
         boolean answer = runDoubleTap(doubleTapAction(event), event);
+        // Not swallowed, the tap goes on to TikTok's own like.
+        if (!answer) answer = heldForTheWait();
         if (event != null) {
             answeredTapDown = event.getDownTime();
             answeredTapAt = event.getEventTime();
@@ -179,7 +182,21 @@ public final class GestureActions {
 
     /** {@link #onDoubleTap(MotionEvent)} for a tap with no event to tell it apart by. */
     public static boolean onDoubleTap() {
-        return runDoubleTap(doubleTapAction(null), null);
+        return runDoubleTap(doubleTapAction(null), null) || heldForTheWait();
+    }
+
+    /**
+     * Whether a gesture about to like the video on screen waits out Wait between likes and
+     * follows (#619). Too soon, it's dropped with a note and nothing is sent; otherwise the wait
+     * starts again from it. A video already liked, or none to read, isn't held.
+     */
+    static boolean heldForTheWait() {
+        if (LikeFollowCount.waitMs() <= 0) return false;
+        Object aweme = onScreenAweme();
+        if (aweme == null || Boolean.TRUE.equals(Reflect.invoke(aweme, "isLike"))) return false;
+        if (LikeFollowCount.tooSoon()) return true;
+        LikeFollowCount.noteTap();
+        return false;
     }
 
     /** The double tap choice that jumps back or forward by which third the tap landed in (#555). */
@@ -449,11 +466,11 @@ public final class GestureActions {
     static boolean runAction(String action) {
         if ("nothing".equals(action)) return true;
         if ("like".equals(action)) {
-            likeOnScreenVideo();
+            if (!heldForTheWait()) likeOnScreenVideo();
             return true;
         }
         if ("like_toggle".equals(action)) {
-            toggleOnScreenLike();
+            if (!heldForTheWait()) toggleOnScreenLike();
             return true;
         }
         if ("copy_link".equals(action)) {
@@ -1069,6 +1086,12 @@ public final class GestureActions {
     private static boolean swipeFired;
     /** What this gesture opens once it counts, picked at its touch down. */
     private static Runnable swipeOpener;
+    /**
+     * The view this gesture started on that drags sideways itself, picked at its touch down: the
+     * stories tray on Following, or a photo carousel short of its last photo. The drag stays that
+     * view's to its end, even once the view runs out of room, so it opens nothing (#445).
+     */
+    private static WeakReference<View> swipeChild;
 
     /** Each event, at the start of the pager's dispatch: before anything in it asks whether it may page. */
     public static void onMainPagerDispatch(Object pager, MotionEvent event) {
@@ -1082,17 +1105,66 @@ public final class GestureActions {
         swipeOpener = swipeOpener(Settings.SWIPE_LEFT_ACTION.get());
         swipeTracking = swipeOpener != null && onFeedPage(pager);
         swipeFired = false;
+        swipeChild = null;
+        if (swipeTracking && pager instanceof ViewGroup) {
+            View taker = dragTakerUnder((View) pager, (int) swipeDownX, (int) swipeDownY,
+                    towardProfile(pager, -1) > 0 ? -1 : 1, false, false);
+            if (taker != null && !FEED_PAGER.equals(taker.getClass().getName())) swipeChild = new WeakReference<>(taker);
+        }
         if (swipeTracking && swipeOpener == swipeCollectionOpener) noteFavoritesPlace();
     }
 
     /**
+     * The view under a touch down that takes a sideways drag toward the profile itself, walked the
+     * way {@link #scrollsUnder} walks: anything that can still scroll against {@code dx}, and
+     * outside the feed pager a list laid out sideways wherever it has scrolled to (the stories
+     * tray on Following, which hands the drag on once it reaches its end). A view holding the feed
+     * pager, Home's top tabs, isn't asked, and inside the feed only what can still scroll counts,
+     * so a photo carousel on its last photo leaves the swipe to the pager. Null when nothing takes
+     * it, or the feed pager itself when the feed is under the finger and nothing in it does.
+     */
+    static View dragTakerUnder(View view, int x, int y, int dx, boolean self, boolean inFeed) {
+        boolean feed = FEED_PAGER.equals(view.getClass().getName());
+        View found = feed ? view : null;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            int inX = x + view.getScrollX();
+            int inY = y + view.getScrollY();
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || inX < child.getLeft() || inX >= child.getRight()
+                        || inY < child.getTop() || inY >= child.getBottom()) {
+                    continue;
+                }
+                View under = dragTakerUnder(child, inX - child.getLeft(), inY - child.getTop(), dx, true, inFeed || feed);
+                if (under == null) continue;
+                if (!FEED_PAGER.equals(under.getClass().getName())) return under;
+                found = under;
+            }
+        }
+        if (self && found == null && (view.canScrollHorizontally(-dx)
+                || !inFeed && (view.canScrollHorizontally(dx) || sidewaysList(view)))) {
+            return view;
+        }
+        return found;
+    }
+
+    /** A RecyclerView whose layout manager lays it out sideways, scrolled or not. */
+    static boolean sidewaysList(View view) {
+        return ScrollLoader.isList(view) && Boolean.TRUE.equals(
+                Reflect.invoke(Reflect.invoke(view, "getLayoutManager"), "canScrollHorizontally"));
+    }
+
+    /**
      * TikTok's answer to whether something under the finger scrolls the swipe's way (static
-     * LJJJJ on the pager's base on 48.0.4), which the intercept asks before it takes a held swipe,
+     * LJJJJ on the pager's base on 48.1.3), which the intercept asks before it takes a held swipe,
      * and the answer it gets. On Following, Home's top tabs can still slide toward For You, so
      * TikTok's yes handed the swipe to the tabs and a swipe set to comments or a collection
      * switched to For You instead (#445). The tabs only hold the feed: a view holding the feed
      * pager under the finger doesn't count here, while a photo carousel in the video, or anything
-     * beside the feed, still does. With no feed under the finger TikTok's answer stands.
+     * beside the feed, still does. With no feed under the finger TikTok's answer stands. A drag
+     * that started on a view that drags sideways itself gets that view's own answer, so the stories
+     * tray keeps it while it scrolls and, at its end, neither the tabs nor anything else takes it.
      */
     public static boolean mainPagerChildScrolls(Object pager, int original, int dx, MotionEvent event) {
         boolean scrolls = original != 0;
@@ -1100,6 +1172,8 @@ public final class GestureActions {
                 || !(pager instanceof ViewGroup) || event == null || towardProfile(pager, dx) <= 0) {
             return scrolls;
         }
+        View child = swipeChild == null ? null : swipeChild.get();
+        if (child != null) return child.canScrollHorizontally(-dx);
         int found = scrollsUnder((View) pager, (int) event.getX(), (int) event.getY(), dx, false);
         return (found & HOLDS_FEED) == 0 ? scrolls : (found & SCROLLS) != 0;
     }
@@ -1168,7 +1242,7 @@ public final class GestureActions {
     /**
      * How far a horizontal movement goes toward the profile page: to the left in a left-to-right
      * layout, to the right in a right-to-left one, where TikTok's pager runs the other way. Decided
-     * the way TikTok decides it (X.05ji.LIZJ): the layout direction of the configuration.
+     * the way TikTok decides it (X.09jC.LIZJ): the layout direction of the configuration.
      */
     static float towardProfile(Object pager, float dx) {
         boolean rtl = pager instanceof View
@@ -1184,11 +1258,12 @@ public final class GestureActions {
      * photo carousel for one, keeps the rest from both, so only a swipe nothing else wanted gets
      * this far. With Swipe left set to comments or to a collection, a clearly sideways move toward
      * the profile from the feed page opens the video's comments or TikTok's collections popup, once
-     * a swipe, where TikTok itself would page.
+     * a swipe, where TikTok itself would page. A drag that started on a view that drags sideways
+     * itself (the stories tray on Following) opens nothing, even past that view's end (#445).
      */
     public static void onMainPagerTouch(Object pager, MotionEvent event) {
         if (event == null || event.getActionMasked() != MotionEvent.ACTION_MOVE) return;
-        if (!swipeTracking || swipeFired || !swipePagingOn || swipeOpener == null) return;
+        if (!swipeTracking || swipeFired || !swipePagingOn || swipeOpener == null || swipeChild != null) return;
         float dx = event.getX() - swipeDownX;
         float dy = event.getY() - swipeDownY;
         if (towardProfile(pager, dx) < swipeDistance() || Math.abs(dx) < 2 * Math.abs(dy)) return;
@@ -1229,9 +1304,9 @@ public final class GestureActions {
     static final String FAVORITE_SERVICE = "com.ss.android.ugc.aweme.favorites.service.IFavoriteService";
     static final String ACCOUNT_SERVICE = "com.ss.android.ugc.aweme.IAccountUserService";
     /** The view TikTok's own long press on Favorites places its popup beside (i_0 on 47.9.3). */
-    static final String[] FAVORITE_POPUP_ANCHOR_IDS = {"48.0.4:id2"};
+    static final String[] FAVORITE_POPUP_ANCHOR_IDS = {"48.1.3:iea"};
     /** The Favorites button itself, for a cell where that view isn't laid out. */
-    static final String[] FAVORITE_BUTTON_IDS = {"48.0.4:ie6"};
+    static final String[] FAVORITE_BUTTON_IDS = {"48.1.3:ife"};
     static final ResourceIdCache ANCHOR_IDS = new ResourceIdCache();
     /** What TikTok's feed calls itself when it opens the popup with no cell to ask. */
     static final String FEED_ENTER_FROM = "homepage_hot";

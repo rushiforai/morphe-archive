@@ -23,7 +23,8 @@ LINE 沒用主題字型畫的文字（例如 Jetpack Compose 畫面）可能還�
 **保持單曲循環**：單曲循環開著的時候換歌（下一首、上一首、點別的歌），換過去的歌也自動單曲循環；
 自己按掉單曲循環就恢復正常。安裝 Spicetify extensions 修補後，到 Spotify
 「設定和隱私 → Spicetify → Spicetify Marketplace → Extensions」打開「保持單曲循環」。
-它在 Spicetify 設定頁會顯示目前狀態和最後遇到的問題。
+在「根據你有興趣的…」這類自動推薦裡，Spotify 會鎖住循環按鈕（原因 `autoplay`），這時改成歌快播完時自動跳回開頭重播，
+循環按鈕看起來還是關的。它在 Spicetify 設定頁會顯示目前狀態和最後遇到的問題。
 
 ## 🛠️ 自己編譯
 

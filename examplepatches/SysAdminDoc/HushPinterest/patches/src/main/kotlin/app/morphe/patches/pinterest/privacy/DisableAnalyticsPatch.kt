@@ -27,12 +27,16 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.DualReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.CallSiteReference
@@ -53,6 +57,7 @@ private const val NETWORK_RESPONSE = "Lcom/pinterest/api/adapter/coroutine/Netwo
 private const val URL_CALL = "Ljava/net/URL;->openConnection()Ljava/net/URLConnection;"
 internal const val ENGAGE_BIND = "com.google.android.engage.BIND_APP_ENGAGE_SERVICE"
 private const val ENGAGE_UNAVAILABLE = "Lcom/google/android/engage/service/AppEngageException;"
+private const val GMS_TASK = "Lcom/google/android/gms/tasks/Task;"
 
 /** Whitelist from the API annotations in the declared original APK. */
 internal val TELEMETRY_PATHS = setOf(
@@ -347,17 +352,11 @@ internal fun BytecodePatchContext.completedResponseFactories(services: List<Meth
                 """
             }
             else -> {
-                val candidates = mutableListOf<ClassDef>()
+                val candidates = mutableListOf<Pair<ClassDef, Field>>()
                 classDefForEach { owner ->
-                    if (owner.superclass == response && owner.fields.count {
-                            AccessFlags.STATIC.isSet(it.accessFlags) && it.type == owner.type
-                        } == 1 && owner.instanceFields.none() && owner.methods.any { method ->
-                            val calls = method.implementation?.instructions?.mapNotNull { it.callReference() }.orEmpty()
-                            calls.size == 1 && calls.single().name == "complete" && calls.single().returnType == "V"
-                        }) candidates += owner
+                    if (owner.superclass == response) owner.completedSingletons().mapTo(candidates) { owner to it }
                 }
-                val owner = candidates.singleOrNull() ?: throw PatchException("$PATCH: no unique completed Completable in $response")
-                val field = owner.fields.single { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == owner.type }
+                val (owner, field) = candidates.singleOrNull() ?: throw PatchException("$PATCH: no unique completed Completable in $response")
                 "sget-object v0, ${owner.type}->${field.name}:${field.type}"
             }
         }
@@ -366,6 +365,114 @@ internal fun BytecodePatchContext.completedResponseFactories(services: List<Meth
         factories[service.identity()] = completed
     }
     return factories
+}
+
+/**
+ * The singletons of this class that complete at once: its static fields of its own type whose
+ * object has a method calling only a void `complete` on its way out. Through 14.45.0 that was
+ * Completable.complete()'s own class, one singleton and no instance fields. 14.46.0 merged it with
+ * Completable.never() behind a synthetic byte tag (`tna`: `b` is built with tag 0 and `c` with 1,
+ * and `j` switches on the tag to `complete` for 0 and to a never-ending subscribe otherwise), so
+ * each singleton's path through the switch is followed with its own tag.
+ */
+private fun ClassDef.completedSingletons(): List<Field> {
+    val singletons = fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type }
+    val instance = instanceFields.toList()
+    val tag = when {
+        instance.isEmpty() -> null
+        instance.size == 1 && AccessFlags.SYNTHETIC.isSet(instance.single().accessFlags) && instance.single().type in listOf("B", "I") ->
+            instance.single()
+        else -> return emptyList()
+    }
+    if (tag == null && singletons.size != 1) return emptyList()
+    val tags = if (tag == null) emptyMap() else singletonTags()
+    val bodies = methods.filter { it.implementation != null && it.name != "<init>" && it.name != "<clinit>" }
+    return singletons.filter { singleton ->
+        bodies.any { method ->
+            val calls = if (tag == null) method.implementation!!.instructions.mapNotNull { it.callReference() }
+            else tags[singleton.name]?.let { method.callsWhenTagged(tag, it) }
+            calls != null && calls.size == 1 && calls.single().name == "complete" && calls.single().returnType == "V"
+        }
+    }
+}
+
+/** Each static field of this class's own type that `<clinit>` fills from a one-argument constructor, by name, with the constant it passed. */
+private fun ClassDef.singletonTags(): Map<String, Int> {
+    val body = methods.singleOrNull { it.name == "<clinit>" }?.implementation?.instructions ?: return emptyMap()
+    val constants = mutableMapOf<Int, Int>()
+    val built = mutableMapOf<Int, Int>()
+    val tags = mutableMapOf<String, Int>()
+    for (instruction in body) {
+        val reference = (instruction as? ReferenceInstruction)?.reference
+        when (instruction.opcode) {
+            Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST -> constants[(instruction as OneRegisterInstruction).registerA] =
+                (instruction as NarrowLiteralInstruction).narrowLiteral
+            Opcode.INVOKE_DIRECT -> {
+                val call = instruction as FiveRegisterInstruction
+                val constructor = reference as MethodReference
+                if (constructor.definingClass == type && constructor.name == "<init>" && call.registerCount == 2) {
+                    constants[call.registerD]?.let { built[call.registerC] = it }
+                }
+            }
+            Opcode.SPUT_OBJECT -> {
+                val field = reference as FieldReference
+                val value = (instruction as OneRegisterInstruction).registerA
+                if (field.definingClass == type && field.type == type) built[value]?.let { tags[field.name] = it }
+            }
+            else -> if (instruction.opcode.setsRegister()) (instruction as? OneRegisterInstruction)?.registerA?.let {
+                constants.remove(it)
+                built.remove(it)
+            }
+        }
+    }
+    return tags
+}
+
+/**
+ * The calls this instance method makes on its way to a return when its object's [tag] holds
+ * [value]: the tag read from `this`, then switches, `if-eqz` and `if-nez` on it, and `goto`, are
+ * followed. Null when the path turns on anything else, throws, or doesn't end.
+ */
+private fun Method.callsWhenTagged(tag: Field, value: Int): List<MethodReference>? {
+    val code = implementation ?: return null
+    val body = code.instructions.toList()
+    val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    val indexAt = addresses.withIndex().associate { (index, address) -> address to index }
+    val self = code.registerCount - parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } - 1
+    val calls = mutableListOf<MethodReference>()
+    var held: Int? = null
+    var at = 0
+    repeat(body.size) {
+        val instruction = body.getOrNull(at) ?: return null
+        fun target(offset: Int) = indexAt[addresses[at] + offset]
+        var next: Int? = at + 1
+        when (instruction.opcode) {
+            Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE -> return calls
+            Opcode.IGET_BYTE, Opcode.IGET -> {
+                val read = (instruction as ReferenceInstruction).reference as FieldReference
+                val registers = instruction as TwoRegisterInstruction
+                held = if (registers.registerB == self && read.definingClass == tag.definingClass && read.name == tag.name &&
+                    read.type == tag.type) registers.registerA else held.takeIf { it != registers.registerA }
+            }
+            Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH -> {
+                if ((instruction as OneRegisterInstruction).registerA != held) return null
+                val payload = target((instruction as OffsetInstruction).codeOffset)?.let { body[it] } as? SwitchPayload ?: return null
+                payload.switchElements.firstOrNull { it.key == value }?.let { next = target(it.offset) }
+            }
+            Opcode.IF_EQZ, Opcode.IF_NEZ -> {
+                if ((instruction as OneRegisterInstruction).registerA != held) return null
+                if ((value == 0) == (instruction.opcode == Opcode.IF_EQZ)) next = target((instruction as OffsetInstruction).codeOffset)
+            }
+            Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32 -> next = target((instruction as OffsetInstruction).codeOffset)
+            else -> {
+                if (instruction is OffsetInstruction || instruction.opcode == Opcode.THROW) return null
+                instruction.callReference()?.let { calls += it }
+                if (instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == held) held = null
+            }
+        }
+        at = next ?: return null
+    }
+    return null
 }
 
 private fun Method.genericSignature(): String = annotations.firstOrNull { it.type == "Ldalvik/annotation/Signature;" }
@@ -534,7 +641,10 @@ private fun BytecodePatchContext.engageGatewayEdit(): PrivacyMethodEdit {
         if (owner.methods.any { it.name == "<clinit>" && ENGAGE_BIND in it.strings() }) clients += owner
     }
     val client = clients.singleOrNull() ?: throw PatchException("$PATCH: no unique Google Engage service client")
-    val gateways = client.methods.mapNotNull { method -> method.engageServiceCheck()?.let { method to it } }
+    // The gateway answers a Play services Task: the class itself through 14.45.0, R8's subclass of
+    // it (`i5v0`) on 14.46.0.
+    fun isTask(type: String) = type == GMS_TASK || classDefByOrNull(type)?.superclass == GMS_TASK
+    val gateways = client.methods.mapNotNull { method -> method.engageServiceCheck(::isTask)?.let { method to it } }
     val (gateway, check) = gateways.singleOrNull() ?: throw PatchException("$PATCH: no unique Google Engage service gateway")
     val method = ImmutableMethod.of(gateway).toMutable()
     method.addInstructions(
@@ -549,8 +659,8 @@ private fun BytecodePatchContext.engageGatewayEdit(): PrivacyMethodEdit {
 }
 
 /** An instance read of the service field, its null test, then Engage's unavailable exception. */
-private fun Method.engageServiceCheck(): EngageServiceCheck? {
-    if (returnType != "Lcom/google/android/gms/tasks/Task;" || AccessFlags.STATIC.isSet(accessFlags)) return null
+private fun Method.engageServiceCheck(isTask: (String) -> Boolean): EngageServiceCheck? {
+    if (!isTask(returnType) || AccessFlags.STATIC.isSet(accessFlags)) return null
     val body = implementation ?: return null
     val receiver = body.registerCount - parameterTypes.sumOf { if (it.toString() in setOf("J", "D")) 2 else 1 } - 1
     val instructions = body.instructions.toList()

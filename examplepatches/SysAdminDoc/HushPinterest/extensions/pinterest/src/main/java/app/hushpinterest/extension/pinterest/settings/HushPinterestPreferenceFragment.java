@@ -311,8 +311,15 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                 }
             }
             patchToggle(feed, context, build, PatchFamily.HIDE_SHOPPING, Settings.HIDE_SHOPPING,
-                    L10n.t("Hide shopping and product pins"), L10n.t("Hides product pins, shopping stories, featured "
-                        + "boards and Shop the look under pins. Visit and Paid link stay."), SettingsIcons.BLOCK);
+                    L10n.t("Hide shopping and product pins"), L10n.t("Hides product pins, shopping stories, other "
+                        + "people's shop boards and Shop the look under pins. Your own boards and a pin's Visit "
+                        + "button stay."), SettingsIcons.BLOCK);
+            // Its own switch on Hide shopping's list hook, so a build where that hook didn't go in has no row for it (#6).
+            if (build.contains(PatchFamily.HIDE_SHOPPING) && PatchFamily.Capability.FEED_SHOPPING.installed()) {
+                feed.addPreference(mark(toggle(context, Settings.HIDE_PAID_LINKS, L10n.t("Hide Paid link pins"),
+                        L10n.t("Removes pins tagged Paid link, whose links pay their creator, from your home feed, "
+                            + "search, related pins and other people's boards. Your own pins stay.")), SettingsIcons.BLOCK));
+            }
             patchToggle(feed, context, build, PatchFamily.FILTER_FEED, Settings.HIDE_VIDEO_PINS,
                     L10n.t("Hide video pins"), L10n.t("Removes pins that play a video from your home feed, search, "
                         + "related pins and other people's boards. Photos and GIFs stay."), SettingsIcons.BLOCK);
@@ -497,7 +504,17 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
             if (build.contains(PatchFamily.LONG_PRESS_DOWNLOAD) && PatchFamily.Capability.LONG_PRESS_VIEW.installed()) {
                 actions.addPreference(mark(toggle(context, Settings.LONG_PRESS_VIEW, L10n.t("Long-press view"),
                         L10n.t("Adds View to a grid pin's long-press menu. It shows the picture full screen without "
-                            + "opening the pin. Pinch or double-tap to zoom.")), SettingsIcons.SEARCH));
+                            + "opening the pin. Pinch or double-tap to zoom. Swipe sideways for the next pin, or up or "
+                            + "down to close.")), SettingsIcons.SEARCH));
+                actions.addPreference(mark(toggle(context, Settings.VIEWER_ARROWS, L10n.t("Arrows in View"),
+                        L10n.t("Adds arrow buttons to View's full-screen picture for the pins before and after it in the "
+                            + "grid. Swiping sideways works either way.")), SettingsIcons.SEARCH));
+            }
+            // Its own hook in the menu's touch handling: a build where that wasn't found has no row.
+            if (build.contains(PatchFamily.LONG_PRESS_DOWNLOAD) && PatchFamily.Capability.LONG_PRESS_STAYS.installed()) {
+                actions.addPreference(mark(toggle(context, Settings.LONG_PRESS_STAYS, L10n.t("Keep the long-press menu open"),
+                        L10n.t("Lifting your finger off a grid pin's long-press menu without choosing leaves it open, "
+                            + "so you can tap a button. Tap outside it or press Back to close it.")), SettingsIcons.DOWNLOADS));
             }
             // Their own hook: a build where the buttons' ids weren't found has no rows for them, and
             // Long-press download still works.
@@ -563,10 +580,24 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                         L10n.t("On the Search page, pressing Search in the bottom bar again puts the cursor in the "
                             + "search bar and opens the keyboard.")), SettingsIcons.SEARCH));
             }
+            // Its own hook, on the dot Pinterest draws: no rows where that wasn't found.
+            if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.NAV_BADGE.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_NAV_BADGE, L10n.t("Hide Notifications dot"),
+                        L10n.t("Hides the red dot on Notifications in the bottom bar and at the top of Home. Your "
+                            + "notifications still come in. The change shows the next time the dot updates.")),
+                        SettingsIcons.BLOCK));
+                ui.addPreference(mark(new NavBadgeColorPreference(context), SettingsIcons.DARK_MODE));
+            }
             patchToggle(ui, context, build, PatchFamily.HIDE_HEADER_BUTTONS, Settings.HIDE_HEADER_BUTTONS,
                     L10n.t("Hide header buttons"),
                     L10n.t("Hides the small icon buttons at the end of the top bar. Back, text buttons and account "
                         + "controls stay. The change shows the next time the bar updates."), SettingsIcons.BLOCK);
+            if (build.contains(PatchFamily.HIDE_HEADER_BUTTONS) && PatchFamily.Capability.CREATOR_HUB.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_CREATOR_HUB, L10n.t("Hide Creator Hub and board suggestions"),
+                        L10n.t("Takes the Creator Hub button and the \"Keep track of what inspires you\" board "
+                            + "suggestions off your profile. Creator Hub is still in Pinterest's settings. The change "
+                            + "shows the next time your profile loads.")), SettingsIcons.BLOCK));
+            }
             // Each surface has its own hook and its own switch, so a build where Pinterest's bottom bar, comments,
             // pin menu, Save to sheet, other sheets or board and profile buttons weren't found has no row for them,
             // and the rows it does have keep their own words.
@@ -575,6 +606,12 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                         L10n.t("In dark mode, paints the bottom bar pure black to match the page, which also saves a "
                             + "little battery on OLED screens. Light mode stays as it is. The change shows the next time "
                             + "the bar redraws.")), SettingsIcons.DARK_MODE));
+                // The strip under the bar keeps Pinterest's color unless asked for (#56, #48).
+                ui.addPreference(mark(toggle(context, Settings.BLACK_GESTURE_STRIP, L10n.t("Black gesture strip"),
+                        L10n.t("In dark mode, paints the strip behind the gesture bar or navigation buttons pure black "
+                            + "once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's "
+                            + "color. Light mode stays as it is.")),
+                        SettingsIcons.DARK_MODE));
             }
             if (build.contains(PatchFamily.AMOLED_BLACK) && PatchFamily.Capability.BLACK_COMMENTS.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.BLACK_COMMENTS, L10n.t("Black comments"),
@@ -624,6 +661,14 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                             + "next time Pinterest draws a button.")),
                         SettingsIcons.DARK_MODE));
             }
+            // Pinterest's own see-through navigation, which it shows only to some accounts (#56).
+            if (build.contains(PatchFamily.AMOLED_BLACK) && PatchFamily.Capability.TRANSPARENT_GESTURE_BAR.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.TRANSPARENT_GESTURE_BAR, L10n.t("Transparent gesture bar"),
+                        L10n.t("Lets the page show through behind the gesture bar or navigation buttons at the bottom of "
+                            + "the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay "
+                            + "clear of the gesture bar. A change applies the next time Pinterest starts.")),
+                        SettingsIcons.DARK_MODE));
+            }
             patchToggle(ui, context, build, PatchFamily.HIDE_CLOSEUP_BUTTONS, Settings.HIDE_CLOSEUP_BACK,
                     L10n.t("Hide back arrow on pins"),
                     L10n.t("Hides the back arrow that floats over a pin you open. Your phone's back gesture or button "
@@ -664,6 +709,11 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                 ui.addPreference(mark(toggle(context, Settings.HIDE_CLOSEUP_SHUFFLES, L10n.t("Hide Made with Shuffles"),
                         L10n.t("Takes the Made with Shuffles label off the picture of a pin made in Pinterest's "
                             + "Shuffles app. The change shows on the next pin you open.")), SettingsIcons.BLOCK));
+            }
+            if (build.contains(PatchFamily.HIDE_CLOSEUP_BUTTONS) && PatchFamily.Capability.CLOSEUP_REMIXED_FROM.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_CLOSEUP_REMIXED_FROM, L10n.t("Hide Remixed from"),
+                        L10n.t("Takes the Remixed from line, with the name of the pin it came from, off a remixed pin "
+                            + "you open. The change shows on the next pin you open.")), SettingsIcons.BLOCK));
             }
             if (build.contains(PatchFamily.HIDE_CLOSEUP_BUTTONS) && PatchFamily.Capability.CLOSEUP_VISIT_SITE.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.HIDE_CLOSEUP_VISIT_SITE, L10n.t("Hide Visit site button on pins"),
@@ -720,6 +770,13 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                     L10n.t("Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to "
                         + "some accounts. Back and the back arrow work as before. The change shows on the next pin you "
                         + "open."), SettingsIcons.TOOLS);
+            // Its own hook in Pinterest's pin pages: a build where those weren't found has no row.
+            if (build.contains(PatchFamily.SWIPE_TO_CLOSE_PINS) && PatchFamily.Capability.PIN_PAGE_ARROWS.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.PIN_PAGE_ARROWS, L10n.t("Arrows on pin pages"),
+                        L10n.t("Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways "
+                            + "swipe would take you. Swiping works either way. The change shows on the next pin you "
+                            + "open.")), SettingsIcons.TOOLS));
+            }
             patchToggle(ui, context, build, PatchFamily.FULL_SIZE_PROFILE_PHOTOS, Settings.FULL_SIZE_PROFILE_PHOTOS,
                     L10n.t("Full-size profile photos"),
                     L10n.t("Tap someone's profile photo on their profile to see it full size. Pinterest already does this "
@@ -767,6 +824,11 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                         + "picked, Pinterest's plays."), SettingsIcons.BELL);
             if (build.contains(PatchFamily.CUSTOM_SAVE_SOUND)) {
                 ui.addPreference(mark(new SaveSoundPreference(this, context), SettingsIcons.BELL));
+                // Its own hook, on Pinterest's chime for a save into a board: no row where that wasn't found.
+                if (PatchFamily.Capability.BOARD_SAVE_SOUND.installed()) {
+                    ui.addPreference(mark(new SaveSoundPreference(this, context, true), SettingsIcons.BELL));
+                }
+                ui.addPreference(mark(new SaveSoundVolumePreference(context), SettingsIcons.BELL));
             }
             patchToggle(ui, context, build, PatchFamily.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_SPLASH_LOGO,
                     L10n.t("Custom splash logo"),
@@ -854,6 +916,13 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                         L10n.t("The bar at the top that says you're offline, then back online, no longer shows. The "
                             + "change shows the next time your connection drops.")), SettingsIcons.BELL));
             }
+            // Its own hooks, on the store that keeps Pinterest's tips: no row where they weren't found.
+            if (build.contains(PatchFamily.HIDE_POPUP_BANNERS) && PatchFamily.Capability.TIPS.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_TIPS, L10n.t("Hide tips and tooltips"),
+                        L10n.t("Turns down Pinterest's how-to tips, like the hint on the Save button, the "
+                            + "first-time tours it shows again and the \"Invite collaborators\" pop-up after you save. "
+                            + "A tip that's already open stays.")), SettingsIcons.BELL));
+            }
             patchToggle(ui, context, build, PatchFamily.HIDE_SAVE_TOASTS, Settings.HIDE_SAVE_TOASTS,
                     L10n.t("Hide save toasts"),
                     L10n.t("Saving a pin no longer shows the \"Saved to\" message or a suggestion to follow its creator. The pin is still saved."), SettingsIcons.BELL);
@@ -877,6 +946,16 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
                     L10n.t("Expand board list"),
                     L10n.t("Opens the sheet that lists your boards all the way up when you save a pin, so more boards "
                         + "show without dragging it. The change shows the next time you save a pin."), SettingsIcons.FEED);
+            if (build.contains(PatchFamily.EXPAND_BOARD_LIST)) {
+                ui.addPreference(mark(new BoardSheetSizePreference(context), SettingsIcons.FEED));
+            }
+            // Its own hook, on the pause after a board tap: no row where that wasn't found.
+            if (build.contains(PatchFamily.EXPAND_BOARD_LIST) && PatchFamily.Capability.BOARD_SAVE_PAUSE.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.SAVE_RIGHT_AWAY, L10n.t("Save right away"),
+                        L10n.t("When you save from a pin you opened, Pinterest waits a moment after you tap a board "
+                            + "before it saves. With this on, it saves and closes the sheet at once. A save that "
+                            + "fails still tells you.")), SettingsIcons.FEED));
+            }
             patchToggle(ui, context, build, PatchFamily.BOARD_ORDER_WHEN_SAVING, Settings.BOARD_ORDER_WHEN_SAVING,
                     L10n.t("Board order when saving"),
                     L10n.t("Lists your boards in the Save to sheet in the order your profile shows them, a custom order "

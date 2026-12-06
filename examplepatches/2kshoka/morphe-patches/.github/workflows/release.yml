@@ -51,12 +51,13 @@ jobs:
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest build provenance (public repos)
         if: steps.release.outputs.new_release_published == 'true' && github.event.repository.private == false
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: 'SoundCloud Combined Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-name: 'SoundCloud Russian ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
       - name: Verify compilation when no release was cut

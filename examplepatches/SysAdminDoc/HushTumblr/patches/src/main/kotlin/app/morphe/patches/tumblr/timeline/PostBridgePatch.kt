@@ -42,6 +42,7 @@ internal const val HUSH_FILTERED_POST = "$EXTENSION_PACKAGE/timeline/HushFiltere
 internal const val HUSH_FILTERED = "$EXTENSION_PACKAGE/timeline/HushFiltered;"
 internal const val HUSH_LIKED_POST = "$EXTENSION_PACKAGE/timeline/HushLikedPost;"
 internal const val HUSH_COMMUNITY_POST = "$EXTENSION_PACKAGE/timeline/HushCommunityPost;"
+internal const val HUSH_COMMUNITY_INFO = "$EXTENSION_PACKAGE/timeline/HushCommunityInfo;"
 internal const val HUSH_REBLOG_SOURCE = "$EXTENSION_PACKAGE/timeline/HushReblogSource;"
 internal const val HUSH_ACCOUNT_BLOG = "$EXTENSION_PACKAGE/timeline/HushAccountBlog;"
 internal const val HUSH_ACCOUNT_BLOGS = "$EXTENSION_PACKAGE/timeline/HushAccountBlogs;"
@@ -53,7 +54,7 @@ internal const val ACCOUNT_USER_INFO_MODEL = "Lcom/tumblr/UserInfo;"
 private const val USER_INFO_RESPONSE = "Lcom/tumblr/rumblr/response/UserInfoResponse;"
 private const val USER_INFO_BLOGS = "Lcom/tumblr/rumblr/model/UserInfo;->getBlogs()Ljava/util/List;"
 /** UserInfo's private final list of the account's blogs, filled from a fresh user/info response. */
-private const val ACCOUNT_BLOGS_FIELD = "k"
+private const val ACCOUNT_BLOGS_FIELD = "l"
 
 private const val LIST = "Ljava/util/List;"
 private const val STRING = "Ljava/lang/String;"
@@ -116,6 +117,12 @@ internal val LIKED_POST_BRIDGE = ModelBridge(POST, HUSH_LIKED_POST, listOf(Bridg
 internal val COMMUNITY_POST_BRIDGE = ModelBridge(
     POST, HUSH_COMMUNITY_POST,
     listOf(BridgeGetter("hushCommunity", "community", OBJECT, SHORT_COMMUNITY_INFO)),
+)
+
+/** Whether the signed-in account is a member of a post's community, as Tumblr sent it. */
+internal val COMMUNITY_INFO_BRIDGE = ModelBridge(
+    SHORT_COMMUNITY_INFO, HUSH_COMMUNITY_INFO,
+    listOf(BridgeGetter("hushCommunityMember", "is_member", "Z")),
 )
 
 /** The blogs a post was reblogged from and first made on, and a blog's name, as Tumblr sent them. */
@@ -218,7 +225,7 @@ internal val filteredPostBridgePatch = bytecodePatch {
 /**
  * Makes Tumblr's `Post` implement the extension's `HushLikedPost`, so Hide liked posts can tell
  * which posts the signed-in account had liked when the page came. Found by reading Tumblr
- * 47.0.0.108 (2026-11-06). In 47.3.0.110 Post's liked is `A1()`.
+ * 47.0.0.108 (2026-11-06). In 47.4.1.100 Post's liked is `C1()`.
  */
 internal val likedPostBridgePatch = bytecodePatch {
     dependsOn(tumblrExtensionPatch)
@@ -231,7 +238,7 @@ internal val likedPostBridgePatch = bytecodePatch {
 /**
  * Makes Tumblr's `Post` implement the extension's `HushCommunityPost`, so Keep reblogs in
  * communities can tell a reblog shared to a community from one on somebody's blog. Found by reading
- * Tumblr 47.0.0.108 (2026-11-18). In 47.3.0.110 Post's community is `W0()`.
+ * Tumblr 47.0.0.108 (2026-11-18). In 47.4.1.100 Post's community is `Y0()`.
  */
 internal val communityPostBridgePatch = bytecodePatch {
     dependsOn(tumblrExtensionPatch)
@@ -242,13 +249,28 @@ internal val communityPostBridgePatch = bytecodePatch {
 }
 
 /**
+ * Makes Tumblr's `ShortCommunityInfo`, the community a post was shared to, implement the
+ * extension's `HushCommunityInfo`, so the community post switches can tell a community the
+ * account joined from one it didn't. It's the server's is_member, the flag Tumblr's own post
+ * header (offering Join) and community footer read. Found by reading Tumblr 47.4.1.100
+ * (2026-12-05), where it's `i()`.
+ */
+internal val communityMemberBridgePatch = bytecodePatch {
+    dependsOn(tumblrExtensionPatch, communityPostBridgePatch)
+
+    execute {
+        resolveBridges(listOf(COMMUNITY_INFO_BRIDGE)).forEach { addBridge(it) }
+    }
+}
+
+/**
  * Makes Tumblr's `Post` implement the extension's `HushReblogSource`, `ShortBlogInfo`
  * `HushAccountBlog` and `UserInfo` `HushAccountBlogs`, so Hide reblogs of your posts can tell a
  * reblog of one of the signed-in account's posts. The account's blogs are UserInfo's private final
  * list, which its constructor from a fresh user/info response fills from `getBlogs()` and nothing
- * else writes, read as stored. Found by reading Tumblr 47.0.0.108 (2026-11-13). In 47.3.0.110
- * Post's reblogged_from_name is `I0()` and reblogged_root_name `M0()`, ShortBlogInfo's name `j()`,
- * and UserInfo's blogs `k`.
+ * else writes, read as stored. Found by reading Tumblr 47.0.0.108 (2026-11-13). In 47.4.1.100
+ * Post's reblogged_from_name is `K0()` and reblogged_root_name `O0()`, ShortBlogInfo's name `j()`,
+ * and UserInfo's blogs `l`.
  */
 internal val reblogSourceBridgePatch = bytecodePatch {
     dependsOn(tumblrExtensionPatch)

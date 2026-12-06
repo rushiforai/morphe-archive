@@ -30,7 +30,9 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * {@link #tvMore} then takes the "... more" label that would sit there alone. {@code PostCardHeader}
  * hides its Follow button when its own check says so, and {@link #hideFollowButton} makes the
  * check say so. Each entry of a reblog trail has a header with a Follow button of its own, shown
- * only for an entry, and {@link #trailFollow} hands it none.
+ * only for an entry, and {@link #trailFollow} hands it none. A community post's header shows a
+ * Join button instead while the account isn't in the community, and {@link #communityJoined} makes
+ * Tumblr's check say it is.
  */
 public final class PostParts {
     private PostParts() {}
@@ -121,6 +123,18 @@ public final class PostParts {
         if (entry == null) return null;
         return hides(PatchFamily.Capability.FOLLOW_BUTTON, FamilyNames.HIDE_FOLLOW_BUTTON,
                 Settings.HIDE_FOLLOW_BUTTON, "reblog trail follow button hidden") ? null : entry;
+    }
+
+    /**
+     * Injected in the check that decides whether a community post's header hides its Join button,
+     * right after it asks whether the account already joined the post's community ([joined],
+     * non-zero for yes). Answers 1 while Hide Join buttons is on, so Tumblr hides the button as it
+     * does for a community you're in, and [joined] itself otherwise. Never throws.
+     */
+    public static int communityJoined(int joined) {
+        if (joined != 0) return joined;
+        return hides(PatchFamily.Capability.FOLLOW_BUTTON, FamilyNames.HIDE_FOLLOW_BUTTON,
+                Settings.HIDE_JOIN_BUTTONS, "join button hidden") ? 1 : 0;
     }
 
     private static boolean hides(PatchFamily.Capability hook, String family, BooleanSetting setting,

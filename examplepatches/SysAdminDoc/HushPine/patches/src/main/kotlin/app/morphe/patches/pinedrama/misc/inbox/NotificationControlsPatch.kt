@@ -52,7 +52,7 @@ internal val WAKE_LOCK_CALLS = mapOf(
  * MessageShowHandler calls notify, and its parameters are checked below before the message
  * is read out of p1. Block suggested video notifications reroutes that call through its filter,
  * and either patch can run first, so the rerouted call counts too. Up to 47.7.3 it returned
- * nothing; 48.0.3 answers whether the notification was shown.
+ * nothing; 48.0.4 answers whether the notification was shown.
  */
 internal object PushNotifyFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/awemepushlib/manager/MessageShowHandler;",

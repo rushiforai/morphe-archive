@@ -38,7 +38,7 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v1.8.0](https://github.com/rimixyz/morphe-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;33 patches total
+> **[v1.10.1](https://github.com/rimixyz/morphe-patches/releases/tag/v1.10.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
 <details>
 <summary>📦 HabitNow&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -86,6 +86,25 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 </details>
 
 <details>
+<summary>📦 CleanX&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Package name:** `com.xstudios.cleanx`
+
+**🎯 Supported versions:**
+
+| 1.0.10 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Neutralizes the PairIP license check so the re-signed APK can start, without removing its components. |  |
+| [Hide trial banner](#hide-trial-banner) | Hides the free-trial upsell pill on the home screen and the pro card in Settings. |  |
+| [Unlock premium](#unlock-premium) | Grants the local premium state the app reads for its paywall and gated features (deleting photos, videos, apps, contacts and emails, swipe clean, video compression). |  |
+
+</details>
+
+<details>
 <summary>📦 MyTherapy&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
@@ -93,7 +112,7 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 
 **🎯 Supported versions:**
 
-| 4.16.2 |
+| 4.18.3 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -107,7 +126,25 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 </details>
 
 <details>
-<summary>📦 XRecorder&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 Recover Deleted Messages&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `recover.deleted.messages.business.messagerecovery`
+
+**🎯 Supported versions:**
+
+| 1.0.30 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Neutralizes the PairIP license check so the re-signed APK can start, without removing its components. |  |
+| [Unlock premium](#unlock-premium) | Grants the local premium state the app reads for the VIP paywall and the paid remove-ads entitlement. |  |
+
+</details>
+
+<details>
+<summary>📦 XRecorder&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **Package name:** `videoeditor.videorecorder.screenrecorder`
@@ -119,10 +156,11 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Disable ads](#disable-ads) | Blocks app-open ad load/show in XRecorder. SDK init is kept because the splash depends on it; ad-free comes from Unlock Pro's IProChecker. Server-side ad decisions are not affected. Known issue: the Edit tab closes in tests while loading the native video engine; core screen recording works with Pro unlocked. |  |
-| [Disable analytics and tracking](#disable-analytics-and-tracking) | Disables Firebase Analytics, Crashlytics and ad ID permissions in XRecorder. Does not change any server-side feature or account state. Known issue: the Edit tab closes in tests while loading the native video engine; core screen recording works with Pro unlocked. |  |
-| [Disable remote config](#disable-remote-config) | Freezes Firebase Remote Config overrides (AdCfg25, ServerDomain) in XRecorder. Server-side features and A/B flags are NOT emulated. Known issue: the Edit tab closes in tests while loading the native video engine; core screen recording works with Pro unlocked. |  |
-| [Unlock Pro](#unlock-pro) | Unlocks the local Pro state of XRecorder (paywall, locks, ad-free). LOCAL ONLY: server-side AI, credits/quotas and subscription token validation are NOT unlocked. Known issue: the Edit tab closes in tests while loading the native video engine; core screen recording works with Pro unlocked. |  |
+| [Disable ads](#disable-ads) | Blocks ads that appear when opening XRecorder. |  |
+| [Disable analytics and tracking](#disable-analytics-and-tracking) | Disables Firebase Analytics, Crashlytics, and advertising ID permissions. |  |
+| [Disable receipt upload](#disable-receipt-upload) | Blocks subscription token uploads. Server-side entitlements stay unchanged. |  |
+| [Disable remote config](#disable-remote-config) | Blocks Firebase Remote Config overrides for ads and the server address. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks local Pro tools and ad-free mode. AI and credits still require server validation. Known issue: the Edit tab closed during testing on a Galaxy A15. |  |
 
 </details>
 
@@ -139,8 +177,8 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Disable ads and tracking](#disable-ads-and-tracking) | Blocks AdMob banner/interstitial ads and SDK initialization, disables Firebase Analytics and Crashlytics events, and removes advertising ID permissions. REQUIRES Accessibility: on Android 17, disable Advanced Protection or allow restricted settings (Apps > Auto Clicker > menu > Allow restricted settings), then enable the Auto Clicker service. |  |
-| [Unlock Pro](#unlock-pro) | Grants the local ad-free/premium state without a purchase. REQUIRES Accessibility: on Android 17, disable Advanced Protection or allow restricted settings (Apps > Auto Clicker > menu > Allow restricted settings), then enable the Auto Clicker service. |  |
+| [Disable ads and tracking](#disable-ads-and-tracking) | Blocks ads, analytics, crash reporting, and advertising ID access. Auto Clicker requires Accessibility. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks local Pro features and removes ads. Enable Auto Clicker in Accessibility. On Android 17, use Allow restricted settings in the app info menu first if needed. |  |
 
 </details>
 
@@ -182,6 +220,41 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 </details>
 
 <details>
+<summary>📦 Auto Clicker (for Games)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `autoclicker.clicker.autoclickerapp.autoclickerforgames`
+
+**🎯 Supported versions:**
+
+| 1.4.9 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable integrity check](#disable-integrity-check) | Prevents the splash-screen integrity dialog ("corrupted file") on patched builds. |  |
+| [Remove Ads](#remove-ads) | Grants the paid remove-ads entitlement the app reads locally (no purchase required). |  |
+
+</details>
+
+<details>
+<summary>📦 POCO Launcher&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.mi.android.globallauncher`
+
+**🎯 Supported versions:**
+
+| RELEASE-7.50.06.2599-10091027 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Enable non-Xiaomi device compatibility](#enable-non-xiaomi-device-compatibility) | Enables rootless POCO Launcher on non-Xiaomi Android 14+ devices with native widgets, badges, hidden apps, gestures, icon/label customization, double-tap to lock, and battery optimization. |  |
+
+</details>
+
+<details>
 <summary>📦 Wrestling Revolution&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -196,6 +269,40 @@ Clique no botão abaixo para adicionar esta fonte direto no **Morphe Manager**, 
 |----------|----------------|-----------|
 | [Remove Yodo1 ads and analytics](#remove-yodo1-ads-and-analytics) | Suppresses Yodo1 MAS banners, interstitials, rewarded videos, app-open ads (including SDK init preloads), and stops the bundled ThinkingData analytics tracker (c1.yodo1.com). Rewarded flows still grant their in-game reward. |  |
 | [Unlock Pro](#unlock-pro) | Grants the Pro license locally by injecting a synthetic purchase into the Distriqt billing events. Unlocks the editor and the full career content. |  |
+
+</details>
+
+<details>
+<summary>📦 Libra Weight Manager&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `net.cachapa.libra`
+
+**🎯 Supported versions:**
+
+| 4.9.17 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Pro](#unlock-pro) | Grants the Pro entitlement locally (including ad-free) by marking the RevenueCat entitlements as active. |  |
+
+</details>
+
+<details>
+<summary>📦 Video Downloader&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `video.downloader.videodownloader.tube`
+
+**🎯 Supported versions:**
+
+| 1.49.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock premium](#unlock-premium) | Grants the local premium/ad-free entitlement state the app reads (VIP banner locked until payment). |  |
 
 </details>
 

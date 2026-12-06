@@ -1,3 +1,15 @@
+## [1.19.0](https://github.com/ShuhaibNC/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-05)
+
+### ✨ New Features
+
+* instagram lite ([3abb569](https://github.com/ShuhaibNC/morphe-patches/commit/3abb5690cc1c707bd5165cc84a36af5f3b8d1f27))
+
+## [1.19.0-dev.1](https://github.com/ShuhaibNC/morphe-patches/compare/v1.18.0...v1.19.0-dev.1) (2026-12-05)
+
+### ✨ New Features
+
+* instagram lite ([3abb569](https://github.com/ShuhaibNC/morphe-patches/commit/3abb5690cc1c707bd5165cc84a36af5f3b8d1f27))
+
 ## [1.18.0](https://github.com/ShuhaibNC/morphe-patches/compare/v1.17.1...v1.18.0) (2026-11-16)
 
 ### ✨ New Features

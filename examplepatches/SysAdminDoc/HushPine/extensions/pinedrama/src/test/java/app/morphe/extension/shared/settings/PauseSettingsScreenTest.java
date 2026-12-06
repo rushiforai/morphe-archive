@@ -8,7 +8,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -99,7 +98,7 @@ public class PauseSettingsScreenTest {
                     status.getView(card, null).findViewWithTag(SettingsStatusPreference.TURN_BACK_ON_TAG).getVisibility());
             assertEquals(View.GONE, status.getView(null, null)
                     .findViewWithTag(SettingsStatusPreference.TURN_BACK_ON_TAG).getVisibility());
-            assertNotNull("no restart row", home.getPreferenceScreen().findPreference(RestartPendingPreference.KEY));
+            assertTrue("no restart button", home.restartButtonShown());
         }
     }
 
@@ -122,7 +121,7 @@ public class PauseSettingsScreenTest {
             assertEquals("the start the file paused owed no restart, or owed more than one",
                     "[" + HushPinePause.MARKER_FILE_NAME + "]",
                     String.valueOf(AbstractPreferenceFragment.restartPending));
-            assertNotNull("no restart row", home.getPreferenceScreen().findPreference(RestartPendingPreference.KEY));
+            assertTrue("no restart button", home.restartButtonShown());
             assertEquals("Restart PineDrama to apply this change", RestartPendingPreference.label(owner.get()));
             assertEquals(BACK_ON_AT_RESTART, String.valueOf(status.getSummary()));
             assertEquals(View.GONE, status.getView(card, null)
@@ -150,7 +149,7 @@ public class PauseSettingsScreenTest {
             // first, so the restart is still owed.
             assertEquals("[" + BaseSettings.PAUSED.key + "]",
                     String.valueOf(AbstractPreferenceFragment.restartPending));
-            assertNotNull("no restart row", home.getPreferenceScreen().findPreference(RestartPendingPreference.KEY));
+            assertTrue("no restart button", home.restartButtonShown());
             assertFalse(((TogglePreference) home.getPreferenceScreen().findPreference(BaseSettings.PAUSED.key)).isChecked());
             assertEquals(BACK_ON_AT_RESTART, String.valueOf(status.getSummary()));
         }
@@ -249,38 +248,31 @@ public class PauseSettingsScreenTest {
         }
     }
 
-    @Test public void theCompactHomeStatusFollowsPauseAndRestartState() {
+    /**
+     * The bar carries the back arrow alone now, so the page says it: the status card whether
+     * HushPine is on or paused, and the green button whether a restart is owed.
+     */
+    @Test public void theHomePageSaysWhetherHushPineIsOnAndWhetherARestartIsOwed() {
         HushPinePause.pauseForTests(HushPinePause.Reason.NONE);
         AbstractPreferenceFragment.restartPending.clear();
         try (var owner = Robolectric.buildActivity(SettingsPagesTest.PageActivity.class).setup().visible()) {
-            Activity activity = owner.get();
-            Utils.setContext(activity);
-            PineDramaPreferenceFragment home = new PineDramaPreferenceFragment();
-            activity.getFragmentManager().beginTransaction().replace(android.R.id.content, home).commit();
-            activity.getFragmentManager().executePendingTransactions();
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
-            TextView status = home.getView().findViewWithTag("hushpine_compact_status");
-            assertNotNull(status);
-            assertEquals("Active", status.getText().toString());
-            assertEquals("HushPine is active", String.valueOf(status.getContentDescription()));
+            PineDramaPreferenceFragment home = openHome(owner.get());
+            View status = home.getView().findViewWithTag("hushpine_compact_status");
+            assertTrue("the bar still carries a status line", status == null || !status.isShown());
+            assertEquals("HushPine is active",
+                    String.valueOf(home.findPreference(SettingsStatusPreference.KEY).getTitle()));
+            assertFalse("a restart is offered with nothing owed", home.restartButtonShown());
 
             BaseSettings.PAUSED.save(true);
             HushPinePause.pauseForTests(HushPinePause.Reason.SWITCH);
-            AbstractPreferenceFragment.restartPending.clear();
-            home.onResume();
-            assertEquals("Paused", status.getText().toString());
-            assertEquals("HushPine is paused", String.valueOf(status.getContentDescription()));
-
             AbstractPreferenceFragment.restartPending.add(BaseSettings.PAUSED.key);
             home.onResume();
-            assertEquals("Restart pending", status.getText().toString());
-            assertEquals("Restart pending", String.valueOf(status.getContentDescription()));
-
-            // The press scrolls down to the status card on this same page.
-            assertTrue(status.performClick());
-            activity.getFragmentManager().executePendingTransactions();
-            assertSame(home, activity.getFragmentManager().findFragmentById(android.R.id.content));
-            assertNotNull(home.findPreference(SettingsStatusPreference.KEY));
+            assertTrue("the owed restart has no button", home.restartButtonShown());
+        }
+        try (var owner = Robolectric.buildActivity(SettingsPagesTest.PageActivity.class).setup().visible()) {
+            PineDramaPreferenceFragment home = openHome(owner.get());
+            assertEquals("HushPine is paused",
+                    String.valueOf(home.findPreference(SettingsStatusPreference.KEY).getTitle()));
         }
     }
 

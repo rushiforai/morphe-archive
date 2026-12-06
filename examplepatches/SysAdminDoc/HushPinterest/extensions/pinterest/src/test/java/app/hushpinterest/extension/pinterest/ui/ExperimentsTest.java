@@ -39,6 +39,7 @@ public class ExperimentsTest {
         Settings.SWIPE_TO_CLOSE_PINS.resetToDefault();
         Settings.FULL_SIZE_PROFILE_PHOTOS.resetToDefault();
         Settings.BEST_VIDEO_QUALITY.resetToDefault();
+        Settings.TRANSPARENT_GESTURE_BAR.resetToDefault();
         HookStatus.clear();
     }
 
@@ -83,6 +84,18 @@ public class ExperimentsTest {
         assertTrue(line(FamilyNames.BEST_VIDEO_QUALITY), line(FamilyNames.BEST_VIDEO_QUALITY).contains("experiment answered"));
         PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
         assertNull("paused, Pinterest's own answer", Experiments.group("android_video_remove_track_selector_max_video_size"));
+    }
+
+    @Test public void transparentGestureBarAnswersOnlyForTheSeeThroughNavigationExperiment() {
+        assertNull("off to start", Experiments.group("hfp_global_nav_transparent_navbar_android"));
+        Settings.TRANSPARENT_GESTURE_BAR.save(true);
+        assertEquals("enabled", Experiments.group("hfp_global_nav_transparent_navbar_android"));
+        assertNull(Experiments.group("android_closeup_pull_to_dismiss"));
+        assertNull(Experiments.group("android_video_remove_track_selector_max_video_size"));
+        assertNull(Experiments.group("hfp_global_nav_transparent_navbar_android_v2"));
+        assertTrue(line(FamilyNames.AMOLED_BLACK), line(FamilyNames.AMOLED_BLACK).contains("experiment answered"));
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertNull("paused, Pinterest's own answer", Experiments.group("hfp_global_nav_transparent_navbar_android"));
     }
 
     @Test public void pausedPinterestKeepsEveryAnswer() {

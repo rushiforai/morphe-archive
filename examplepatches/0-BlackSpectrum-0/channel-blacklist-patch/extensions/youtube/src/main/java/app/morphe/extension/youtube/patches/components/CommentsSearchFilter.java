@@ -14,7 +14,6 @@ import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -25,7 +24,6 @@ import androidx.annotation.Nullable;
 import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.WireFormat;
 
-import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,7 +33,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,6 +52,7 @@ import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.patches.utils.SearchDialog;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.EngagementPanel;
+import app.morphe.extension.youtube.shared.SectionList;
 
 /**
  * Shows only the comments that contain the searched words.
@@ -66,20 +64,6 @@ import app.morphe.extension.youtube.shared.EngagementPanel;
  */
 @SuppressWarnings("unused")
 public final class CommentsSearchFilter extends Filter {
-
-    /**
-     * Added during patching to the controller of section lists, such as the list of the comments panel.
-     */
-    public interface SectionListAccess {
-        View patch_getListView();
-
-        /**
-         * Reloads the list as when its sort order is changed, if the list can be reloaded.
-         *
-         * @return If the list is reloaded.
-         */
-        boolean patch_reload();
-    }
 
     private static final String SEARCH_BUTTON_TAG = "morphe_comment_search_button";
 
@@ -109,8 +93,7 @@ public final class CommentsSearchFilter extends Filter {
      */
     private static volatile String searchVideoId = "";
 
-    private static final String COMMENT_THREAD_PATH = "comment_thread.eml";
-    private static final String TEMPLATE_END = ".eml";
+    private static final String COMMENT_THREAD_PATH = "comment_thread.e";
 
     /**
      * Shortest text of a buffer that is taken as an id, such as the id of a comment
@@ -203,12 +186,6 @@ public final class CommentsSearchFilter extends Filter {
     private static final byte[] EMPTY_ELEMENT = new byte[0];
 
     /**
-     * Section lists by their list view, to reload the comments of the panel that is searched.
-     */
-    private static final Map<View, WeakReference<SectionListAccess>> sectionLists =
-            Collections.synchronizedMap(new WeakHashMap<>());
-
-    /**
      * Marks an id found in comments that are shown and in comments that are hidden,
      * such as an id of the layout, which tells nothing of the comment.
      */
@@ -281,7 +258,7 @@ public final class CommentsSearchFilter extends Filter {
         }
 
         // Only the outermost component of the comment, the component right inside the thread such as
-        // 'comment_thread.eml|ContainerType|', holds the whole comment, such as its author and its text,
+        // 'comment_thread.e|ContainerType|', holds the whole comment, such as its author and its text,
         // and it shows or hides the comment as a whole. The inner components are never hidden: Litho also
         // lays them out apart from their comment, such as the like button when its count changes or the
         // button that shows the replies, and their buffer holds only their own part of the comment.
@@ -527,7 +504,7 @@ public final class CommentsSearchFilter extends Filter {
             // The identifier of the element is the first template in the element,
             // as other elements can have a comment thread inside them.
             String elementText = FeedVideoCardsPatch.getElementText(bytes);
-            final int templateEnd = elementText.indexOf(TEMPLATE_END) + TEMPLATE_END.length();
+            final int templateEnd = FeedVideoCardsPatch.indexOfTemplateExtension(elementText, 0) + ".e".length();
             if (!elementText.startsWith(COMMENT_THREAD_PATH, templateEnd - COMMENT_THREAD_PATH.length())
                     || !isSearchForCurrentVideo()) {
                 return bytes;
@@ -564,76 +541,6 @@ public final class CommentsSearchFilter extends Filter {
         }
 
         return bytes;
-    }
-
-    /**
-     * Injection point.
-     * Called when the controller of a section list is created.
-     */
-    public static void onSectionListCreated(SectionListAccess sectionList) {
-        if (!Settings.COMMENT_SEARCH.get()) {
-            return;
-        }
-
-        try {
-            View listView = sectionList.patch_getListView();
-            if (listView != null) {
-                sectionLists.put(listView, new WeakReference<>(sectionList));
-            }
-        } catch (Exception ex) {
-            Logger.printException(() -> "onSectionListCreated failure", ex);
-        }
-    }
-
-    /**
-     * Reloads the list of the panel of the search button, as when its sort order is changed,
-     * so the search applies to all of its comments.
-     *
-     * @return If the list is reloaded.
-     */
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    private static boolean reloadPanelList(View searchButton) {
-        SectionListAccess sectionList = findPanelList(searchButton);
-        if (sectionList == null) {
-            Logger.printDebug(() -> "Panel list not found");
-            return false;
-        }
-        return sectionList.patch_reload();
-    }
-
-    /**
-     * @return The shown section list closest to the view, which is the list of the panel of the view.
-     */
-    @Nullable
-    private static SectionListAccess findPanelList(View view) {
-        List<ViewParent> ancestors = new ArrayList<>();
-        for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent()) {
-            ancestors.add(parent);
-        }
-
-        SectionListAccess closestList = null;
-        int closestDistance = Integer.MAX_VALUE;
-        synchronized (sectionLists) {
-            for (Map.Entry<View, WeakReference<SectionListAccess>> entry : sectionLists.entrySet()) {
-                View listView = entry.getKey();
-                SectionListAccess sectionList = entry.getValue().get();
-                if (sectionList == null || !listView.isShown()) {
-                    continue;
-                }
-                // The distance to the first ancestor of the view that is also an ancestor of the list.
-                for (ViewParent parent = listView.getParent(); parent != null; parent = parent.getParent()) {
-                    final int distance = ancestors.indexOf(parent);
-                    if (distance >= 0) {
-                        if (distance < closestDistance) {
-                            closestDistance = distance;
-                            closestList = sectionList;
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-        return closestList;
     }
 
     /**
@@ -743,7 +650,7 @@ public final class CommentsSearchFilter extends Filter {
                 newText -> {
                     setSearch(newText);
                     updateSearchButtonIcon(searchButton);
-                    if (!reloadPanelList(searchButton)) {
+                    if (!SectionList.reloadClosest(searchButton)) {
                         // Such as only quotes, which are not a search.
                         Utils.showSnackbarLong(str(!isSearching()
                                 ? "morphe_comment_search_cleared"
@@ -754,7 +661,7 @@ public final class CommentsSearchFilter extends Filter {
                 () -> {
                     setSearch("");
                     updateSearchButtonIcon(searchButton);
-                    if (!reloadPanelList(searchButton)) {
+                    if (!SectionList.reloadClosest(searchButton)) {
                         Utils.showSnackbarLong(str("morphe_comment_search_cleared"));
                     }
                 }

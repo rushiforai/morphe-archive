@@ -20,7 +20,7 @@ import app.hoitruyenchu.extension.itruyenchu.patches.shared.JsScripts;
  *   <li>syncs when coming back to the app after more than 5 minutes.</li>
  * </ul>
  * All do exactly what the bookshelf button does: {@code POST /users/sync-books} with the local history
- * through the app's API client (answered by {@link FreeChapterInterceptor} from sync-books-new, with
+ * through the app's API client (answered by {@link SyncButtonInterceptor} from sync-books-new, with
  * book titles), then {@code clearRecentReads} + {@code addRecentRead} for each entry, oldest first.
  * One sync runs at a time; a press during a sync gets that sync's result.
  */

@@ -22,11 +22,12 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * Open on Home's hook on the real default landing tab of every declared build. 48.0.3 fills the
+ * Open on Home's hook on the real default landing tab of every declared build. 48.0.3 filled the
  * default's lazy holder inside a `synchronized` block, and the v0.4.0 release verifier caught the
  * old hook, which added a call before every return, failing ART's lock verification there (one
- * return sits inside the block's catch-all range). The getter PineDrama calls now holds no lock
- * code and no try block, and the copy it asks is PineDrama's own body, instruction for instruction.
+ * return sat inside the block's catch-all range). 48.0.4's default has no lock, but the wrap is the
+ * same either way: the getter PineDrama calls holds no lock code and no try block, and the copy it
+ * asks is PineDrama's own body, instruction for instruction, try blocks included.
  */
 class OpenOnHomeWrapFixturesTest {
     @get:Rule val temporary = TemporaryFolder()
@@ -38,7 +39,6 @@ class OpenOnHomeWrapFixturesTest {
 
     @Test
     fun `the getter wraps PineDrama's untouched default on every declared build`() {
-        var locked = 0
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)
             var checked = false
@@ -51,7 +51,6 @@ class OpenOnHomeWrapFixturesTest {
                     val cleanBody = clean.body()
                     val cleanRegisters = clean.implementation!!.registerCount
                     val cleanTries = clean.implementation!!.tryBlocks.size
-                    if (cleanBody.any { it.startsWith("MONITOR_ENTER") }) locked++
 
                     val wrapped = wrapLandingTabDefault()
                     val owner = mutableClassDefBy(readerClass)
@@ -102,6 +101,5 @@ class OpenOnHomeWrapFixturesTest {
             LandingTabOldUserFingerprint.clearMatch()
             assertTrue("$version: the probe ran", checked)
         }
-        assertTrue("no declared build has the locked default this test is about", locked > 0)
     }
 }

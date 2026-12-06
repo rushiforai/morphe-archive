@@ -1,8 +1,5 @@
 package io.github.forsigh.waze
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 
@@ -12,24 +9,26 @@ import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
  * `CONFIG_VALUE_ALERTS_NEW_ALERT_ICONS_ENABLED` (config id 0x2d1, category ALERTS) has **no Java
  * reader** on 5.26.0.0 - the only Java references are the declaration in `ConfigValues` and the
  * id->key table in `config/cw`, which nothing but the debug screen and `car_lib` touch. The map
- * engine reads the flag natively by id, so the usual read-path override cannot reach it.
+ * engine reads the flag natively by id, so a forced Java getter return value cannot reach it.
  *
- * The way in is the write path: `ConfigManager.setConfigValueBoolNTV(IZ)V` is a public native
- * setter that takes the numeric id. This row calls it once per config sync, at the tail of
- * `ConfigManagerBase.onConfigSyncedFromServerJNI()V` - after the server payload has landed, so the
- * forced value is the one the engine keeps. The `check-cast` turns the callback's receiver into the
- * ConfigManager the native setter lives on; the tail position means the original body has already
- * finished with p0.
+ * The row registers the key in [Overrides.nativeBooleans]; `configOverridesPatch` alone emits the
+ * code, in one helper method on `ConfigManager`, re-applied after every server config sync.
  *
- * Sight-unseen by design: whether Waze still ships the newer icon set behind this flag cannot be
- * checked on an offline emulator. The row is Experimental until a phone says otherwise.
+ * This used to inject its own block at the tail of `ConfigManagerBase.onConfigSyncedFromServerJNI`
+ * and cast the callback's receiver to `ConfigManager`. Both halves of that were wrong on
+ * 5.29.0.0, measured on an Android 15 emulator:
+ *
+ * - `java.lang.ClassCastException: com.waze.native_managers.j cannot be cast to com.waze.ConfigManager`
+ *   on the first server sync. `ConfigManager extends ConfigManagerBase` says nothing about the
+ *   runtime class of a callback receiver.
+ * - After dropping the cast and resolving the singleton instead, the injected `if-eqz` resolved to
+ *   an address inside an earlier instruction and ART rejected the whole class:
+ *   `VerifyError: Rejecting class com.waze.ConfigManager that attempts to sub-type erroneous class
+ *   com.waze.ConfigManagerBase`. Branch targets inside a block appended to an existing method are
+ *   not relocated when the block shifts - the reason [Overrides] exists.
+ *
+ * So: no smali here. One map entry, emitted by the shared writer.
  */
-private val ConfigSyncedFingerprint = Fingerprint(
-    name = "onConfigSyncedFromServerJNI",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
 @Suppress("unused")
 val newAlertIconsPatch = bytecodePatch(
     name = "New alert icons",
@@ -40,37 +39,12 @@ val newAlertIconsPatch = bytecodePatch(
     category("Experimental")
 
     execute {
-        val method = ConfigSyncedFingerprint.method
-        val implementation = method.implementation
-            ?: throw PatchException(
-                "newAlertIconsPatch: ${method.definingClass}->${method.name} has no implementation - " +
-                    "refusing to report a switch flip that never happens",
-            )
-
-        val tail = implementation.instructions.count() - 1
-        val last = implementation.instructions.elementAt(tail)
-        if (last.opcode != com.android.tools.smali.dexlib2.Opcode.RETURN_VOID) {
-            throw PatchException(
-                "newAlertIconsPatch: the sync callback no longer ends in return-void (${last.opcode}) - " +
-                    "Waze moved it; refusing to inject at an unknown position",
-            )
-        }
-
-        method.addInstructions(
-            tail,
-            """
-                check-cast p0, Lcom/waze/ConfigManager;
-                sget-object v0, Lcom/waze/config/ConfigValues;->CONFIG_VALUE_ALERTS_NEW_ALERT_ICONS_ENABLED:Lcom/waze/config/b;
-                invoke-virtual {v0}, Lcom/waze/config/f;->e()I
-                move-result v0
-                const/4 v1, 0x1
-                invoke-virtual {p0, v0, v1}, Lcom/waze/ConfigManager;->setConfigValueBoolNTV(IZ)V
-            """.trimIndent(),
-        )
-
+        val key = "CONFIG_VALUE_ALERTS_NEW_ALERT_ICONS_ENABLED"
+        Overrides.nativeBooleans[key] = true
+        Overrides.owners.getOrPut("New alert icons") { mutableSetOf() } += key
         println(
-            "newAlertIconsPatch: CONFIG_VALUE_ALERTS_NEW_ALERT_ICONS_ENABLED written to the native " +
-                "store on every sync (id resolved at runtime, not baked in)",
+            "newAlertIconsPatch: $key registered for the native config store (written on every " +
+                "sync by configOverridesPatch, gated on what this build declares)",
         )
     }
 }

@@ -13,6 +13,7 @@ internal val PROTON_VPN = Compatibility(
     packageName = "ch.protonvpn.android",
     targets = listOf(
         AppTarget(version = "5.21.57.0", versionCode = 605215700),
+        AppTarget(version = "5.22.3.0", versionCode = 605220300),
     ),
 )
 
@@ -21,5 +22,6 @@ internal val PROTON_VPN_FOSS = Compatibility(
     packageName = "ch.protonvpn.android.reproducible",
     targets = listOf(
         AppTarget(version = "5.21.57.0", versionCode = 605215700),
+        AppTarget(version = "5.22.3.0", versionCode = 605220300),
     ),
 )

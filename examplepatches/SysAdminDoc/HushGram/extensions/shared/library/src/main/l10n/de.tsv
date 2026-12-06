@@ -522,8 +522,6 @@ Takes the Threads button off the top of profiles, yours included. The menu and t
 Show profile posts as a list	Profilbeiträge als Liste zeigen
 Opening someone's profile takes you on to their posts as a scrolling list of full posts. Go Back for the grid. Your own profile keeps its grid.	Wenn du das Profil einer anderen Person öffnest, kommst du direkt zu ihren Beiträgen als scrollbare Liste ganzer Beiträge. Mit Zurück kommst du zum Raster. Dein eigenes Profil behält sein Raster.
 Jump a profile's posts to a date	Beiträge eines Profils zu einem Datum springen lassen
-Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day. Pull down for the newest again.	Zeigt einen Kalender in der oberen Leiste eines Profils. Wähle einen Tag und das Beitragsraster geht zu diesem Tag zurück. Zieh nach unten für die neuesten.
-Open the profile's posts first	Öffne zuerst die Beiträge
 Still loading, try again	Lädt noch, versuch es erneut
 Going to that date	Gehe zu diesem Datum
 # context: Profiles settings; Reels is the reels tab on a profile, Latest and Most viewed are the two sorts Instagram's arrow next to it offers (#679)
@@ -1006,9 +1004,9 @@ Turn on Show if a profile follows you to use this choice.	Aktiviere „Zeigen, o
 Show it as an icon at the top	Als Symbol oben anzeigen
 # context: Profiles: summary of Show it as an icon at the top. The chip is the Show it as a chip label
 Puts a green check by the menu at the top of the profile when they follow you and a red cross when they don't, instead of the words or the chip. Tap it to see the rest of what Instagram has said about you two.	Setzt oben im Profil neben das Menü ein grünes Häkchen, wenn das Konto dir folgt, und ein rotes Kreuz, wenn nicht, statt der Worte oder des Chips. Tippe darauf, um alles Weitere zu sehen, was Instagram über euch beide gesagt hat.
-The Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Die Leiste Kommentar hinzufügen unter einem Reel, das du aus den erneut geteilten Beiträgen eines Profils öffnest. Der Kommentar-Button öffnet die Kommentare weiterhin.
+Hides the Add comment bar under a reel you open from a profile's reposts. The comment button still opens the comments.	Blendet die Leiste Kommentar hinzufügen unter einem Reel aus, das du aus den erneut geteilten Beiträgen eines Profils öffnest. Der Kommentar-Button öffnet die Kommentare weiterhin.
 Hide the comment bar on all reels	Kommentarleiste bei allen Reels ausblenden
-The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Die Leiste Kommentar hinzufügen unter jedem Reel, auch in den Reels im Reels-Tab. Der Kommentar-Button öffnet weiterhin die Kommentare.
+Hides the Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	Blendet die Leiste Kommentar hinzufügen unter jedem Reel aus, auch in den Reels im Reels-Tab. Der Kommentar-Button öffnet weiterhin die Kommentare.
 Keep the comment bar's space	Platz der Kommentarleiste behalten
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	Lässt bei Reels außerhalb des Reels-Tabs, etwa denen, die du über Entdecken oder ein Profil öffnest, einen leeren schwarzen Streifen, wo die ausgeblendete Kommentarleiste war, damit das Reel, seine Buttons und der Fortschrittsbalken nicht nach unten rutschen.
 Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Fügt dem Menü auf dem Profil einer Person Benutzernamen kopieren, Vollständigen Namen kopieren und Steckbrief kopieren hinzu. Jeder Eintrag kopiert den Text genau so, wie das Konto ihn hat.
@@ -1940,8 +1938,6 @@ Puts a Lens icon beside a reel. Tap it and Google Lens opens on what's showing, 
 # context: Stories settings: the same Lens button, in the story header beside the three dots (#303)
 Copy text button on stories	„Text kopieren“-Button bei Stories
 Puts a Lens icon at the top of a story, beside the three dots. Tap it and Google Lens opens on what's showing, so you can select and copy its text.	Setzt oben in einer Story neben die drei Punkte ein Lens-Symbol. Tippst du darauf, öffnet sich Google Lens mit dem, was gerade zu sehen ist, und du kannst den Text markieren und kopieren.
-# context: Stories settings switch (#647). It moves the Mark as seen and Download buttons from the top of a story to the bottom row, beside Instagram's own Like and Share buttons (use the app's labels).
-Story buttons at the bottom	Story-Tasten unten
 Moves the Mark as seen and Download buttons to the bottom right of a story, next to Like and Share, where your thumb is. Stories without Like and Share keep them at the top.	Verschiebt die Tasten „Als gesehen markieren“ und Download nach unten rechts in der Story, neben „Gefällt mir“ und „Teilen“, wo dein Daumen ist. Stories ohne „Gefällt mir“ und „Teilen“ behalten sie oben.
 # context: the spoken label of that Lens icon, for screen readers
 Copy text	Text kopieren
@@ -3693,3 +3689,63 @@ Turn on Expand captions on reels to use this choice.	Aktiviere „Beschreibungen
 Endless carousel	Endloses Karussell
 # context: Feed settings: the help line of the Endless carousel switch (#1009). A page is one photo or video of a carousel post.
 Swipe past a carousel post's last page to go back to its first, or back from the first to reach the last.	Wische über die letzte Seite eines Karussellbeitrags hinaus, um zur ersten zurückzukehren, oder von der ersten zurück, um zur letzten zu gelangen.
+# context: Hide Recent stories in Search switch under Explore, right under Show all recent searches; Recent is Instagram's group on Search's screen before you type, here drawn as a row of story circles
+Hide Recent stories in Search	Letzte Stories in der Suche ausblenden
+# context: Summary of Hide Recent stories in Search under Explore; the Recent group's header goes with its row of story circles, and recent searches drawn as a plain list are kept
+Takes the Recent row of story circles off Search before you type, header and all. Recent searches shown as a list stay.	Entfernt vor dem Tippen die Reihe mit Story-Kreisen unter „Letzte“ aus der Suche, samt Überschrift. Letzte Suchen, die als Liste erscheinen, bleiben.
+# context: Title of a choice under Stories: where HushGram's Mark as seen and Download buttons sit on someone else's story (the header, the bottom row by Like and Share, or the story's three-dot menu)
+Where story buttons sit	Wo die Story-Tasten sitzen
+# context: Choice of Where story buttons sit: the buttons stay in the story's header at the top, beside Instagram's three-dot menu
+In the header	In der Kopfzeile
+# context: Choice of Where story buttons sit: the buttons move to the bottom right of the story, next to Like and Share, where a thumb reaches them
+By your thumb	Beim Daumen
+# context: Choice of Where story buttons sit: the buttons leave the story and become rows of the menu its three dots open
+In the story menu	Im Story-Menü
+# context: Summary of Where story buttons sit set to In the header; Mark as seen and Download are HushGram's buttons, the three dots are Instagram's story menu
+Mark as seen and Download sit at the top of a story, beside the three dots.	„Als gesehen markieren“ und Download stehen oben in der Story, neben den drei Punkten.
+# context: Summary of Where story buttons sit set to In the story menu; the buttons become rows of the menu the story's three dots open, Mark as seen first
+Mark as seen and Download leave the story and become rows of its three-dot menu, with Mark as seen at the top.	„Als gesehen markieren“ und Download verlassen die Story und werden Zeilen im Drei-Punkte-Menü, „Als gesehen markieren“ ganz oben.
+# context: Summary of Where story buttons sit while both switches it needs are off; Mark as seen button and Download button on stories are the two switch titles under Stories
+Turn on Mark as seen button or Download button on stories to use this choice.	Schalte „Schaltfläche Als gesehen markieren“ oder „Download-Taste bei Stories“ ein, um diese Auswahl zu nutzen.
+# context: Row of a story's three-dot menu once the story is marked as seen; a tap takes HushGram's Mark as seen back
+Undo Mark as seen	Als gesehen markieren rückgängig machen
+# context: Toast after the Mark as seen row of a story's three-dot menu marks the story; short, it shows as a toast
+Marked as seen	Als gesehen markiert
+# context: Toast after Undo Mark as seen in a story's three-dot menu takes the mark back; short, it shows as a toast
+No longer marked as seen	Nicht mehr als gesehen markiert
+# context: Choice of Where the mention pill goes: the count of mentioned accounts becomes a row of the story's three-dot menu; @1 mention is a sample of that row, as in Top bar, @1 mention
+Story menu, @1 mention	Story-Menü, @1 Erwähnung
+# context: Summary of Where the mention pill goes set to the story menu; the pill is HushGram's count of mentioned accounts, @1 mention a sample of the menu row it becomes
+The pill leaves the story. Its count is the first row of the story's three-dot menu, like @1 mention, and its list opens from the bottom of the screen. A story that mentions no one gets no row.	Die Markierung verlässt die Story. Ihre Zahl ist die erste Zeile im Drei-Punkte-Menü der Story, etwa @1 Erwähnung, und ihre Liste öffnet sich vom unteren Bildschirmrand. Eine Story, die niemanden erwähnt, bekommt keine Zeile.
+# context: Title of a row under Feed, right below Items in the three-dot menus; it opens a list where you put the items of the three-dot menus on posts, reels and stories in your own order
+Menu order	Menü-Reihenfolge
+# context: Summary of the Menu order row while nothing is put in order yet
+Put the items of the three-dot menus in your own order. Right now every menu keeps Instagram's order.	Ordne die Einträge der Drei-Punkte-Menüs selbst an. Im Moment behält jedes Menü die Reihenfolge von Instagram.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in the menus of posts and reels, joined by commas, like Save, Download
+Posts and reels start with %1$s.	Beiträge und Reels beginnen mit %1$s.
+# context: Part of the Menu order row's summary; %1$s is the menu items put first in a story's menu, joined by commas, like Copy username, Download
+Stories start with %1$s.	Stories beginnen mit %1$s.
+# context: Heading of the first part of the Menu order list: the items of the three-dot menus on posts, reels and feed videos
+Posts and reels	Beiträge und Reels
+# context: Short note in the Menu order list between the items you put first and the rest, which follow them in the order Instagram gives them
+Then in Instagram's order	Danach in der Reihenfolge von Instagram
+# context: What a screen reader says for the up arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s up	%1$s nach oben verschieben
+# context: What a screen reader says for the down arrow beside an item in the Menu order list; %1$s is the item, like Save
+Move %1$s down	%1$s nach unten verschieben
+# context: Line at the top of the Menu order list explaining it: the up arrow puts an item first, and items never moved follow them in Instagram's order
+Move an item up to put it first. The items you haven't moved keep Instagram's order after them.	Verschiebe einen Eintrag nach oben, um ihn an den Anfang zu stellen. Die Einträge, die du nicht verschoben hast, folgen danach in der Reihenfolge von Instagram.
+# context: Toast when the calendar button on a profile is tapped while neither the profile's posts grid nor its Reels tab is on screen.
+Open the profile's posts or reels first	Öffne zuerst die Beiträge oder Reels
+# context: Summary of the Jump a profile's posts to a date switch in Settings > Profiles. The calendar now also scrolls a profile's Reels tab down to the picked day.
+Puts a calendar on a profile's top bar. Pick a day and the posts grid goes back to that day, or the Reels tab scrolls down to it. Pull down on the posts for the newest again.	Zeigt einen Kalender in der oberen Leiste eines Profils. Wähle einen Tag und das Beitragsraster geht zu diesem Tag zurück, oder der Reels-Tab scrollt bis dorthin. Zieh die Beiträge nach unten für die neuesten.
+# context: Toast when the date jump on a profile's Reels tab finds the tab empty.
+No reels on this profile	Keine Reels in diesem Profil
+# context: Toast when the date jump on a profile's Reels tab reaches the end of the tab before the picked day and stops on the oldest reel.
+That's their oldest reel	Das ist ihr ältestes Reel
+# context: Toast when the date jump on a profile's Reels tab gives up after five minutes of scrolling and stays where it got to.
+Stopped there, that took too long	Hier angehalten, das dauerte zu lange
+# context: Downloads settings: the Save chat photos and videos switch (PR #1040). On, holding a photo or video in a chat shows Save in Instagram's own menu, which saves it to the phone's gallery.
+Save chat photos and videos	Chat-Fotos und -Videos speichern
+# context: Downloads settings: the help line of the Save chat photos and videos switch (PR #1040). Sent to be viewed once or replayed means Instagram's view once and allow replay photos and videos; Keep in chat is a HushGram switch's name, as on its own row.
+Adds Save to the menu you get by holding a photo or video in a chat. One sent to be viewed once or replayed never gets it, even with Keep in chat on.	Fügt dem Menü, das beim Gedrückthalten eines Fotos oder Videos in einem Chat erscheint, Speichern hinzu. Eines, das einmal ansehbar oder wiederholbar gesendet wurde, bekommt es nie, auch nicht mit „Im Chat behalten“.

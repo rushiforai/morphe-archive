@@ -1,36 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Release automation, after game-mods' release.yml. Publish a GitHub release from main tagged
-# vX.Y.Z. One release carries all three bundles. Then:
-#   verify          (unprivileged) the tag is vX.Y.Z, points at the released commit, and that is on main;
-#   ci              (unprivileged) waits until CI, every edition's checks included, passes on main;
-#   revanced-build  (unprivileged) builds patches-X.Y.Z.rvp from the commit, without the Gradle cache;
-#   morphe-build    (unprivileged) builds patches-X.Y.Z.mpp, unsigned, the same way;
-#   morphe-sign     (privileged: MORPHE_SIGNING_KEY; shell only) signs the unsigned .mpp's SHA-256, never
-#                   the file itself, and checks the signature against morphe/morphe-signing.pub;
-#   morphe-assemble (unprivileged) writes that signature into the .mpp and checks it with Morphe's own
-#                   verifier, from the pinned morphe-desktop jar;
-#   attest          (no secret)    signs build provenance for both bundles; the ReVanced CLI checks it
-#                   with -a <rvp>.sigstore.json;
-#   publish         (privileged: GPG keys, VT_API_KEY, contents: write; shell only) takes both bundles and
-#                   their attestations in, signs them with GPG, submits them to VirusTotal, attaches the
-#                   assets, and attaches patches-bundle.json last: ReVanced Manager reads
-#                   releases/latest/download/patches-bundle.json;
-#   morphe-feed     (privileged: MORPHE_FEED_DEPLOY_KEY; shell only) then pushes Morphe's feed,
-#                   patches-bundle.json at the root of main, which Morphe Manager and the Morphe CLI read.
-#   reseam-build and reseam-release independently build, sign, verify and attach
-#                   the .reseam bundle and its patches.json for Reseam Manager.
-# A failed job is retried with "Re-run failed jobs": later jobs reuse the earlier jobs' artifacts,
-# publish replaces the assets and the report block, and morphe-feed pushes only a change.
+# CI must pass on the tagged commit before either signing job. Morphe signs the unsigned
+# bundle's digest, verifies the assembled bundle, then attests and publishes it. Its feed
+# on main follows the release assets. Reseam signs and verifies its bundle before attaching
+# it and its Manager index. Artifact names carry the attempt for re-runs of failed jobs.
 name: Release
 on:
   release:
     types: [published]
 permissions: {}
-env:
-  REVANCED_NOTICE: >-
-    The edbfi patches for ReVanced are deprecated. Releases still include the frozen `.rvp`.
-    To switch to Morphe or the Reseam preview and keep your app data, follow the
-    [update instructions](https://github.com/edbfi/apk-patches#install).
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -99,48 +76,6 @@ jobs:
             sleep 30
           done
 
-  revanced-build:
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions: { contents: read, packages: read }
-    # Artifact names carry the attempt that made them; "Re-run failed jobs" keeps earlier jobs' outputs.
-    outputs:
-      artifact: ${{ steps.check.outputs.artifact }}
-      sha256: ${{ steps.check.outputs.sha256 }}
-    env:
-      VERSION: ${{ needs.verify.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: "25" }
-      # No build cache in a release (zizmor cache-poisoning).
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with: { cache-disabled: true }
-      - run: ./gradlew --no-build-cache "-Pversion=$VERSION" check :patches:buildAndroid
-        working-directory: revanced
-        env:
-          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
-          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
-      - id: check
-        name: Check the bundle
-        run: |
-          set -euo pipefail
-          rvp="revanced/patches/build/libs/patches-$VERSION.rvp"
-          # ReVanced Manager rejects a bundle without dex code.
-          unzip -l "$rvp" classes.dex >/dev/null || { echo "::error::$rvp is not a readable zip holding classes.dex"; exit 1; }
-          mkdir candidate && cp "$rvp" candidate/
-          { echo "artifact=rvp-$GITHUB_RUN_ATTEMPT"; echo "sha256=$(sha256sum "$rvp" | cut -d' ' -f1)"; } >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.check.outputs.artifact }}
-          path: candidate/
-          retention-days: 7
-          if-no-files-found: error
-
   morphe-build:
     needs: verify
     runs-on: ubuntu-latest
@@ -162,7 +97,7 @@ jobs:
         with: { cache-disabled: true }
       # No signing key here, so the Gradle plugin leaves the bundle unsigned; morphe-sign signs it.
       - run: ./gradlew --no-build-cache "-Pversion=$VERSION" check :patches:buildAndroid
-        working-directory: morphe
+        working-directory: ecosystems/morphe
         env:
           ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
@@ -170,7 +105,7 @@ jobs:
         name: Check the bundle
         run: |
           set -euo pipefail
-          mpp="morphe/patches/build/libs/patches-$VERSION.mpp"
+          mpp="ecosystems/morphe/patches/build/libs/patches-$VERSION.mpp"
           unzip -l "$mpp" classes.dex >/dev/null || { echo "::error::$mpp is not a readable zip holding classes.dex"; exit 1; }
           # Unsigned: the zip ends with its end of central directory record and an empty comment.
           [[ "$(tail -c 22 "$mpp" | od -An -tx1 | tr -d ' \n')" =~ ^504b0506[0-9a-f]{32}0000$ ]] ||
@@ -202,7 +137,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          for file in scripts/morphe-sign.sh morphe/morphe-signing.pub; do
+          for file in ecosystems/morphe/scripts/morphe-sign.sh keys/morphe-signing.pub; do
             gh api -H 'Accept: application/vnd.github.raw' \
               "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" > "$RUNNER_TEMP/$(basename "$file")"
           done
@@ -210,7 +145,7 @@ jobs:
         name: Sign the bundle's SHA-256
         env:
           SHA256: ${{ needs.morphe-build.outputs.sha256 }}
-          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+          MORPHE_SIGNING_KEY: ${{ secrets.APK_PATCHES_PUBLISHER_KEY_B64 }}
         run: |
           set -euo pipefail
           [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Malformed SHA-256"; exit 1; }
@@ -248,15 +183,15 @@ jobs:
           mpp="$RUNNER_TEMP/mpp/patches-$VERSION.mpp"
           actual="$(sha256sum "$mpp" | cut -d' ' -f1)"
           [[ "$actual" == "$EXPECTED_SHA256" ]] || { echo "::error::sha256 $actual, build reported $EXPECTED_SHA256"; exit 1; }
-          bash scripts/morphe-sign.sh attach "$mpp" "$SIGNATURE"
-          # The morphe-desktop jar the justfile pins bundles Morphe's verifier.
-          cli_version="$(sed -n 's/^morphe_cli_version := "\(.*\)"$/\1/p' justfile)"
-          cli_sha256="$(sed -n 's/^morphe_cli_sha256 := "\(.*\)"$/\1/p' justfile)"
+          bash ecosystems/morphe/scripts/morphe-sign.sh attach "$mpp" "$SIGNATURE"
+          # The morphe-desktop jar pinned in recipes.just contains Morphe's verifier.
+          cli_version="$(sed -n 's/^morphe_cli_version := "\(.*\)"$/\1/p' ecosystems/morphe/recipes.just)"
+          cli_sha256="$(sed -n 's/^morphe_cli_sha256 := "\(.*\)"$/\1/p' ecosystems/morphe/recipes.just)"
           jar="$RUNNER_TEMP/morphe-desktop-$cli_version-all.jar"
           curl -fsSL --retry 3 -o "$jar" \
             "https://github.com/MorpheApp/morphe-desktop/releases/download/v$cli_version/morphe-desktop-$cli_version-all.jar"
           echo "$cli_sha256  $jar" | sha256sum -c --quiet -
-          java -cp "$jar" scripts/morphe-verify.java "$mpp" morphe/morphe-signing.pub
+          java -cp "$jar" ecosystems/morphe/scripts/morphe-verify.java "$mpp" keys/morphe-signing.pub
           mkdir candidate && cp "$mpp" candidate/
           { echo "artifact=mpp-$GITHUB_RUN_ATTEMPT"; echo "sha256=$(sha256sum "$mpp" | cut -d' ' -f1)"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -267,95 +202,95 @@ jobs:
           if-no-files-found: error
 
   attest:
-    needs: [verify, revanced-build, morphe-assemble]
+    needs: [verify, morphe-assemble]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: read, id-token: write, attestations: write }
     outputs:
-      rvp: ${{ steps.name.outputs.rvp }}
       mpp: ${{ steps.name.outputs.mpp }}
     env:
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.revanced-build.outputs.artifact }}
-          path: ${{ runner.temp }}/bundles
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
           name: ${{ needs.morphe-assemble.outputs.artifact }}
           path: ${{ runner.temp }}/bundles
-      - name: Check the bundles
+      - name: Verify the assembled bundle's SHA-256
         env:
-          RVP_SHA256: ${{ needs.revanced-build.outputs.sha256 }}
           MPP_SHA256: ${{ needs.morphe-assemble.outputs.sha256 }}
         run: |
           set -euo pipefail
-          printf '%s  %s\n' "$RVP_SHA256" "$RUNNER_TEMP/bundles/patches-$VERSION.rvp" \
-            "$MPP_SHA256" "$RUNNER_TEMP/bundles/patches-$VERSION.mpp" | sha256sum -c --quiet -
-      # One attestation per bundle, so each has its own .sigstore.json.
-      - id: rvp
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: ${{ runner.temp }}/bundles/patches-${{ needs.verify.outputs.version }}.rvp
+          printf '%s  %s\n' "$MPP_SHA256" "$RUNNER_TEMP/bundles/patches-$VERSION.mpp" | sha256sum -c --quiet -
       - id: mpp
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/bundles/patches-${{ needs.verify.outputs.version }}.mpp
       - id: name
         env:
-          RVP_BUNDLE: ${{ steps.rvp.outputs.bundle-path }}
           MPP_BUNDLE: ${{ steps.mpp.outputs.bundle-path }}
         run: |
           set -euo pipefail
-          mkdir -p attestation/rvp attestation/mpp
-          cp "$RVP_BUNDLE" "attestation/rvp/patches-$VERSION.rvp.sigstore.json"
-          cp "$MPP_BUNDLE" "attestation/mpp/patches-$VERSION.mpp.sigstore.json"
-          { echo "rvp=attestation-rvp-$GITHUB_RUN_ATTEMPT"; echo "mpp=attestation-mpp-$GITHUB_RUN_ATTEMPT"; } >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.name.outputs.rvp }}
-          path: attestation/rvp/
-          retention-days: 7
-          if-no-files-found: error
+          mkdir attestation
+          cp "$MPP_BUNDLE" "attestation/patches-$VERSION.mpp.sigstore.json"
+          echo "mpp=attestation-mpp-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.name.outputs.mpp }}
-          path: attestation/mpp/
+          path: attestation/
           retention-days: 7
           if-no-files-found: error
 
+  # Attach the archived feed independently so an upload failure cannot block the maintained releases.
+  # The latest-release download may return 404 until this attachment is uploaded.
+  legacy-feed:
+    needs: [verify, ci]
+    if: startsWith(needs.verify.outputs.version, '0.')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - name: Attach the final ReVanced Manager feed until v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          tagged="$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)"
+          [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::Release tag moved"; exit 1; }
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$GH_REPO/contents/.github/release/patches-bundle.json?ref=$GITHUB_SHA" > "$RUNNER_TEMP/patches-bundle.json"
+          gh release upload "$TAG" "$RUNNER_TEMP/patches-bundle.json" --clobber
+
   publish:
-    needs: [verify, ci, revanced-build, morphe-assemble, attest]
+    needs: [verify, ci, morphe-assemble, attest]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions: { contents: write, actions: read }
     outputs:
-      morphe-feed: ${{ steps.feeds.outputs.morphe-feed }}
+      morphe-feed: ${{ steps.feed.outputs.morphe-feed }}
     env:
       GH_REPO: ${{ github.repository }}
       TAG: ${{ github.event.release.tag_name }}
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
-      - name: Take the bundles and their attestations in
+      - name: Check the Morphe bundle and its attestation
         env:
           GH_TOKEN: ${{ github.token }}
-          RVP_SHA256: ${{ needs.revanced-build.outputs.sha256 }}
           MPP_SHA256: ${{ needs.morphe-assemble.outputs.sha256 }}
-          RVP_ARTIFACT: ${{ needs.revanced-build.outputs.artifact }}
           MPP_ARTIFACT: ${{ needs.morphe-assemble.outputs.artifact }}
-          RVP_ATTESTATION: ${{ needs.attest.outputs.rvp }}
           MPP_ATTESTATION: ${{ needs.attest.outputs.mpp }}
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$RVP_SHA256" =~ ^[0-9a-f]{64}$ && "$MPP_SHA256" =~ ^[0-9a-f]{64}$ &&
-            "$RVP_ARTIFACT" =~ ^rvp-[0-9]+$ && "$MPP_ARTIFACT" =~ ^mpp-[0-9]+$ &&
-            "$RVP_ATTESTATION" =~ ^attestation-rvp-[0-9]+$ && "$MPP_ATTESTATION" =~ ^attestation-mpp-[0-9]+$ ]] ||
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$MPP_SHA256" =~ ^[0-9a-f]{64}$ &&
+            "$MPP_ARTIFACT" =~ ^mpp-[0-9]+$ &&
+            "$MPP_ATTESTATION" =~ ^attestation-mpp-[0-9]+$ ]] ||
             { echo "::error::Malformed job outputs"; exit 1; }
           # The tag must not have moved since verify.
           tagged="$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)"
           [[ "$tagged" == "$GITHUB_SHA" ]] || { echo "::error::Tag $TAG moved to '$tagged'"; exit 1; }
           # Artifact intake (edbfi-ci's privileged_jobs.py): a fresh directory, exactly one regular file.
+          shopt -s inherit_errexit
           intake() {
             local artifact="$1" name="$2" dir entries
             dir="$(mktemp -d)"
@@ -367,24 +302,18 @@ jobs:
             fi
             echo "$dir/$name"
           }
-          rvp="$(intake "$RVP_ARTIFACT" "patches-$VERSION.rvp")"
           mpp="$(intake "$MPP_ARTIFACT" "patches-$VERSION.mpp")"
-          rvp_sigstore="$(intake "$RVP_ATTESTATION" "patches-$VERSION.rvp.sigstore.json")"
           mpp_sigstore="$(intake "$MPP_ATTESTATION" "patches-$VERSION.mpp.sigstore.json")"
-          for bundle in "$rvp" "$mpp"; do
-            [[ "$(head -c 2 "$bundle")" == PK ]] || { echo "::error::$(basename "$bundle") is not a zip"; exit 1; }
-          done
-          printf '%s  %s\n' "$RVP_SHA256" "$rvp" "$MPP_SHA256" "$mpp" | sha256sum -c --quiet -
-          # Each attestation must name its bundle and this repository, as the ReVanced CLI checks it.
-          gh attestation verify "$rvp" --repo "$GH_REPO" --bundle "$rvp_sigstore"
+          [[ "$(head -c 2 "$mpp")" == PK ]] || { echo "::error::Bundle is not a zip"; exit 1; }
+          printf '%s  %s\n' "$MPP_SHA256" "$mpp" | sha256sum -c --quiet -
           gh attestation verify "$mpp" --repo "$GH_REPO" --bundle "$mpp_sigstore"
           # The keys and the VirusTotal script come from the released commit, which verify found on main.
-          for file in keys/release-signing.asc morphe/morphe-signing.pub scripts/release-virustotal.sh; do
+          for file in keys/release-signing.asc keys/morphe-signing.pub scripts/release-virustotal.sh; do
             gh api -H 'Accept: application/vnd.github.raw' \
               "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" > "$RUNNER_TEMP/$(basename "$file")"
           done
-          { echo "RVP=$rvp"; echo "MPP=$mpp"; echo "RVP_SIGSTORE=$rvp_sigstore"; echo "MPP_SIGSTORE=$mpp_sigstore"; } >> "$GITHUB_ENV"
-      - name: Sign the bundles with GPG
+          { echo "MPP=$mpp"; echo "MPP_SIGSTORE=$mpp_sigstore"; } >> "$GITHUB_ENV"
+      - name: Sign the Morphe bundle with GPG
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
@@ -394,61 +323,37 @@ jobs:
           export GNUPGHOME="$RUNNER_TEMP/gnupg"
           mkdir -m 700 "$GNUPGHOME"
           gpg --batch --import <<<"$GPG_PRIVATE_KEY"
-          for bundle in "$RVP" "$MPP"; do
-            gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$GPG_FINGERPRINT!" \
-              --armor --detach-sign --output "$bundle.asc" "$bundle" <<<"$GPG_PASSPHRASE"
-          done
-          # The signatures must check against the public key users get from the repo.
+          gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$GPG_FINGERPRINT!" \
+            --armor --detach-sign --output "$MPP.asc" "$MPP" <<<"$GPG_PASSPHRASE"
+          # Verify with only the published public key in the keyring.
           export GNUPGHOME="$RUNNER_TEMP/gnupg-public"
           mkdir -m 700 "$GNUPGHOME"
           gpg --batch --import "$RUNNER_TEMP/release-signing.asc"
-          gpg --batch --verify "$RVP.asc" "$RVP"
           gpg --batch --verify "$MPP.asc" "$MPP"
       - name: Submit to VirusTotal
         env:
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
         run: |
           set -euo pipefail
-          bash "$RUNNER_TEMP/release-virustotal.sh" scan "$RVP" "$RUNNER_TEMP/virustotal-rvp.md"
-          # Each run spaces only its own requests; the public API allows 4 a minute.
-          sleep 15
-          bash "$RUNNER_TEMP/release-virustotal.sh" scan "$MPP" "$RUNNER_TEMP/virustotal-mpp.md"
-          # One block, one table: the .mpp's row goes after the .rvp's.
-          row="$(grep -E '^\| `patches-' "$RUNNER_TEMP/virustotal-mpp.md" || true)"
-          [[ "$(grep -cE '^\| `patches-' "$RUNNER_TEMP/virustotal-rvp.md" || true)" == 1 && -n "$row" && "$(wc -l <<<"$row")" == 1 ]] ||
-            { echo "::error::Unexpected VirusTotal block"; exit 1; }
-          ROW="$row" awk '{ print } /^\| `patches-/ { print ENVIRON["ROW"] }' "$RUNNER_TEMP/virustotal-rvp.md" > "$RUNNER_TEMP/virustotal.md"
+          bash "$RUNNER_TEMP/release-virustotal.sh" scan "$MPP" "$RUNNER_TEMP/virustotal.md"
           cat "$RUNNER_TEMP/virustotal.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Attach the assets and the report links
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release upload "$TAG" "$RVP" "$RVP.asc" "$RVP_SIGSTORE" "$MPP" "$MPP.asc" "$MPP_SIGSTORE" --clobber
-          gh release view "$TAG" --json body | jq --arg notice "$REVANCED_NOTICE" '
-            .body |= ((. // "") | if contains($notice) then . elif test("\\S") then $notice + "\n\n" + . else $notice end)
-          ' > "$RUNNER_TEMP/release.json"
+          gh release upload "$TAG" "$MPP" "$MPP.asc" "$MPP_SIGSTORE" --clobber
+          gh release view "$TAG" --json body > "$RUNNER_TEMP/release.json"
           bash "$RUNNER_TEMP/release-virustotal.sh" notes "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/virustotal.md" "$RUNNER_TEMP/notes.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
-      # Last, so the feeds never name assets that aren't attached. Until this step, latest/download/
-      # patches-bundle.json is a 404: GitHub marks the release latest when it is published.
-      - id: feeds
-        name: Attach patches-bundle.json for ReVanced Manager, and write Morphe's
+      - id: feed
+        name: Generate the Morphe feed for main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           release="$(gh release view "$TAG" --json publishedAt,body)"
           base="https://github.com/$GH_REPO/releases/download/$TAG"
-          # Both managers parse created_at as a LocalDateTime, which takes no zone suffix.
-          jq -n --argjson release "$release" --arg base "$base" --arg tag "$TAG" --arg version "$VERSION" '{
-            created_at: ($release.publishedAt | rtrimstr("Z")),
-            description: $release.body,
-            download_url: "\($base)/patches-\($version).rvp",
-            signature_download_url: "\($base)/patches-\($version).rvp.asc",
-            version: $tag
-          }' > "$RUNNER_TEMP/patches-bundle.json"
-          gh release upload "$TAG" "$RUNNER_TEMP/patches-bundle.json" --clobber
           # Morphe Manager pins public_key, the key the .mpp is signed with, the first time it adds the source.
           public_key="$(tr -d '[:space:]' < "$RUNNER_TEMP/morphe-signing.pub")"
           feed="$(jq -nc --argjson release "$release" --arg base "$base" --arg version "$VERSION" --arg key "$public_key" '{
@@ -531,7 +436,7 @@ jobs:
           echo "::error::main kept moving"
           exit 1
 
-  # Reseam publishes its own assets without becoming a dependency of either existing feed.
+  # Reseam publishes its own assets independently of the Morphe feed.
   reseam-build:
     needs: verify
     runs-on: ubuntu-latest
@@ -548,9 +453,9 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "17" }
       - name: Download the pinned Reseam CLI
-        run: bash scripts/reseam-release.sh download "$RUNNER_TEMP/reseam"
+        run: bash ecosystems/reseam/scripts/reseam-release.sh download "$RUNNER_TEMP/reseam"
       - name: Build the unsigned bundle
-        working-directory: reseam
+        working-directory: ecosystems/reseam
         env:
           RESEAM_RELEASE_VERSION: ${{ needs.verify.outputs.version }}
           RESEAM_BIN: ${{ runner.temp }}/reseam
@@ -559,14 +464,14 @@ jobs:
         name: Verify catalog and record release artifact
         run: |
           set -euo pipefail
-          bundle=reseam/build/reseam/unsigned/edbfi-patches.reseam
+          bundle=ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
           python3 scripts/catalog/parity.py reseam "$bundle"
           sha256="$(sha256sum "$bundle" | cut -d' ' -f1)"
           printf 'artifact=reseam-unsigned-%s\nsha256=%s\n' "$GITHUB_RUN_ATTEMPT" "$sha256" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.bundle.outputs.artifact }}
-          path: reseam/build/reseam/unsigned/edbfi-patches.reseam
+          path: ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
           retention-days: 7
           if-no-files-found: error
 
@@ -589,7 +494,7 @@ jobs:
           set -euo pipefail
           [[ "$ARTIFACT" =~ ^reseam-unsigned-[0-9]+$ && "$SHA256" =~ ^[0-9a-f]{64}$ ]]
           gh api -H 'Accept: application/vnd.github.raw' \
-            "repos/$GH_REPO/contents/scripts/reseam-release.sh?ref=$GITHUB_SHA" > "$RUNNER_TEMP/reseam-release.sh"
+            "repos/$GH_REPO/contents/ecosystems/reseam/scripts/reseam-release.sh?ref=$GITHUB_SHA" > "$RUNNER_TEMP/reseam-release.sh"
           gh api -H 'Accept: application/vnd.github.raw' \
             "repos/$GH_REPO/contents/keys/reseam-signing.pub?ref=$GITHUB_SHA" > "$RUNNER_TEMP/reseam-signing.pub" || {
               echo '::error::Add the authorized Reseam publisher public key at keys/reseam-signing.pub before a Reseam release.'
@@ -603,12 +508,10 @@ jobs:
           mapfile -d '' entries < <(find "$dir" -mindepth 1 -print0)
           [[ ${#entries[@]} -eq 1 && -f "$bundle" && ! -L "$bundle" ]]
           printf '%s  %s\n' "$SHA256" "$bundle" | sha256sum -c --quiet -
-          jq -r --arg notice "$REVANCED_NOTICE" '
-            (.release.body // "") | if contains($notice) then . elif test("\\S") then $notice + "\n\n" + . else $notice end
-          ' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/notes.md"
+          jq -r '.release.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/notes.md"
       - name: Sign with the Reseam key
         env:
-          RESEAM_SIGNING_KEY_B64: ${{ secrets.RESEAM_SIGNING_KEY_B64 }}
+          RESEAM_SIGNING_KEY_B64: ${{ secrets.APK_PATCHES_PUBLISHER_KEY_B64 }}
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/signed"

@@ -57,6 +57,9 @@ private fun ByteArray.hermesStringLayout(): HermesStringLayout {
  * instead of a hardcoded string ID keeps the patch readable and makes a future
  * bundle with different IDs fail with a clear error.
  */
+internal fun ByteArray.hermesStringValue(id: Int): String =
+    readHermesString(id, hermesStringLayout()).value
+
 internal fun ByteArray.hermesStringId(value: String): Int {
     val layout = hermesStringLayout()
     for (id in 0 until layout.stringCount) {

@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
+import app.morphe.patcher.patch.BytecodePatchContext
 import org.w3c.dom.Element
 
 /**
@@ -175,8 +176,33 @@ val morpheMusicPartnerPatch = bytecodePatch(
     // The flags recorded below need the emitter patch in the build; ticking this row alone must
     // still produce an APK carrying them (same contract as every other override).
     dependsOn(configOverridesPatch)
+    execute { registerMusicPartner(require529 = false) }
+}
 
-    execute {
+/**
+ * Shared body of the two audio-partner rows. The 5.28 and 5.29 builds register partners through
+ * completely different models, and a row pinned to one build must not carry the other's code:
+ * `require529 = true` makes the 5.29 row fail loudly when the partner model is absent, instead of
+ * silently falling back to the SdkConfiguration appends that no longer exist.
+ */
+private fun BytecodePatchContext.registerMusicPartner(require529: Boolean) {
+        // 5.29 replaced SdkConfiguration with the obfuscated com.waze.sdk.aw model; register there
+        // and skip the array appends below, which no longer have a class to attach to.
+        if (require529) {
+            if (!registerPartners529(PARTNER_ENTRIES, PARTNER_SCOPE)) {
+                throw PatchException(
+                    "morpheMusicPartnerPatch: this row is pinned to 5.29, but the build has no 5.29 partner model (aw.h) - refusing to write 5.28 appends into it",
+                )
+            }
+            println("morpheMusicPartnerPatch: ${PARTNER_ENTRIES.size} partners registered on the 5.29 model")
+            return
+        } else if (registerPartners529(PARTNER_ENTRIES, PARTNER_SCOPE)) {
+            // The plain row is declared for 5.28, but a stale selection or a Manager that ignores
+            // per-row targets must not turn into a dead build: if this APK has the 5.29 model, use it.
+            println("morpheMusicPartnerPatch: 5.29 model found, registering there")
+            return
+        }
+
         // The append runs after Waze's own null checks on the four server arrays: at cold start they
         // are still null and getPartners()/updateAppList() treat that as "no roster yet". Writing
         // before those checks is what crashed 0.30.63-dev.4 on launch.
@@ -345,5 +371,4 @@ val morpheMusicPartnerPatch = bytecodePatch(
             "CONFIG_VALUE_AUDIO_EXTENSION_SDK_FEATURE_ENABLED",
             "CONFIG_VALUE_AUDIO_EXTENSION_SDK_ON",
         )
-    }
 }

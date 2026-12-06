@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.telegram.misc.extension.PatchLogCapture
 import app.morphe.patches.telegram.misc.extension.localRegisterCount
 import app.morphe.patches.telegram.misc.messagemenu.FORWARD_SEND
@@ -27,12 +28,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Telegram's forward hands its messages to the extension first, and the video send the stub calls is the right one. */
+/**
+ * Telegram's forward hands its messages to the extension first, the video send the stub calls is the
+ * right one, and photos, videos and files can go by reference (#84), or by download on a build that lacks it.
+ */
 class ProtectedForwardFixtureTest {
     private val helper = "Lorg/telegram/messenger/SendMessagesHelper;"
 
     @Test fun `every forward asks the extension which messages Telegram still forwards in every declared build`() {
-        for (build in Fixtures.declaredBuilds()) {
+        val builds = Fixtures.declaredBuilds()
+        for (build in builds) {
             val name = build.name
             val hosts = FixtureDex.classes(build, setOf("Lorg/telegram/messenger/MessagesController;") + FORWARD_HOSTS).values
             val storyOwners = FixtureDex.classesWhere(build, { true }) { it.isStoryCheck() }
@@ -104,6 +109,40 @@ class ProtectedForwardFixtureTest {
             for ((stub, send) in listOf("sendText" to site.text, "sendPhoto" to site.photo, "sendVideo" to site.video, "sendFile" to site.document)) {
                 assertTrue("$name: $stub sends", calls(stub).any { it.startsWith("$helper->${send.method.origName}(") })
             }
+
+            // Photos, videos and files go by reference first (#84): the extension builds the request,
+            // and the stubs reach the message, the chat and the server's answer.
+            assertEquals("$name: nothing a send by reference needs is missing", null, site.referenceMissing)
+            assertEquals("$name: byReference answers yes", 1, literal(context, "byReference"))
+            val controller = "Lorg/telegram/messenger/MessagesController;"
+            assertTrue("$name: owner reads the message's own",
+                "Lorg/telegram/messenger/MessageObject;->messageOwner:Lorg/telegram/tgnet/TLRPC\$Message;" in calls("owner"))
+            assertTrue("$name: inputPeer asks Telegram for the chat",
+                "$controller->getInputPeer(J)Lorg/telegram/tgnet/TLRPC\$InputPeer;" in calls("inputPeer"))
+            assertTrue("$name: processUpdates hands Telegram the server's answer",
+                "$controller->processUpdates(Lorg/telegram/tgnet/TLRPC\$Updates;Z)V" in calls("processUpdates"))
+
+            if (build != builds.last()) continue
+            // The refusal path: a build without part of it still sends protected media again, downloading it first.
+            val single = "Lorg/telegram/tgnet/TLRPC\$TL_inputSingleMedia;"
+            val without = PatchContexts.of((ExtensionDex.classes() + hosts.filter { it.type != single } + storyOwners +
+                bannedAlertHosts(build) + forwardGateOwners(build)).distinctBy { it.type })
+            val warnings = PatchLogCapture.warnings { bypassChannelRestrictionsPatch.execute(without) }
+            assertEquals("$name: $warnings", 1, warnings.size)
+            assertTrue("$name: ${warnings[0]}", "TL_inputSingleMedia" in warnings[0] && "downloaded before" in warnings[0])
+            assertEquals("$name: byReference stays no", 0, literal(without, "byReference"))
+            for (stub in listOf("owner", "inputPeer", "processUpdates")) {
+                assertTrue("$name: $stub stays empty", without.tgMutableClassDefBy(PROTECTED_FORWARD).methods.single { it.origName == stub }
+                    .implementation!!.instructions.none { it.origRef() != null })
+            }
+            val kept = without.tgMutableClassDefBy(helper).methods.single { "${it.origName}${it.origDescriptor}" == forwardName }
+            assertEquals("$name: the forward still asks the extension", HELD, kept.implementation!!.instructions.toList()[2].origRef())
         }
+    }
+
+    private fun literal(context: BytecodePatchContext, stub: String): Int {
+        val body = context.tgMutableClassDefBy(PROTECTED_FORWARD).methods.single { it.origName == stub }.implementation!!.instructions.toList()
+        assertEquals("$stub answers a constant", Opcode.RETURN, body[1].opcode)
+        return (body[0] as NarrowLiteralInstruction).narrowLiteral
     }
 }

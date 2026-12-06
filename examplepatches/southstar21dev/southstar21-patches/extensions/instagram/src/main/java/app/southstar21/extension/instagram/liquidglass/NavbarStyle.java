@@ -46,10 +46,10 @@ final class NavbarStyle {
             0, 0xFF0A84FF, 0xFFBF5AF2, 0xFFFF375F, 0xFFFF9F0A, 0xFF30D158, 0xFF40C8E0, 0xFFFFFFFF,
             ChoiceSetting.CUSTOM_COLOR};
     static final ChoiceSetting TINT = new ChoiceSetting("liquid_glass_tint",
-            "Tint", "A color mixed into the glass.", false,
+            "Tint", "A color mixed into the bar.", false,
             new String[]{"None", "Blue", "Purple", "Pink", "Orange", "Green", "Teal", "White", "Custom"},
             TINT_COLORS, 0, 0xFF5E5CE6)
-            .help("Mixes a color into the glass: subtle in light mode, stronger in dark mode. White frosts "
+            .help("Mixes a color into the bar: subtle in light mode, stronger in dark mode. White frosts "
                     + "the bar a lighter grey in dark mode. The last swatch opens a color wheel to pick any color.");
 
     static final IntSetting HEIGHT = new IntSetting("liquid_glass_height",
@@ -269,32 +269,8 @@ final class NavbarStyle {
         return map;
     }
 
-    /** Resets the Customize page's settings, then stores the preset's values. */
-    static void applyPreset(String name) {
-        java.util.Map<String, Integer> values = PRESETS.get(name);
-        if (values == null) return;
-        for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) setting.reset();
-        for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) {
-            Integer value = values.get(setting.key);
-            if (value == null) continue;
-            if (setting instanceof IntSetting) ((IntSetting) setting).set(value);
-            else if (setting instanceof ChoiceSetting) ((ChoiceSetting) setting).set(value);
-            else if (setting instanceof app.southstar21.extension.instagram.settings.BooleanSetting) {
-                ((app.southstar21.extension.instagram.settings.BooleanSetting) setting).set(value != 0);
-            }
-        }
-    }
-
-    /** A preset's full look: the defaults with its values applied. */
-    static NavbarStyle presetStyle(String name) {
-        java.util.Map<String, Integer> values = defaultValues();
-        java.util.Map<String, Integer> preset = PRESETS.get(name);
-        if (preset != null) values.putAll(preset);
-        return withOverrides(values);
-    }
-
-    /** The preset the current settings match exactly, or null. */
-    static String activePreset() {
+    /** The look's stored values, by setting key (booleans as 0 or 1). */
+    static java.util.Map<String, Integer> storedValues() {
         java.util.Map<String, Integer> current = new java.util.HashMap<>();
         for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) {
             if (setting instanceof IntSetting) current.put(setting.key, ((IntSetting) setting).get());
@@ -303,19 +279,53 @@ final class NavbarStyle {
                 current.put(setting.key, ((app.southstar21.extension.instagram.settings.BooleanSetting) setting).get() ? 1 : 0);
             }
         }
+        // The Custom tint's color, which presets leave alone.
+        current.put(TINT.customKey(), TINT.getCustomColor());
+        return current;
+    }
+
+    /** Stores {@code values} (by setting key, as {@link #storedValues} gives them); others are left alone. */
+    static void store(java.util.Map<String, Integer> values) {
+        for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) {
+            Integer value = values.get(setting.key);
+            if (value == null) continue;
+            if (setting instanceof IntSetting) {
+                if (((IntSetting) setting).get() != value) ((IntSetting) setting).set(value);
+            } else if (setting instanceof ChoiceSetting) {
+                if (((ChoiceSetting) setting).get() != value) ((ChoiceSetting) setting).set(value);
+            } else if (setting instanceof app.southstar21.extension.instagram.settings.BooleanSetting) {
+                app.southstar21.extension.instagram.settings.BooleanSetting b =
+                        (app.southstar21.extension.instagram.settings.BooleanSetting) setting;
+                if (b.get() != (value != 0)) b.set(value != 0);
+            }
+        }
+        Integer custom = values.get(TINT.customKey());
+        if (custom != null && (custom | 0xFF000000) != TINT.getCustomColor()) TINT.setCustomColor(custom);
+    }
+
+    /** The preset {@code current} (a full set of look values) is exactly, or null. */
+    static String presetMatching(java.util.Map<String, Integer> current) {
         for (String name : PRESETS.keySet()) {
             java.util.Map<String, Integer> expected = defaultValues();
             expected.putAll(PRESETS.get(name));
-            if (expected.equals(current)) return name;
+            // Only the settings: the Custom tint's color is no part of a preset.
+            boolean same = true;
+            for (java.util.Map.Entry<String, Integer> e : expected.entrySet()) {
+                if (!e.getValue().equals(current.get(e.getKey()))) {
+                    same = false;
+                    break;
+                }
+            }
+            if (same) return name;
         }
         return null;
     }
 
     /**
      * The settings that make up the bar's look, which presets set and compare: the customize
-     * pages' settings, less Blur videos (how videos play, and it needs a restart).
+     * page's and the garage's settings, less Blur videos (how videos play, and it needs a restart).
      */
-    private static java.util.List<app.southstar21.extension.instagram.settings.Setting> lookSettings() {
+    static java.util.List<app.southstar21.extension.instagram.settings.Setting> lookSettings() {
         java.util.List<app.southstar21.extension.instagram.settings.Setting> list =
                 new java.util.ArrayList<>(LiquidGlassNavBarPatch.SETTINGS.customizeSettings);
         list.remove(LiquidGlassNavBarPatch.BLUR_VIDEOS);
@@ -335,7 +345,7 @@ final class NavbarStyle {
         return defaults;
     }
 
-    private static java.util.Map<String, Integer> defaultValues() {
+    static java.util.Map<String, Integer> defaultValues() {
         java.util.Map<String, Integer> map = new java.util.HashMap<>();
         for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) {
             if (setting instanceof IntSetting) map.put(setting.key, ((IntSetting) setting).getDefault());

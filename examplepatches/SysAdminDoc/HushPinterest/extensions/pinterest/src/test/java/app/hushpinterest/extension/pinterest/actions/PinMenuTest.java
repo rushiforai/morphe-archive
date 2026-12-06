@@ -296,14 +296,14 @@ public class PinMenuTest {
         Host host = host(Map.of("id", "123", "videos", Map.of("video_list", Map.of(
                 "small", Map.of("url", "https://v.pinimg.com/small.mp4", "width", 640, "height", 360),
                 "large", Map.of("url", "https://v.pinimg.com/large.mp4", "width", 1920, "height", 1080),
-                "adaptive", Map.of("url", "https://v.pinimg.com/master.m3u8", "width", 3840, "height", 2160)))));
+                "adaptive", Map.of("url", "https://v.pinimg.com/master.m3u8", "width", 1280, "height", 720)))));
         PinDownloads.attach(host);
         assertTrue(host.layout.findViewWithTag("hushpinterest_pin_media_details").performClick());
         String text = details();
         assertTrue(text, text.contains("Width: 1920 pixels, supplied by Pinterest"));
         assertTrue(text, text.contains("Height: 1080 pixels"));
         assertTrue(text, text.contains("Link type: video/mp4, supplied by Pinterest"));
-        assertFalse(text, text.contains("3840"));
+        assertFalse(text, text.contains("1280"));
         assertFalse("a video's file isn't checked", text.contains("File size"));
         assertNotEquals(View.VISIBLE, ShadowAlertDialog.getLatestAlertDialog()
                 .getButton(AlertDialog.BUTTON_NEUTRAL).getVisibility());
@@ -566,7 +566,7 @@ public class PinMenuTest {
         Host host = host(Map.of("id", "123", "videos", Map.of("video_list", Map.of(
                 "small", Map.of("url", "https://v.pinimg.com/small.mp4", "width", 640, "height", 360),
                 "large", Map.of("url", "https://v.pinimg.com/large.mp4", "width", 1920, "height", 1080),
-                "adaptive", Map.of("url", "https://v.pinimg.com/master.m3u8", "width", 3840, "height", 2160)))));
+                "adaptive", Map.of("url", "https://v.pinimg.com/master.m3u8", "width", 1280, "height", 720)))));
         PinDownloads.attach(host);
         assertTrue(host.layout.findViewWithTag(PinDownloads.COPY_TAG).performClick());
         Shadows.shadowOf(Looper.getMainLooper()).idle();

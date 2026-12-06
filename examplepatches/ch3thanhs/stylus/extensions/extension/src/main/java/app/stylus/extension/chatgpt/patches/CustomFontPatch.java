@@ -61,27 +61,37 @@ public final class CustomFontPatch {
     }
 
     public static Typeface composeDesignTypeface(String path) {
-        if ((DESIGN_FONT_PATH + "openai_sans_medium.ttf").equals(path)
-                || (DESIGN_FONT_PATH + "soehne_kraeftig.ttf").equals(path)) {
+        if ((DESIGN_FONT_PATH + "openai_sans_medium.ttf").equals(path)) {
             return customTypeface(uiConfig, 500, false);
+        }
+        if ((DESIGN_FONT_PATH + "soehne_kraeftig.ttf").equals(path)) {
+            return customTypeface(uiConfig, 700, false);
         }
         return null;
     }
 
     public static Typeface valdiTypeface(String name, String family, float weight, boolean italic) {
         int requestedWeight = Float.isFinite(weight) && weight > 0 ? Math.round(weight) : 400;
-        if (isValdiMonospaceFamily(name) || isValdiMonospaceFamily(family)) {
-            String alias = name == null ? "" : name.toLowerCase(Locale.ROOT).replace('_', '-');
-            boolean italicAlias = alias.endsWith("-italic");
-            if (requestedWeight == 400) {
-                requestedWeight = monospaceAliasWeight(italicAlias ? alias.substring(0, alias.length() - 7) : alias);
-            }
-            return customTypeface(monoConfig, requestedWeight, italic || italicAlias);
+        boolean monospace = isValdiMonospaceFamily(name) || isValdiMonospaceFamily(family);
+        if (!monospace && !isValdiSansFamily(name) && !isValdiSansFamily(family)) {
+            return null;
         }
-        if (isValdiSansFamily(name) || isValdiSansFamily(family)) {
-            return customTypeface(uiConfig, requestedWeight, italic);
+
+        // Valdi registers named faces such as "system-semibold", "system-bold-italic"
+        // and "monospace-medium-italic". Those descriptors carry the default weight
+        // (400), so the suffix is the only place the weight/style survives.
+        String alias = normalizeAlias(name);
+        int aliasWeight = aliasWeight(alias);
+        boolean aliasItalic = aliasItalic(alias);
+        if (aliasWeight == 0 && !aliasItalic) {
+            alias = normalizeAlias(family);
+            aliasWeight = aliasWeight(alias);
+            aliasItalic = aliasItalic(alias);
         }
-        return null;
+
+        int resolvedWeight = requestedWeight == 400 && aliasWeight != 0 ? aliasWeight : requestedWeight;
+        boolean resolvedItalic = italic || aliasItalic;
+        return customTypeface(monospace ? monoConfig : uiConfig, resolvedWeight, resolvedItalic);
     }
 
     public static Typeface valdiNamedTypeface(String name, int weight, int style) {
@@ -103,17 +113,34 @@ public final class CustomFontPatch {
                 || family.equals("ui-monospace") || family.equals("sfmono-regular");
     }
 
-    private static int monospaceAliasWeight(String name) {
-        if (name.endsWith("-semibold")) {
+    private static String normalizeAlias(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    private static int aliasWeight(String alias) {
+        // Strip the style suffix so combined faces such as "system-bold-italic"
+        // still expose their weight.
+        if (alias.endsWith("-italic")) {
+            alias = alias.substring(0, alias.length() - "-italic".length());
+        }
+        // "-demi-bold" must be checked before the generic "-bold" suffix.
+        if (alias.endsWith("-demi-bold") || alias.endsWith("-semibold")) {
             return 600;
         }
-        if (name.endsWith("-bold")) {
+        if (alias.endsWith("-bold")) {
             return 700;
         }
-        if (name.endsWith("-black")) {
+        if (alias.endsWith("-black") || alias.endsWith("-heavy")) {
             return 900;
         }
-        return name.endsWith("-medium") ? 500 : 400;
+        if (alias.endsWith("-medium")) {
+            return 500;
+        }
+        return alias.endsWith("-light") ? 300 : 0;
+    }
+
+    private static boolean aliasItalic(String alias) {
+        return alias.endsWith("-italic");
     }
 
     private static boolean isValdiSansFamily(String name) {

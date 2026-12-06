@@ -33,6 +33,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.AppInfo;
+import app.hoitruyenchu.extension.itruyenchu.patches.shared.ContentQuota;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.Gzip;
 import app.hoitruyenchu.extension.itruyenchu.patches.shared.HtcSettings;
 import app.hoitruyenchu.extension.itruyenchu.patches.titles.ChapterTitlesPatch;
@@ -50,15 +51,15 @@ import okhttp3.OkHttpClient;
  *   <li>The server records the progress itself whenever a chapter is downloaded with the token
  *       ({@code GET /chapters/{slug}/content/{n}}). The app (and the website) only do that for chapter 51
  *       and later; chapters 1-50 come from a public URL ({@code STATIC_URL/free/{slug}/chuong-{n}.txt}),
- *       so they are never recorded. That is why the sync sometimes works and sometimes does not.</li>
+ *       so they are not recorded. Each of those calls uses one of the account's daily chapter reads
+ *       (see {@link ContentQuota}), so this class never downloads a chapter just to record it.</li>
  *   <li>{@code POST /users/sync-books-new} returns the recorded progress as {@code {slug: chapter}};
  *       the app only calls it from the sync button. ({@code POST /users/sync-books}, used by the
  *       history screen button, now fails with HTTP 500 and is not used by the website.)</li>
  * </ul>
  * This class:
  * <ul>
- *   <li>When the app downloads a free chapter, downloads it once more with the token
- *       (in the background, the answer is ignored) so the server records it like any other chapter.</li>
+ *   <li>Counts the chapter reads used by the app ({@link ContentQuotaInterceptor}).</li>
  *   <li>On app start pulls the recorded progress and merges it into the stored history before the
  *       app loads it, so history read on other devices shows up without pressing anything.</li>
  *   <li>Entries that only have a slug and a chapter get their title, categories and number of
@@ -101,8 +102,6 @@ public final class AutoSyncPatch {
 
     /** Login token persisted by the app. */
     private static volatile String token;
-    /** Last free chapter recorded, "slug/chapter", to skip duplicates. */
-    private static String lastRecorded;
 
     private static final CountDownLatch startupDone = new CountDownLatch(1);
     /** New value for {@code read} computed by the startup sync, written before the app loads it. */
@@ -179,21 +178,12 @@ public final class AutoSyncPatch {
 
     public static void onCreateClientBuilder(OkHttpClient.Builder builder) {
         try {
-            if (builder != null) builder.addInterceptor(new FreeChapterInterceptor());
+            if (builder != null) {
+                builder.addInterceptor(new SyncButtonInterceptor());
+                builder.addInterceptor(new ContentQuotaInterceptor());
+            }
         } catch (Throwable t) {
             Log.e(TAG, "could not add interceptor", t);
-        }
-    }
-
-    /** Called by FreeChapterInterceptor after the app downloaded STATIC_URL/free/{slug}/chuong-{n}.txt. */
-    static void onFreeChapterLoaded(final String slug, final int chapter) {
-        if (token == null) return;
-        if (!HtcSettings.on(HtcSettings.SYNC_ENABLED, HtcSettings.SYNC_RECORD_FREE)) return;
-        final String key = slug + "/" + chapter;
-        synchronized (lock) {
-            if (key.equals(lastRecorded)) return;
-            lastRecorded = key;
-            workerLocked().post(() -> recordChapter(slug, chapter));
         }
     }
 
@@ -255,6 +245,10 @@ public final class AutoSyncPatch {
             tasks.add(() -> recordChapter(slug, (int) chapter));
         }
         if (tasks.isEmpty() || token == null) return 0;
+        if (ContentQuota.isRefused()) {
+            Log.i(TAG, "sync button: no chapter reads left today, " + tasks.size() + " books not recorded");
+            return 0;
+        }
         ExecutorService pool = Executors.newFixedThreadPool(Math.min(4, tasks.size()));
         int count = 0;
         try {
@@ -283,22 +277,26 @@ public final class AutoSyncPatch {
         return worker;
     }
 
-    /** Downloads the chapter with the token, the way the app does for chapter 51+, so the server records it. */
+    /**
+     * Downloads the chapter with the token, the way the app does for chapter 51+, so the server records it.
+     * Uses one of the account's daily chapter reads; nothing is sent once the server refused them today.
+     */
     private static boolean recordChapter(String slug, int chapter) {
         String currentToken = token;
-        if (currentToken == null) return false;
+        if (currentToken == null || ContentQuota.isRefused()) return false;
         String path = "/chapters/" + Uri.encode(slug) + "/content/" + chapter;
-        int code = apiRequest("GET", path, null, currentToken, TIMEOUT_MS, null);
-        if (code >= 200 && code < 300) {
+        ByteArrayOutputStream response = new ByteArrayOutputStream();
+        int code = apiRequest("GET", path, null, currentToken, TIMEOUT_MS, response);
+        String body = new String(response.toByteArray(), StandardCharsets.UTF_8);
+        boolean ok = code >= 200 && code < 300;
+        if (code != -1) ContentQuota.onResponse(code, ok ? body : null);
+        if (ok && !ContentQuota.isRefusal(code, body)) {
             Log.i(TAG, "recorded chapter " + chapter + " of " + slug);
             return true;
-        } else {
-            Log.w(TAG, "recording chapter " + chapter + " of " + slug + " -> HTTP " + code);
-            synchronized (lock) {
-                if ((slug + "/" + chapter).equals(lastRecorded)) lastRecorded = null; // retry next time
-            }
-            return false;
         }
+        Log.w(TAG, "recording chapter " + chapter + " of " + slug + " -> "
+                + (ok ? "refused: " + ContentQuota.refusalMessage() : "HTTP " + code));
+        return false;
     }
 
     /** Runs on the worker thread, before the app loads its history. */

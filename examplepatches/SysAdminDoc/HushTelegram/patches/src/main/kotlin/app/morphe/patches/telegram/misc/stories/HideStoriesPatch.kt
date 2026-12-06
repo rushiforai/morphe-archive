@@ -23,6 +23,10 @@ import app.morphe.patches.telegram.misc.extension.telegramExtensionPatch
 import app.morphe.patches.telegram.misc.extension.writeStub
 import app.morphe.patches.telegram.misc.localcontrols.Mention
 import app.morphe.patches.telegram.misc.localcontrols.classDefsMentioning
+import app.morphe.patches.telegram.misc.localcontrols.controlHook
+import app.morphe.patches.telegram.misc.extension.patchLog
+import app.morphe.patches.telegram.misc.apps.CHAT_OBJECT
+import app.morphe.patches.telegram.misc.apps.TL_CHAT
 import app.morphe.patches.telegram.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -99,6 +103,23 @@ val hideStoriesPatch = bytecodePatch(
                 }
                 null
             }
+        }
+        // Only stories from chats you're in (#117): both of the story bar's chat lookups or neither.
+        requireStatusMethod("storyRowMembers")
+        controlHook(STORIES, "rowChat", listOf("Ljava/lang/Object;"), "Ljava/lang/Object;")
+        val row = resolveStoryRow()
+        val unfit = row.rehearse()
+        if (unfit == null) {
+            writeStub(STORIES, "memberOf", 2, """
+                check-cast p0, $TL_CHAT
+                invoke-static {p0}, $CHAT_OBJECT->isInChat($TL_CHAT)Z
+                move-result v0
+                return v0
+            """)
+            row.apply()
+            enableCapability("storyRowMembers")
+        } else {
+            patchLog.warning("$PATCH: $unfit. The patch goes on without the Only stories from chats you're in switch.")
         }
         enableStatus("hideStories")
     }

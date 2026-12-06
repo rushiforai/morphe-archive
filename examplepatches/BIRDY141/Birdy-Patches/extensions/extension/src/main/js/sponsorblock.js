@@ -182,17 +182,17 @@
         sheet.replaceSync(
             ".birdy-skip-notice, .farotv-skip-notice," +
             ".birdy-skip-prompt, .farotv-skip-prompt {" +
-            " position: fixed; right: 4.5rem; bottom: 5.5rem; z-index: 2147483647;" +
+            " position: fixed; right: 4.5rem; bottom: 9.5rem; z-index: 2147483647;" +
             " display: inline-flex; align-items: center; justify-content: center;" +
             " padding: 0.7rem 1.6rem; border-radius: 9999px;" +
-            " background: rgba(18, 18, 18, 0.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);" +
-            " border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);" +
+            " background: rgba(15, 15, 15, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);" +
+            " border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);" +
             " color: #ffffff; font: 500 1.4rem Roboto, 'YouTube Sans', Arial, sans-serif;" +
             " opacity: 0; transform: translateY(0.8rem); transition: opacity 250ms ease, transform 250ms ease;" +
             " pointer-events: none; cursor: pointer; }" +
             ".birdy-skip-notice.show, .farotv-skip-notice.show," +
             ".birdy-skip-prompt.show, .farotv-skip-prompt.show { opacity: 1; transform: translateY(0); pointer-events: auto; }" +
-            ".birdy-in-player { position: absolute !important; z-index: 60 !important; right: 3.5% !important; bottom: 7% !important; left: auto !important; }" +
+            ".birdy-in-player { position: absolute !important; z-index: 60 !important; right: 3.5% !important; bottom: 18% !important; left: auto !important; }" +
             "[dir='rtl'].birdy-in-player { right: auto !important; left: 3.5% !important; }" +
             "[dir='rtl'] .birdy-skip-notice, [dir='rtl'] .farotv-skip-notice," +
             "[dir='rtl'] .birdy-skip-prompt, [dir='rtl'] .farotv-skip-prompt { right: auto; left: 4.5rem; }" +

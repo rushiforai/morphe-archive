@@ -68,6 +68,7 @@ import app.hushpinterest.extension.shared.settings.preference.AbstractPreference
 import app.hushpinterest.extension.shared.settings.preference.ImmediateAction;
 import app.hushpinterest.extension.shared.settings.preference.LogBufferManager;
 
+import static app.hushpinterest.extension.pinterest.settings.SaveButtonColorSetting.NAV_BADGE_COLOR;
 import static app.hushpinterest.extension.pinterest.settings.SaveButtonColorSetting.SAVE_BUTTON_COLOR;
 
 /**
@@ -396,11 +397,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
                     ? L10n.quantity(switches, "%1$d switch will change.", "%1$d switches will change.", switches)
                     : changes.isEmpty()
                     ? L10n.t("Your switches already match that file, so nothing will change.")
-                    : !changes.containsKey(SAVE_BUTTON_COLOR)
-                    ? L10n.t("Your muted words will change.")
-                    : changes.containsKey(Settings.MUTED_WORDS)
-                    ? L10n.t("Your muted words and Save button color will change.")
-                    : L10n.t("Your Save button color will change."));
+                    : textsHeader(changes));
             for (Map.Entry<Setting<?>, Object> entry : changes.entrySet()) {
                 boolean installed;
                 if (entry.getKey() instanceof MutedWordsSetting) {
@@ -412,6 +409,10 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
                     message.append("\n\n").append(L10n.f("%1$s (%2$s to %3$s)", L10n.t("Save button color"),
                             colorName(SAVE_BUTTON_COLOR.persistedValue()), colorName((String) entry.getValue())));
                     installed = PatchFamily.Capability.CLOSEUP_SAVE_BUTTON.installed();
+                } else if (entry.getKey() == NAV_BADGE_COLOR) {
+                    message.append("\n\n").append(L10n.f("%1$s (%2$s to %3$s)", L10n.t("Notifications dot color"),
+                            colorName(NAV_BADGE_COLOR.persistedValue()), colorName((String) entry.getValue())));
+                    installed = PatchFamily.Capability.NAV_BADGE.installed();
                 } else {
                     BooleanSetting setting = (BooleanSetting) entry.getKey();
                     message.append("\n\n").append(L10n.f("%1$s (%2$s to %3$s)", switchName(setting),
@@ -431,6 +432,21 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             }
             return message.toString();
         }
+    }
+
+    /** The preview's first line when a file changes no switch, only muted words or colors. */
+    private static String textsHeader(Map<Setting<?>, Object> changes) {
+        boolean words = changes.containsKey(Settings.MUTED_WORDS);
+        boolean save = changes.containsKey(SAVE_BUTTON_COLOR);
+        boolean badge = changes.containsKey(NAV_BADGE_COLOR);
+        if (!badge) {
+            return !save ? L10n.t("Your muted words will change.")
+                    : words ? L10n.t("Your muted words and Save button color will change.")
+                    : L10n.t("Your Save button color will change.");
+        }
+        return words ? L10n.t("Your muted words and colors will change.")
+                : save ? L10n.t("Your colors will change.")
+                : L10n.t("Your Notifications dot color will change.");
     }
 
     private static String switchValue(boolean value) {
@@ -454,6 +470,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_ai_pins": return L10n.t("Hide AI-labeled pins");
             case "hushpinterest_hide_ai_self_described": return L10n.t("Hide pins that say they're AI");
             case "hushpinterest_hide_shopping": return L10n.t("Hide shopping and product pins");
+            case "hushpinterest_hide_paid_links": return L10n.t("Hide Paid link pins");
             case "hushpinterest_hide_video_pins": return L10n.t("Hide video pins");
             case "hushpinterest_hide_saved_pins": return L10n.t("Hide pins you've already saved");
             case "hushpinterest_hide_saved_pins_elsewhere": return L10n.t("Hide saved pins in search and More to explore");
@@ -480,6 +497,8 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_download_saved_pins": return L10n.t("Download pins you save");
             case "hushpinterest_long_press_download": return L10n.t("Long-press download");
             case "hushpinterest_long_press_view": return L10n.t("Long-press view");
+            case "hushpinterest_viewer_arrows": return L10n.t("Arrows in View");
+            case "hushpinterest_long_press_menu_stays": return L10n.t("Keep the long-press menu open");
             case "hushpinterest_long_press_hide_save": return L10n.t("Hide Save in the long-press menu");
             case "hushpinterest_long_press_hide_send": return L10n.t("Hide Send in the long-press menu");
             case "hushpinterest_long_press_hide_search": return L10n.t("Hide Search image in the long-press menu");
@@ -496,8 +515,11 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_search_suggestions": return L10n.t("Hide suggested searches");
             case "hushpinterest_hide_home_tabs": return L10n.t("Hide Home tabs");
             case "hushpinterest_search_tab_keyboard": return L10n.t("Second Search tap opens the keyboard");
+            case "hushpinterest_hide_nav_badge": return L10n.t("Hide Notifications dot");
             case "hushpinterest_hide_header_buttons": return L10n.t("Hide header buttons");
+            case "hushpinterest_hide_creator_hub": return L10n.t("Hide Creator Hub and board suggestions");
             case "hushpinterest_black_bottom_bar": return L10n.t("Black bottom bar");
+            case "hushpinterest_black_gesture_strip": return L10n.t("Black gesture strip");
             case "hushpinterest_black_comments": return L10n.t("Black comments");
             case "hushpinterest_black_pin_menu": return L10n.t("Black pin menu");
             case "hushpinterest_black_save_sheet": return L10n.t("Black Save to sheet");
@@ -505,6 +527,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_black_boards": return L10n.t("Black board and profile buttons");
             case "hushpinterest_black_toasts": return L10n.t("Black toasts");
             case "hushpinterest_black_buttons": return L10n.t("Black buttons");
+            case "hushpinterest_transparent_gesture_bar": return L10n.t("Transparent gesture bar");
             case "hushpinterest_hide_closeup_back": return L10n.t("Hide back arrow on pins");
             case "hushpinterest_hide_closeup_lens": return L10n.t("Hide lens button on pins");
             case "hushpinterest_hide_closeup_search_label": return L10n.t("Hide Search image label on pins");
@@ -514,6 +537,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_closeup_more": return L10n.t("Hide more button on pins");
             case "hushpinterest_hide_closeup_remix": return L10n.t("Hide Remix button on pins");
             case "hushpinterest_hide_closeup_shuffles": return L10n.t("Hide Made with Shuffles");
+            case "hushpinterest_hide_closeup_remixed_from": return L10n.t("Hide Remixed from");
             case "hushpinterest_hide_closeup_visit_site": return L10n.t("Hide Visit site button on pins");
             case "hushpinterest_smaller_save_button": return L10n.t("Smaller Save button on pins");
             case "hushpinterest_save_color_on_red_buttons": return L10n.t("Save color on other red buttons");
@@ -530,6 +554,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_survey_prompts": return L10n.t("Hide survey prompts");
             case "hushpinterest_hide_popup_banners": return L10n.t("Hide pop-up banners");
             case "hushpinterest_hide_offline_banner": return L10n.t("Hide offline banner");
+            case "hushpinterest_hide_tips": return L10n.t("Hide tips and tooltips");
             case "hushpinterest_hide_related_pins": return L10n.t("Hide related pins");
             case "hushpinterest_hide_creator_name": return L10n.t("Hide creator name on pins");
             case "hushpinterest_hide_pin_creator": return L10n.t("Hide pin author");
@@ -538,6 +563,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_hide_grid_menu_button": return L10n.t("Hide the menu button under grid pins");
             case "hushpinterest_show_image_size": return L10n.t("Show image size");
             case "hushpinterest_swipe_to_close_pins": return L10n.t("Swipe down to close pins");
+            case "hushpinterest_pin_page_arrows": return L10n.t("Arrows on pin pages");
             case "hushpinterest_full_size_profile_photos": return L10n.t("Full-size profile photos");
             case "hushpinterest_best_video_quality": return L10n.t("Best video quality");
             case "hushpinterest_hide_highlight_ring": return L10n.t("Hide blue highlight ring");
@@ -556,6 +582,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_show_posted_date": return L10n.t("Show posted date");
             case "hushpinterest_hide_suggested_boards": return L10n.t("Hide suggested boards");
             case "hushpinterest_expand_board_list": return L10n.t("Expand board list");
+            case "hushpinterest_save_right_away": return L10n.t("Save right away");
             case "hushpinterest_board_order_when_saving": return L10n.t("Board order when saving");
             case "hushpinterest_no_pin_video_autoplay": return L10n.t("Don't autoplay pin videos");
             case "hushpinterest_start_pin_videos_muted": return L10n.t("Start pin videos muted");

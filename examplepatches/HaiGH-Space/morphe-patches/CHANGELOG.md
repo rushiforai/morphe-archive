@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.3.0...v1.3.1) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **Tap Translate Screen - EZ Screen Translator:** update app name in compatibility configuration ([51e9cbd](https://github.com/HaiGH-Space/morphe-patches/commit/51e9cbd153a8940376ec8fc31c18c923a47caeb5))
+
 ## [1.3.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-05)
 
 ### ✨ New Features

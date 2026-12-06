@@ -4,7 +4,7 @@ patches {
 
     about {
         name = "Anime Witcher Patches"
-        description = "Patches for Anime Witcher: Remove ads, disable VPN detection, play with an external player"
+        description = "Patches for Anime Witcher: remove stock ads, add a Start.io banner, rebrand, and customize playback and TV support"
         source = "git@github.com:user/anime-witcher-patches.git"
         author = "User"
         contact = "na"

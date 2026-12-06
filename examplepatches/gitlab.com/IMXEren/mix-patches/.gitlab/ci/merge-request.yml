@@ -1,0 +1,11 @@
+verify_merge_request:
+  extends: .mise
+  stage: automate
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  before_script:
+    - ': "${GITHUB_ACTOR:?Set a GitHub Packages username in the source project}"'
+    - ': "${GITHUB_TOKEN:?Set a package-read GitHub token in the source project}"'
+    - !reference [.mise, before_script]
+  script:
+    - ./gradlew :patches:test :patches:buildAndroid --no-daemon

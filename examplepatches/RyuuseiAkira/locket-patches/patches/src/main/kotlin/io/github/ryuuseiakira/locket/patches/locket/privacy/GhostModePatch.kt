@@ -9,7 +9,6 @@ import io.github.ryuuseiakira.locket.patches.locket.settings.locketSettingsMenuP
 import io.github.ryuuseiakira.locket.patches.shared.Constants.CATEGORY_FEED_PRIVACY
 import io.github.ryuuseiakira.locket.patches.shared.Constants.COMPATIBILITY_LOCKET
 import io.github.ryuuseiakira.locket.patches.shared.PatchFeatureId
-import io.github.ryuuseiakira.locket.patches.shared.hermes.HbcOpcodes
 import io.github.ryuuseiakira.locket.patches.shared.hermes.HermesMutation
 import io.github.ryuuseiakira.locket.patches.shared.markFeatureAppliedInMainApplication
 import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
@@ -17,7 +16,7 @@ import io.github.ryuuseiakira.locket.patches.shared.queueBundleMutations
 @Suppress("unused")
 val ghostModePatch = patch(
     name = "Ghost mode",
-    description = "Prevents Locket from marking viewed History moments as seen. [Toggle in Settings: Restart (defaults OFF)]",
+    description = "Prevents Locket from marking viewed History moments as seen and adds a manual mark-as-viewed eye icon on friend moments. [Toggle in Settings: Restart (defaults OFF)]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -30,10 +29,8 @@ val ghostModePatch = patch(
 
         queueBundleMutations(
             "Ghost mode",
-            HermesMutation.GuardWithRNFBConfig(
-                functionName = "androidMarkMomentAsViewed",
+            HermesMutation.GhostMomentManualView(
                 configKey = "android_mark_moment_as_viewed",
-                stubReturnOpcode = HbcOpcodes.OP_LOAD_CONST_FALSE,
             ),
         )
     }

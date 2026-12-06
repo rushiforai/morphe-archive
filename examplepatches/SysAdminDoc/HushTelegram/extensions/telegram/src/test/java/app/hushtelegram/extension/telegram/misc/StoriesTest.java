@@ -6,6 +6,8 @@ package app.hushtelegram.extension.telegram.misc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -37,16 +39,80 @@ public class StoriesTest {
 
     private final Object dialogAvatar = new DialogAvatar(false);
 
+    private final Object joinedChannel = new Chat(true);
+    private final Object previewedChannel = new Chat(false);
+
     @Before public void setUp() {
         Settings.HIDE_STORIES.resetToDefault();
+        Settings.STORIES_JOINED_ONLY.resetToDefault();
         HookStatus.clear();
     }
 
     @After public void tearDown() {
         PauseForTests.resume();
         SettingReadsForTests.mend(Settings.HIDE_STORIES);
+        SettingReadsForTests.mend(Settings.STORIES_JOINED_ONLY);
         Settings.HIDE_STORIES.resetToDefault();
+        Settings.STORIES_JOINED_ONLY.resetToDefault();
         HookStatus.clear();
+    }
+
+    @Test public void storyBarTakesEveryChannelTelegramDoesUntilJoinedOnlyIsOn() {
+        assertFalse(Settings.STORIES_JOINED_ONLY.get());
+        // The bar is filled as the story list loads, so a change shows after a restart.
+        assertTrue(Settings.STORIES_JOINED_ONLY.rebootApp);
+        assertSame(previewedChannel, Stories.rowChat(previewedChannel));
+        assertSame(joinedChannel, Stories.rowChat(joinedChannel));
+        assertNoSuppression();
+    }
+
+    @Test public void joinedOnlyDropsAChannelYouAreNotInAndKeepsTheOnesYouAre() {
+        Settings.STORIES_JOINED_ONLY.save(true);
+        assertNull(Stories.rowChat(previewedChannel));
+        assertSame(joinedChannel, Stories.rowChat(joinedChannel));
+        // A chat Telegram couldn't find stays the null Telegram skips.
+        assertNull(Stories.rowChat(null));
+        assertEquals(Arrays.asList("Hide Stories: invoked 2, 0 found, 0 missing. Counted: "
+                + "story from a chat you aren't in left out of the bar 1"), HookStatus.report());
+    }
+
+    @Test public void joinedOnlyWorksWithTheStoryBarShownOrHidden() {
+        Settings.STORIES_JOINED_ONLY.save(true);
+        for (boolean hidden : new boolean[]{false, true}) {
+            Settings.HIDE_STORIES.save(hidden);
+            assertNull("Hide Stories " + hidden, Stories.rowChat(previewedChannel));
+        }
+    }
+
+    @Test public void pausedOrBeforeSettingsAreReadyTheBarTakesWhatTelegramGives() {
+        Settings.STORIES_JOINED_ONLY.save(true);
+        for (HushTelegramPause.Reason reason : HushTelegramPause.Reason.values()) {
+            if (reason == HushTelegramPause.Reason.NONE) continue;
+            PauseForTests.pause(reason);
+            assertSame(reason.name(), previewedChannel, Stories.rowChat(previewedChannel));
+            PauseForTests.resume();
+        }
+        SettingsContextRule.withoutContext(() -> assertSame(previewedChannel, Stories.rowChat(previewedChannel)));
+        assertNoSuppression();
+        assertNull(Stories.rowChat(previewedChannel));
+    }
+
+    @Test public void aMembershipCheckThatFailsKeepsTheChannelAndSaysSo() {
+        Settings.STORIES_JOINED_ONLY.save(true);
+        Object broken = new BrokenChat();
+        assertSame(broken, Stories.rowChat(broken));
+        assertEquals(Arrays.asList("a working 'chat membership' hook (it threw java.lang.IllegalStateException)"),
+                HookStatus.missing(FamilyNames.HIDE_STORIES));
+        assertNoSuppression();
+    }
+
+    @Test public void anUnreadableJoinedOnlySwitchKeepsTheChannelAndSaysSo() {
+        Settings.STORIES_JOINED_ONLY.save(true);
+        SettingReadsForTests.breakReads(Settings.STORIES_JOINED_ONLY);
+        assertSame(previewedChannel, Stories.rowChat(previewedChannel));
+        assertEquals(Arrays.asList("a working 'joined only read' hook (it threw java.lang.NullPointerException)"),
+                HookStatus.missing(FamilyNames.HIDE_STORIES));
+        assertNoSuppression();
     }
 
     @Test public void enabledByDefaultAndAllFiveGuardsCountTheirOwnSuppression() {
@@ -136,11 +202,24 @@ public class StoriesTest {
 
     private static final class BrokenAvatar {}
 
+    private static final class Chat {
+        final boolean joined;
+        Chat(boolean joined) { this.joined = joined; }
+    }
+
+    private static final class BrokenChat {}
+
     @Implements(value = Stories.class, isInAndroidSdk = false)
     public static class AvatarScope {
         @Implementation protected static boolean isDialogAvatar(Object params) {
             if (params instanceof BrokenAvatar) throw new IllegalStateException("missing params owner");
             return params instanceof DialogAvatar && !((DialogAvatar) params).shareToStory;
+        }
+
+        /** The patch writes ChatObject.isInChat here; the fixture tests cover that. */
+        @Implementation protected static boolean memberOf(Object chat) {
+            if (chat instanceof BrokenChat) throw new IllegalStateException("missing chat flags");
+            return ((Chat) chat).joined;
         }
     }
 }

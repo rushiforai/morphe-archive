@@ -169,6 +169,12 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .lt7[data-tone="pos"] > i, .theme-yt .lt7[data-tone="pos"] > i { background: var(--on-green); }
 .theme-yt .lt7[data-tone="pos"][data-at="l"] > span:first-of-type, .theme-yt .lt7[data-tone="pos"][data-at="r"] > span:last-of-type { color: var(--on-green-ink); }
 .row.dis .lt7 { opacity: var(--disabled, .38); }
+/* a locked card's control shows no value as chosen: a locked setting does nothing, so a toggle on "Show" (or a lit
+   switch, a picked option) under the lock read as a choice in force, and the Glass lock cover is see-through (Max, Dec 5:
+   "the locked setting is set to show which makes no sense"); the value comes back as the lock opens */
+.row.dis :is(.lt7 > i, .seg3-th, .sw::after) { visibility: hidden; }
+.row.dis .lt7 > span, .row.dis .seg3 button, .row.dis .ctl .opt { color: var(--m-on-var, #aaa) !important; }
+.row.dis .sw, .row.dis .ctl .opt[aria-pressed="true"], .row.dis .seg3 button[aria-checked="true"] { background: transparent !important; border-color: var(--m-outline, #5f6368) !important; }
 /* "Disable new design" (Max, Nov 25 14:35): as wide as its longer line, no empty space at its right (a
    wrapped line left the box at its full max width), and a faded red, as an exit should look */
 .offnew { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,140,128,.32); background: rgba(255,90,78,.09); color: #f0a49b; font: inherit; font-size: calc(12.5px * var(--tx, 1)); font-weight: 600; padding: 6px 11px 6px 9px; border-radius: 16px; cursor: pointer; text-align: left; line-height: 1.2; }

@@ -27,7 +27,7 @@ private const val IM_PROXY = "Lcom/ss/android/ugc/aweme/im/IMProxyImpl;"
  * the extension, and the extension reaches the rest by reflection, where a rename would only
  * show on a phone as a message that never went. Both are held to each declared build here.
  *
- * <p>An APK without PineDrama's DM code (48.0.3's APKMirror bundle) has no quick reply receiver,
+ * <p>An APK without PineDrama's DM code (48.0.4's APKMirror bundle) has no quick reply receiver,
  * and the patch leaves the streak out there. That is only right when the chat screen is gone
  * with it, so a renamed receiver in an APK that still has DMs fails here instead.
  */

@@ -25,7 +25,7 @@ class DmStickerPreviewFixturesTest {
             fun classes(wanted: (ClassDef) -> Boolean) = container.dexEntryNames.asSequence()
                 .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }.filter(wanted).toList()
             val handlers = classes { it.type == DM_STICKER_HANDLER || it.type == DM_CHAT_SCREEN_CLASS }
-            // An APK without PineDrama's DM code (48.0.3's APKMirror bundle) has neither the chat
+            // An APK without PineDrama's DM code (48.0.4's APKMirror bundle) has neither the chat
             // screen nor the handler, and the patch leaves the preview's Save out there.
             if (handlers.isEmpty()) return@forEachDeclared
             assertTrue("the chat screen is there without the sticker handler", handlers.any { it.type == DM_STICKER_HANDLER })

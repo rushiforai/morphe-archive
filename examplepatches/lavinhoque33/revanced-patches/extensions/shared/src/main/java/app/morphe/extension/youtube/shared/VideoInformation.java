@@ -23,6 +23,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20
+ * Modified by lavinhoque33, 2026-12-05
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -433,6 +434,7 @@ public final class VideoInformation {
         videoIsLiveStream = newlyLoadedLiveStreamValue;
         notifyDisplayMetadataChanged();
         app.morphe.extension.youtube.patches.general.offline.OfflineStreamSource.onVideoLoaded(newlyLoadedVideoId);
+        app.morphe.extension.youtube.patches.LocalQueuePatch.onVideoStarted(newlyLoadedVideoId);
 
         if (!videoChanged)
             return;

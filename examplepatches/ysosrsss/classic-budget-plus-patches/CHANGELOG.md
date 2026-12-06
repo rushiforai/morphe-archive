@@ -2,6 +2,59 @@
 
 For the full feature list and the menu paths, see the [user guide](docs/USER_GUIDE.md). Build numbers below identify internal Android builds. Public Morphe bundles are published as GitHub releases.
 
+## v1.0.4 — 5 December 2026
+
+Stable release of everything in the v1.0.4 pre-releases (dev.1 to dev.16).
+
+- **Bank notifications become prefilled expenses (optional Notification profiles patch).** Open **Plus settings → Notification profiles → Manage profiles… → Learn from a notification…**, pick the app that notifies you, wait for its next notification, and press and hold the amount, the payee and, if you want, the card or account ending. Plus shows how it reads the notification before you save the rule. Notifications are read on the phone and nothing is sent anywhere.
+- **To review inbox.** Recognized purchases wait in **To review**, which opens from the navigation drawer. **Add expense** opens the standard Add Transaction form with the amount, payee, date and account filled in. **Account and payee…** remembers which budget account a card ending belongs to and which payee name to use for a shop.
+- **Notifications no rule recognizes.** A notification from a profiled app that shows an amount next to a currency but that no rule reads (for example a refund) also waits in **To review**. **Create a rule** opens the learn wizard on it, and the saved rule turns it into a normal card to enter; **Ignore** dismisses it once or always for that title. At most 20 are kept for 7 days.
+- **Share profiles.** **Share or save the profile** shows exactly what will be shared first, with example amounts, shops and account numbers replaced. Send it by e-mail, through the GitHub form of the [profile catalog](https://github.com/ysosrsss/classic-budget-patterns), or with any app.
+- **Bank import with Enable Banking (EU only, preview).** The same patch can download booked bank transactions through your own Enable Banking registration, match them to entries already in the budget, and enter matching scheduled transactions. Its screens and messages now follow the Plus language (English or Polish).
+- **Device letters.** Recover the previous device letter of a reinstalled phone, with a confirmation when a phone of the same model may still use it.
+- **Dark mode and OLED.** Plus dialogs set their dark colors directly; the Black (OLED) style covers lists, budget cards, the navigation drawer and menus. Search results stay readable in all themes.
+- **Settings backup.** Export or import Plus preferences and payee rules in **Plus settings → Settings backup**. Sync credentials and device registrations stay on the phone.
+- **Budgeting and scheduled transactions.** Budget category actions follow the Plus language, Quick Budget suggestions are more consistent, and recurring transactions can have an end date.
+- **Fixes.** Dropbox uses TLS 1.3 when available and **Diagnostics** shows the TLS version. 0.00 card verification charges are ignored.
+
+Updating from v1.0.3: apply the recommended patches with the same signing key and install over your existing **YNAB Plus**; budgets and settings stay. The **Notification profiles** patch stays optional.
+
+## v1.0.4-dev.16 — 5 December 2026
+
+- **Create a rule keeps the notification.** After **Create a rule** on a **Not recognized** card, the saved rule now turns that notification into a normal card in **To review** with **Add expense** or **Add inflow**. Before, the card disappeared and nothing was offered. The app picker of **Learn from a notification** has a search field and shows the 🔔 legend in full; the **Payee in YNAB** field of a payee rule suggests budget payees from the first letter; dialog buttons follow the Plus language.
+
+## v1.0.4-dev.15 — 5 December 2026
+
+- **Enable Banking and bank import in English.** The bank import screens (Enable Banking setup, bank selection, consent, review and sync conflicts), their error messages and the "From the bank" drawer entry now follow the Plus language, English or Polish. Amounts use the decimal separator of that language. Bank import is still a preview for EU banks only.
+
+## v1.0.4-dev.14 — 4 December 2026
+
+- **Notifications no rule recognizes.** With the **Notification profiles** patch, a notification from a profiled banking app that no rule reads (for example a refund or a new layout) now waits in **To review** when it shows an amount next to a currency. Tap **Create a rule** to open the learn wizard on that notification; once the rule is saved, the notifications it reads leave the list. Tap **Ignore** to dismiss it, or to always ignore notifications with that title from that app. Adverts, login notices and codes without an amount are not kept. At most 20 such notifications are kept for 7 days, on the phone only.
+
+## v1.0.4-dev.13 — 4 December 2026
+
+- **Learn from a bank notification.** Turn on the optional **Notification profiles** patch, then open **Plus settings → Notification profiles → Manage profiles… → Learn from a notification…**. Pick the app that notifies you, wait for its next notification, and press and hold the amount, the payee and, if you want, the card or account ending. Plus shows how it reads the notification before you save the rule. Nothing is sent anywhere: notifications are read on the phone.
+- **To review inbox.** Recognized purchases wait in **To review**, which opens from the navigation drawer. **Add expense** opens the standard Add Transaction form with the amount, payee, date and account filled in, so you only check it and pick a category. **Account and payee…** remembers which budget account a card ending belongs to and which payee name to use for a shop.
+- **Share profiles.** **Share or save the profile** shows exactly what will be shared first: example amounts, shops and account numbers are replaced. Send it by e-mail, through the GitHub form of the [profile catalog](https://github.com/ysosrsss/classic-budget-patterns), or with any app. Someone with the same banking app can import it, and Plus asks them to confirm the first notification it reads.
+- **Bank import with Enable Banking (EU only, Polish screens for now).** The same patch can download booked bank transactions through your own Enable Banking registration, match them to entries already in the budget, and enter matching scheduled transactions. This part is still a preview with Polish text only.
+- **Fixes.** Dropbox connections use TLS 1.3 when available, and **Diagnostics** shows the TLS version. 0.00 card verification charges are ignored.
+
+## v1.0.4-dev.5 — 30 November 2026
+
+- **Readable search results.** In All transactions, rows keep a readable background and text when you scroll, expand, or select them in OLED, gray, and light themes.
+- **Clearer device letter recovery.** Plus resumes opening the budget after you choose a letter and confirms recovery after the budget opens. If opening fails after the registration is saved, Plus retries without asking you to choose the letter again.
+- **Budgeting and scheduled transactions.** Budget category actions follow the Plus language, Quick Budget suggestions are more consistent, and recurring transactions can have an end date.
+
+## v1.0.4-dev.2 — 30 November 2026
+
+- **Confirm a recently used device letter.** When a phone of the same model may still be using the letter, Plus shows when its registration last changed and asks you to choose between a new letter and recovery. Use a new letter if the previous installation may still sync. Plus checks the registration again before committing the recovery.
+
+## v1.0.4-dev.1 — 29 November 2026
+
+- **Recover a device letter.** Plus keeps the previous device identifier and sync history. The opt-in recovery chooser prioritizes the same phone model and also lists other Android devices inactive for at least 60 days. Plus explains when a second YNAB installation blocks recovery and when Windows would ignore AA.
+- **Dark dialogs and OLED.** Plus dialogs set their dark colors directly and give unselected radio buttons a clearer outline. The Black (OLED) dark style covers lists, budget cards, the navigation drawer and menus.
+- **Back up Plus settings.** Export or import preferences and payee rules in Plus settings → Settings backup. Sections start collapsed. Sync credentials and device registrations stay on the phone.
+
 ## v1.0.3 — 28 November 2026
 
 - **Better account suggestions.** With the default **Account suggestions** settings, a transaction entered by a scheduled transaction on your phone counted as your own entry. After choosing a payee you had not used on this phone, Plus then suggested the account of your latest entry with any payee, for example the account of a scheduled loan instalment. Now Plus suggests your own latest account for that payee first, then the account last used with that payee by anyone, as the original app does (accounts outside **My accounts** are still skipped). When a payee has no earlier transactions, the account already in the form stays. The original app clears it in that case.

@@ -58,8 +58,8 @@ internal class VideoLinkPlan(
 )
 
 /**
- * A video in a post (`pom.f` in 47.3.0.110) gets a player built in its container, from details that
- * carry the video's address, and timeline controls (`c1m`) whose long press calls back into the
+ * A video in a post (`oym.f` in 47.4.1.100) gets a player built in its container, from details that
+ * carry the video's address, and timeline controls (`bbm`) whose long press calls back into the
  * binder, where Tumblr's callback is empty (46.9's was too). The container and the address go to the extension right
  * after the details are built, and the controls' long-press listener goes through the extension,
  * which offers the link, and a save of the file, before handing the press to Tumblr's listener.
@@ -71,7 +71,7 @@ val shareVideoLinksPatch = bytecodePatch(
         " Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
     default = true,
 ) {
-    category("Posts")
+    category("Downloads")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
     execute {

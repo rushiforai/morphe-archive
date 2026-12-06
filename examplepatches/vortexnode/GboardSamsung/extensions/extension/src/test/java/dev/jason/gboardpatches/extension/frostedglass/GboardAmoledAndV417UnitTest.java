@@ -43,7 +43,7 @@ public final class GboardAmoledAndV417UnitTest {
         Assert.assertNotSame(original, rewritten);
         Assert.assertEquals(0xFF000000, rewritten.a);
         Assert.assertEquals(0xFF000000, rewritten.b);
-        Assert.assertSame(original.c, rewritten.c);
+        Assert.assertEquals(OptionalInt.of(0xFF000000), rewritten.c);
         Assert.assertSame(original.d, rewritten.d);
         Assert.assertFalse(rewritten.e);
         Assert.assertEquals(0xFF1C1C22, original.a);
@@ -56,6 +56,8 @@ public final class GboardAmoledAndV417UnitTest {
         Assert.assertTrue(GboardAmoledBlackRuntime.isAmoledSurfaceTag(".keyboard-base-area.keyboard-outline"));
         Assert.assertTrue(GboardAmoledBlackRuntime.isAmoledSurfaceTag(".keyboard-header-area"));
         Assert.assertTrue(GboardAmoledBlackRuntime.isAmoledSurfaceTag(".keyboard-body-area"));
+        Assert.assertTrue(GboardAmoledBlackRuntime.isAmoledSurfaceTag(".keyboard-background"));
+        Assert.assertTrue(GboardAmoledBlackRuntime.isAmoledSurfaceTag(".one-handed-panel"));
         Assert.assertTrue(GboardAmoledBlackRuntime.isAmoledKeyTag(".keytop"));
         Assert.assertTrue(GboardAmoledBlackRuntime.isAmoledKeyTag(".space_bar"));
         Assert.assertFalse(GboardAmoledBlackRuntime.isAmoledKeyTag(".keytop.for-action-key"));

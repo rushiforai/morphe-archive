@@ -821,12 +821,16 @@ final class HaiagaruMegaSync {
     }
 
     private static void showError(Activity activity, Exception error) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         // Never print an exception containing session keys or snapshot contents.
         String detail = error instanceof IOException ? error.getMessage()
                 : error.getClass().getSimpleName();
-        new HaiagaruDialog.Builder(activity).setTitle("同期できませんでした")
+        try { new HaiagaruDialog.Builder(activity).setTitle("同期できませんでした")
                 .setMessage(detail == null ? "通信または保存を確認してください" : detail)
                 .setPositiveButton("OK", null).show();
+        } catch (android.view.WindowManager.BadTokenException unavailable) {
+            android.util.Log.w("Haiagaru", "Sync error window is no longer available");
+        }
     }
 
     private static void message(Activity activity, String text) {

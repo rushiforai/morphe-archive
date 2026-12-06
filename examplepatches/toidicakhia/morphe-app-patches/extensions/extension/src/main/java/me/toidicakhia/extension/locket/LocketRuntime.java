@@ -25,6 +25,18 @@ public final class LocketRuntime {
     private static final String RECORD_VIDEO_KEY = "android_video_recording";
     /** True lets Locket show Undo Send in a chat message's long-press menu. */
     private static final String UNSEND_MESSAGE_KEY = "android_unsend_message_enabled";
+    /** True stops the client from sending chat read receipts. */
+    private static final String GHOST_CHAT_KEY = "android_ghost_chat";
+    /** False stops the client from marking Lockets as viewed. */
+    private static final String GHOST_LOCKETS_KEY = "android_mark_moment_as_viewed";
+    /** True lets the Moment caption input use the raised limits. */
+    private static final String UNLIMITED_CAPTIONS_KEY = "android_unlimited_captions";
+    /** True adds the friend's @username under their display name. */
+    private static final String USERNAME_UNDER_NAME_KEY = "android_username_under_name";
+    /** True enables the in-camera QR scanner and the profile QR sheet. */
+    private static final String QR_SCANNER_KEY = "android_qr_code_config";
+    /** True shows the uploaded file size while sending. */
+    private static final String UPLOAD_DEBUG_KEY = "android_upload_debug";
 
     private LocketRuntime() {
     }
@@ -104,5 +116,59 @@ public final class LocketRuntime {
         }
 
         values.put(UNSEND_MESSAGE_KEY, LocketSettings.isUnsendMessageActive());
+    }
+
+    /** Publishes whether chat read receipts should be suppressed. */
+    public static void addGhostChatConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(GHOST_CHAT_KEY, LocketSettings.isGhostChatActive());
+    }
+
+    /** Publishes whether Locket may mark moments as viewed. */
+    public static void addGhostLocketsConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(GHOST_LOCKETS_KEY, !LocketSettings.isGhostLocketsActive());
+    }
+
+    /** Publishes whether the caption input should use the raised limits. */
+    public static void addUnlimitedCaptionsConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(UNLIMITED_CAPTIONS_KEY, LocketSettings.isUnlimitedCaptionsActive());
+    }
+
+    /** Publishes whether friend rows should show the @username. */
+    public static void addUsernameUnderNameConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(USERNAME_UNDER_NAME_KEY, LocketSettings.isUsernameUnderNameActive());
+    }
+
+    /** Publishes whether the QR scanner and profile QR sheet are enabled. */
+    public static void addQrScannerConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(QR_SCANNER_KEY, LocketSettings.isQrScannerActive());
+    }
+
+    /** Publishes whether the upload-size debug row is enabled. */
+    public static void addUploadDebugConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        values.put(UPLOAD_DEBUG_KEY, LocketSettings.isUploadDebugActive());
     }
 }

@@ -4,6 +4,9 @@
  *
  * Copyright 2026 Hushfacebook contributors
  * https://github.com/SysAdminDoc/Hushfacebook
+ *
+ * The main page and category pages follow HushGram's settings screen
+ * (https://github.com/SysAdminDoc/HushGram, HushgramPreferenceFragment.java and SettingsDialog.java).
  */
 package app.morphe.extension.hushthreads.settings;
 
@@ -16,8 +19,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
+import android.preference.TwoStatePreference;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -32,13 +37,13 @@ import androidx.annotation.Nullable;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 
 import app.morphe.extension.shared.L10n;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushThreadsPause;
 import app.morphe.extension.shared.settings.Setting;
@@ -46,30 +51,35 @@ import app.morphe.extension.shared.settings.preference.AbstractPreferenceFragmen
 import app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 
 /**
- * A view of the complete preference model: every section is a button on the one page that folds
- * its rows open under it. Filtering never removes preferences from their screen, so imports,
- * dependencies, persistence and restart notices still reach folded sections.
+ * A view of the complete preference model. The main page shows the categories as rows on cards in
+ * groups, or as a grid of tiles, then Report a problem, the long list and the grid on one small
+ * card, Export and Import, what to do if your account gets suspended and Support HushThreads. A
+ * tap on a category opens its page, with chips for the other categories under the search.
+ * Filtering never removes preferences from their screen, so imports, dependencies, persistence and
+ * restart notices still reach every page.
  */
 @SuppressWarnings("deprecation")
 final class SettingsNavigation extends BaseAdapter {
     private static final String STATE = "hushthreads_navigation";
-    /** What a restart from the screen keeps of it: the open sections, the search and the list's place. */
+    /** What a restart from the screen keeps of it: the page, the search and the list's place. */
     private static final String RESTART_STATE = "hushsettings://accordion";
-    /** The Support section's id and the key of its button. */
-    static final String SUPPORT = "support";
     /** Marks the Pause, Resume or Undo button placed under a status row's title, so a rebind replaces it. */
     private static final String STATUS_ACTION = "hushthreads_status_action";
-    /** The restart row's key. Like the other rows only this view draws, it stores nothing. */
-    static final String RESTART = "action_restart_to_apply";
-    /** Support's own restart row, there whenever no change waits for one. */
-    static final String RESTART_NOW = "action_restart_now";
-    /** The main page's Quick setups row: Quiet, Privacy or Back to defaults in one tap ({@link QuickSetupKeys}). */
-    static final String QUICK_SETUPS = "action_quick_setups";
-    /** In Support: a new GitHub bug report with this install's versions filled in ({@link ReportProblemForm}). */
+    /** On the main page: a new GitHub bug report with this install's versions filled in ({@link ReportProblemForm}). */
     static final String REPORT = "action_report_problem";
-    /** Where the list or category choice is kept: a way of looking, so no backup carries it. */
+    /** On the main page: every setting on one long list, under its category's name. */
+    static final String LIST_TOGGLE = "action_show_as_list";
+    /** On the main page, under the long list's row: the categories as tiles ({@link CategoryGrid}), or as rows again. */
+    static final String GRID_TOGGLE = "action_show_as_grid";
+    /** On a category page, under its rows: its switches back the way they started, with Undo. */
+    static final String RESET = "action_reset_page";
+    /** If your account gets suspended, on the main page, and the help link that opens under it. */
+    static final String SUSPENDED = "action_if_suspended";
+    static final String SUSPENDED_HELP = "action_if_suspended_help";
+    /** Where the list, grid or category choice is kept: a way of looking, so no backup carries it. */
     static final String VIEW_STORE = "hushthreads_settings_view";
     static final String LIST_VIEW = "list";
+    static final String GRID_VIEW = "grid";
     private final HushThreadsPreferenceFragment page;
     private final SettingsDialog host;
     private final ListView list;
@@ -77,26 +87,29 @@ final class SettingsNavigation extends BaseAdapter {
     private final ListAdapter source;
     private final List<Section> sections = new ArrayList<>();
     private final List<Preference> visible = new ArrayList<>();
-    /** The sections folded open, at most one at a time. */
-    private final Set<String> expanded = new LinkedHashSet<>();
-    /** Every section's rows on the one page under their headings, instead of a button per section. */
+    /** Every section's rows on the one page under their headings, instead of the categories. */
     private boolean listMode;
-    private final Preference quickSetups;
-    /** Report, restart and the project link fold open in the same list as the settings. */
-    private final Preference support;
-    private final PreferenceCategory supportHeading;
-    /** Over Report a problem and Restart Threads, and over Support HushThreads, so help reads apart from donating. */
-    private final Preference helpHeading;
-    private final Preference projectHeading;
-    /** The last row of Support, and so of the settings: HushThreads' Ko-fi page, in a browser. */
-    private final Preference supportProject;
+    /** The main page's categories as tiles, in place of their rows and group names. */
+    private boolean gridMode;
+    /** The names over the main page's groups of categories. */
+    private final Preference[] groupLabels = new Preference[CategoryTiles.GROUPS];
+    /** One per group, so a group's categories share one card. */
+    private final Object[] groupCards = new Object[CategoryTiles.GROUPS];
     private final Preference report;
-    /**
-     * Between Report a problem and Support HushThreads whenever no change waits for a restart: a
-     * tap restarts Threads and the screen comes back as it was, for the times Threads needs a fresh
-     * start anyway. While a change waits, {@link #restart} is the page's one restart row.
-     */
-    private final HushThreadsPreferenceFragment.Row restartNow;
+    private final HushThreadsPreferenceFragment.Row listToggle;
+    private final HushThreadsPreferenceFragment.Row gridToggle;
+    /** The one row that holds every category's tile while the grid shows. */
+    private final CategoryGrid grid;
+    /** The category whose tile takes a screen reader's focus when Back brings the grid back. */
+    @Nullable private String focusTile;
+    private final HushThreadsPreferenceFragment.Row suspended;
+    /** What to do when the account is suspended, open in place under its row. */
+    private final List<Preference> suspendedSteps = new ArrayList<>();
+    private final Preference suspendedHelp;
+    private boolean suspendedOpen;
+    /** The last row of the main page: HushThreads' Ko-fi page, in a browser. */
+    private final Preference supportProject;
+    private final HushThreadsPreferenceFragment.Row reset;
     /** The build this is, in small type under everything else. */
     private final Preference buildDetails;
     private final Preference empty;
@@ -104,27 +117,27 @@ final class SettingsNavigation extends BaseAdapter {
     private final Preference pageStatus;
     /** Whether that line is showing, with its Resume or Undo. */
     private boolean pageAction;
-    /**
-     * Shown at the top of the list while a change waits for a restart: a tap restarts Threads,
-     * which opens this screen again as it was ({@link ReopenSettingsAfterRestart}).
-     */
-    private final HushThreadsPreferenceFragment.Row restart;
-    /** Keeps the shared fragment's restart toast off this screen, which shows the restart row instead. */
+    /** Keeps the shared fragment's restart toast off this screen, which shows Tap to apply changes instead. */
     private final AbstractPreferenceFragment.RestartFeedbackPresenter restartFeedback;
     /** The navigation state at the last rebuild, so live row updates keep the list's place. */
     private String rebuiltPage;
-    /** The section last opened or closed, or "" for none. */
+    /** The open category's id, or "" for the main page. */
     private String route = "";
     private String query = "";
     /**
-     * The row that takes accessibility focus once it's back on screen: the button of a section
-     * that was just opened or closed. On the S22 TalkBack otherwise held the whole screen, and the
-     * person's place in the list was lost.
+     * The row that takes accessibility focus once it's back on screen: a page's own name after it
+     * opens, or the category's row after Back. On the S22 TalkBack otherwise held the whole
+     * screen, and the person's place in the list was lost.
      */
     private Preference refocus;
+    /** Where the page was before a search, for when the search is cleared. */
     private int homePosition;
     private int homeOffset;
     private String homeAnchor = "";
+    /** Where the main page was before a category opened, for Back. */
+    private int backPosition;
+    private int backOffset;
+    private String backAnchor = "";
     private Preference pendingAnchor;
     private int pendingOffset;
 
@@ -150,7 +163,9 @@ final class SettingsNavigation extends BaseAdapter {
         list = page.getView().findViewById(android.R.id.list);
         source = screen.getRootAdapter();
         Context context = screen.getContext();
-        listMode = context.getSharedPreferences(VIEW_STORE, Context.MODE_PRIVATE).getBoolean(LIST_VIEW, false);
+        android.content.SharedPreferences looks = context.getSharedPreferences(VIEW_STORE, Context.MODE_PRIVATE);
+        listMode = looks.getBoolean(LIST_VIEW, false);
+        gridMode = looks.getBoolean(GRID_VIEW, false);
         // Stable English route IDs survive a locale change; the displayed names are localized.
         String feedDetail = PatchFamily.HIDE_SUGGESTED_USERS.inBuild()
                 ? (PatchFamily.HIDE_ADS.inBuild() ? L10n.t("Ads and suggested accounts in your feed")
@@ -159,53 +174,85 @@ final class SettingsNavigation extends BaseAdapter {
                 : PatchFamily.RETURN_REFRESH.inBuild() ? L10n.t("Where you left off in your feed")
                 : PatchFamily.VIDEO_AUTOPLAY.inBuild() ? L10n.t("Videos in your feed")
                 : L10n.t("Sponsored posts in For you and Following");
-        // What Threads users change most comes first.
-        section("Feed", L10n.t("Feed"), feedDetail, SettingsIcons.FEED);
-        section("Privacy", L10n.t("Privacy"), L10n.t("Tracking in links and analytics uploads"), SettingsIcons.BLOCK);
-        section("Comments", L10n.t("Comments"), L10n.t("Spam replies by words or links"), SettingsIcons.CHAT);
-        section("Downloads", L10n.t("Downloads"), L10n.t("Photos and videos you save from posts"), SettingsIcons.DOWNLOADS);
+        // What Threads users change most comes first within each group.
+        section("Feed", L10n.t("Feed"), feedDetail);
+        section("Privacy", L10n.t("Privacy"), L10n.t("Tracking in links and analytics uploads"));
+        section("Comments", L10n.t("Comments"), L10n.t("Spam replies by words or links"));
+        section("Downloads", L10n.t("Downloads"), L10n.t("Photos and videos you save from posts"));
         section("Posts", L10n.t("Posts"), PatchFamily.EXACT_POST_TIMES.inBuild()
-                ? L10n.t("Copy text and exact post times") : L10n.t("Copy text when you hold a post"), SettingsIcons.CHAT);
-        section("Appearance", L10n.t("Appearance"), null, SettingsIcons.APPEARANCE);
-        section("Links", L10n.t("Links"), null, SettingsIcons.LINKS);
-        section("Updates", L10n.t("Updates"), null, SettingsIcons.UPDATES);
-        section("Set when you patched", L10n.t("Set when you patched"), null, SettingsIcons.CALENDAR);
-        section("Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"), null, SettingsIcons.STORAGE);
-        section("About", L10n.t("About"), null, SettingsIcons.ABOUT);
-        quickSetups = link(context, L10n.t("Quick setups"),
-                L10n.t("Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row."),
-                SettingsIcons.BUILD);
-        quickSetups.setKey(QUICK_SETUPS);
-        quickSetups.setOnPreferenceClickListener(ignored -> { page.showQuickSetups(); return true; });
-        ((HushThreadsPreferenceFragment.Row) quickSetups).longPress = page::hideQuickSetups;
-        // Its own mark, so it isn't read as a second About.
-        support = link(context, L10n.t("Support"), L10n.t("Reports, restart and app information"), SettingsIcons.HELP);
-        support.setKey(SUPPORT);
-        support.setOnPreferenceClickListener(ignored -> { toggle(SUPPORT); return true; });
-        supportHeading = new HushThreadsPreferenceFragment.Heading(context);
-        supportHeading.setTitle(support.getTitle());
-        helpHeading = new HushThreadsPreferenceFragment.Subheading(context);
-        helpHeading.setTitle(L10n.t("Help and restart"));
-        projectHeading = new HushThreadsPreferenceFragment.Subheading(context);
-        projectHeading.setTitle(L10n.t("Support the project"));
+                ? L10n.t("Copy text and exact post times") : L10n.t("Copy text when you hold a post"));
+        section("Appearance", L10n.t("Appearance"), null);
+        section("Links", L10n.t("Links"), null);
+        section("Updates", L10n.t("Updates"), null);
+        section("Set when you patched", L10n.t("Set when you patched"), null);
+        section("Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"), null);
+        section("About", L10n.t("About"), null);
+        for (int group = 0; group < CategoryTiles.GROUPS; group++) {
+            GroupLabel label = new GroupLabel(context);
+            label.setTitle(CategoryTiles.groupTitle(group));
+            groupLabels[group] = label;
+            groupCards[group] = new Object();
+        }
         report = link(context, L10n.t("Report a problem"),
-                L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."), SettingsIcons.BUG);
+                L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."),
+                SettingsIcons.BUG, CategoryTiles.ORANGE);
         report.setKey(REPORT);
         report.setOnPreferenceClickListener(row -> { ReportProblemForm.open(row.getContext(), screen); return true; });
-        restartNow = new HushThreadsPreferenceFragment.Row(context);
-        restartNow.setKey(RESTART_NOW);
-        restartNow.setPersistent(false);
-        restartNow.actsAtOnce = true;
-        restartNow.setTitle(L10n.t("Restart Threads"));
-        restartNow.setSummary(L10n.t("Threads closes and reopens on this page."));
-        restartNow.setIcon(SettingsIcons.icon(context, SettingsIcons.UPDATES, palette().heading));
-        restartNow.setOnPreferenceClickListener(row -> {
-            ReopenSettingsAfterRestart.restartInto(row.getContext(), restartTarget());
+        listToggle = (HushThreadsPreferenceFragment.Row) link(context, L10n.t("Show all settings as a list"), null,
+                SettingsIcons.MENU, CategoryTiles.GREY);
+        listToggle.setKey(LIST_TOGGLE);
+        // A tap changes the page at once, so the row goes without a chevron.
+        listToggle.actsAtOnce = true;
+        listToggle.setOnPreferenceClickListener(ignored -> { showAsList(true); return true; });
+        gridToggle = (HushThreadsPreferenceFragment.Row) link(context, L10n.t("Show categories as a grid"), null,
+                SettingsIcons.LAYOUT, CategoryTiles.GREY);
+        gridToggle.setKey(GRID_TOGGLE);
+        // It changes the page at once too, and says what the next tap shows.
+        gridToggle.actsAtOnce = true;
+        gridToggle.setOnPreferenceClickListener(ignored -> { showAsGrid(!gridMode); return true; });
+        labelGridToggle();
+        grid = new CategoryGrid(context, this::navigate);
+        suspended = (HushThreadsPreferenceFragment.Row) link(context, L10n.t("If your account gets suspended"),
+                L10n.t("What to do and how to appeal"), SettingsIcons.ABOUT, CategoryTiles.RED);
+        suspended.setKey(SUSPENDED);
+        // It opens in place, which its state says, rather than going anywhere.
+        suspended.actsAtOnce = true;
+        suspended.setOnPreferenceClickListener(ignored -> { setSuspendedOpen(!suspendedOpen); return true; });
+        String[][] steps = {
+                {SettingsIcons.OPENING, L10n.t("Open Threads or threads.com, sign in and follow the steps on the "
+                        + "suspension screen. It says how long you have to appeal.")},
+                {SettingsIcons.PERSON, L10n.t("It may ask for a video selfie or a photo of your ID. That's Meta's normal check.")},
+                {SettingsIcons.BLOCK, L10n.t("Don't make a new account while you wait, and ignore anyone who offers to get "
+                        + "your account back for money.")},
+                {SettingsIcons.SETTINGS, L10n.t("When you're back in, turn off the switches marked with a red ! if you'd "
+                        + "rather not risk it again.")},
+        };
+        for (String[] step : steps) {
+            HushThreadsPreferenceFragment.Row row = new HushThreadsPreferenceFragment.Row(context);
+            row.setSummary(step[1]);
+            row.setSelectable(false);
+            row.setPersistent(false);
+            row.setIcon(SettingsIcons.icon(context, step[0], palette().heading));
+            suspendedSteps.add(row);
+        }
+        suspendedHelp = link(context, L10n.t("Open Threads' help page"), HushThreadsPreferenceFragment.SUSPENDED_HELP_ADDRESS,
+                SettingsIcons.OPENING, 0);
+        suspendedHelp.setKey(SUSPENDED_HELP);
+        suspendedHelp.setOnPreferenceClickListener(row -> {
+            HushThreadsPreferenceFragment.openSuspendedHelp(row.getContext());
             return true;
         });
-        supportProject = link(context, L10n.t("Support HushThreads"), null, SettingsIcons.HEART);
+        supportProject = link(context, L10n.t("Support HushThreads"), null, SettingsIcons.HEART, CategoryTiles.PINK);
         supportProject.setKey(HushThreadsPreferenceFragment.SUPPORT);
         supportProject.setOnPreferenceClickListener(row -> { HushThreadsPreferenceFragment.openSupport(row.getContext()); return true; });
+        reset = new HushThreadsPreferenceFragment.Row(context);
+        reset.setKey(RESET);
+        reset.setPersistent(false);
+        // It acts at once, with Undo after, so it goes without a chevron.
+        reset.actsAtOnce = true;
+        reset.setTitle(L10n.t("Reset to defaults"));
+        reset.setIcon(SettingsIcons.icon(context, SettingsIcons.UPDATES, palette().heading));
+        reset.setOnPreferenceClickListener(ignored -> { resetPage(); return true; });
         buildDetails = new HushThreadsPreferenceFragment.Row(context);
         buildDetails.setSummary(HushThreadsPreferenceFragment.overviewBuildDetails());
         buildDetails.setSelectable(false);
@@ -219,20 +266,8 @@ final class SettingsNavigation extends BaseAdapter {
         pageStatus = new HushThreadsPreferenceFragment.Row(context);
         pageStatus.setSelectable(false);
         pageStatus.setPersistent(false);
-        restart = new HushThreadsPreferenceFragment.Row(context);
-        restart.setKey(RESTART);
-        restart.setPersistent(false);
-        // A tap restarts at once, so the row goes without a chevron.
-        restart.actsAtOnce = true;
-        restart.setSummary(L10n.t("Threads closes and reopens on this page."));
-        restart.setIcon(SettingsIcons.icon(context, SettingsIcons.UPDATES, palette().heading));
-        restart.setOnPreferenceClickListener(row -> {
-            ReopenSettingsAfterRestart.restartInto(row.getContext(), restartTarget());
-            return true;
-        });
-        // The row appears as the switch flips, and the screen's live status reads its count to a
-        // screen reader, since the row can land above the part of the list in view. This only
-        // keeps the shared fragment's toast off the screen.
+        // Tap to apply changes comes as the switch flips, and the screen's live status reads its
+        // count to a screen reader. This only keeps the shared fragment's toast off the screen.
         restartFeedback = (shown, message) -> { };
         AbstractPreferenceFragment.setRestartFeedbackPresenter(restartFeedback);
         Bundle state = saved == null ? null : saved.getBundle(STATE);
@@ -243,20 +278,18 @@ final class SettingsNavigation extends BaseAdapter {
             homePosition = state.getInt("homePosition");
             homeOffset = state.getInt("homeOffset");
             homeAnchor = state.getString("homeAnchor", "");
+            backPosition = state.getInt("backPosition");
+            backOffset = state.getInt("backOffset");
+            backAnchor = state.getString("backAnchor", "");
+            suspendedOpen = state.getBoolean("suspended");
+            // A marker from the screen before category pages named the section last opened or
+            // closed, and listed the open ones: a closed one goes back to the main page.
             ArrayList<String> opened = state.getStringArrayList("expanded");
-            if (opened != null) {
-                for (String id : opened) if (header(id) != null) expanded.add(id);
-            } else if (header(route) != null) {
-                // State saved by the earlier page-per-section screen still opens its page's section.
-                expanded.add(route);
-            }
-            if (header(route) == null) route = "";
+            if (opened != null && !opened.isEmpty() && !opened.contains(route)) route = "";
+            if (section(route) == null) route = "";
         } else {
-            // Nothing saved: the section the screen was asked to open on, such as the one a
-            // restart marker from before this screen folded open names.
-            route = host.startPage();
-            if (header(route) != null) expanded.add(route);
-            else route = "";
+            // Nothing saved: the category the screen was asked to open on.
+            route = section(host.startPage()) == null ? "" : host.startPage();
         }
         source.registerDataSetObserver(changes);
         list.setAdapter(this);
@@ -270,8 +303,7 @@ final class SettingsNavigation extends BaseAdapter {
                 item.getOnPreferenceClickListener().onPreferenceClick(item);
             }
         });
-        // A long press takes Quick setups off the main page; a row in Pause, backup and
-        // diagnostics brings it back. A row with no long press of its own leaves it alone.
+        // A row with a press and hold of its own runs it; any other row leaves it alone.
         list.setOnItemLongClickListener((parent, view, position, id) -> {
             Runnable longPress = HushThreadsPreferenceFragment.RowSemantics.longPressOf(getItem(position));
             if (longPress == null) return false;
@@ -292,7 +324,6 @@ final class SettingsNavigation extends BaseAdapter {
         rebuild();
         showPage();
         if (state != null) restoreAnchor(state.getString("anchor", ""), state.getInt("position"), state.getInt("offset"));
-        else if (header(route) != null) showAt(visible.indexOf(anchorOf(route)), 0);
     }
 
     boolean listMode() {
@@ -300,134 +331,109 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * Shows every section's rows on the one page under their headings ([list]), or a button per
-     * section that folds it open, and keeps the choice for the next time the screen opens. The
-     * list goes back to its top, under the toggle that was tapped.
+     * Shows every section's rows on the one page under their headings ([list]), or the categories,
+     * and keeps the choice for the next time the screen opens. The list goes back to its top.
      */
     void showAsList(boolean list) {
         if (listMode == list) return;
         listMode = list;
         screen.getContext().getSharedPreferences(VIEW_STORE, Context.MODE_PRIVATE).edit().putBoolean(LIST_VIEW, list).apply();
         refocus = null;
+        route = "";
         rebuild();
         showPage();
+        HeaderColumn column = column();
+        if (column != null) column.expand();
         showAt(0, 0);
     }
 
-    /** The row a jump to section [id] scrolls to: its button, or its heading in the list view. */
-    @Nullable
-    private Preference anchorOf(String id) {
-        if (!listMode) return header(id);
-        if (SUPPORT.equals(id)) return supportHeading;
-        for (Section section : sections) if (section.id.equals(id)) return section.category;
-        return null;
+    boolean gridMode() {
+        return gridMode;
+    }
+
+    /**
+     * Shows the main page's categories as tiles ([grid]) or as rows on their group cards, and keeps
+     * the choice for the next time the screen opens, as the list view is kept. The switch's own row
+     * stays where it was on the screen, so the person sees what changed above it.
+     */
+    void showAsGrid(boolean grid) {
+        if (gridMode == grid) return;
+        int at = visible.indexOf(gridToggle);
+        View bound = at < 0 ? null : list.getChildAt(at - list.getFirstVisiblePosition());
+        int top = bound == null ? 0 : bound.getTop();
+        gridMode = grid;
+        screen.getContext().getSharedPreferences(VIEW_STORE, Context.MODE_PRIVATE).edit().putBoolean(GRID_VIEW, grid).apply();
+        labelGridToggle();
+        refocus = gridToggle;
+        rebuild();
+        if (bound != null) showAt(visible.indexOf(gridToggle), top);
+    }
+
+    /** The grid's switch names what a tap shows: the tiles, or the rows back. */
+    private void labelGridToggle() {
+        gridToggle.setTitle(gridMode ? L10n.t("Show categories as rows") : L10n.t("Show categories as a grid"));
+        gridToggle.setIcon(SettingsIcons.icon(screen.getContext(), gridMode ? SettingsIcons.MENU : SettingsIcons.LAYOUT,
+                android.graphics.Color.WHITE));
     }
 
     /** A section, found by the title its category was given, so a renamed category needs its title changed here too. */
-    private void section(String id, String title, String detail, String icon) {
+    private void section(String id, String title, @Nullable String detail) {
         for (Preference candidate : page.sections()) {
             if (!title.contentEquals(candidate.getTitle())) continue;
-            Preference link = link(screen.getContext(), title, detail, icon);
+            Preference link = link(screen.getContext(), title, detail, CategoryTiles.glyphOf(id), CategoryTiles.colorOf(id));
             link.setKey("section_" + id);
-            link.setOnPreferenceClickListener(ignored -> { toggle(id); return true; });
-            sections.add(new Section(id, (PreferenceCategory) candidate, link));
+            link.setOnPreferenceClickListener(ignored -> { navigate(id); return true; });
+            Hero hero = new Hero(screen.getContext(), id);
+            hero.setTitle(title);
+            sections.add(new Section(id, (PreferenceCategory) candidate, link, hero));
             return;
         }
     }
 
-    private static Preference link(Context context, String title, String summary, String icon) {
+    private static Preference link(Context context, String title, @Nullable String summary, String icon, int tile) {
         Preference row = new HushThreadsPreferenceFragment.Row(context);
         row.setTitle(title);
         row.setSummary(summary);
-        row.setIcon(SettingsIcons.icon(context, icon, palette().heading));
+        row.setIcon(SettingsIcons.icon(context, icon, tile != 0 ? android.graphics.Color.WHITE : palette().heading));
+        CategoryTiles.wear(row, tile);
         row.setPersistent(false);
         return row;
     }
 
     private void showPage() {
-        host.showPage("HushThreads", true, query);
+        Section open = section(route);
+        host.showPage(open == null ? "HushThreads" : open.category.getTitle(), open == null, query);
         host.showViewToggle(listMode);
     }
 
-    /** Opens section [destination] alone and scrolls it to the top, or folds every section for "". */
+    /** Opens category [destination]'s page at its top, or the main page for "". */
     void navigate(String destination) {
-        refocus = null;
-        query = "";
-        route = header(destination) == null ? "" : destination;
-        if (route.isEmpty()) expanded.clear();
-        else openAlone(route);
-        rebuild();
-        showPage();
-        showAt(route.isEmpty() ? 0 : visible.indexOf(anchorOf(route)), 0);
-    }
-
-    /** Opens [id] and folds every other open section, so the list never grows into several sections at once. */
-    private void openAlone(String id) {
-        for (Iterator<String> open = expanded.iterator(); open.hasNext(); ) {
-            if (!open.next().equals(id)) open.remove();
+        Section target = section(destination);
+        String from = route;
+        if (route.isEmpty() && query.isEmpty()) {
+            // Back from the category comes back to this place on the main page.
+            View first = list.getChildAt(0);
+            backPosition = list.getFirstVisiblePosition();
+            backOffset = first == null ? 0 : first.getTop();
+            backAnchor = backPosition < getCount() ? rowToken(getItem(backPosition)) : "";
         }
-        expanded.add(id);
-    }
-
-    boolean isExpanded(String id) {
-        return expanded.contains(id);
-    }
-
-    @Nullable
-    private Preference header(String id) {
-        if (SUPPORT.equals(id)) return support;
-        for (Section section : sections) if (section.id.equals(id)) return section.link;
-        return null;
-    }
-
-    @Nullable
-    private String headerId(Preference item) {
-        if (item == support) return SUPPORT;
-        for (Section section : sections) if (section.link == item) return section.id;
-        return null;
-    }
-
-    /** The route id of [category]'s section, which stays the same when its title is renamed. */
-    @Nullable
-    String sectionId(Preference category) {
-        for (Section section : sections) if (section.category == category) return section.id;
-        return null;
-    }
-
-    private void toggle(String id) {
-        setExpanded(id, !expanded.contains(id));
-    }
-
-    private void setExpanded(String id, boolean open) {
-        Preference header = header(id);
-        if (header == null || expanded.contains(id) == open) return;
-        int before = visible.indexOf(header);
-        View bound = list.getChildAt(before - list.getFirstVisiblePosition());
-        int top = bound == null ? 0 : bound.getTop();
-        int position = list.getFirstVisiblePosition();
-        String anchor = position < visible.size() ? rowToken(getItem(position)) : "";
-        View first = list.getChildAt(0);
-        int offset = first == null ? 0 : first.getTop();
-        if (open) openAlone(id);
-        else expanded.remove(id);
-        route = id;
         query = "";
-        refocus = header;
+        route = target == null ? "" : destination;
+        Section came = section(from);
+        // Back to the grid puts focus on the tile of the page it came from, as it does on its row.
+        boolean tiles = gridMode && !listMode;
+        refocus = target != null ? target.hero : came == null ? null : tiles ? grid : came.link;
+        focusTile = target == null && came != null && tiles ? came.id : null;
+        host.hideUndo();
         rebuild();
         showPage();
-        if (bound != null) {
-            // Keep the tapped header in place, revealing at least one child near the bottom edge.
-            // Until the top has scrolled away the list runs past the bottom of the screen by what's
-            // left of it, so a header down there takes the top up first, as far as the child needs.
-            HeaderColumn column = column();
-            if (open && column != null) {
-                int hidden = column.hiddenBelow();
-                int lift = Math.min(hidden, Math.max(0, top + bound.getHeight() + dp(72) - (list.getHeight() - hidden)));
-                column.setOffset(column.getScrollY() + lift);
-            }
-            int reveal = Math.max(0, list.getHeight() - bound.getHeight() - dp(72));
-            showAt(visible.indexOf(header), open ? Math.min(top, reveal) : top);
-        } else restoreAnchor(anchor, visible.indexOf(header), offset);
+        HeaderColumn column = column();
+        if (target != null) {
+            if (column != null) column.expand();
+            showAt(0, 0);
+        } else {
+            restoreAnchor(backAnchor, backPosition, backOffset);
+        }
     }
 
     /** The column the list sits in, whose top scrolls away over it, or null outside the settings screen. */
@@ -439,12 +445,54 @@ final class SettingsNavigation extends BaseAdapter {
         return null;
     }
 
-    /** Opens the section [preference] belongs to, or is, and lands on its row. */
+    @Nullable
+    private Section section(@Nullable String id) {
+        if (id == null || id.isEmpty()) return null;
+        for (Section section : sections) if (section.id.equals(id)) return section;
+        return null;
+    }
+
+    @Nullable
+    private String linkId(Preference item) {
+        for (Section section : sections) if (section.link == item) return section.id;
+        return null;
+    }
+
+    /** The route id of [category]'s section, which stays the same when its title is renamed. */
+    @Nullable
+    String sectionId(Preference category) {
+        for (Section section : sections) if (section.category == category) return section.id;
+        return null;
+    }
+
+    /** The open category's id, or "" for the main page. */
+    String route() {
+        return route;
+    }
+
+    /** Whether If your account gets suspended is open on the main page. */
+    boolean suspendedOpen() {
+        return suspendedOpen;
+    }
+
+    /** Opens or folds If your account gets suspended, its row staying where it was. */
+    void setSuspendedOpen(boolean open) {
+        if (suspendedOpen == open) return;
+        int at = visible.indexOf(suspended);
+        View bound = at < 0 ? null : list.getChildAt(at - list.getFirstVisiblePosition());
+        int top = bound == null ? 0 : bound.getTop();
+        suspendedOpen = open;
+        refocus = suspended;
+        rebuild();
+        if (bound != null) showAt(visible.indexOf(suspended), top);
+    }
+
+    /** Opens the category [preference] belongs to, or is, and lands on its row. */
     boolean open(Preference preference) {
         for (Section section : sections) {
             if (preference != section.category && preference.getParent() != section.category) continue;
             navigate(section.id);
-            // A link to one setting lands on its row rather than the top of a long section.
+            // A link to one setting lands on its row rather than the top of a long page.
             int row = visible.indexOf(preference);
             if (row > 0) showAt(row, 0);
             return true;
@@ -462,14 +510,71 @@ final class SettingsNavigation extends BaseAdapter {
         else showAt(0, 0);
     }
 
-    /** Back clears a search, back to where the list was; with no search the screen closes. */
+    /**
+     * Back clears a search, back to where the page was; then a category page goes back to the
+     * main page; with neither the screen closes.
+     */
     boolean back() {
         if (!query.isEmpty()) {
             search("");
             showPage();
             return true;
         }
+        if (!route.isEmpty()) {
+            navigate("");
+            return true;
+        }
         return false;
+    }
+
+    /** Restarts Threads, which opens this screen again as it is now ({@link ReopenSettingsAfterRestart}). */
+    void restartNow() {
+        ReopenSettingsAfterRestart.restartInto(screen.getContext(), restartTarget());
+    }
+
+    /**
+     * Reset to defaults: the open page's switches back the way they started, through their rows as
+     * a tap would go, so each is saved and a restart is noted where one is needed. Undo under the
+     * page puts them back. Pause, Debug logging and the ways into these settings stay as they are.
+     */
+    void resetPage() {
+        Section open = section(route);
+        if (open == null) return;
+        Map<TwoStatePreference, Boolean> before = new LinkedHashMap<>();
+        collectChanged(open.category, before);
+        if (before.isEmpty()) {
+            Utils.showToastLong(L10n.t("This page is already at its defaults."));
+            return;
+        }
+        for (Map.Entry<TwoStatePreference, Boolean> row : before.entrySet()) {
+            row.getKey().setChecked(page.defaultOf(row.getKey()));
+        }
+        host.showUndo(L10n.t("This page is back to its defaults."), () -> {
+            for (Map.Entry<TwoStatePreference, Boolean> row : before.entrySet()) row.getKey().setChecked(row.getValue());
+            Utils.showToastLong(L10n.t("Settings restored."));
+        });
+    }
+
+    /** Whether the open page has a switch Reset to defaults can reach. */
+    private boolean resettable(PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference row = group.getPreference(i);
+            if (row instanceof PreferenceGroup && resettable((PreferenceGroup) row)) return true;
+            if (row instanceof TwoStatePreference && page.resettable(row)) return true;
+        }
+        return false;
+    }
+
+    private void collectChanged(PreferenceGroup group, Map<TwoStatePreference, Boolean> before) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            Preference row = group.getPreference(i);
+            if (row instanceof PreferenceGroup) {
+                collectChanged((PreferenceGroup) row, before);
+            } else if (row instanceof TwoStatePreference && page.resettable(row)) {
+                TwoStatePreference toggle = (TwoStatePreference) row;
+                if (toggle.isChecked() != page.defaultOf(toggle)) before.put(toggle, toggle.isChecked());
+            }
+        }
     }
 
     private void showAt(int position, int offset) {
@@ -478,8 +583,8 @@ final class SettingsNavigation extends BaseAdapter {
         pendingAnchor = getItem(position);
         pendingOffset = offset;
         // A header resize otherwise syncs the old visible children back over this selection in
-        // touch mode. Rebind when revealing a section; normal preference updates still keep their
-        // current views and scroll position through notifyDataSetChanged.
+        // touch mode. Normal preference updates still keep their current views and scroll position
+        // through notifyDataSetChanged.
         list.setAdapter(this);
         // Outside touch mode, selection skips read-only status rows and headings. Offset the next
         // selectable row by their full heights so the requested row still starts the page.
@@ -510,11 +615,6 @@ final class SettingsNavigation extends BaseAdapter {
         }
     }
 
-    /** The section last opened or closed, or "" for none. */
-    String route() {
-        return route;
-    }
-
     void save(Bundle out) {
         out.putBundle(STATE, currentState());
     }
@@ -527,7 +627,10 @@ final class SettingsNavigation extends BaseAdapter {
         state.putInt("homePosition", homePosition);
         state.putInt("homeOffset", homeOffset);
         state.putString("homeAnchor", homeAnchor);
-        state.putStringArrayList("expanded", new ArrayList<>(expanded));
+        state.putInt("backPosition", backPosition);
+        state.putInt("backOffset", backOffset);
+        state.putString("backAnchor", backAnchor);
+        state.putBoolean("suspended", suspendedOpen);
         state.putInt("position", list.getFirstVisiblePosition());
         state.putString("anchor", list.getFirstVisiblePosition() < getCount()
                 ? rowToken(getItem(list.getFirstVisiblePosition())) : "");
@@ -538,10 +641,13 @@ final class SettingsNavigation extends BaseAdapter {
 
     /** A name for [item] that finds it again after a restart, when every row is a new object. */
     private String rowToken(Preference item) {
-        String id = headerId(item);
+        String id = linkId(item);
         if (id != null) return "section:" + id;
-        for (Section section : sections) if (item == section.category) return "heading:" + section.id;
-        if (item == supportHeading) return "heading:" + SUPPORT;
+        for (Section section : sections) {
+            if (item == section.category) return "heading:" + section.id;
+            if (item == section.hero) return "page:" + section.id;
+        }
+        for (int group = 0; group < groupLabels.length; group++) if (item == groupLabels[group]) return "group:" + group;
         if (item == buildDetails) return "build";
         if (item == screen.getPreference(0)) return "status";
         return item.hasKey() ? "key:" + item.getKey() : "";
@@ -561,11 +667,11 @@ final class SettingsNavigation extends BaseAdapter {
     private String restartTarget() {
         Bundle state = currentState();
         Uri.Builder uri = Uri.parse(RESTART_STATE).buildUpon();
-        for (String id : expanded) uri.appendQueryParameter("open", id);
-        for (String key : new String[]{"route", "query", "anchor", "homeAnchor"})
+        for (String key : new String[]{"route", "query", "anchor", "homeAnchor", "backAnchor"})
             uri.appendQueryParameter(key, state.getString(key, ""));
-        for (String key : new String[]{"position", "offset", "homePosition", "homeOffset"})
+        for (String key : new String[]{"position", "offset", "homePosition", "homeOffset", "backPosition", "backOffset"})
             uri.appendQueryParameter(key, Integer.toString(state.getInt(key)));
+        if (suspendedOpen) uri.appendQueryParameter("suspended", "1");
         return uri.build().toString();
     }
 
@@ -577,11 +683,12 @@ final class SettingsNavigation extends BaseAdapter {
         Uri uri = Uri.parse(value);
         if (!"hushsettings".equals(uri.getScheme()) || !"accordion".equals(uri.getAuthority())) return state;
         state.putStringArrayList("expanded", new ArrayList<>(uri.getQueryParameters("open")));
-        for (String key : new String[]{"route", "query", "anchor", "homeAnchor"}) {
+        state.putBoolean("suspended", "1".equals(uri.getQueryParameter("suspended")));
+        for (String key : new String[]{"route", "query", "anchor", "homeAnchor", "backAnchor"}) {
             String text = uri.getQueryParameter(key);
             state.putString(key, text == null ? "" : text);
         }
-        for (String key : new String[]{"position", "offset", "homePosition", "homeOffset"}) {
+        for (String key : new String[]{"position", "offset", "homePosition", "homeOffset", "backPosition", "backOffset"}) {
             try {
                 int number = Integer.parseInt(uri.getQueryParameter(key));
                 state.putInt(key, Math.max(-10000, Math.min(10000, number)));
@@ -603,9 +710,9 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * A change that waits for a restart was made or taken back: the restart row comes, goes or
-     * counts again. The first change in a main-thread turn shows at once; an import's other
-     * changes in that turn share one rebuild on the next.
+     * A change that waits for a restart was made or taken back: Tap to apply changes comes or
+     * goes, and the live status counts again. The first change in a main-thread turn shows at once;
+     * an import's other changes in that turn share one rebuild on the next.
      */
     void restartChanged() {
         if (restartShownThisTurn) {
@@ -616,9 +723,6 @@ final class SettingsNavigation extends BaseAdapter {
         main.post(endOfRestartTurn);
         rebuild();
     }
-
-    /** Quick setups was hidden or brought back: the main page shows it or leaves it out from now on. */
-    void quickSetupsChanged() { rebuild(); }
 
     private void rebuildSoon() {
         if (rebuildPosted) return;
@@ -638,7 +742,11 @@ final class SettingsNavigation extends BaseAdapter {
         int offset = first == null ? pendingOffset : first.getTop();
         visible.clear();
         String terms = normalized(query).trim();
-        boolean waiting = ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) > 0;
+        Section open = section(route);
+        // Export and Import wear green tiles among the main page's bottom rows, and their line
+        // icons in their own category.
+        boolean bottomCard = terms.isEmpty() && open == null && !listMode;
+        for (Preference backup : page.backupRows()) CategoryTiles.wear(backup, bottomCard ? CategoryTiles.GREEN : 0);
         if (!terms.isEmpty()) {
             for (Section section : sections) {
                 boolean headingAdded = false;
@@ -651,17 +759,26 @@ final class SettingsNavigation extends BaseAdapter {
                     visible.add(row);
                 }
             }
-            boolean supportAdded = false;
-            for (Preference row : new Preference[]{report, restartNow, supportProject}) {
-                if (row == restartNow && waiting) continue;
-                if (!matches(terms, support.getTitle(), row.getTitle(), row.getSummary())) continue;
-                if (!supportAdded) visible.add(supportHeading);
-                supportAdded = true;
-                visible.add(row);
+            if (matches(terms, report.getTitle(), report.getSummary())) visible.add(report);
+            boolean suspendedMatches = matches(terms, suspended.getTitle(), suspended.getSummary());
+            List<Preference> steps = new ArrayList<>();
+            for (Preference step : suspendedRows()) {
+                if (suspendedMatches || matches(terms, step.getTitle(), step.getSummary())) steps.add(step);
             }
+            if (suspendedMatches || !steps.isEmpty()) {
+                visible.add(suspended);
+                visible.addAll(steps);
+            }
+            if (matches(terms, supportProject.getTitle())) visible.add(supportProject);
             host.showResults(visible.size() - headings());
             if (visible.isEmpty()) visible.add(empty);
-            else addPageStatus();
+            else addPageStatus(0);
+        } else if (open != null) {
+            visible.add(open.hero);
+            for (int i = 0; i < open.category.getPreferenceCount(); i++) visible.add(open.category.getPreference(i));
+            if (resettable(open.category)) visible.add(reset);
+            // Under the page's name, as the main page's card would say it.
+            addPageStatus(1);
         } else {
             // The card says why HushThreads is paused, or that a pause waits for a restart, and
             // shows a newer release the release check found. Otherwise the header says it all.
@@ -670,31 +787,71 @@ final class SettingsNavigation extends BaseAdapter {
             // Only in a build that lacks a default patch: its own line under the card.
             Preference missing = screen.findPreference(HushThreadsPreferenceFragment.MISSING_DEFAULTS);
             if (missing != null) visible.add(missing);
-            if (!BaseSettings.HIDE_QUICK_SETUPS.savedValue()) visible.add(quickSetups);
-            for (Section section : sections) {
-                // The list view names each section over its rows, as search does, with no button to open.
-                if (listMode && section.category.getPreferenceCount() == 0) continue;
-                visible.add(listMode ? section.category : section.link);
-                if (listMode || expanded.contains(section.id)) {
+            if (listMode) {
+                // The long list names each section over its rows, as search does.
+                for (Section section : sections) {
+                    if (section.category.getPreferenceCount() == 0) continue;
+                    visible.add(section.category);
                     for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
                 }
+            } else if (gridMode) {
+                // One tile per category, in the order the group cards list them, standing in for
+                // both the rows and the groups' names.
+                List<CategoryGrid.Tile> tiles = new ArrayList<>();
+                for (int group = 0; group < CategoryTiles.GROUPS; group++) {
+                    for (Section section : sections) {
+                        if (CategoryTiles.groupOf(section.id) != group) continue;
+                        tiles.add(new CategoryGrid.Tile(section.id, section.link.getTitle(), section.link.getSummary()));
+                    }
+                }
+                grid.show(tiles);
+                visible.add(grid);
+            } else {
+                for (int group = 0; group < CategoryTiles.GROUPS; group++) {
+                    boolean labelled = false;
+                    for (Section section : sections) {
+                        if (CategoryTiles.groupOf(section.id) != group) continue;
+                        if (!labelled) visible.add(groupLabels[group]);
+                        labelled = true;
+                        visible.add(section.link);
+                    }
+                }
             }
-            visible.add(listMode ? supportHeading : support);
-            if (listMode || expanded.contains(SUPPORT)) {
-                visible.add(helpHeading);
-                visible.add(report);
-                if (!waiting) visible.add(restartNow);
-                visible.add(projectHeading);
-                visible.add(supportProject);
+            visible.add(report);
+            if (!listMode) {
+                visible.add(listToggle);
+                visible.add(gridToggle);
+                visible.addAll(page.backupRows());
             }
+            visible.add(suspended);
+            if (suspendedOpen) visible.addAll(suspendedRows());
+            visible.add(supportProject);
             visible.add(buildDetails);
         }
-        addRestart();
+        host.showChips(open != null && terms.isEmpty() ? chips() : null, route, this::navigate);
+        showRestart();
         bindAction(host.pauseAction, HushThreadsPause.isPaused(), HushThreadsPause.pausesNextStart(screen.getContext()));
-        host.pauseAction.setVisibility(query.isEmpty() ? View.VISIBLE : View.GONE);
+        host.pauseAction.setVisibility(query.isEmpty() && open == null ? View.VISIBLE : View.GONE);
         if (terms.isEmpty()) host.showResults(-1);
         notifyDataSetChanged();
         keepPlace(anchor, position, offset);
+    }
+
+    /** The steps and the help link under If your account gets suspended. */
+    private List<Preference> suspendedRows() {
+        List<Preference> rows = new ArrayList<>(suspendedSteps);
+        rows.add(suspendedHelp);
+        return rows;
+    }
+
+    /** A chip per category, for the strip under a category page's search. */
+    private List<CategoryStrip.Chip> chips() {
+        List<CategoryStrip.Chip> chips = new ArrayList<>();
+        for (Section section : sections) {
+            chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle(),
+                    CategoryTiles.glyphOf(section.id), CategoryTiles.colorOf(section.id)));
+        }
+        return chips;
     }
 
     /** Whether every one of [terms] is in one of [texts], accents and case aside. */
@@ -707,30 +864,22 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * The restart row, at the top of the list while a change waits for a restart, under the
-     * status card or the search's pause line when one shows. Its title counts the changes a
-     * restart applies, and the screen's live status holds the same words.
+     * Tap to apply changes under the page while a change waits for a restart, and the screen's
+     * live status with the count in words: every rebuild comes through here, and only a new count
+     * is a change to read.
      */
-    private void addRestart() {
+    private void showRestart() {
         Context context = screen.getContext();
         int count = ReopenSettingsAfterRestart.changesWaiting(context);
-        if (count <= 0) {
-            host.showRestartStatus(null);
-            return;
-        }
-        restart.setTitle(L10n.quantity(context, count, "Restart Threads to apply this change",
-                "Restart Threads to apply %1$d changes", count));
-        // Every rebuild comes through here, and only a new count is a change to read.
-        host.showRestartStatus(restart.getTitle());
-        boolean underStatus = !visible.isEmpty()
-                && (visible.get(0) == pageStatus || visible.get(0) == screen.getPreference(0));
-        visible.add(underStatus ? 1 : 0, restart);
+        host.showRestart(count > 0);
+        host.showRestartStatus(count <= 0 ? null : L10n.quantity(context, count,
+                "Restart Threads to apply this change", "Restart Threads to apply %1$d changes", count));
     }
 
     /** Keeps the same row in view when notices or live rows change above it. */
     private void keepPlace(Preference anchor, int position, int offset) {
         String pageWas = rebuiltPage;
-        rebuiltPage = route + '\n' + query + '\n' + listMode + '\n' + expanded;
+        rebuiltPage = route + '\n' + query + '\n' + listMode + '\n' + gridMode + '\n' + suspendedOpen;
         if (!rebuiltPage.equals(pageWas) || anchor == null || position < 0) return;
         int next = visible.indexOf(anchor);
         // At the very top, a new notice is allowed to appear. A scrolled list keeps its row and offset.
@@ -744,12 +893,12 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * Starts search results with a short line while HushThreads is paused or a pause or its end
-     * waits for a restart, when they show a switch Pause reaches. On a paused start the switches
-     * keep showing what was saved, which read as active without it. Nothing here changes a saved
-     * choice. A restart owed for anything else is the restart row's to say.
+     * Puts a short line at [at] in search results or a category page while HushThreads is paused
+     * or a pause or its end waits for a restart, when they show a switch Pause reaches. On a paused
+     * start the switches keep showing what was saved, which read as active without it. Nothing here
+     * changes a saved choice.
      */
-    private void addPageStatus() {
+    private void addPageStatus(int at) {
         Context context = screen.getContext();
         boolean paused = HushThreadsPause.isPaused();
         boolean nextPaused = HushThreadsPause.pausesNextStart(context);
@@ -764,7 +913,7 @@ final class SettingsNavigation extends BaseAdapter {
                 : L10n.t("HushThreads pauses when Threads restarts."));
         pageStatus.setIcon(SettingsIcons.icon(context, paused ? SettingsIcons.PAUSE : SettingsIcons.PATCHED,
                 paused ? palette().summary : palette().heading));
-        visible.add(0, pageStatus);
+        visible.add(at, pageStatus);
     }
 
     /** Whether the list shows a setting Pause answers for, or the Pause switch itself. */
@@ -808,10 +957,25 @@ final class SettingsNavigation extends BaseAdapter {
             return row;
         }
         if (item == refocus) {
-            refocus = null;
-            // Posted from the new row, it runs after this layout has put the row in the window.
-            row.post(() -> row.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+            // The column measures the list's first row with no height limit, and that row is never
+            // put in the window, so the focus goes to the row that is: a page's name is its first row.
+            row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View attached) {
+                    attached.removeOnAttachStateChangeListener(this);
+                    if (refocus != item) return;
+                    refocus = null;
+                    View focus = item instanceof Hero ? attached.findViewWithTag(PageHero.NAME)
+                            : item == grid ? CategoryGrid.tileOf(attached, focusTile) : attached;
+                    View target = focus == null ? attached : focus;
+                    // Posted, it runs after this layout has finished placing the row.
+                    attached.post(() -> target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+                }
+
+                @Override public void onViewDetachedFromWindow(View detached) {}
+            });
         }
+        // The grid's tiles are cards of their own, on the page between the cards above and below.
+        if (item instanceof Hero || item instanceof GroupLabel || item == grid) return row;
         // A heading is drawn on the page itself, over the cards it names.
         if (!(item instanceof HushThreadsPreferenceFragment.Subheading) && !(item instanceof PreferenceCategory)) {
             Object group = group(item);
@@ -819,9 +983,7 @@ final class SettingsNavigation extends BaseAdapter {
             boolean last = position + 1 == getCount() || group(getItem(position + 1)) != group;
             palette().paintSurface(row, item, first, last, overview(item));
         }
-        if (item == restart) palette().paintRestartBar(row);
-        String sectionId = headerId(item);
-        if (sectionId != null) bindHeader(row, item, sectionId);
+        if (item == suspended) bindSuspended(row);
         if (item == screen.getPreference(0)) {
             TextView title = row.findViewById(android.R.id.title);
             if (title != null) title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
@@ -833,24 +995,15 @@ final class SettingsNavigation extends BaseAdapter {
         return row;
     }
 
-    /** A section's button says whether it's open, and a screen reader can open or fold it. */
-    private void bindHeader(View row, Preference item, String id) {
-        boolean open = expanded.contains(id);
-        row.setAccessibilityHeading(true);
-        // Android 9 and 10 have no state description; the expand or collapse action says it there.
+    /** If your account gets suspended says whether it's open, and a screen reader can open or fold it. */
+    private void bindSuspended(View row) {
+        boolean open = suspendedOpen;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) row.setStateDescription(L10n.t(open ? "Expanded" : "Collapsed"));
-        View arrow = row.findViewWithTag(ScreenColors.CHEVRON);
-        if (arrow != null) {
-            boolean rtl = row.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            arrow.setRotation((open ? -90 : 90) * (rtl ? -1 : 1));
-        }
-        TextView title = row.findViewById(android.R.id.title);
-        if (title != null && open) title.setTextColor(palette().heading);
-        row.setAccessibilityDelegate(new HushThreadsPreferenceFragment.RowSemantics(item, Button.class) {
+        row.setAccessibilityDelegate(new HushThreadsPreferenceFragment.RowSemantics(suspended, Button.class) {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
-                boolean shown = expanded.contains(id);
-                info.setHeading(true);
+                boolean shown = suspendedOpen;
+                // Android 9 and 10 have no state description; the expand or collapse action says it there.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) info.setStateDescription(L10n.t(shown ? "Expanded" : "Collapsed"));
                 info.addAction(shown ? AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
                         : AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
@@ -858,7 +1011,7 @@ final class SettingsNavigation extends BaseAdapter {
 
             @Override public boolean performAccessibilityAction(View host, int action, Bundle arguments) {
                 if (action == AccessibilityNodeInfo.ACTION_EXPAND || action == AccessibilityNodeInfo.ACTION_COLLAPSE) {
-                    setExpanded(id, action == AccessibilityNodeInfo.ACTION_EXPAND);
+                    setSuspendedOpen(action == AccessibilityNodeInfo.ACTION_EXPAND);
                     return true;
                 }
                 return super.performAccessibilityAction(host, action, arguments);
@@ -949,23 +1102,30 @@ final class SettingsNavigation extends BaseAdapter {
 
     private int dp(int value) { return Math.round(value * screen.getContext().getResources().getDisplayMetrics().density); }
 
-    /** The rows that share one card: a section's, or Support's. Anything else stands alone. */
+    /**
+     * The rows that share one card: a group's categories, a section's rows, the list and grid
+     * switches, Export with Import, and If your account gets suspended with what opens under it.
+     * Anything else stands alone.
+     */
     Object group(Preference item) {
-        if (item == screen.getPreference(0) || item == restart || item == buildDetails) return item;
-        if (headerId(item) != null || item instanceof HushThreadsPreferenceFragment.Subheading) return item;
-        if (item == report || item == restartNow || item == supportProject) return support;
+        String id = linkId(item);
+        if (id != null) return groupCards[CategoryTiles.groupOf(id)];
+        if (item == suspended || suspendedSteps.contains(item) || item == suspendedHelp) return suspended;
+        if (item == listToggle || item == gridToggle) return listToggle;
+        if (item == screen.getPreference(0) || item == buildDetails || item == reset) return item;
+        if (item instanceof HushThreadsPreferenceFragment.Subheading || item instanceof GroupLabel) return item;
+        if (item == report || item == supportProject || item == grid) return item;
         if (item.getParent() != null) return item.getParent();
         return sections;
     }
 
     /**
-     * Whether [item] is drawn edge to edge as a row of the page itself (a section's button, the
-     * status card, a notice) rather than in a section's inset card. Support's own rows belong to
-     * no section and still sit in its card.
+     * Whether [item] is one of the main page's own rows (a category, a bottom row, the status card)
+     * rather than a setting on a category's card. Export and Import count as the main page's while
+     * they sit at its bottom.
      */
     private boolean overview(Preference item) {
-        return !(item.getParent() instanceof PreferenceCategory)
-                && item != report && item != restartNow && item != supportProject;
+        return !(item.getParent() instanceof PreferenceCategory) || CategoryTiles.color(item) != 0;
     }
 
     private static ScreenColors palette() { return ScreenColors.DEFAULT; }
@@ -974,10 +1134,53 @@ final class SettingsNavigation extends BaseAdapter {
         final String id;
         final PreferenceCategory category;
         final Preference link;
-        Section(String id, PreferenceCategory category, Preference link) {
+        final Hero hero;
+        Section(String id, PreferenceCategory category, Preference link, Hero hero) {
             this.id = id;
             this.category = category;
             this.link = link;
+            this.hero = hero;
+        }
+    }
+
+    /** The top of a category's page: its tile and its name ({@link PageHero}). */
+    static final class Hero extends Preference {
+        final String id;
+
+        Hero(Context context, String id) {
+            super(context);
+            this.id = id;
+            setSelectable(false);
+            setPersistent(false);
+        }
+
+        @Override
+        protected View onCreateView(ViewGroup parent) {
+            return PageHero.build(getContext(), getTitle(), CategoryTiles.colorOf(id), CategoryTiles.glyphOf(id));
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            // PageHero built it with its name; it has none of a row's parts to fill in.
+        }
+    }
+
+    /** A group's name over its categories' card on the main page. */
+    static final class GroupLabel extends Preference {
+        GroupLabel(Context context) {
+            super(context);
+            setSelectable(false);
+            setPersistent(false);
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            view.setAccessibilityHeading(true);
+            HushThreadsPreferenceFragment.showAllText(view);
+            View icon = view.findViewById(android.R.id.icon);
+            if (icon != null && icon.getParent() instanceof View) ((View) icon.getParent()).setVisibility(View.GONE);
+            ScreenColors.DEFAULT.paintGroupLabel(view);
         }
     }
 }

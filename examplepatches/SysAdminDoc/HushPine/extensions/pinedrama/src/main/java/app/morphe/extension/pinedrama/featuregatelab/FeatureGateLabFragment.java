@@ -1056,12 +1056,12 @@ public final class FeatureGateLabFragment extends Fragment {
         dialog.show();
     }
 
-    /** Shows the restart row while a restart is owed, counting every change waiting on one. */
+    /** Shows the green button while a restart is owed; a screen reader hears how many changes wait. */
     private void refreshRestartRow() {
         if (restartRow == null) return;
         boolean owed = FeatureGateLabSession.restartNeeded();
         restartRow.setVisibility(owed ? View.VISIBLE : View.GONE);
-        if (owed) restartRow.setText(RestartPendingPreference.label(restartRow.getContext()));
+        if (owed) RestartPendingPreference.refresh(restartRow);
     }
 
     /**

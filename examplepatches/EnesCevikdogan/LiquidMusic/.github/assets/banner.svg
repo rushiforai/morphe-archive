@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="LiquidMusic — Native Liquid Glass for Apple Music on Android">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b0f1a"/>
+      <stop offset="45%" stop-color="#171226"/>
+      <stop offset="100%" stop-color="#0b172a"/>
+    </linearGradient>
+    <radialGradient id="orb1" cx="22%" cy="30%" r="48%">
+      <stop offset="0%" stop-color="#fa2d48" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#bf5af2" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#bf5af2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orb2" cx="78%" cy="68%" r="46%">
+      <stop offset="0%" stop-color="#0a84ff" stop-opacity="0.75"/>
+      <stop offset="55%" stop-color="#5e5ce6" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#0a84ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.20"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="glassRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="iconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fa2d48"/>
+      <stop offset="55%" stop-color="#bf5af2"/>
+      <stop offset="100%" stop-color="#0a84ff"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="320" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="28" fill="url(#orb1)"/>
+  <rect width="1200" height="320" rx="28" fill="url(#orb2)"/>
+
+  <!-- Main Liquid Glass Pill -->
+  <g filter="url(#softShadow)">
+    <rect x="84" y="64" width="1032" height="192" rx="48" fill="url(#glassFill)" stroke="url(#glassRim)" stroke-width="2"/>
+  </g>
+
+  <!-- Specular top reflection -->
+  <path d="M 132 66 L 1068 66" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- App Icon Badge -->
+  <g transform="translate(132, 102)">
+    <rect width="116" height="116" rx="28" fill="url(#iconGrad)" stroke="url(#glassRim)" stroke-width="1.5"/>
+    <circle cx="58" cy="58" r="38" fill="#ffffff" fill-opacity="0.18" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5"/>
+    <path d="M74 35v33.5c0 5.5-4.5 10-10 10s-10-4.5-10-10 4.5-10 10-10c1.8 0 3.4.5 4.8 1.3V42.4l-22.4 5.3v27c0 5.5-4.5 10-10 10s-10-4.5-10-10 4.5-10 10-10c1.8 0 3.4.5 4.8 1.3V41.7c0-2.1 1.4-3.9 3.4-4.4l24.8-5.9c2.6-.6 5.2 1.4 5.2 4.1z" fill="#ffffff" fill-opacity="0.95"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="284" y="154" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="700" letter-spacing="-1.2">
+    LiquidMusic
+  </text>
+  <text x="286" y="198" fill="#e5e5ea" fill-opacity="0.88" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="400">
+    Native Android Liquid Glass for Apple Music • Morphe Patches
+  </text>
+
+  <!-- Right Feature Chips -->
+  <g transform="translate(888, 114)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600" fill="#ffffff">
+    <rect x="0" y="0" width="184" height="36" rx="18" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="92" y="23" text-anchor="middle">AGSL Refraction</text>
+
+    <rect x="0" y="52" width="184" height="36" rx="18" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="92" y="75" text-anchor="middle">Zero Compose Deps</text>
+  </g>
+</svg>

@@ -3,8 +3,8 @@ package app.southstar21.extension.youtubemusic.liquidglass;
 import android.graphics.Color;
 
 /**
- * The bar's look: the same values as the Spotify patch (the Instagram patch's defaults,
- * measured from iOS), with blur and refraction from the patch options. YouTube Music has no
+ * The bar's look: the Instagram patch's defaults, measured from iOS, in the southstar21 style,
+ * with blur and refraction from the patch options. YouTube Music has no
  * settings menu for them yet.
  */
 final class NavbarStyle {

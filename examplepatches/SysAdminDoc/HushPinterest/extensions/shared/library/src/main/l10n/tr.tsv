@@ -168,7 +168,11 @@ Privacy	Gizlilik
 Pin actions	Pin işlemleri
 Interface	Arayüz
 Hide shopping and product pins	Alışveriş ve ürün Pinlerini gizle
-Hides product pins, shopping stories, featured boards and Shop the look under pins. Visit and Paid link stay.	Ürün pinlerini, alışveriş hikayelerini, öne çıkan panoları ve pinlerin altındaki Shop the look bölümünü gizler. Ziyaret bağlantısı ve ücretli bağlantı etiketi kalır.
+# context: a Feed switch right under Hide shopping and product pins. "Paid link" is the tag Pinterest puts under pins whose links earn their creator money; use the tag Pinterest shows in your language.
+Hide Paid link pins	"Ücretli bağlantı" pinlerini gizle
+Hides product pins, shopping stories, other people's shop boards and Shop the look under pins. Your own boards and a pin's Visit button stay.	Ürün pinlerini, alışveriş hikayelerini, başkalarının mağaza panolarını ve pinlerin altındaki Shop the look bölümünü gizler. Kendi panoların ve bir pinin ziyaret bağlantısı kalır.
+# context: the summary under Hide Paid link pins. Use Pinterest's own word for the Paid link tag.
+Removes pins tagged Paid link, whose links pay their creator, from your home feed, search, related pins and other people's boards. Your own pins stay.	"Ücretli bağlantı" etiketli, bağlantıları içerik üreticisine para kazandıran pinleri ana akışından, aramadan, ilgili pinlerden ve başkalarının panolarından kaldırır. Kendi pinlerin kalır.
 # context: a Feed switch under Hide shopping and product pins, from the Filter feed patch. It removes pins that play a video (video pins and idea pins with video) from the lists Pinterest shows. Photos and animated GIFs stay. The title is also the name of that part of the patch in the build report.
 Hide video pins	Video pinlerini gizle
 Removes pins that play a video from your home feed, search, related pins and other people's boards. Photos and GIFs stay.	Video oynatan pinleri ana akışından, aramadan, ilgili pinlerden ve başkalarının panolarından kaldırır. Fotoğraflar ve GIF'ler kalır.
@@ -211,6 +215,8 @@ Hide Create button	Oluştur düğmesini gizle
 Hide Notifications button	Bildirimler düğmesini gizle
 Hide Search button	Ara düğmesini gizle
 Hide header buttons	Başlık düğmelerini gizle
+# context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
+Hide Creator Hub and board suggestions	İçerik Üretici Merkezi'ni ve pano önerilerini gizle
 Filter pin menu	Pin menüsünü filtrele
 Hide collage menu items	Kolaj menü öğelerini gizle
 Hide Search image menu item	Görüntü ara menü öğesini gizle
@@ -240,6 +246,21 @@ That app can't share the sound. Pick one saved on the phone.	Bu uygulama sesi pa
 Saving a pin will play the sound you picked.	Bir pini kaydetmek artık seçtiğin sesi çalacak.
 Saving a pin will play %s.	Bir pini kaydetmek artık %s sesini çalacak.
 Saving a pin will play Pinterest's sound again.	Bir pini kaydetmek yeniden Pinterest'in sesini çalacak.
+Pick a board save sound	Pano kaydetme sesi seç
+Board save sound	Pano kaydetme sesi
+Plays when you save a pin into a board you choose, instead of the sound above. With none picked, the sound above plays there.	Seçtiğin bir panoya pin kaydettiğinde yukarıdaki ses yerine çalar. Seçilmemişse orada yukarıdaki ses çalar.
+Saving a pin into a board plays the sound you picked. Tap to pick another sound or use the sound above again.	Bir pini panoya kaydetmek seçtiğin sesi çalar. Başka bir ses seçmek ya da yukarıdaki sese dönmek için dokun.
+Saving a pin into a board plays %s. Tap to pick another sound or use the sound above again.	Bir pini panoya kaydetmek %s sesini çalar. Başka bir ses seçmek ya da yukarıdaki sese dönmek için dokun.
+Use the sound above again	Yeniden yukarıdaki sesi kullan
+Saving into a board will play the sound you picked.	Panoya kaydetmek artık seçtiğin sesi çalacak.
+Saving into a board will play %s.	Panoya kaydetmek artık %s sesini çalacak.
+Board saves will play the sound above again.	Panoya kaydetmek yeniden yukarıdaki sesi çalacak.
+Save sound volume	Kaydetme sesi düzeyi
+%s. How loud the sounds you pick play, as a share of your phone's media volume.	%s. Seçtiğin seslerin, telefonunun medya ses düzeyinin ne kadarıyla çalacağı.
+Full	Tam
+Three quarters	Dörtte üç
+Half	Yarım
+A quarter	Dörtte bir
 Custom splash logo	Özel açılış logosu
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Yamalama sırasında seçilen logoyu, Pinterest açılırken gördüğün ekranda Pinterest'inkinin yerine gösterir. Android 13 ve sonrası. Bir sonraki açılıştan itibaren görünür.
 Disable update nag	Güncelleme uyarısını kapat
@@ -355,6 +376,8 @@ Hides Create in the bottom bar and at the top of Home. The change shows the next
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	Alt çubuktaki Bildirimler'i ve Ana sayfanın üstündeki Bildirimler'i ya da Gelen kutusu'nu gizler. Değişiklik bunlar bir sonraki güncellenişinde görünür.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Alt çubuktaki Ara'yı gizler. Değişiklik çubuk bir sonraki güncellenişinde görünür.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Üst çubuğun sonundaki küçük simge düğmelerini gizler. Geri, metin düğmeleri ve hesap denetimleri kalır. Değişiklik çubuk bir sonraki güncellenişinde görünür.
+# context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
+Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	İçerik Üretici Merkezi düğmesini ve "Size ilham veren şeyleri takip edin" pano önerilerini profilinden kaldırır. İçerik Üretici Merkezi, Pinterest'in ayarlarında kalır. Değişiklik profilin bir sonraki yüklenişinde görünür.
 Hides Add to collage and Remix collage in pin menus you open from now on. A menu that's already open won't change.	Bundan sonra açtığın pin menülerinde Kolaja ekle ve Kolajı yeniden düzenle öğelerini gizler. Zaten açık olan menü değişmez.
 Hides Search image in pin menus you open from now on. A menu that's already open won't change.	Bundan sonra açtığın pin menülerinde Görüntü ara öğesini gizler. Zaten açık olan menü değişmez.
 Hides Promote pin in pin menus you open from now on. A menu that's already open won't change.	Bundan sonra açtığın pin menülerinde Pini tanıt öğesini gizler. Zaten açık olan menü değişmez.
@@ -449,8 +472,16 @@ With nothing left in it, the menu keeps Pinterest's buttons.	Başka düğme kalm
 hiding Pinterest's long-press buttons	Pinterest'in uzun basma düğmelerini gizleme
 # context: Long-press view, a View button added after Download in the round menu a held grid pin opens (Pinterest's own word for it in that menu: Görüntüle), and its switch on the Pin actions page. It shows the pin's picture full screen. The toasts show when the picture can't be opened. The third line names this part of the patch in a coverage summary.
 Long-press view	Uzun basarak görüntüleme
-Adds View to a grid pin's long-press menu. It shows the picture full screen without opening the pin. Pinch or double-tap to zoom.	Izgaradaki bir pine uzun basınca açılan menüye Görüntüle ekler. Pini açmadan görseli tam ekran gösterir. Yakınlaştırmak için iki parmakla açın veya iki kez dokunun.
+Adds View to a grid pin's long-press menu. It shows the picture full screen without opening the pin. Pinch or double-tap to zoom. Swipe sideways for the next pin, or up or down to close.	Izgaradaki bir pine uzun basınca açılan menüye Görüntüle ekler. Pini açmadan görseli tam ekran gösterir. Yakınlaştırmak için iki parmakla açın veya iki kez dokunun. Sonraki pin için yana, kapatmak için yukarı veya aşağı kaydırın.
 View in the long-press menu	Uzun basma menüsünde Görüntüle
+# context: Arrows in View, a switch under Long-press view on the Pin actions page (View is Pinterest's own word for the button: Görüntüle). With it on, View's full-screen picture gets two round arrow buttons at its sides; Previous pin and Next pin are what a screen reader says for them.
+Arrows in View	Görüntüle'de oklar
+Adds arrow buttons to View's full-screen picture for the pins before and after it in the grid. Swiping sideways works either way.	Görüntüle'nin tam ekran görseline ızgarada önceki ve sonraki pinler için ok düğmeleri ekler. Yana kaydırmak da işe yarar.
+Previous pin	Önceki pin
+Next pin	Sonraki pin
+# context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
+Keep the long-press menu open	Uzun basma menüsünü açık tut
+Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Izgaradaki bir pinin uzun basma menüsünden bir şey seçmeden parmağını kaldırırsan menü açık kalır, böylece bir düğmeye dokunabilirsin. Kapatmak için dışına dokun ya da Geri'ye bas.
 That image is too big to open.	Bu görsel açılamayacak kadar büyük.
 Couldn't open the image. Check your connection and try again.	Görsel açılamadı. Bağlantını kontrol edip tekrar dene.
 # context: Hide ads coverage in a partial build: each list holder or ad-only view the patch did or didn't hook, named in the Feed page summary. The last row adds how many of a target's hooks went in.
@@ -727,6 +758,12 @@ Hide suggested boards	Önerilen panoları gizle
 When you save a pin, hides the board Pinterest suggests under your own boards. Your own boards stay. The change shows the next time you save a pin.	Bir pini kaydederken Pinterest'in kendi panolarının altında önerdiği panoyu gizler. Kendi panoların kalır. Değişiklik bir sonraki pin kaydedişinde görünür.
 Expand board list	Pano listesini tam aç
 Opens the sheet that lists your boards all the way up when you save a pin, so more boards show without dragging it. The change shows the next time you save a pin.	Bir pini kaydederken panolarını listeleyen sayfayı sonuna kadar açar, böylece sürüklemeden daha fazla pano görünür. Değişiklik bir sonraki pin kaydedişinde görünür.
+Board list height	Pano listesi yüksekliği
+%s. How far Expand board list opens the sheet when you save a pin. Fit your boards stops under your last board, or at the top of the screen when they don't all fit.	%s. Pano listesini tam aç, bir pini kaydettiğinde sayfanın ne kadar açılacağını belirler. Panolarına sığdır son panonun altında durur, hepsi sığmazsa ekranın üstüne kadar açılır.
+Fit your boards	Panolarına sığdır
+Full screen	Tam ekran
+Save right away	Hemen kaydet
+When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Açtığın bir pinden kaydederken Pinterest, bir panoya dokunduktan sonra kaydetmeden önce kısa bir süre bekler. Bu açıkken hemen kaydeder ve sayfayı kapatır. Kaydetme başarısız olursa yine haber verir.
 Install microG-RE to use Google sign-in.	Google ile giriş için microG-RE'yi yükle.
 Turn on microG-RE to use Google sign-in.	Google ile giriş için microG-RE'yi aç.
 microG-RE didn't answer. Open it, then try again.	microG-RE yanıt vermedi. Açıp tekrar dene.
@@ -877,6 +914,9 @@ Hide suggested searches	Önerilen aramaları gizle
 The colored searches under the search bar on search results no longer show. The filter button stays. The change shows the next time you search.	Arama sonuçlarında arama çubuğunun altındaki renkli aramalar artık görünmez. Filtre düğmesi kalır. Değişiklik bir sonraki aramanda görünür.
 Swipe down to close pins	Pinleri kapatmak için aşağı kaydır
 Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to some accounts. Back and the back arrow work as before. The change shows on the next pin you open.	Açtığın bir pini aşağı çekerek kapat. Pinterest bu hareketi yaptı ama yalnızca bazı hesaplara veriyor. Geri ve geri oku eskisi gibi çalışır. Değişiklik açtığın bir sonraki pinde görünür.
+# context: Arrows on pin pages, a switch under Swipe down to close pins on the Interface page. With it on, a pin opened from a grid gets two round arrow buttons at its sides that move to the pin before or after it, the way a sideways swipe does. Previous pin and Next pin are what a screen reader says for them.
+Arrows on pin pages	Pin sayfalarında oklar
+Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. The change shows on the next pin you open.	Açtığın bir pine, yana kaydırmanın götüreceği önceki ve sonraki pinler için ok düğmeleri ekler. Kaydırmak da işe yarar. Değişiklik açtığın bir sonraki pinde görünür.
 Full-size profile photos	Tam boyutlu profil fotoğrafları
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Birinin profilinde profil fotoğrafına dokunarak onu tam boyutta gör. Pinterest bunu bazı hesaplar için zaten yapıyor. Değişiklik açtığın bir sonraki profilde görünür.
 Best video quality	En iyi video kalitesi
@@ -946,6 +986,9 @@ Shows Pinterest's text in the font you pick below, the system font or a font fil
 # context: a Pin page switch under Hide Remix button on pins. Pinterest's own chip on the picture of a pin made in its Shuffles app reads Made with Shuffles (Pinterest string shuffles_closeup_made_with_shuffles); use that language's label for it.
 Hide Made with Shuffles	Shuffles ile yapıldı etiketini gizle
 Takes the Made with Shuffles label off the picture of a pin made in Pinterest's Shuffles app. The change shows on the next pin you open.	Pinterest'in Shuffles uygulamasında yapılan bir pinin görselinden Shuffles ile yapıldı etiketini kaldırır. Değişiklik açtığın bir sonraki pinde görünür.
+# context: a Pin page switch under Hide Made with Shuffles. Pinterest's own line under a remixed pin's picture reads Remixed from <name> (Pinterest string collage_closeup_remix_attribution); use that language's wording for it.
+Hide Remixed from	Yeniden karıştırıldı satırını gizle
+Takes the Remixed from line, with the name of the pin it came from, off a remixed pin you open. The change shows on the next pin you open.	Açtığın yeniden karıştırılmış bir pinden, kaynak pinin adını taşıyan yeniden karıştırıldı satırını kaldırır. Değişiklik açtığın bir sonraki pinde görünür.
 # context: an Interface switch under Hide pin title and description. It takes the title off every pin in the grids (Home, search results, boards, related pins), not the pin page.
 Hide titles under grid pins	Izgaradaki pinlerin altındaki başlıkları gizle
 Takes the title off the pins in Home, search, boards and related pins, with no space left behind. The change shows the next time a list loads.	Ana sayfa, arama, panolar ve ilgili pinlerdeki pinlerin başlığını boşluk bırakmadan kaldırır. Değişiklik bir liste bir sonraki yüklendiğinde görünür.
@@ -970,3 +1013,27 @@ Width and height	Genişlik ve yükseklik
 File size	Dosya boyutu
 # context: a choice under Image size shows.
 Width, height and file size	Genişlik, yükseklik ve dosya boyutu
+# context: Transparent gesture bar is a switch under Interface, part of AMOLED black. The gesture bar is Android's own strip at the very bottom of the screen (the swipe handle, or the Back, Home and Recents buttons). Use the word Android uses for it in this language.
+Transparent gesture bar	Şeffaf hareket çubuğu
+Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Ekranın altındaki hareket çubuğunun veya gezinme düğmelerinin arkasında sayfanın görünmesini sağlar. Pinterest bunu bazı hesaplar için zaten yapıyor. Alt çubuğu, hareket çubuğunu kapatmamak için yukarı kayar. Değişiklik, Pinterest bir sonraki açılışında geçerli olur.
+# context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
+Black gesture strip	Siyah hareket şeridi
+In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Karanlık modda hareket çubuğunun veya gezinme düğmelerinin arkasındaki şeridi, Pinterest'in açılış logosu kaybolur kaybolmaz tamamen siyaha boyar. Yalnızca Siyah alt çubuk açıkken bu şerit Pinterest'in rengini korur. Aydınlık mod olduğu gibi kalır.
+# context: two rows on the Interface page under Hide navigation buttons, from the Hide navigation buttons patch. The switch hides the red dot (the unread badge) Pinterest puts on its Notifications tab (nav_bar_tab_label_notifications) in the bottom bar and on the bell at the top of Home. The second row opens a box for a hex color that paints the dot while it shows. %1$s is a color code like #3366FF. The first line also names this part of the patch in a build report and the settings import preview.
+Hide Notifications dot	Bildirimler'deki noktayı gizle
+Hides the red dot on Notifications in the bottom bar and at the top of Home. Your notifications still come in. The change shows the next time the dot updates.	Alt çubuktaki ve Ana sayfanın üstündeki Bildirimler'in kırmızı noktasını gizler. Bildirimlerin gelmeye devam eder. Değişiklik nokta bir sonraki güncellenişinde görünür.
+Notifications dot color	Bildirimler noktasının rengi
+Paints the dot on Notifications in a color you pick. It's Pinterest's red for now.	Bildirimler'deki noktayı seçtiğin renge boyar. Şu an Pinterest'in kırmızısı.
+Painting the Notifications dot %1$s. Tap to change it.	Bildirimler noktası %1$s rengine boyanıyor. Değiştirmek için dokun.
+Type a hex color, like #3366FF, or three digits, like #36F. A light color gets dark text so a count on the dot stays readable.	#3366FF gibi bir hex renk ya da #36F gibi üç hane yaz. Açık bir renkte yazı koyu olur, böylece noktadaki sayı okunur kalır.
+Couldn't open the Notifications dot color. Try again.	Bildirimler noktasının rengi açılamadı. Tekrar dene.
+Couldn't save the Notifications dot color. Try again.	Bildirimler noktasının rengi kaydedilemedi. Tekrar dene.
+The Notifications dot goes back to Pinterest's red.	Bildirimler noktası Pinterest'in kırmızısına döner.
+The Notifications dot turns %1$s.	Bildirimler noktası %1$s olur.
+# context: headings of the settings import preview when the file changes no switch, only texts: the muted words and both colors (Save button color and Notifications dot color), only the colors, or only the Notifications dot color.
+Your muted words and colors will change.	Sessize aldığın kelimeler ve renklerin değişecek.
+Your colors will change.	Renklerin değişecek.
+Your Notifications dot color will change.	Bildirimler noktasının rengi değişecek.
+# context: a switch on the Interface page under Hide offline banner, from the Hide pop-up banners patch. It turns down Pinterest's how-to tips (tooltips and coach marks, like the hint on the Save button), the first-run tours Pinterest shows again to people who've used the app for a long time, and the pop-up after saving a pin whose button reads Invite collaborators (Pinterest's invite_collaborators_literal). The title also names this part of the patch in a build report and the settings import preview.
+Hide tips and tooltips	İpuçlarını ve bilgi balonlarını gizle
+Turns down Pinterest's how-to tips, like the hint on the Save button, the first-time tours it shows again and the "Invite collaborators" pop-up after you save. A tip that's already open stays.	Pinterest'in nasıl yapılır ipuçlarını, Kaydet düğmesindeki ipucu gibi, yeniden gösterdiği tanıtım turlarını ve kaydettikten sonra çıkan "Ortak davet et" penceresini reddeder. Zaten açık olan bir ipucu kalır.

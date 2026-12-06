@@ -45,8 +45,8 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushpinterest.extension.pinterest.actions.DownloadLedger;
-import app.hushpinterest.extension.pinterest.ui.PinterestToasts;
 import app.hushpinterest.extension.pinterest.ui.AmoledBlack;
+import app.hushpinterest.extension.pinterest.ui.PinterestToasts;
 import app.hushpinterest.extension.pinterest.ui.CustomFont;
 import app.hushpinterest.extension.pinterest.ui.SplashLogo;
 import app.hushpinterest.extension.shared.L10n;
@@ -81,7 +81,7 @@ public final class SettingsEntry {
      * ways in arrive at the activity Pinterest itself starts from the icon.
      */
     static final String LAUNCHER_ACTIVITY = "com.pinterest.activity.PinterestActivity";
-    private static final String DIALOG_TAG = "hushpinterest_settings";
+    static final String DIALOG_TAG = "hushpinterest_settings";
 
     /** The Pinterest logo in the home feed's greeting header, by its resource name. */
     static final String LOGO_ID = "home_feed_greeting_header_logotype";
@@ -429,7 +429,7 @@ public final class SettingsEntry {
         return open(activity);
     }
 
-    private static Activity activityOf(Context context) {
+    static Activity activityOf(Context context) {
         while (context instanceof ContextWrapper) {
             if (context instanceof Activity) return (Activity) context;
             Context base = ((ContextWrapper) context).getBaseContext();

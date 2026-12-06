@@ -56,7 +56,7 @@ private val gboardRemoveWebDebugBridgePatch = resourcePatch {
         key = "stripGoogleQueries",
         title = "Remove Google package queries",
         description = "Removes <queries> visibility into com.google.* packages and the Play Store. Can break features that talk to Google services; off by default.",
-        default = false,
+        default = true,
         required = false,
     )
 
@@ -203,3 +203,4 @@ val gboardHardenedIntentSecurityPatch = bytecodePatch(
         println("[Block App Hijacking] Kept the stock external-intent policy in $targetClass.<clinit>().")
     }
 }
+

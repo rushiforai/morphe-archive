@@ -114,8 +114,15 @@ internal val esperantoFieldNumbers = mapOf(
 // Keep repeat one's fields, read from librespot's copy of these protos. The state's options were
 // checked on 9.2.4.2644. The command differs between builds, so one of the two must be there.
 internal val keepRepeatOneFieldNumbers = mapOf(
-    "Lcom/spotify/player/esperanto/proto/EsContextPlayerState\$ContextPlayerState;" to mapOf("OPTIONS" to 17),
+    "Lcom/spotify/player/esperanto/proto/EsContextPlayerState\$ContextPlayerState;" to mapOf(
+        "TIMESTAMP" to 1, "POSITION_AS_OF_TIMESTAMP" to 11, "DURATION" to 12, "IS_PLAYING" to 13,
+        "IS_PAUSED" to 14, "OPTIONS" to 17, "RESTRICTIONS" to 18,
+    ),
     "Lcom/spotify/player/esperanto/proto/EsContextPlayerOptions\$ContextPlayerOptions;" to mapOf("REPEATING_TRACK" to 3),
+    // Where repeat one is locked (autoplay), the song loops by seeking back to its start.
+    "Lcom/spotify/player/esperanto/proto/EsRestrictions\$Restrictions;" to
+        mapOf("DISALLOW_TOGGLING_REPEAT_TRACK_REASONS" to 9),
+    "Lcom/spotify/player/esperanto/proto/EsSeekTo\$SeekToRequest;" to mapOf("POSITION" to 3),
 ).flatMap { (type, fields) -> fields.map { (name, number) -> "$type#${name}_FIELD_NUMBER" to number } }.toMap()
 
 internal val keepRepeatOneCommands = listOf(

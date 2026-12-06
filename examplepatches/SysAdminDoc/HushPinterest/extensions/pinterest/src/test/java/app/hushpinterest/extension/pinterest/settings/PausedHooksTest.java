@@ -154,6 +154,7 @@ public class PausedHooksTest {
         @Json("is_promoted") Boolean promoted;
         @Json("ai_disclosures") List<Integer> aiDisclosures;
         @Json("is_shoppable") Boolean shoppable;
+        @Json("affiliate_link") String affiliateLink;
         @Json("grid_title") String gridTitle;
         @Json("is_video") Boolean video;
         @Json("created_at") Date createdAt;
@@ -432,6 +433,12 @@ public class PausedHooksTest {
             return filtersOut(product);
         }, () -> UiHooks.closeupShoppingVisibility(View.INVISIBLE) != View.INVISIBLE,
                 () -> UiHooks.closeupShoppingMeasureSpec(MEASURE_SPEC) != MEASURE_SPEC));
+        // A pin tagged Paid link leaves the page.
+        probes.put(Settings.HIDE_PAID_LINKS, Collections.singletonList(() -> {
+            ProbePin paid = new ProbePin();
+            paid.affiliateLink = "https://shop.example/desk";
+            return filtersOut(paid);
+        }));
         // A pin Pinterest marks as a video leaves the page.
         probes.put(Settings.HIDE_VIDEO_PINS, Collections.singletonList(() -> {
             ProbePin video = new ProbePin();
@@ -541,6 +548,8 @@ public class PausedHooksTest {
         probes.put(Settings.DOWNLOAD_BOARD, Collections.singletonList(() -> BoardDownloads.record(Collections.singletonList(BOARD_PIN))));
         probes.put(Settings.LONG_PRESS_DOWNLOAD, Collections.singletonList(PausedHooksTest::addsLongPressDownload));
         probes.put(Settings.LONG_PRESS_VIEW, Collections.singletonList(LongPressDownloadForTests::addsViewButton));
+        probes.put(Settings.VIEWER_ARROWS, Collections.singletonList(LongPressDownloadForTests::viewerHasArrows));
+        probes.put(Settings.LONG_PRESS_STAYS, Collections.singletonList(() -> withActivity(LongPressDownloadForTests::keepsMenuOpen)));
         probes.put(Settings.LONG_PRESS_HIDE_SAVE, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SAVE)));
         probes.put(Settings.LONG_PRESS_HIDE_SEND, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SEND)));
         probes.put(Settings.LONG_PRESS_HIDE_SEARCH, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SEARCH)));
@@ -584,12 +593,16 @@ public class PausedHooksTest {
                 () -> hidesGreetingButton("home_feed_greeting_header_create_icon")));
         probes.put(Settings.HIDE_NAV_NOTIFICATIONS, Arrays.asList(() -> hidesNavigation(Tab.NOTIFICATIONS),
                 () -> hidesGreetingButton("home_feed_greeting_header_newshub_icon")));
-        probes.put(Settings.HIDE_NAV_SEARCH, Collections.singletonList(() -> hidesNavigation(Tab.SEARCH)));
+        probes.put(Settings.HIDE_NAV_SEARCH, Arrays.asList(() -> hidesNavigation(Tab.SEARCH),
+                () -> InterfaceControls.searchBarBelow(1) == 0));
+        // The dot on the bell at the top of Home is hidden as Pinterest's indicator shows it (#48).
+        probes.put(Settings.HIDE_NAV_BADGE, Collections.singletonList(PausedHooksTest::hidesNotificationsDot));
         probes.put(Settings.SEARCH_TAB_KEYBOARD, Collections.singletonList(() -> {
             UiHooksForTests.SearchWindow window = new UiHooksForTests.SearchWindow();
             return window.press(window.searchTab, UiHooksForTests.Screen.SEARCH_LANDING) != 0;
         }));
-        probes.put(Settings.BLANK_SEARCH_PAGE, Collections.singletonList(PausedHooksTest::blanksSearchPage));
+        probes.put(Settings.BLANK_SEARCH_PAGE, Arrays.asList(PausedHooksTest::blanksSearchPage,
+                () -> InterfaceControls.searchBarBelow(1) == 0));
         probes.put(Settings.HIDE_SEARCH_SUGGESTIONS, Collections.singletonList(() -> SearchSuggestions.drop(
                 "{\"action\":{\"search_query\":\"x\"},\"display\":{\"background_color_hex\":\"#E8DCCB\"}}")));
         probes.put(Settings.HIDE_HOME_TABS, Collections.singletonList(() -> InterfaceControls.homeTabsHeight(
@@ -599,7 +612,14 @@ public class PausedHooksTest {
             InterfaceControls.headerButtons(header);
             return header.getVisibility() != View.INVISIBLE;
         }));
+        probes.put(Settings.HIDE_CREATOR_HUB, Arrays.asList(() -> {
+            List<Object> buttons = new ArrayList<>();
+            UiHooks.creatorHubButton(buttons, "Creator Hub");
+            return buttons.isEmpty();
+        }, () -> UiHooks.boardSuggestionsVisibility(View.VISIBLE) != View.VISIBLE,
+                () -> UiHooks.boardSuggestionsMeasureSpec(MEASURE_SPEC) != MEASURE_SPEC));
         probes.put(Settings.BLACK_BOTTOM_BAR, Collections.singletonList(PausedHooksTest::paintsBottomBarBlack));
+        probes.put(Settings.BLACK_GESTURE_STRIP, Collections.singletonList(UiHooksForTests::paintsGestureStripBlack));
         probes.put(Settings.BLACK_COMMENTS, Collections.singletonList(() -> paintsSheetBlack("comment_bottom_bar")));
         probes.put(Settings.BLACK_PIN_MENU, Arrays.asList(() -> paintsSheetBlack("modal_container"), PausedHooksTest::paintsMenuCardBlack));
         probes.put(Settings.BLACK_SAVE_SHEET, Collections.singletonList(() -> paintsSheetBlack("draggable_sheet")));
@@ -622,6 +642,8 @@ public class PausedHooksTest {
         }));
         // #48: a pin made with Shuffles answers that it wasn't, so the chip is never added.
         probes.put(Settings.HIDE_CLOSEUP_SHUFFLES, Collections.singletonList(() -> CloseupButtons.shuffles(1) == 0));
+        // #48: a remixed pin answers that it wasn't, so the Remixed from line is never added.
+        probes.put(Settings.HIDE_CLOSEUP_REMIXED_FROM, Collections.singletonList(() -> CloseupButtons.remixedFrom(1) == 0));
         probes.put(Settings.HIDE_CLOSEUP_VISIT_SITE, Arrays.asList(
                 () -> UiHooksForTests.hidesVisitSite(false), () -> UiHooksForTests.hidesVisitSite(true)));
         probes.put(Settings.SMALLER_SAVE_BUTTON, Collections.singletonList(UiHooksForTests::shrinksSaveButton));
@@ -649,6 +671,8 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_POPUP_BANNERS, Collections.singletonList(PausedHooksTest::closesPopupBanner));
         // The bar that says you're offline is skipped before it's built (#48).
         probes.put(Settings.HIDE_OFFLINE_BANNER, Collections.singletonList(() -> UiHooks.hideOfflineBanner(0)));
+        // A how-to tip is turned down before it's built (#48).
+        probes.put(Settings.HIDE_TIPS, Collections.singletonList(UiHooksForTests::declinesTip));
         probes.put(Settings.HIDE_RELATED_PINS, Collections.singletonList(UiHooks::hideRelatedPins));
         probes.put(Settings.HIDE_CREATOR_NAME, Collections.singletonList(PausedHooksTest::hidesCreatorName));
         probes.put(Settings.HIDE_PIN_AUTHOR, Collections.singletonList(UiHooksForTests::hidesPinAuthor));
@@ -659,15 +683,20 @@ public class PausedHooksTest {
         probes.put(Settings.SHOW_IMAGE_SIZE, Collections.singletonList(PausedHooksTest::addsImageSize));
         probes.put(Settings.SWIPE_TO_CLOSE_PINS, Collections.singletonList(
                 () -> Experiments.group("android_closeup_pull_to_dismiss") != null));
+        // #48: a pin page's pager gets its arrows only while running.
+        probes.put(Settings.PIN_PAGE_ARROWS, Collections.singletonList(UiHooksForTests::pinPageArrows));
         probes.put(Settings.FULL_SIZE_PROFILE_PHOTOS, Collections.singletonList(
                 () -> Experiments.group("ce_android_enlarge_other_user_profile_pic") != null));
         probes.put(Settings.BEST_VIDEO_QUALITY, Collections.singletonList(
                 () -> Experiments.group("android_video_remove_track_selector_max_video_size") != null));
+        probes.put(Settings.TRANSPARENT_GESTURE_BAR, Collections.singletonList(
+                () -> Experiments.group("hfp_global_nav_transparent_navbar_android") != null));
         probes.put(Settings.HIDE_HIGHLIGHT_RING, Collections.singletonList(UiHooks::hideHighlightRing));
         probes.put(Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Collections.singletonList(PausedHooksTest::withholdsVisualSearchCrops));
         probes.put(Settings.FOLD_RELATED_PINS, Collections.singletonList(UiHooksForTests::foldSwitchedOn));
         probes.put(Settings.LET_SCREEN_SLEEP, Collections.singletonList(UiHooksForTests::letsScreenSleep));
-        probes.put(Settings.CUSTOM_SAVE_SOUND, Collections.singletonList(UiHooksForTests::playsPickedSaveSound));
+        probes.put(Settings.CUSTOM_SAVE_SOUND, Arrays.asList(() -> UiHooksForTests.playsPickedSaveSound(false),
+                () -> UiHooksForTests.playsPickedSaveSound(true)));
         probes.put(Settings.CUSTOM_SPLASH_LOGO, Collections.singletonList(UiHooksForTests::nextStartShowsPickedLogo));
         probes.put(Settings.CUSTOM_FONT, Collections.singletonList(CustomFontForTests::swaps));
         probes.put(Settings.HIDE_BOARD_TAB_BUTTON, Collections.singletonList(UiHooksForTests::foldsBoardTabButton));
@@ -681,12 +710,18 @@ public class PausedHooksTest {
             return !sizes.isEmpty();
         }));
         probes.put(Settings.SHOW_POSTED_DATE, Collections.singletonList(PausedHooksTest::addsPostedDate));
-        probes.put(Settings.HIDE_SUGGESTED_BOARDS, Collections.singletonList(() -> {
+        probes.put(Settings.HIDE_SUGGESTED_BOARDS, Arrays.asList(() -> {
             List<Object> cells = new ArrayList<>();
             UiHooks.suggestedBoard(cells, "suggested board");
             return cells.isEmpty();
+        }, () -> {
+            List<Object> names = new ArrayList<>(Collections.singletonList("suggested name"));
+            UiHooks.suggestedBoardNames(names);
+            return names.isEmpty() || UiHooks.suggestedBoardNameCount(1) != 1;
         }));
-        probes.put(Settings.EXPAND_BOARD_LIST, Collections.singletonList(() -> UiHooks.saveSheetHeight(73) != 73));
+        probes.put(Settings.EXPAND_BOARD_LIST, Arrays.asList(() -> UiHooks.saveSheetHeight(73) != 73,
+                () -> UiHooks.boardSheetState(null, 4) != 4));
+        probes.put(Settings.SAVE_RIGHT_AWAY, Collections.singletonList(() -> UiHooks.boardSavePause(800L) != 800L));
         probes.put(Settings.BOARD_ORDER_WHEN_SAVING, Collections.singletonList(() -> {
             UiHooks.profileBoardSort("custom");
             return !"alphabetical".equals(UiHooks.boardPickerSort("alphabetical"));
@@ -859,6 +894,23 @@ public class PausedHooksTest {
         row.addView(button);
         InterfaceControls.greetingHeader(row);
         return button.getVisibility() != View.INVISIBLE;
+    }
+
+    /** The indicator in the frame at the top of Home that holds the bell, handed over as it shows. */
+    private static boolean hidesNotificationsDot() {
+        Context context = RuntimeEnvironment.getApplication();
+        Resources original = context.getResources();
+        Resources resources = new Resources(context.getAssets(), original.getDisplayMetrics(), original.getConfiguration()) {
+            @Override public String getResourceEntryName(int id) { return "home_feed_greeting_header_newshub_icon"; }
+        };
+        FrameLayout bell = new FrameLayout(context) {
+            @Override public Resources getResources() { return resources; }
+        };
+        bell.setId(1);
+        View dot = new View(context);
+        bell.addView(dot);
+        InterfaceControls.navigationBadge(dot, View.VISIBLE);
+        return dot.getVisibility() != View.VISIBLE;
     }
 
     private static boolean hidesMenuItem(String resource) {

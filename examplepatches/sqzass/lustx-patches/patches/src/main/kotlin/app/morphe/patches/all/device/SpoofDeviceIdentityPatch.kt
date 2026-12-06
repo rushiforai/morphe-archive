@@ -5,9 +5,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
@@ -499,7 +499,7 @@ private fun spoofDevice(
 }
 
 @Suppress("unused")
-val spoofDeviceIdentityPatch = bytecodePatch(
+val spoofDeviceIdentityPatch = patch(
     name = "Spoof device identity",
     description = "Spoofs Android ID, MAC, SIM/carrier and Build fields.",
     default = false,

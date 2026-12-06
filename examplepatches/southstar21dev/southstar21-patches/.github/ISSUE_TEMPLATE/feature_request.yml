@@ -9,7 +9,7 @@ body:
         **Before you start**
 
         - **One idea per issue.** Several ideas in one issue get closed; open one each.
-        - Only Instagram, YouTube Music and Spotify. Requests for other apps are closed.
+        - Only Instagram and YouTube Music. Requests for other apps are closed.
         - Something broken isn't a feature: use the [bug report](https://github.com/southstar21dev/southstar21-patches/issues/new?template=bug_report.yml) instead.
   - type: dropdown
     id: app
@@ -18,7 +18,6 @@ body:
       options:
         - Instagram
         - YouTube Music
-        - Spotify
     validations:
       required: true
   - type: textarea

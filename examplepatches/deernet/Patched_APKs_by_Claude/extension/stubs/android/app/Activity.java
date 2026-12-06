@@ -1,0 +1,3 @@
+package android.app;
+public class Activity extends android.content.ContextWrapper { public android.view.Window getWindow(){throw new RuntimeException();} public android.content.pm.PackageManager getPackageManager(){throw new RuntimeException();} public android.content.res.Resources getResources(){throw new RuntimeException();} public String getPackageName(){throw new RuntimeException();} public android.window.OnBackInvokedDispatcher getOnBackInvokedDispatcher(){throw new RuntimeException();} public void onUserInteraction(){throw new RuntimeException();} public boolean isDestroyed(){throw new RuntimeException();} }
+

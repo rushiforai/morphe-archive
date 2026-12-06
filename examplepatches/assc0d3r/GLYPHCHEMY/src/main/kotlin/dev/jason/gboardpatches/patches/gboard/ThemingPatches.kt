@@ -122,7 +122,7 @@ val gboardAmoledDynamicDarkPatch = bytecodePatch(
     description = "Experimental. Turns Gboard's dark keyboard background pure black instead of " +
         "Google's grey, including the dynamic theme that follows the wallpaper. Light mode and " +
         "the light theme stay unchanged.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardExperimental)
 
@@ -191,3 +191,4 @@ val gboardKeyShapeSelectionPatch = resourcePatch(
         gboardKeyShapeSelectionFeatureMarkerPatch,
     )
 }
+

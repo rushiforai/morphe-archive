@@ -17,11 +17,11 @@
 
 [rebuild]
 rewritten 0x7f150581 style/TimelineView [default] item 0x0101007f hex 0x02000000 -> dec 0x02000000
-rewritten 0x7f140c8c string/sign_up_tos_description [default] "By tapping \"Next\":" with spans "b" 11-16 -> "By tapping Next:" with spans "b" 11-14
-renamed 0x7f0b0b52 id/scrollView is id/id_0x7f0b0b52
-renamed 0x7f0b0b57 id/scrollview is id/id_0x7f0b0b57
-renamed 0x7f0b0b86 id/seekBar is id/id_0x7f0b0b86
-renamed 0x7f0b0b87 id/seekbar is id/id_0x7f0b0b87
+rewritten 0x7f140c96 string/sign_up_tos_description [default] "By tapping \"Next\":" with spans "b" 11-16 -> "By tapping Next:" with spans "b" 11-14
+renamed 0x7f0b0b5b id/scrollView is id/id_0x7f0b0b5b
+renamed 0x7f0b0b60 id/scrollview is id/id_0x7f0b0b60
+renamed 0x7f0b0b8f id/seekBar is id/id_0x7f0b0b8f
+renamed 0x7f0b0b90 id/seekbar is id/id_0x7f0b0b90
 
 [Dark background color]
 added style/HushTumblrDarkBackground

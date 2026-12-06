@@ -71,12 +71,13 @@ val ramblerBanglaLiteScriptPatch = bytecodePatch(
 val ramblerBanglaPhoneticEnginePatch = bytecodePatch(
     name = "Rambler Bangla Phonetic & Multilingual Engine",
     description = "Full 3-mode Bangla / Mixed / English voice typing & post-ASR Bengali orthography " +
-        "engine: live Gemini Rambler+ Bangla Academy script prompting, 20,663 CMU-validated " +
-        "Aksharantar English→Bengali loanwords, 25,069 Shift-free Banglish words, 144,346-word " +
-        "offline Bengali lexicon (L1–L4 homophone, velar-nasal conjunct, missing-hasanta & guarded " +
-        "morphological repair), protected spans (#hashtags, @handles, URLs, emails, times), " +
-        "Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. " +
-        "Verified on Gboard 18.5.4.",
+        "engine: live Gemini Rambler+ Bangla Academy script prompting, 150,230-word BD lexicon, " +
+        "20,607 CMU-validated Aksharantar English→Bengali loanwords, 25,074 Shift-free Banglish " +
+        "words, RBLM v3 Context LM (160k bigrams, 64k skip-bigrams, 104k trigrams, 1,663 compound " +
+        "merges, 42 BanglaBERT-calibrated zero-FP confusables), Pure-Java RBCS v1 Code-Switch & " +
+        "RBPN v1 Auto-Punctuation CRFs, Spoken Bangla ITN, Spoken Edit Commands, protected spans " +
+        "(#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed " +
+        "sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -182,7 +183,10 @@ internal fun resolveBanglaLiteTargets(context: BytecodePatchContext): BanglaLite
     return analyzeBanglaLiteBuilder(builder)
 }
 
-internal fun analyzeBanglaLiteBuilder(builder: MutableMethod): BanglaLiteTargets {
+internal fun analyzeBanglaLiteBuilder(
+    builder: MutableMethod,
+    expectedHinglishSha256: String = HINGLISH_OVERRIDE_SHA256,
+): BanglaLiteTargets {
     val insns = builder.implementation?.instructions?.toList()
         ?: throw PatchException("FAIL-CLOSED: Cleanup builder ${builder.definingClass}->${builder.name} has no body")
 
@@ -195,7 +199,7 @@ internal fun analyzeBanglaLiteBuilder(builder: MutableMethod): BanglaLiteTargets
     }
 
     val sites = builder.constStringSites()
-    val ruleSite = sites.singleOrNull { it.value.length in 200..400 && sha256Hex(it.value) == HINGLISH_OVERRIDE_SHA256 }
+    val ruleSite = sites.singleOrNull { it.value.length in 200..400 && sha256Hex(it.value) == expectedHinglishSha256 }
         ?: throw PatchException("FAIL-CLOSED: Hinglish override constant not uniquely found in ${builder.definingClass}->${builder.name}")
 
     val placeholderSite = sites.firstOrNull { it.value == ENABLED_LANGUAGES_PLACEHOLDER }
@@ -216,18 +220,18 @@ internal fun analyzeBanglaLiteBuilder(builder: MutableMethod): BanglaLiteTargets
             else -> continue
         }
         if (placeholderArg != placeholderSite.register) continue
-        val move = (idx + 1 until minOf(idx + 4, insns.size)).firstNotNullOfOrNull { j ->
-            val candidate = insns[j]
-            if (candidate is Instruction11x && candidate.opcode == Opcode.MOVE_RESULT_OBJECT) {
-                j to candidate.registerA
-            } else {
-                null
-            }
-        } ?: throw PatchException("FAIL-CLOSED: Missing move-result-object after {ENABLED_LANGUAGES} String.replace")
+        val nextIdx = idx + 1
+        val nextInsn = insns.getOrNull(nextIdx)
+        if (nextInsn !is Instruction11x || nextInsn.opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException(
+                "FAIL-CLOSED: Missing immediate move-result-object at @$nextIdx after " +
+                    "{ENABLED_LANGUAGES} String.replace (@$idx)",
+            )
+        }
         invokeIdx = idx
-        moveIdx = move.first
+        moveIdx = nextIdx
         langReg = langsArg
-        resultReg = move.second
+        resultReg = nextInsn.registerA
         break
     }
 
@@ -246,6 +250,13 @@ internal fun analyzeBanglaLiteBuilder(builder: MutableMethod): BanglaLiteTargets
     )
 }
 
+private fun Instruction.writesRegister(reg: Int): Boolean {
+    if (this !is OneRegisterInstruction) return false
+    if (opcode.setsRegister() && registerA == reg) return true
+    if (opcode.setsWideRegister() && registerA == reg - 1) return true
+    return false
+}
+
 internal fun installBanglaLiteScriptHooks(targets: BanglaLiteTargets) {
     val builder = targets.cleanupBuilderMethod
     val impl = builder.implementation
@@ -259,17 +270,25 @@ internal fun installBanglaLiteScriptHooks(targets: BanglaLiteTargets) {
                 "prompt=v${targets.promptResultRegister}",
         )
     }
+    if (targets.promptResultRegister == targets.languagesRegister) {
+        throw PatchException(
+            "FAIL-CLOSED: Prompt result register v${targets.promptResultRegister} aliases " +
+                "enabled-languages register v${targets.languagesRegister}",
+        )
+    }
+    if (targets.ruleRegister == targets.languagesRegister) {
+        throw PatchException(
+            "FAIL-CLOSED: Hinglish rule register v${targets.ruleRegister} aliases " +
+                "enabled-languages register v${targets.languagesRegister}",
+        )
+    }
 
     if (targets.ruleSiteIndex < targets.replaceInvokeIndex) {
         // Gboard 18.5.4 layout: Hinglish override runs BEFORE {ENABLED_LANGUAGES} replacement.
-        // Prove languagesRegister is already populated and NOT overwritten between ruleSiteIndex
-        // and replaceInvokeIndex before emitting direct hooks.
+        // Prove languagesRegister is already populated and NOT overwritten (narrow or wide pair
+        // on reg - 1) between ruleSiteIndex and replaceInvokeIndex before emitting direct hooks.
         for (idx in targets.ruleSiteIndex until targets.replaceInvokeIndex) {
-            val insn = insns[idx]
-            if (insn is OneRegisterInstruction &&
-                insn.opcode.setsRegister() &&
-                insn.registerA == targets.languagesRegister
-            ) {
+            if (insns[idx].writesRegister(targets.languagesRegister)) {
                 throw PatchException(
                     "FAIL-CLOSED: Enabled-languages register v${targets.languagesRegister} is written " +
                         "between Hinglish override (@${targets.ruleSiteIndex}) and {ENABLED_LANGUAGES} " +
@@ -294,13 +313,9 @@ internal fun installBanglaLiteScriptHooks(targets: BanglaLiteTargets) {
         )
     } else if (targets.ruleSiteIndex > targets.replaceMoveResultIndex) {
         // Gboard 18.3.1 layout: {ENABLED_LANGUAGES} replacement runs BEFORE Hinglish override.
-        // Verify languagesRegister is not clobbered before ruleSiteIndex.
+        // Verify languagesRegister is not clobbered (narrow or wide pair on reg - 1) before ruleSiteIndex.
         for (idx in (targets.replaceMoveResultIndex + 1) until targets.ruleSiteIndex) {
-            val insn = insns[idx]
-            if (insn is OneRegisterInstruction &&
-                insn.opcode.setsRegister() &&
-                insn.registerA == targets.languagesRegister
-            ) {
+            if (insns[idx].writesRegister(targets.languagesRegister)) {
                 throw PatchException(
                     "FAIL-CLOSED: Enabled-languages register v${targets.languagesRegister} is overwritten " +
                         "between {ENABLED_LANGUAGES} replace and Hinglish override at @$idx",

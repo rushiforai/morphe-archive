@@ -243,16 +243,24 @@ public final class ActivityHistoryPreference extends DialogPreference {
                     : "Nothing here yet. Turn on Like and comment history to start a list.");
         }
 
+        /**
+         * Opens the pin, with its comments for a comment or reply, then closes this list and the
+         * settings screen: Pinterest shows the pin in the activity they sit over, so left open they
+         * hid it and the tap looked like it did nothing.
+         */
         void open(ActivityHistory.Entry entry) {
             Context context = getContext();
             try {
-                context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(entry.pinUrl()))
+                context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(entry.openUrl()))
                         .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(context.getPackageName())
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (RuntimeException failure) {
                 HookStatus.threw(FamilyNames.LIKE_COMMENT_HISTORY, "open a pin from the history", failure);
                 Utils.showToastLong(L10n.t(context, "Couldn't open this pin."));
+                return;
             }
+            dialog.dismiss();
+            SettingsDialog.closeOver(context);
         }
 
         void clear() {

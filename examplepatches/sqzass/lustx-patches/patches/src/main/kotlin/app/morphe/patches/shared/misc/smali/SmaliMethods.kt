@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.shared.misc.smali
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
@@ -57,7 +57,7 @@ private fun MutableClass.compileMethod(
         MutableMethodImplementation(registers)
     }
     return ImmutableMethod(type, name, parameters, returnType, accessFlags, null, null, implementation)
-        .toMutable().apply { if (!hasTryBlocks) addInstructionsWithLabels(0, smali) }
+        .toMutable().apply { if (!hasTryBlocks) addInstructions(0, smali) }
 }
 
 private fun MutableClass.assembleImplementation(

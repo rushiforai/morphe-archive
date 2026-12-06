@@ -196,6 +196,8 @@ Pure black dark mode	완전한 검은색 다크 모드
 Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. Restart Threads to see the change.	다크 모드에서 어두운 회색 대신 완전한 검은색을 사용합니다. 보려면 Threads에서 다크 모드를 켜세요. 변경 사항을 보려면 Threads를 다시 시작하세요.
 Hide the Instagram button	Instagram 버튼 숨기기
 Takes the Instagram button off the top of profiles, yours and other people's. Restart Threads to see the change.	내 프로필과 다른 사람의 프로필 상단에서 Instagram 버튼을 제거합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
+Hide the Create group button	그룹 만들기 버튼 숨기기
+Picking two people or more on the share sheet only offers Send separately, without Create group. You can still start a group from your messages.	공유 시트에서 두 명 이상을 선택하면 그룹 만들기 없이 따로 보내기만 표시됩니다. 그룹은 메시지에서 계속 만들 수 있습니다.
 Hide ghost post bubbles	고스트 게시물 말풍선 숨기기
 Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. Restart Threads to see the change.	프로필과 피드 상단 줄의 프로필 사진에서 고스트 게시물 말풍선을 제거합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
 Full size profile pictures	프로필 사진 원본 크기로 보기
@@ -303,12 +305,10 @@ Restore diagnostic data	진단 데이터 복원
 # context: TalkBack action for a long press on the Threads logo in the feed header
 Open HushThreads settings	HushThreads 설정 열기
 
-# context: the restart row's title while one change waits for a restart; a tap restarts Threads
+# context: what a screen reader announces while one change waits for a restart; the Tap to apply changes button under the settings restarts Threads
 Restart Threads to apply this change	이 변경 사항을 적용하려면 Threads 다시 시작
-# context: the same row with several changes waiting; %1$d is how many
+# context: the same with several changes waiting; %1$d is how many
 Restart Threads to apply %1$d changes	변경 사항 %1$d개를 적용하려면 Threads 다시 시작
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Threads closes and reopens on this page.	Threads가 닫혔다가 이 페이지에서 다시 열립니다.
 # Copy text on long press (#9): its heading, the heading's line on the main page, the switch and its summary. Copy text is the name of Threads' own menu item for copying a post, so use the name Threads shows in this language.
 Posts	게시물
 Copy text when you hold a post	게시물을 길게 눌러 텍스트 복사
@@ -318,26 +318,12 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	텍스트 복사와 정확한 게시 시간
 Show the date and time	날짜와 시간 표시
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	게시물과 답글에 3시간이나 2일 대신 게시된 날짜와 시간이 휴대전화의 12시간 또는 24시간 형식으로 표시됩니다.
-# Quick setups: the main page row and its summary, the three choices, the toast after one applies (%1$d is how many switches changed). Quiet, Privacy and Back to defaults are names of a set of switches.
-Quick setups	빠른 설정
-Quiet	조용히
-Hides ads and the cards that suggest accounts to follow.	광고와 팔로우할 계정을 추천하는 카드를 숨깁니다.
-Stops most usage reports and takes tracking off the links you share. Threads isn't told about your screenshots either.	대부분의 사용 보고서를 막고 공유하는 링크에서 추적을 제거합니다. 스크린샷도 Threads에 알려지지 않습니다.
-Back to defaults	기본값으로 되돌리기
-Puts every feature switch back the way it started.	모든 기능 스위치를 처음 상태로 되돌립니다.
-Changed %1$d setting	설정 %1$d개 변경됨
-Changed %1$d settings	설정 %1$d개 변경됨
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	문제 신고하기
 Opens a GitHub report with your versions and settings filled in. Add what happened.	버전과 설정이 미리 채워진 GitHub 신고를 엽니다. 무슨 일이 있었는지 적어 주세요.
 # The Links page's line beside a Meta-signed Instagram (#8): Instagram's own launcher won't hand a post or profile to a patched Threads, and the error is Instagram's.
 Instagram won't open posts here	Instagram에서 게시물이 여기서 열리지 않음
 Your Instagram is signed by Meta, and it only opens Threads posts and profiles in a Threads signed by Meta. Tapping one in Instagram shows an error saying it couldn't load the website. Posts you open in Threads itself work as usual. Patch Instagram with HushGram, signed with the same key as HushThreads, and it opens them here.	사용 중인 Instagram은 Meta가 서명했으며 Threads 게시물과 프로필을 Meta가 서명한 Threads에서만 엽니다. Instagram에서 탭하면 웹사이트를 불러올 수 없다는 오류가 표시됩니다. Threads에서 직접 연 게시물은 평소처럼 작동합니다. Instagram을 HushGram으로 패치하고 HushThreads와 같은 키로 서명하면 여기서 열립니다.
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	탭 한 번으로 스위치 묶음을 켜거나 모든 스위치를 처음 상태로 되돌립니다. 이 줄을 숨기려면 길게 누르세요.
-Quick setups on the home page	홈 페이지의 빠른 설정
-Hidden. Tap to show it again.	숨겨짐. 다시 표시하려면 탭하세요.
-Shown. Tap to hide it.	표시됨. 숨기려면 탭하세요.
-Quick setups hidden. Bring it back from Pause, backup and diagnostics.	빠른 설정을 숨겼습니다. 일시 정지, 백업 및 진단에서 다시 표시할 수 있습니다.
 # Android 9 only, a save without Threads' Storage permission: the toast, then the same advice as the line under a carousel's counts. Storage and Permissions are the names Android's app info screen shows in this language.
 Not saved: Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	저장되지 않음: Android 9에서 저장하려면 Threads에 저장공간 권한이 필요합니다. Threads 앱 정보의 권한에서 켠 다음 다시 저장하세요.
 Threads needs the Storage permission to save on Android 9. Turn it on in Threads' app info under Permissions, then save again.	Android 9에서 저장하려면 Threads에 저장공간 권한이 필요합니다. Threads 앱 정보의 권한에서 켠 다음 다시 저장하세요.
@@ -360,24 +346,18 @@ Adds a HushThreads row just above More settings in Threads' settings. Off, the r
 Open settings from the logo	로고에서 설정 열기
 A long press on the Threads logo at the top of the feed opens these settings. Off, the long press does nothing.	피드 상단의 Threads 로고를 길게 누르면 이 설정이 열립니다. 끄면 길게 눌러도 아무 일도 일어나지 않습니다.
 Stays on, since it's the only way left into these settings.	이 설정에 들어올 수 있는 마지막 방법이므로 켜진 상태로 유지됩니다.
-# context: the toggle under search that shows every section's rows on one page
+# context: a row near the bottom of the main page that shows every category's rows on one page
 Show all settings as a list	모든 설정을 목록으로 보기
-# context: the same toggle while the list view shows, back to one button per section
+# context: the button under search while that list shows, back to the category cards
 Show settings by category	카테고리별로 설정 보기
-# context: what a screen reader says about a section button that is folded open
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	카테고리를 격자로 보기
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	카테고리를 목록으로 보기
+# context: what a screen reader says about the If your account gets suspended row while its steps show
 Expanded	펼쳐짐
-# context: what a screen reader says about a section button that is folded shut
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
 Collapsed	접힘
-# context: the last section button: Report a problem, Restart Threads and the Ko-fi link
-Support	지원
-# context: the line under the Support section button
-Reports, restart and app information	보고서, 다시 시작 및 앱 정보
-# context: small heading over Report a problem and Restart Threads in Support
-Help and restart	도움말 및 다시 시작
-# context: small heading over the Ko-fi link in Support
-Support the project	프로젝트 후원
-# context: a row in Support that closes Threads and reopens it on the settings page
-Restart Threads	Threads 다시 시작
 Version %1$s	버전 %1$s
 Build %1$s (modified)	빌드 %1$s (수정됨)
 Build %1$s (source known)	빌드 %1$s (출처 확인됨)
@@ -420,3 +400,40 @@ Font file saved. Restart Threads to see it.	글꼴 파일을 저장했습니다.
 Font file saved. Turn on Custom font to use it.	글꼴 파일을 저장했습니다. 사용하려면 사용자 지정 글꼴을 켜세요.
 That file is too large to be a font. Nothing was changed.	글꼴이라고 하기에는 파일이 너무 큽니다. 아무것도 변경되지 않았습니다.
 That isn't a font file Android can use. Nothing was changed.	Android에서 사용할 수 있는 글꼴 파일이 아닙니다. 아무것도 변경되지 않았습니다.
+Hide interest prompts	관심 질문 숨기기
+Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	게시물에 관심이 있는지, 검색 결과가 관련 있었는지 묻는 카드를 제거합니다. 대신 답변되는 것은 없습니다.
+Hide the Activity badge	활동 배지 숨기기
+Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	활동 탭의 빨간 점이나 숫자를 없애서 새 답글과 좋아요에 배지가 표시되지 않습니다. 메시지는 배지를 유지합니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
+Floating tab bar	떠 있는 탭 바
+The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	탭 바가 둥글고 반투명한 바 형태로 피드 위에 떠 있으며, 지금 보고 있는 탭이 강조 표시됩니다. 아래로 스크롤하면 사라지고 위로 스크롤하면 다시 나타납니다. 변경 사항을 보려면 Threads를 다시 시작하세요.
+# The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
+About your account	계정 안내
+Threads doesn't allow changed versions of its app. So far we haven't seen any reports of Threads accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Threads는 수정된 버전의 앱을 허용하지 않습니다. 지금까지 이 패치를 사용해서 Threads 계정이 정지됐다는 신고는 보지 못했습니다. 빨간색 !가 붙은 스위치는 앱이 Meta에 알리는 내용을 바꾸기 때문에, 켜져 있으면 Meta가 알 수 있습니다. 알리고 싶지 않다면 꺼 두세요.
+Got it	확인
+Content	콘텐츠
+Media and storage	미디어 및 저장공간
+Look	모양
+App	앱
+# context: the last row on a category page, which puts that page's switches back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	기본값으로 재설정
+This page is already at its defaults.	이 페이지는 이미 기본값입니다.
+This page is back to its defaults.	이 페이지를 기본값으로 되돌렸습니다.
+Settings restored.	설정을 복원했습니다.
+# context: the green button pinned under the settings while a change waits for Threads to restart; a tap restarts Threads and comes back to the same page
+Tap to apply changes	탭하여 변경 사항 적용
+# context: the red line under a switch that changes what the app tells Meta, beside the red ! mark
+Meta can see this.	Meta가 알 수 있습니다.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	설명 보기
+# context: the labels under the two pictures in that sheet, then what a screen reader says about them: %1$s is the setting's name, %2$s and %3$s are the Off and On labels
+Off	사용 안함
+On	사용
+Picture: %1$s, %2$s, then %3$s	그림: %1$s, %2$s, 그다음 %3$s
+# The If your account gets suspended row near the bottom of the main page: its title and line, the four steps it opens in place, and the row that opens Threads' help page in a browser.
+If your account gets suspended	계정이 정지되었다면
+What to do and how to appeal	해야 할 일과 이의 제기 방법
+Open Threads or threads.com, sign in and follow the steps on the suspension screen. It says how long you have to appeal.	Threads 앱이나 threads.com을 열고 로그인한 다음 정지 화면의 안내를 따르세요. 이의 제기 기한도 거기에 나와 있습니다.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	셀피 동영상이나 신분증 사진을 요청할 수 있습니다. Meta의 일반적인 확인 절차입니다.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	기다리는 동안 새 계정을 만들지 말고, 돈을 받고 계정을 되찾아 주겠다는 사람은 무시하세요.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	다시 로그인되면, 위험을 다시 감수하고 싶지 않을 경우 빨간 ! 표시가 있는 스위치를 끄세요.
+Open Threads' help page	Threads 고객 센터 열기

@@ -1,7 +1,9 @@
 package app.morphe.extension.music.patches.miniplayer;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -10,6 +12,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Handler;
@@ -21,7 +24,6 @@ import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 import android.util.AttributeSet;
-import android.util.Pair;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -48,7 +50,9 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.IntegerSetting;
+import app.morphe.extension.shared.settings.SharedSettings;
 import app.morphe.extension.shared.settings.StringSetting;
+import app.morphe.extension.shared.settings.preference.TitledPreferenceCategory;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.ui.Dim;
@@ -92,18 +96,33 @@ public class M3NavigationPreference extends Preference {
         applyMenuIconAndLayout(this);
     }
 
+    private static final String NESTED_SCREEN_KEY = "morphe_music_m3_navigation_screen";
+
+    private static boolean shouldShowMenuIcon() {
+        try {
+            return SharedSettings.SHOW_MENU_ICONS.get();
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
     private static void applyMenuIconAndLayout(Preference target) {
         try {
-            if (PREF_WITH_ICON_LAYOUT_ID != 0 && target.getLayoutResource() == 0) {
-                target.setLayoutResource(PREF_WITH_ICON_LAYOUT_ID);
+            if (shouldShowMenuIcon()) {
+                if (PREF_WITH_ICON_LAYOUT_ID != 0) {
+                    target.setLayoutResource(PREF_WITH_ICON_LAYOUT_ID);
+                }
+                target.setIcon(new M3MenuIconDrawable(ThemeUtils.getAppForegroundColor()));
+            } else {
+                target.setIcon(null);
             }
-            target.setIcon(new M3MenuIconDrawable(ThemeUtils.getAppForegroundColor()));
         } catch (Throwable ignored) {}
     }
 
     @Override
     protected void onAttachedToActivity() {
         super.onAttachedToActivity();
+        ensureOpaqueSettingsBackground(getContext());
         if (nestedScreenAdded) return;
         nestedScreenAdded = true;
 
@@ -119,23 +138,80 @@ public class M3NavigationPreference extends Preference {
             PreferenceGroup parent = resolveParentGroup(pm, rootGroup);
             if (parent == null) return;
 
-            PreferenceScreen nestedScreen = buildNestedPreferenceScreen(getContext(), pm);
-            if (getLayoutResource() != 0) {
-                nestedScreen.setLayoutResource(getLayoutResource());
-            } else if (PREF_WITH_ICON_LAYOUT_ID != 0) {
-                nestedScreen.setLayoutResource(PREF_WITH_ICON_LAYOUT_ID);
+            final PreferenceScreen nestedScreen;
+            Preference existing = parent.findPreference(NESTED_SCREEN_KEY);
+            if (existing instanceof PreferenceScreen existingScreen) {
+                nestedScreen = existingScreen;
+            } else {
+                nestedScreen = buildNestedPreferenceScreen(getContext(), pm);
+                applyMenuIconAndLayout(nestedScreen);
+                nestedScreen.setOrder(getOrder());
+                parent.addPreference(nestedScreen);
             }
-            nestedScreen.setIcon(new M3MenuIconDrawable(ThemeUtils.getAppForegroundColor()));
-            nestedScreen.setOrder(getOrder());
-            parent.addPreference(nestedScreen);
 
             new Handler(Looper.getMainLooper()).postAtFrontOfQueue(() -> {
                 try {
+                    ensureOpaqueSettingsBackground(getContext());
                     parent.removePreference(this);
+                    // Only attach our fallback toolbar if Morphe's ToolbarPreferenceFragment didn't wire its own.
+                    if (nestedScreen.getOnPreferenceClickListener() == null) {
+                        nestedScreen.setOnPreferenceClickListener(pref -> {
+                            styleSubScreenDialogWithToolbar(nestedScreen);
+                            return false;
+                        });
+                    }
                     M3NavigationFilter.syncOfficialPreferencesUi(rootSettingsGroupRef.get());
                 } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Morphe hosts its settings inside GoogleApiActivity (declared Theme.Translucent.NoTitleBar in
+     * AndroidManifest.xml), and morphe_settings_with_toolbar.xml does not set an explicit background
+     * on its root container or morphe_settings_fragments. Paint an opaque app background so YouTube
+     * Music's SettingsCompatActivity underneath never bleeds through.
+     */
+    private static void ensureOpaqueSettingsBackground(@Nullable Context context) {
+        try {
+            Activity activity = resolveActivity(context);
+            if (activity == null) return;
+            Window window = activity.getWindow();
+            if (window == null) return;
+            int bgColor = ThemeUtils.getAppBackgroundColor() | 0xFF000000;
+            window.setBackgroundDrawable(new ColorDrawable(bgColor));
+            View decor = window.getDecorView();
+            if (decor != null) {
+                decor.setBackgroundColor(bgColor);
+            }
+            View content = activity.findViewById(android.R.id.content);
+            if (content != null) {
+                content.setBackgroundColor(bgColor);
+                if (content instanceof ViewGroup cg && cg.getChildCount() > 0 && cg.getChildAt(0) != null) {
+                    cg.getChildAt(0).setBackgroundColor(bgColor);
+                }
+            }
+            int fragContainerId = ResourceUtils.getIdentifier(ResourceType.ID, "morphe_settings_fragments");
+            if (fragContainerId != 0) {
+                View fragContainer = activity.findViewById(fragContainerId);
+                if (fragContainer != null) {
+                    fragContainer.setBackgroundColor(bgColor);
+                }
+            }
+            View listView = activity.findViewById(android.R.id.list);
+            if (listView != null) {
+                listView.setBackgroundColor(bgColor);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    @Nullable
+    private static Activity resolveActivity(@Nullable Context context) {
+        while (context instanceof ContextWrapper cw) {
+            if (cw instanceof Activity act) return act;
+            context = cw.getBaseContext();
+        }
+        return null;
     }
 
     @Nullable
@@ -178,10 +254,11 @@ public class M3NavigationPreference extends Preference {
         M3NavigationFilter.initSettings(context);
 
         final PreferenceScreen screen = pm.createPreferenceScreen(context);
-        screen.setKey("morphe_music_m3_navigation_screen");
+        screen.setKey(NESTED_SCREEN_KEY);
         screen.setTitle("M3 Redesign addon");
 
         final List<Preference> m3DependentPrefs = new ArrayList<>();
+        final List<Runnable> uiSyncCallbacks = new ArrayList<>();
         final Preference[] rotationSpeedPrefHolder = {null};
         final Preference[] ambientIntensityPrefHolder = {null};
         final Preference[] miniArtRadiusPrefHolder = {null};
@@ -205,15 +282,8 @@ public class M3NavigationPreference extends Preference {
             M3NavigationFilter.syncOfficialPreferencesUi(rootSettingsGroupRef.get());
         };
 
-        screen.setOnPreferenceClickListener(pref -> {
-            refreshAvailability.run();
-            styleSubScreenDialogWithToolbar(screen);
-            return false;
-        });
-
         // Category 1: M3 Redesign & Miniplayer
-        PreferenceCategory generalCat = new PreferenceCategory(context);
-        generalCat.setTitle("M3 Redesign & miniplayer");
+        PreferenceCategory generalCat = createCategory(context, "M3 Redesign & miniplayer");
         screen.addPreference(generalCat);
 
         SwitchPreference masterSwitch = new SwitchPreference(context);
@@ -230,27 +300,28 @@ public class M3NavigationPreference extends Preference {
             return true;
         });
         generalCat.addPreference(masterSwitch);
+        uiSyncCallbacks.add(() -> masterSwitch.setChecked(M3NavigationFilter.ENABLED.get()));
 
-        m3DependentPrefs.add(addSwitch(context, generalCat,
+        m3DependentPrefs.add(addSwitch(context, generalCat, uiSyncCallbacks,
                 M3NavigationFilter.SHOW_ALBUM_ART,
                 "Show album art in miniplayer",
                 "Display the rounded-square song thumbnail inside the miniplayer",
                 checked -> refreshAvailability.run()));
 
-        Preference miniArtRadiusPref = addSliderPreference(context, generalCat,
+        Preference miniArtRadiusPref = addSliderPreference(context, generalCat, uiSyncCallbacks,
                 M3NavigationFilter.MINI_ART_RADIUS_DP,
                 "Miniplayer album art corner radius",
                 0, 28, "dp", false);
         miniArtRadiusPrefHolder[0] = miniArtRadiusPref;
         m3DependentPrefs.add(miniArtRadiusPref);
 
-        m3DependentPrefs.add(addSwitch(context, generalCat,
+        m3DependentPrefs.add(addSwitch(context, generalCat, uiSyncCallbacks,
                 M3NavigationFilter.SHOW_WAVE_SEEKBAR,
                 "Show animated wave seekbar",
                 "Display the animated sine-wave seekbar below the song title",
                 null));
 
-        m3DependentPrefs.add(addSwitch(context, generalCat,
+        m3DependentPrefs.add(addSwitch(context, generalCat, uiSyncCallbacks,
                 M3NavigationFilter.DYNAMIC_COLOR,
                 "Automatic album colour palette",
                 "Extract Material 3 tonal colours from the song artwork (syncs with official miniplayer color)",
@@ -259,31 +330,30 @@ public class M3NavigationPreference extends Preference {
                     refreshAvailability.run();
                 }));
 
-        m3DependentPrefs.add(addSwitch(context, generalCat,
+        m3DependentPrefs.add(addSwitch(context, generalCat, uiSyncCallbacks,
                 M3NavigationFilter.REPLACE_LIB_ACTION,
                 "Swap Library with + / Shuffle in Library",
                 "Replace the Library icon with New Playlist (+) or Shuffle while viewing Library",
                 null));
 
-        m3DependentPrefs.add(addSwitch(context, generalCat,
+        m3DependentPrefs.add(addSwitch(context, generalCat, uiSyncCallbacks,
                 M3NavigationFilter.HIDE_PLAYLIST_FAB,
                 "Hide playlist floating Play button",
                 "Hide the redundant floating Play button inside playlists",
                 null));
 
         // Category 1b: Now Playing Ambient Mode (live-applied without restart)
-        PreferenceCategory ambientCat = new PreferenceCategory(context);
-        ambientCat.setTitle("Now Playing ambient mode");
+        PreferenceCategory ambientCat = createCategory(context, "Now Playing ambient mode");
         screen.addPreference(ambientCat);
 
-        m3DependentPrefs.add(addSwitch(context, ambientCat,
+        m3DependentPrefs.add(addSwitch(context, ambientCat, uiSyncCallbacks,
                 M3NavigationFilter.AMBIENT_MODE,
                 "Enable ambient mode",
                 "Show a soft living album-art glow behind the Now Playing screen (turn off for default background)",
                 checked -> refreshAvailability.run(),
                 false));
 
-        Preference ambientIntensityPref = addSliderPreference(context, ambientCat,
+        Preference ambientIntensityPref = addSliderPreference(context, ambientCat, uiSyncCallbacks,
                 M3NavigationFilter.AMBIENT_INTENSITY_PCT,
                 "Ambient glow intensity",
                 0, 100, "%", false);
@@ -291,51 +361,49 @@ public class M3NavigationPreference extends Preference {
         m3DependentPrefs.add(ambientIntensityPref);
 
         // Category 2: Wavy Search Button
-        PreferenceCategory searchCat = new PreferenceCategory(context);
-        searchCat.setTitle("Wavy Search button");
+        PreferenceCategory searchCat = createCategory(context, "Wavy Search button");
         screen.addPreference(searchCat);
 
-        m3DependentPrefs.add(addSwitch(context, searchCat,
+        m3DependentPrefs.add(addSwitch(context, searchCat, uiSyncCallbacks,
                 M3NavigationFilter.ROTATE_SEARCH,
                 "Rotate wavy Search button",
                 "Slowly rotate the 12-lobed wavy Search button",
                 checked -> refreshAvailability.run()));
 
-        m3DependentPrefs.add(addSwitch(context, searchCat,
+        m3DependentPrefs.add(addSwitch(context, searchCat, uiSyncCallbacks,
                 M3NavigationFilter.INVERT_SEARCH,
                 "Invert Search button colours",
                 "Interchange the background and icon colours on the Search button",
                 null));
 
         // Category 3: Scroll & Wide Screen Layout
-        PreferenceCategory behaviorCat = new PreferenceCategory(context);
-        behaviorCat.setTitle("Scroll & wide screen layout");
+        PreferenceCategory behaviorCat = createCategory(context, "Scroll & wide screen layout");
         screen.addPreference(behaviorCat);
 
-        m3DependentPrefs.add(addAutoHideModePreference(context, behaviorCat, M3NavigationFilter.AUTO_HIDE_MODE));
+        m3DependentPrefs.add(addAutoHideModePreference(context, behaviorCat, uiSyncCallbacks,
+                M3NavigationFilter.AUTO_HIDE_MODE));
 
-        m3DependentPrefs.add(addSwitch(context, behaviorCat,
+        m3DependentPrefs.add(addSwitch(context, behaviorCat, uiSyncCallbacks,
                 M3NavigationFilter.WIDE_SPLIT_LAYOUT,
                 "Tablet & landscape left/right split",
                 "Place the M3 navigation bar on the left and the Search button on the right on wide screens",
                 null));
 
         // Category 4: Sizes, Opacity & Blur
-        PreferenceCategory sizeCat = new PreferenceCategory(context);
-        sizeCat.setTitle("Sizes, opacity & blur");
+        PreferenceCategory sizeCat = createCategory(context, "Sizes, opacity & blur");
         screen.addPreference(sizeCat);
 
-        m3DependentPrefs.add(addSliderPreference(context, sizeCat,
+        m3DependentPrefs.add(addSliderPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.BAR_HEIGHT_DP,
                 "Navigation bar height",
                 44, 72, "dp"));
 
-        m3DependentPrefs.add(addSliderPreference(context, sizeCat,
+        m3DependentPrefs.add(addSliderPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.MAX_WIDE_WIDTH_DP,
                 "Max navigation bar width",
                 280, 640, "dp"));
 
-        Preference barOpacityBlurPref = addOpacityAndBlurPreference(context, sizeCat,
+        Preference barOpacityBlurPref = addOpacityAndBlurPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.BAR_OPACITY_PCT,
                 M3NavigationFilter.BLUR_RADIUS_DP,
                 "Navigation bar opacity & blur",
@@ -344,7 +412,7 @@ public class M3NavigationPreference extends Preference {
                 false);
         m3DependentPrefs.add(barOpacityBlurPref);
 
-        Preference searchOpacityBlurPref = addOpacityAndBlurPreference(context, sizeCat,
+        Preference searchOpacityBlurPref = addOpacityAndBlurPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.SEARCH_OPACITY_PCT,
                 M3NavigationFilter.SEARCH_BLUR_RADIUS_DP,
                 "Search button opacity & blur",
@@ -353,17 +421,17 @@ public class M3NavigationPreference extends Preference {
                 false);
         m3DependentPrefs.add(searchOpacityBlurPref);
 
-        m3DependentPrefs.add(addSliderPreference(context, sizeCat,
+        m3DependentPrefs.add(addSliderPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.SEARCH_SCALE_PCT,
                 "Search button size scale",
                 90, 165, "%"));
 
-        m3DependentPrefs.add(addSliderPreference(context, sizeCat,
+        m3DependentPrefs.add(addSliderPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.SEARCH_LOBE_PERMILLE,
                 "Search wavy lobe depth (30 = 0.030f)",
                 0, 80, "/ 1000"));
 
-        Preference rotSpeedPref = addSliderPreference(context, sizeCat,
+        Preference rotSpeedPref = addSliderPreference(context, sizeCat, uiSyncCallbacks,
                 M3NavigationFilter.SEARCH_ROTATION_SEC,
                 "Search rotation speed",
                 10, 120, "seconds");
@@ -376,13 +444,9 @@ public class M3NavigationPreference extends Preference {
         resetPref.setSummary("Restore defaults and restore any previously saved official Morphe settings");
         resetPref.setOnPreferenceClickListener(pref -> {
             M3NavigationFilter.resetAllSettingsToDefaults(context);
-            masterSwitch.setChecked(M3NavigationFilter.ENABLED.get());
-            barOpacityBlurPref.setSummary(formatOpacityBlurSummary(
-                    M3NavigationFilter.BAR_OPACITY_PCT.get(),
-                    M3NavigationFilter.BLUR_RADIUS_DP.get()));
-            searchOpacityBlurPref.setSummary(formatOpacityBlurSummary(
-                    M3NavigationFilter.SEARCH_OPACITY_PCT.get(),
-                    M3NavigationFilter.SEARCH_BLUR_RADIUS_DP.get()));
+            for (Runnable syncUi : uiSyncCallbacks) {
+                syncUi.run();
+            }
             refreshAvailability.run();
             M3NavigationFilter.promptRestart(context);
             return true;
@@ -391,6 +455,12 @@ public class M3NavigationPreference extends Preference {
 
         refreshAvailability.run();
         return screen;
+    }
+
+    private static PreferenceCategory createCategory(Context context, String title) {
+        PreferenceCategory cat = new TitledPreferenceCategory(context);
+        cat.setTitle(title);
+        return cat;
     }
 
     private static void styleSubScreenDialogWithToolbar(final PreferenceScreen screen) {
@@ -563,17 +633,19 @@ public class M3NavigationPreference extends Preference {
     private static SwitchPreference addSwitch(
             final Context context,
             PreferenceGroup parent,
+            List<Runnable> uiSyncCallbacks,
             final BooleanSetting setting,
             String title,
             String summary,
             @Nullable final BooleanCallback extraAction
     ) {
-        return addSwitch(context, parent, setting, title, summary, extraAction, true);
+        return addSwitch(context, parent, uiSyncCallbacks, setting, title, summary, extraAction, true);
     }
 
     private static SwitchPreference addSwitch(
             final Context context,
             PreferenceGroup parent,
+            List<Runnable> uiSyncCallbacks,
             final BooleanSetting setting,
             String title,
             String summary,
@@ -602,12 +674,14 @@ public class M3NavigationPreference extends Preference {
             return true;
         });
         parent.addPreference(sw);
+        uiSyncCallbacks.add(() -> sw.setChecked(setting.get()));
         return sw;
     }
 
     private static Preference addAutoHideModePreference(
             final Context context,
             PreferenceGroup parent,
+            List<Runnable> uiSyncCallbacks,
             final StringSetting setting
     ) {
         final String[] values = {"BOTH", "SEARCH_ONLY", "NAV_ONLY", "OFF"};
@@ -634,6 +708,7 @@ public class M3NavigationPreference extends Preference {
             return true;
         });
         parent.addPreference(pref);
+        uiSyncCallbacks.add(() -> pref.setSummary(labelForAutoHideValue(setting.get(), values, labels)));
         return pref;
     }
 
@@ -682,38 +757,31 @@ public class M3NavigationPreference extends Preference {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
-        Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                context,
-                "Auto-hide on scroll",
-                null,
-                null,
-                null,
-                () -> callback.onSelected(pending[0]),
-                () -> {},
-                null,
-                null,
-                false
-        );
-
-        dialogPair.second.addView(radioGroup, 1);
-        dialogPair.first.show();
+        new CustomDialog.Builder(context)
+                .setTitle("Auto-hide on scroll")
+                .addContent(radioGroup)
+                .setOkButton(() -> callback.onSelected(pending[0]))
+                .setCancelButton()
+                .show();
     }
 
     private static Preference addSliderPreference(
             final Context context,
             PreferenceGroup parent,
+            List<Runnable> uiSyncCallbacks,
             final IntegerSetting setting,
             final String title,
             final int min,
             final int max,
             final String unit
     ) {
-        return addSliderPreference(context, parent, setting, title, min, max, unit, true);
+        return addSliderPreference(context, parent, uiSyncCallbacks, setting, title, min, max, unit, true);
     }
 
     private static Preference addSliderPreference(
             final Context context,
             PreferenceGroup parent,
+            List<Runnable> uiSyncCallbacks,
             final IntegerSetting setting,
             final String title,
             final int min,
@@ -741,6 +809,7 @@ public class M3NavigationPreference extends Preference {
             return true;
         });
         parent.addPreference(pref);
+        uiSyncCallbacks.add(() -> pref.setSummary(String.format(Locale.US, "%d %s", setting.get(), unit)));
         return pref;
     }
 
@@ -795,21 +864,15 @@ public class M3NavigationPreference extends Preference {
         sbParams.topMargin = Dim.dp8;
         content.addView(seekBar, sbParams);
 
-        Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                context,
-                title,
-                null,
-                null,
-                null,
-                () -> callback.onValueSelected(pending[0]),
-                () -> {},
-                "Reset",
-                () -> seekBar.setProgress(Math.max(0, Math.min(max - min, defaultVal - min))),
-                false
-        );
-
-        dialogPair.second.addView(content, 1);
-        dialogPair.first.show();
+        new CustomDialog.Builder(context)
+                .setTitle(title)
+                .addContent(content)
+                .setOkButton(() -> callback.onValueSelected(pending[0]))
+                .setCancelButton()
+                .setNeutralButton("Reset",
+                        () -> seekBar.setProgress(Math.max(0, Math.min(max - min, defaultVal - min))))
+                .keepOpenOnNeutralClick()
+                .show();
     }
 
     private interface OpacityBlurCallback {
@@ -832,6 +895,7 @@ public class M3NavigationPreference extends Preference {
     private static Preference addOpacityAndBlurPreference(
             final Context context,
             PreferenceGroup parent,
+            List<Runnable> uiSyncCallbacks,
             final IntegerSetting opacitySetting,
             final IntegerSetting blurSetting,
             final String title,
@@ -872,6 +936,7 @@ public class M3NavigationPreference extends Preference {
             return true;
         });
         parent.addPreference(pref);
+        uiSyncCallbacks.add(() -> pref.setSummary(formatOpacityBlurSummary(opacitySetting.get(), blurSetting.get())));
         return pref;
     }
 
@@ -1004,23 +1069,16 @@ public class M3NavigationPreference extends Preference {
         blurSbParams.topMargin = Dim.dp8;
         content.addView(blurSeekBar, blurSbParams);
 
-        Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                context,
-                title,
-                null,
-                null,
-                null,
-                () -> callback.onValuesSelected(pendingOpacity[0], pendingBlur[0]),
-                () -> {},
-                "Reset",
-                () -> {
+        new CustomDialog.Builder(context)
+                .setTitle(title)
+                .addContent(content)
+                .setOkButton(() -> callback.onValuesSelected(pendingOpacity[0], pendingBlur[0]))
+                .setCancelButton()
+                .setNeutralButton("Reset", () -> {
                     opacitySeekBar.setProgress(Math.max(0, Math.min(opacityMax - opacityMin, defaultOpacity - opacityMin)));
                     blurSeekBar.setProgress(Math.max(0, Math.min(blurMax - blurMin, defaultBlur - blurMin)));
-                },
-                false
-        );
-
-        dialogPair.second.addView(content, 1);
-        dialogPair.first.show();
+                })
+                .keepOpenOnNeutralClick()
+                .show();
     }
 }

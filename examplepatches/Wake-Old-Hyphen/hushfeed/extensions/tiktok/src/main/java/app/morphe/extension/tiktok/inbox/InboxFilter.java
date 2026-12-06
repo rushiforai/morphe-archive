@@ -73,20 +73,20 @@ import java.util.WeakHashMap;
  * </pre>
  */
 public final class InboxFilter {
-    private static final String[] LIST_IDS = {"48.0.4:l93"};
-    private static final String[] SYSTEM_ROW_IDS = {"48.0.4:v5x"};
-    private static final String[] CHAT_ROW_IDS = {"48.0.4:wak"};
+    private static final String[] LIST_IDS = {"48.1.3:l9s"};
+    private static final String[] SYSTEM_ROW_IDS = {"48.1.3:v4y"};
+    private static final String[] CHAT_ROW_IDS = {"48.1.3:w__"};
     private static final String[] MESSAGE_REQUESTS_IDS = {"tv_request_unread_count"};
-    private static final String[] SAY_HI_ROW_IDS = {"48.0.4:orj"};
-    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.0.4:bzf"};
+    private static final String[] SAY_HI_ROW_IDS = {"48.1.3:orh"};
+    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.1.3:c1d"};
     private static final String[] USER_ROW_TITLE_IDS = {"user_name"};
-    private static final String[] STORIES_TITLE_IDS = {"48.0.4:x1u"};
-    private static final String[] SUGGESTED_HEADER_IDS = {"48.0.4:q8z"};
-    private static final String[] SUGGESTED_TITLE_IDS = {"48.0.4:u_4"};
-    private static final String[] SUGGESTED_REMOVE_IDS = {"48.0.4:g65"};
-    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.0.4:fo_"};
-    private static final String[] HEADER_SEARCH_IDS = {"48.0.4:kup"};
-    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.0.4:l95"};
+    private static final String[] STORIES_TITLE_IDS = {"48.1.3:x0b"};
+    private static final String[] SUGGESTED_HEADER_IDS = {"48.1.3:q8r"};
+    private static final String[] SUGGESTED_TITLE_IDS = {"48.1.3:u96"};
+    private static final String[] SUGGESTED_REMOVE_IDS = {"48.1.3:g6u"};
+    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.1.3:foz"};
+    private static final String[] HEADER_SEARCH_IDS = {"48.1.3:kve"};
+    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.1.3:l9u"};
 
     /** One dismissal at a time, so bulk clearing does not hammer TikTok's API. */
     private static final long DISMISS_INTERVAL_MS = 300L;
@@ -181,6 +181,7 @@ public final class InboxFilter {
             boolean hide = Settings.HIDE_INBOX_ON_THIS_DAY.get();
             HookStatus.bound("on this day", hide ? "cell hidden" : "cell left");
             setCellHidden(view, hide);
+            StoryTray.size(view);
         } catch (Throwable ex) {
             Logger.printException(() -> "On this day cell bind failed", ex);
         }
@@ -195,19 +196,36 @@ public final class InboxFilter {
         }
         if (!LIVE_CELLS.isEmpty()) {
             boolean hide = Settings.HIDE_INBOX_SUGGESTED_LIVES.get();
+            boolean lives = StoryTray.hidesLives();
             for (Map.Entry<View, Boolean> cell : LIVE_CELLS.entrySet()) {
-                if (cell.getKey() != null) setCellHidden(cell.getKey(), hide && Boolean.TRUE.equals(cell.getValue()));
+                if (cell.getKey() != null) setCellHidden(cell.getKey(), lives || (hide && Boolean.TRUE.equals(cell.getValue())));
+            }
+        }
+        if (!TRAY_LIVE_CELLS.isEmpty()) {
+            boolean lives = StoryTray.hidesLives();
+            for (View cell : TRAY_LIVE_CELLS.keySet()) {
+                if (cell != null) setCellHidden(cell, lives);
             }
         }
         if (!STORY_CELLS.isEmpty()) {
             boolean hide = Settings.HIDE_INBOX_SUGGESTED_STORIES.get();
             for (Map.Entry<View, Boolean> cell : STORY_CELLS.entrySet()) {
-                if (cell.getKey() != null) setCellHidden(cell.getKey(), hide && Boolean.TRUE.equals(cell.getValue()));
+                View view = cell.getKey();
+                if (view != null) {
+                    setCellHidden(view, StoryTray.hidesStory(Boolean.TRUE.equals(OWN_STORY_CELLS.get(view)))
+                            || (hide && Boolean.TRUE.equals(cell.getValue())));
+                }
             }
         }
         if (!WIDGET_GUIDE_CELLS.isEmpty()) {
             boolean hide = Settings.HIDE_INBOX_WIDGET_GUIDE.get();
             for (View cell : WIDGET_GUIDE_CELLS.keySet()) {
+                if (cell != null) setCellHidden(cell, hide);
+            }
+        }
+        if (!THOUGHT_CELLS.isEmpty()) {
+            boolean hide = Settings.HIDE_INBOX_THOUGHTS.get();
+            for (View cell : THOUGHT_CELLS.keySet()) {
                 if (cell != null) setCellHidden(cell, hide);
             }
         }
@@ -221,8 +239,14 @@ public final class InboxFilter {
     private static final WeakHashMap<View, Boolean> LIVE_CELLS = new WeakHashMap<>();
     /** Story circles in the tray, each with whether its account is one the viewer doesn't follow (#462). */
     private static final WeakHashMap<View, Boolean> STORY_CELLS = new WeakHashMap<>();
+    /** Story circles in either tray, each with whether it's the viewer's own, which LIVEs only keeps (#449). */
+    private static final WeakHashMap<View, Boolean> OWN_STORY_CELLS = new WeakHashMap<>();
+    /** The LIVE circles in the tray above the Following feed (#449). */
+    private static final WeakHashMap<View, Boolean> TRAY_LIVE_CELLS = new WeakHashMap<>();
     /** The Widget circle at the end of the tray (#449). */
     private static final WeakHashMap<View, Boolean> WIDGET_GUIDE_CELLS = new WeakHashMap<>();
+    /** The Thoughts circles in the tray, each an account's note bubble over its picture (#449). */
+    private static final WeakHashMap<View, Boolean> THOUGHT_CELLS = new WeakHashMap<>();
 
     /**
      * Called at the top of TikTok's bind of a LIVE circle in the stories tray, with the item it's
@@ -238,7 +262,8 @@ public final class InboxFilter {
             LIVE_CELLS.put(view, suggested);
             boolean hide = suggested && Settings.HIDE_INBOX_SUGGESTED_LIVES.get();
             HookStatus.bound("suggested LIVEs", hide ? "cell hidden" : suggested ? "suggested, left" : "followed, left");
-            setCellHidden(view, hide);
+            setCellHidden(view, hide || StoryTray.hidesLives());
+            StoryTray.size(view);
         } catch (Throwable ex) {
             Logger.printException(() -> "LIVE cell bind failed", ex);
         }
@@ -264,11 +289,33 @@ public final class InboxFilter {
             boolean suggested = isSuggestedStory(item);
             noteStoryAccount(item, suggested);
             STORY_CELLS.put(view, suggested);
+            boolean own = StoryTray.isOwn(item);
+            OWN_STORY_CELLS.put(view, own);
             boolean hide = suggested && Settings.HIDE_INBOX_SUGGESTED_STORIES.get();
             HookStatus.bound("suggested stories", hide ? "cell hidden" : suggested ? "suggested, left" : "followed, left");
-            setCellHidden(view, hide);
+            setCellHidden(view, hide || StoryTray.hidesStory(own));
+            StoryTray.size(view);
         } catch (Throwable ex) {
             Logger.printException(() -> "Story cell bind failed", ex);
+        }
+    }
+
+    /**
+     * Called at the top of TikTok's bind of a LIVE circle in the tray above the Following feed
+     * (#449). Stories only takes it out of the tray, and Story circle size sizes it.
+     */
+    public static void onTrayLiveCellBound(Object cell) {
+        try {
+            Object found = app.morphe.extension.tiktok.blockauthor.Reflect.readField(cell, "itemView");
+            if (!(found instanceof View)) return;
+            View view = (View) found;
+            TRAY_LIVE_CELLS.put(view, Boolean.TRUE);
+            boolean hide = StoryTray.hidesLives();
+            HookStatus.bound("story tray", hide ? "Following LIVE hidden" : "Following LIVE left");
+            setCellHidden(view, hide);
+            StoryTray.size(view);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Following tray LIVE cell bind failed", ex);
         }
     }
 
@@ -387,8 +434,29 @@ public final class InboxFilter {
             boolean hide = Settings.HIDE_INBOX_WIDGET_GUIDE.get();
             HookStatus.bound("widget circle", hide ? "cell hidden" : "cell left");
             setCellHidden(view, hide);
+            StoryTray.size(view);
         } catch (Throwable ex) {
             Logger.printException(() -> "Widget circle bind failed", ex);
+        }
+    }
+
+    /** Called at the top of TikTok's bind of a Thoughts circle in the Inbox's stories tray. */
+    public static void onThoughtCellBound(Object cell) {
+        try {
+            Object found = app.morphe.extension.tiktok.blockauthor.Reflect.readField(cell, "itemView");
+            if (!(found instanceof View)) {
+                HookStatus.missingMember("inbox thoughts", "field", cell == null ? "null" : cell.getClass().getName(), "itemView");
+                return;
+            }
+            View view = (View) found;
+            THOUGHT_CELLS.put(view, Boolean.TRUE);
+            boolean hide = Settings.HIDE_INBOX_THOUGHTS.get();
+            HookStatus.bound("inbox thoughts", hide ? "cell hidden" : "cell left");
+            setCellHidden(view, hide);
+            StoryTray.size(view);
+        } catch (Throwable ex) {
+            HookStatus.threw("inbox thoughts", "thoughts cell", ex);
+            Logger.printException(() -> "Thoughts circle bind failed", ex);
         }
     }
 

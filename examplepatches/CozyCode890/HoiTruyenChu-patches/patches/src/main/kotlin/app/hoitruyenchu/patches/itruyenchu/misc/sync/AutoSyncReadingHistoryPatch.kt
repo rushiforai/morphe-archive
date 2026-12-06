@@ -22,10 +22,10 @@ import com.android.tools.smali.dexlib2.Opcode
 val autoSyncReadingHistoryPatch = patch(
     name = "Auto sync reading history",
     description = "Automatically syncs your reading history on app start, after logging in, and when " +
-            "returning after more than 5 minutes, merging other devices' progress with book titles " +
-            "and saving free chapters 1–50 to your account. Also lets the \"Đồng bộ\" button work with an " +
-            "empty bookshelf, keeps book titles when using the \"Đồng Bộ Truyện\" button of the account tab, " +
-            "and keeps deleted history books from returning.",
+            "returning after more than 5 minutes, merging other devices' progress with book titles. " +
+            "Also lets the \"Đồng bộ\" button work with an empty bookshelf, keeps book titles when using " +
+            "the \"Đồng Bộ Truyện\" button of the account tab, keeps deleted history books from returning, " +
+            "and shows in the settings how many chapter reads were used today.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_ITRUYENCHU)
@@ -61,7 +61,7 @@ val autoSyncReadingHistoryPatch = patch(
             "invoke-static { p1 }, $EXTENSION_AUTO_SYNC->onStorageSet($READABLE_ARRAY)V",
         )
 
-        // 4. Free chapters (1-50) are downloaded without the token: record them on the server.
+        // 4. The app's network client: answer the sync button, count the daily chapter reads.
         callOnCreateClientBuilder(EXTENSION_AUTO_SYNC)
 
         // 5. JS script: sync right after logging in, let the bookshelf button sync an empty bookshelf, and

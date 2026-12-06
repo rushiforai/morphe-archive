@@ -27,7 +27,7 @@ import static app.voidhack.extension.applemusic.library.MusicReflection.call;
 import static app.voidhack.extension.applemusic.library.MusicReflection.create;
 import static app.voidhack.extension.applemusic.library.MusicReflection.invoke;
 
-final class UnavailableCatalog {
+public final class UnavailableCatalog {
     private static final String AMP_BASE = "https://amp-api.music.apple.com";
     private static final String DATA = "com.apple.android.mediaservices.javanative.common.Data$DataPtr";
     private static final String VECTOR = "com.apple.android.mediaservices.javanative.common.StringVector$StringVectorNative";
@@ -522,7 +522,7 @@ final class UnavailableCatalog {
         }
     }
 
-    static String normalizeArtworkUrl(String rawUrl, int sizePx) {
+    public static String normalizeArtworkUrl(String rawUrl, int sizePx) {
         if (rawUrl == null || rawUrl.trim().isEmpty()) return "";
         String url = rawUrl.trim();
         if (url.startsWith("http://")) {

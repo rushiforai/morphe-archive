@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.app.Activity;
 import android.widget.CheckBox;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 import android.util.Log;
 import java.util.ArrayList;
@@ -71,13 +72,17 @@ public final class ThreadScopedNg {
         // scope prompt; let all background writes follow ChMate's normal path.
         if(android.os.Looper.myLooper()!=android.os.Looper.getMainLooper())return false;
         Context context=Haiagaru.applicationContext();if(context==null)return false;
-        if(!enabled(context))return false;
+        boolean showScope = enabled(context);
+        boolean showDuration = TemporaryIdNg.showOption(context);
+        if (!showScope && !showDuration) return false;
         NativeNgStore supported=null;
         for(String category:CATEGORIES)try{
             NativeNgStore candidate=new NativeNgStore(context,category);
             if(candidate.store==nativeStore){supported=candidate;break;}
         }catch(Exception ignored){}
-        if(supported==null)return false;
+        if (supported == null || before != null) return false;
+        showDuration &= "ID".equals(String.valueOf(supported.category));
+        if (!showScope && !showDuration) return false;
         try {
             NativeNgStore.Entry candidate = new NativeNgStore.Entry(after);
             String rejection = NgRuleSafety.rejection(String.valueOf(supported.category),
@@ -91,22 +96,38 @@ public final class ThreadScopedNg {
             Toast.makeText(context, "NG登録内容を確認できませんでした", Toast.LENGTH_LONG).show();
             return true;
         }
-        if(before!=null)return false;
-        FilterPosition.ThreadTarget target=FilterPosition.currentVisibleThread();if(target==null)return false;
-        synchronized(PROMPTS){if(PROMPTS.containsKey(target.activity))return false;PROMPTS.put(target.activity,Boolean.TRUE);}
-        NativeNgStore store=supported;
-        Runnable display=()->showRegistrationPrompt(target.activity,store,before,after,target);
-        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())display.run();
-        else new android.os.Handler(android.os.Looper.getMainLooper()).post(display);
+        FilterPosition.ThreadTarget target = FilterPosition.currentVisibleThread();
+        if (target == null) return false;
+        synchronized (PROMPTS) {
+            if (PROMPTS.containsKey(target.activity)) return true;
+            PROMPTS.put(target.activity, Boolean.TRUE);
+        }
+        showRegistrationPrompt(target, supported, after, showScope, showDuration);
         return true;
     }
 
-    private static void showRegistrationPrompt(Activity activity,NativeNgStore store,Object before,Object after,FilterPosition.ThreadTarget target){
-        if(activity.isFinishing()||activity.isDestroyed()){synchronized(PROMPTS){PROMPTS.remove(activity);}return;}
-        CheckBox onlyThread=new CheckBox(activity);onlyThread.setText("このスレのみを対象にする");
+    private static void showRegistrationPrompt(FilterPosition.ThreadTarget target, NativeNgStore store,
+            Object after, boolean showScope, boolean showDuration) {
+        Activity activity = target.activity;
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            finishPrompt(activity);
+            return;
+        }
+        LinearLayout options = new LinearLayout(activity);
+        options.setOrientation(LinearLayout.VERTICAL);
+        CheckBox onlyThread = new CheckBox(activity);
+        if (showScope) {
+            onlyThread.setText("このスレのみを対象にする");
+            options.addView(onlyThread);
+        }
+        CheckBox oneDay = new CheckBox(activity);
+        if (showDuration) {
+            oneDay.setText("このIDを1日だけNGにする");
+            options.addView(oneDay);
+        }
         HaiagaruDialog dialog=new HaiagaruDialog.Builder(activity).setTitle("NGに登録")
-                .setMessage("対象を選んでNG登録します。")
-                .setView(onlyThread).setNegativeButton("登録しない",(d,w)->finishPrompt(activity))
+                .setMessage("登録オプションを選択できます。")
+                .setView(options).setNegativeButton("登録しない",(d,w)->finishPrompt(activity))
                 .setPositiveButton("登録",null).create();
         dialog.setOnCancelListener(d->finishPrompt(activity));
         dialog.setOnShowListener(d->dialog.getButton(HaiagaruDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -117,8 +138,15 @@ public final class ThreadScopedNg {
                     item=after.getClass().getConstructor(String.class,short.class,long.class,String.class)
                             .newInstance(entry.pattern,entry.flags,entry.timestamp,NgBoardScope.thread(target.board,target.threadId));
                 }
-                store.updateAndVerify(before,item);
-                if(onlyThread.isChecked())Toast.makeText(activity,"このスレのみのNGとして登録しました",Toast.LENGTH_SHORT).show();
+                if (oneDay.isChecked()) {
+                    boolean saved = TemporaryIdNg.register(activity, store, item);
+                    Toast.makeText(activity, saved ? "このIDを1日だけNGにしました"
+                            : "このIDは既にNGに登録されています", Toast.LENGTH_SHORT).show();
+                } else {
+                    store.updateAndVerify(null, item);
+                    if (onlyThread.isChecked()) Toast.makeText(activity,
+                            "このスレのみのNGとして登録しました", Toast.LENGTH_SHORT).show();
+                }
                 dialog.dismiss();finishPrompt(activity);
             }catch(Exception error){Log.w("Haiagaru","NG registration failed",error);Toast.makeText(activity,"NGを登録できませんでした",Toast.LENGTH_LONG).show();finishPrompt(activity);}
         }));

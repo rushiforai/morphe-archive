@@ -59,7 +59,11 @@ import android.util.SparseArray;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.media.AudioManager;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.widget.FrameLayout;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -80,6 +84,7 @@ import org.json.JSONObject;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
@@ -124,12 +129,15 @@ import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.settings.LongSetting;
 import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
-import app.morphe.extension.youtube.patches.CaptionCookiesPatch;
+import android.webkit.CookieManager;
+import app.morphe.extension.youtube.innertube.ElementTexts;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.PlayerType;
+import app.morphe.extension.youtube.shared.ShortsPlayerState;
+import app.morphe.extension.youtube.shared.VideoState;
 
 /**
  * Allows hiding or dimming (in debug mode) home feed, subscriptions, search results, and comments
@@ -157,9 +165,22 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         return id != null && (id.startsWith("UC") || id.contains("channel"));
     }
 
+    public static boolean isLibraryOrHistoryBrowsePage() {
+        String id = browseId;
+        if (id == null || id.isEmpty()) {
+            return false;
+        }
+        return "FEhistory".equals(id)
+                || "FElibrary".equals(id)
+                || "FEdownloads".equals(id)
+                || "FEmy_videos".equals(id)
+                || id.startsWith("VL");
+    }
+
     public static void registerAddOn() {
         if (!addOnRegistered.compareAndSet(false, true)) return;
         KeywordFilterSettings.ensureLoaded();
+        loadPersistedMatchLogsIfEnabled();
         AddOnApi.addVideoIdListener(EnhancedKeywordContentFilter::onVideoIdLoaded);
     }
 
@@ -210,7 +231,10 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
     private static final int RENDERER_CONTEXT_FIELD_NUMBER = 997;
     private static final int LOGGING_DIRECTIVES_FIELD_NUMBER = 999;
 
-    private static final String COMMENT_THREAD_PATH = "comment_thread.eml";
+    private static final String COMMENT_THREAD_PATH = "comment_thread.e";
+    private static final String VIEW_REPLIES_BUTTON_PATH = "view_replies_button";
+    private static final char REPLY_ID_SEPARATOR = '.';
+    private static final int MAX_HIDDEN_COMMENTS = 200;
     private static final String DESCRIPTION_IDENTIFIER = "description_rich_text_list.eml";
     private static final String SHORTS_DESCRIPTION_IDENTIFIER = "cell_description_body.eml";
     private static final String EXPANDABLE_METADATA_IDENTIFIER = "expandable_metadata.eml";
@@ -331,17 +355,8 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
 
     private final StringFilterGroup commentsFilter = new StringFilterGroup(
             KeywordFilterSettings.HIDE_KEYWORD_CONTENT_COMMENTS,
-            COMMENT_THREAD_PATH
-    );
-
-    /**
-     * The button that shows the replies of a comment ("Показать ответы") is outside comment_thread.eml
-     * and shares comment/reply IDs with its parent comment_thread.eml.
-     */
-    private final StringFilterGroup commentRepliesFilter = new StringFilterGroup(
-            KeywordFilterSettings.HIDE_KEYWORD_CONTENT_COMMENTS,
-            "comment_replies",
-            "|comment_reply"
+            COMMENT_THREAD_PATH,
+            VIEW_REPLIES_BUTTON_PATH
     );
 
     /** State of settings when rules were last parsed. */
@@ -359,36 +374,8 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
     @Nullable
     private static volatile EnhancedKeywordContentFilter instance;
 
-    // region Comment Thread & Replies Decision Tracking
-
-    private static final int MIN_COMMENT_ID_LENGTH = 24;
-    private static final int MAX_IDS_PER_COMMENT = 40;
-    private static final int MAX_COMMENT_IDS = 4000;
-
-    private static final class CommentDecision {
-        final String path;
-        final int rulesVersion;
-        @Nullable
-        final String matchedWord;
-        final boolean hidden;
-        boolean hideReplies;
-
-        CommentDecision(String path, int rulesVersion, @Nullable String matchedWord, boolean hidden) {
-            this.path = path;
-            this.rulesVersion = rulesVersion;
-            this.matchedWord = matchedWord;
-            this.hidden = hidden;
-            this.hideReplies = hidden;
-        }
-    }
-
-    private static final CommentDecision AMBIGUOUS_COMMENT_ID =
-            new CommentDecision("", 0, null, false);
-    private static final ThreadLocal<CommentDecision> lastCommentDecision = new ThreadLocal<>();
-    private static final Map<String, CommentDecision> commentDecisionsById =
-            Collections.synchronizedMap(Utils.createSizeRestrictedMap(MAX_COMMENT_IDS));
-
-    // endregion
+    private static final Map<String, String> hiddenComments =
+            Collections.synchronizedMap(Utils.createSizeRestrictedMap(MAX_HIDDEN_COMMENTS));
 
     /**
      * Details of a match for Debug Mode and Match History Log.
@@ -785,7 +772,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         }
 
         debugMatchedTextMap.clear();
-        commentDecisionsById.clear();
+        hiddenComments.clear();
         subtitleScanCache.clear();
         parsedRules = Collections.unmodifiableList(rules);
         currentRulesVersion = rulesVersionCounter.incrementAndGet();
@@ -834,8 +821,31 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
     public EnhancedKeywordContentFilter() {
         super();
         instance = this;
-        addPathCallbacks(commentsFilter, commentRepliesFilter);
+        addPathCallbacks(commentsFilter, shortsOverlayFilter);
         VideoInformation.onVideoIdChange.addObserver(EnhancedKeywordContentFilter::onVideoIdLoaded);
+        ShortsPlayerState.getOnChange().addObserver(isOpen -> {
+            if (!Boolean.TRUE.equals(isOpen)) {
+                pendingPauseShortVideoId = "";
+                Utils.runOnMainThread(EnhancedKeywordContentFilter::dismissShortsAlertBanner);
+            }
+        });
+        VideoState.getOnChange().addObserver(vs -> {
+            if (vs == VideoState.PLAYING && isShortsPlayerActive()) {
+                String pending = pendingPauseShortVideoId;
+                if (!pending.isEmpty()) {
+                    String current = VideoInformation.getVideoId();
+                    if (current.isEmpty()) current = VideoInformation.getStartingOrPlayingVideoId();
+                    if (pending.equals(current)) {
+                        pendingPauseShortVideoId = "";
+                        Utils.runOnMainThreadDelayed(() -> {
+                            if (isShortsPlayerActive() && VideoState.getCurrent() != VideoState.PAUSED) {
+                                dispatchShortsCenterTapPause();
+                            }
+                        }, 120);
+                    }
+                }
+            }
+        });
     }
 
     @Override
@@ -844,7 +854,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         if (debugNow != lastDebugModeState) {
             lastDebugModeState = debugNow;
             debugMatchedTextMap.clear();
-            commentDecisionsById.clear();
+            hiddenComments.clear();
             if (!debugNow && !debugOverlays.isEmpty()) {
                 Utils.runOnMainThread(EnhancedKeywordContentFilter::detachAllDebugOverlays);
             }
@@ -880,8 +890,14 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         if (NavigationBar.isSearchBarActive()) {
             return KeywordFilterSettings.HIDE_KEYWORD_CONTENT_SEARCH.get();
         }
-        if (NavigationBar.isBackButtonVisible() || isChannelBrowsePage()) {
+        if (isLibraryOrHistoryBrowsePage()) {
+            return false;
+        }
+        if (isChannelBrowsePage()) {
             return KeywordFilterSettings.HIDE_KEYWORD_CONTENT_CHANNEL.get();
+        }
+        if (NavigationBar.isBackButtonVisible()) {
+            return false;
         }
         NavigationBar.NavigationButton selectedNavButton =
                 NavigationBar.NavigationButton.getSelectedNavigationButton(contextInterface);
@@ -891,7 +907,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         return switch (selectedNavButton) {
             case HOME -> KeywordFilterSettings.HIDE_KEYWORD_CONTENT_HOME.get();
             case SUBSCRIPTIONS -> KeywordFilterSettings.HIDE_KEYWORD_CONTENT_SUBSCRIPTIONS.get();
-            default -> KeywordFilterSettings.HIDE_KEYWORD_CONTENT_CHANNEL.get();
+            default -> false;
         };
     }
 
@@ -911,41 +927,10 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
             return null;
         }
 
-        final int rulesVer = currentRulesVersion;
         final boolean debug = isDebugModeEnabled();
 
-        if (matchedGroup == commentRepliesFilter) {
-            if (debug || Utils.contains(path, COMMENT_THREAD_PATH)) {
-                return null;
-            }
-            return isCommentRepliesHidden(buffer, rulesVer, lastCommentDecision.get()) ? "" : null;
-        }
-
         if (matchedGroup == commentsFilter) {
-            CommentDecision last = lastCommentDecision.get();
-            if (last != null && last.rulesVersion == rulesVer
-                    && path.length() > last.path.length() && Utils.startsWith(path, last.path)) {
-                return last.matchedWord;
-            }
-            if (buffer == null || buffer.length == 0) {
-                return null;
-            }
-
-            String activeVideoId = VideoInformation.getVideoId();
-            String videoId = activeVideoId.isEmpty() ? null : activeVideoId;
-            List<String> commentTexts = extractCommentTexts(buffer, videoId);
-            String componentName = extractRootComponentName(path);
-            String matchedWord = evaluateRulesAndRecord(buffer, commentTexts, rules, Source.COMMENTS, videoId, componentName, debug);
-
-            CommentDecision decision = new CommentDecision(
-                    path.toString(),
-                    rulesVer,
-                    matchedWord,
-                    matchedWord != null && !debug
-            );
-            lastCommentDecision.set(decision);
-            rememberCommentIds(buffer, decision);
-            return matchedWord;
+            return matchCommentBuffer(buffer, path, rules, debug);
         }
 
         if (path != null && (Utils.contains(path, "expandable_metadata")
@@ -954,14 +939,42 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         }
 
         String videoId = extractVideoIdFromBuffer(buffer);
-        List<String> searchableTexts = extractSearchableTexts(buffer, accessibility, videoId);
+        boolean isShortsOverlay = (matchedGroup == shortsOverlayFilter);
+        List<ProtoNode> parsedRoot = (buffer != null && buffer.length > 0) ? ProtoNode.parse(buffer) : null;
+
+        if (KeywordFilterSettings.HIDE_KEYWORD_CONTENT_HIDE_AI.get()) {
+            String aiSignal = detectAiDisclosureInBuffer(parsedRoot, path, accessibility);
+            if (aiSignal != null) {
+                if (videoId != null && !videoId.isEmpty()) {
+                    onAiLabelDetected(videoId, aiSignal, buffer, accessibility);
+                }
+                if (!isShortsOverlay) {
+                    List<String> texts = extractSearchableTexts(parsedRoot, accessibility, videoId);
+                    String title = texts.isEmpty() ? aiSignal : texts.get(0);
+                    String[] meta = extractAuthorAndAvatarFromRoot(parsedRoot, Source.HOME, texts, title);
+                    recordMatchLog(detectSource(matchedGroup, contextInterface), "ИИ", title,
+                            aiSignal, videoId, debug, meta[0], meta[1]);
+                    return "ИИ";
+                }
+            }
+        }
+
+        if (isShortsOverlay) {
+            if (videoId != null && !videoId.isEmpty()) {
+                List<String> overlayTexts = extractSearchableTexts(parsedRoot, accessibility, videoId);
+                evaluateShortsMetadataTriggers(videoId, overlayTexts, rules, buffer);
+            }
+            return null;
+        }
+
+        List<String> searchableTexts = extractSearchableTexts(parsedRoot, accessibility, videoId);
         if (searchableTexts.isEmpty()) {
             return null;
         }
 
         String componentName = extractRootComponentName(path);
         Source source = detectSource(matchedGroup, contextInterface);
-        return evaluateRulesAndRecord(buffer, searchableTexts, rules, source, videoId, componentName, debug);
+        return evaluateRulesAndRecord(parsedRoot, searchableTexts, rules, source, videoId, componentName, debug);
     }
 
     private static String extractRootComponentName(@Nullable CharSequence path) {
@@ -999,13 +1012,24 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
 
     private static String[] extractAuthorAndAvatarSinglePass(@Nullable byte[] buffer, Source source,
                                                              List<String> searchableTexts, String titleText) {
+        List<ProtoNode> root = null;
+        if (buffer != null && buffer.length > 0) {
+            try {
+                root = ProtoNode.parse(buffer);
+            } catch (Exception ignored) {
+            }
+        }
+        return extractAuthorAndAvatarFromRoot(root, source, searchableTexts, titleText);
+    }
+
+    private static String[] extractAuthorAndAvatarFromRoot(@Nullable List<ProtoNode> root, Source source,
+                                                           List<String> searchableTexts, String titleText) {
         String author = null;
         String avatar = null;
 
-        if (buffer != null && buffer.length > 0) {
+        if (root != null) {
             try {
-                List<ProtoNode> root = ProtoNode.parse(buffer);
-                if (root != null) {
+                if (true) {
                     List<ProtoNode> textNodes = ProtoNode.textNodes(root);
                     for (int i = 0, size = textNodes.size(); i < size; i++) {
                         String t = textNodes.get(i).getText().trim();
@@ -1065,7 +1089,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
     }
 
     @Nullable
-    private String evaluateRulesAndRecord(@Nullable byte[] buffer, List<String> searchableTexts,
+    private String evaluateRulesAndRecord(@Nullable List<ProtoNode> parsedRoot, List<String> searchableTexts,
                                           List<KeywordRule> rules, Source source,
                                           @Nullable String videoId, String componentName, boolean debug) {
         if (searchableTexts.isEmpty()) {
@@ -1092,7 +1116,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
                     }
                 }
 
-                String[] meta = extractAuthorAndAvatarSinglePass(buffer, source, searchableTexts, cleanTitle);
+                String[] meta = extractAuthorAndAvatarFromRoot(parsedRoot, source, searchableTexts, cleanTitle);
                 recordMatchLog(source, primary.matchedWord(), cleanTitle,
                         rule.displayRule, videoId, debug, meta[0], meta[1]);
                 recordHide(source, videoId, cleanTitle);
@@ -1102,79 +1126,120 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         return null;
     }
 
-    private static boolean isCommentRepliesHidden(byte[] buffer, int rulesVer,
-                                                  @Nullable CommentDecision last) {
-        CommentDecision comment = findCommentOfReplies(buffer, rulesVer);
-        if (comment == null) {
-            if (last == null || last.rulesVersion != rulesVer || !last.hideReplies) {
-                return false;
-            }
-            comment = last;
-        } else if (!comment.hidden) {
-            return false;
+    @Nullable
+    private String matchCommentBuffer(@Nullable byte[] buffer, @Nullable CharSequence path,
+                                      List<KeywordRule> rules, boolean debug) {
+        if (buffer == null || buffer.length == 0) {
+            return null;
         }
-        comment.hideReplies = false;
-        return true;
+        try {
+            ElementTexts.Element element = ElementTexts.Element.parseFrom(buffer);
+            ElementTexts.ElementModel model = findCommentOrRepliesModel(element);
+            if (model == null) {
+                return null;
+            }
+
+            String repliedCommentId = getRepliedCommentId(model);
+            if (repliedCommentId != null && !debug) {
+                String parentMatch = hiddenComments.get(repliedCommentId);
+                if (parentMatch != null) {
+                    return parentMatch;
+                }
+            }
+
+            if (!model.hasCommentModel()) {
+                return null;
+            }
+
+            ElementTexts.CommentData data = model.getCommentModel().getData();
+            ElementTexts.CommentProperties props = data.getProperties();
+            String commentId = props.getCommentId();
+
+            if (!debug && !commentId.isEmpty()) {
+                String cachedMatch = hiddenComments.get(commentId);
+                if (cachedMatch != null) {
+                    return cachedMatch;
+                }
+            }
+
+            String content = stripFormatCharacters(props.getContent().getContent());
+            String author = stripFormatCharacters(data.getAuthor().getDisplayName());
+
+            List<String> commentTexts = new ArrayList<>(2);
+            if (!content.isEmpty()) {
+                commentTexts.add(content);
+            }
+            if (!author.isEmpty() && !author.equals(content)) {
+                commentTexts.add(author);
+            }
+
+            if (commentTexts.isEmpty()) {
+                return null;
+            }
+
+            for (int i = 0, size = rules.size(); i < size; i++) {
+                KeywordRule rule = rules.get(i);
+                List<MatchDetails> matchedClauses = rule.matchAcrossTexts(commentTexts);
+                if (matchedClauses != null && !matchedClauses.isEmpty()) {
+                    MatchDetails primary = matchedClauses.get(0);
+                    for (int j = 0, cSize = matchedClauses.size(); j < cSize; j++) {
+                        MatchDetails detail = matchedClauses.get(j);
+                        debugMatchedTextMap.put(detail.matchedText(), detail);
+                    }
+
+                    String cleanTitle = !content.isEmpty() ? content : primary.matchedText().trim();
+                    String[] meta = extractAuthorAndAvatarSinglePass(buffer, Source.COMMENTS, commentTexts, cleanTitle);
+                    String resolvedAuthor = !author.isEmpty() ? author : meta[0];
+                    String activeVideoId = VideoInformation.getVideoId();
+                    String videoId = activeVideoId.isEmpty() ? null : activeVideoId;
+
+                    recordMatchLog(Source.COMMENTS, primary.matchedWord(), cleanTitle,
+                            rule.displayRule, videoId, debug, resolvedAuthor, meta[1]);
+                    recordHide(Source.COMMENTS, !commentId.isEmpty() ? commentId : videoId, cleanTitle);
+
+                    if (!debug && !commentId.isEmpty()) {
+                        hiddenComments.put(commentId, primary.matchedWord());
+                    }
+                    return primary.matchedWord();
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "matchCommentBuffer failure", ex);
+        }
+        return null;
     }
 
     @Nullable
-    private static CommentDecision findCommentOfReplies(byte[] buffer, int rulesVer) {
-        CommentDecision hiddenComment = null;
-        for (String id : findCommentIds(buffer)) {
-            CommentDecision decision = commentDecisionsById.get(id);
-            if (decision == null || decision == AMBIGUOUS_COMMENT_ID || decision.rulesVersion != rulesVer) {
-                continue;
-            }
-            if (!decision.hidden) {
-                return decision;
-            }
-            hiddenComment = decision;
+    private static ElementTexts.ElementModel findCommentOrRepliesModel(ElementTexts.Element element) {
+        ElementTexts.ElementModel model = element.getType().getComponentType().getModel();
+        if (model.hasCommentModel()
+                || model.getYoutubeModel().getViewModel().hasViewRepliesButtonViewModel()) {
+            return model;
         }
-        return hiddenComment;
-    }
-
-    private static void rememberCommentIds(byte[] buffer, CommentDecision decision) {
-        List<String> ids = findCommentIds(buffer);
-        synchronized (commentDecisionsById) {
-            for (String id : ids) {
-                CommentDecision existing = commentDecisionsById.get(id);
-                if (existing == AMBIGUOUS_COMMENT_ID) {
-                    continue;
-                }
-                if (existing == null || existing.rulesVersion != decision.rulesVersion
-                        || existing.hidden == decision.hidden) {
-                    commentDecisionsById.put(id, decision);
-                } else {
-                    commentDecisionsById.put(id, AMBIGUOUS_COMMENT_ID);
-                }
+        for (ElementTexts.Element child : element.getChildrenList()) {
+            ElementTexts.ElementModel found = findCommentOrRepliesModel(child);
+            if (found != null) {
+                return found;
             }
         }
+        return null;
     }
 
-    private static List<String> findCommentIds(byte[] buffer) {
-        List<String> ids = new ArrayList<>();
-        int start = -1;
-        for (int i = 0, length = buffer.length; i <= length; i++) {
-            if (i < length && isCommentIdChar(buffer[i])) {
-                if (start < 0) start = i;
-                continue;
-            }
-            if (start >= 0) {
-                if (i - start >= MIN_COMMENT_ID_LENGTH) {
-                    ids.add(new String(buffer, start, i - start, StandardCharsets.US_ASCII));
-                    if (ids.size() >= MAX_IDS_PER_COMMENT) break;
-                }
-                start = -1;
+    @Nullable
+    private static String getRepliedCommentId(ElementTexts.ElementModel model) {
+        ElementTexts.ViewModelHolder viewModel = model.getYoutubeModel().getViewModel();
+        if (viewModel.hasViewRepliesButtonViewModel()) {
+            String id = viewModel.getViewRepliesButtonViewModel().getCommentId();
+            return id.isEmpty() ? null : id;
+        }
+        if (model.hasCommentModel()) {
+            String commentId = model.getCommentModel().getData().getProperties().getCommentId();
+            int sep = commentId.indexOf(REPLY_ID_SEPARATOR);
+            if (sep > 0) {
+                return commentId.substring(0, sep);
             }
         }
-        return ids;
-    }
-
-    private static boolean isCommentIdChar(byte b) {
-        return (b >= 'A' && b <= 'Z')
-                || (b >= 'a' && b <= 'z')
-                || (b >= '0' && b <= '9')
-                || b == '-' || b == '_';
+        return null;
     }
 
     private static void recordMatchLog(Source source, String matchedWord, String matchedText,
@@ -1225,10 +1290,12 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
                     authorName,
                     avatarUrl
             ));
+            persistMatchLogsLocked();
         }
     }
 
     public static List<MatchLogEntry> getRecentMatchLogs() {
+        loadPersistedMatchLogsIfEnabled();
         synchronized (recentMatchLogs) {
             return new ArrayList<>(recentMatchLogs);
         }
@@ -1238,84 +1305,87 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         synchronized (recentMatchLogs) {
             recentMatchLogs.clear();
             recentLoggedKeys.clear();
+            KeywordFilterSettings.KEYWORD_MATCH_LOG_PERSISTED.save("");
         }
     }
 
-    /**
-     * Extracts strictly the visible AttributedString texts from a comment thread buffer
-     * (author @handle and comment body text), ignoring all binary fields, entity keys,
-     * tracking tokens, and UI button labels.
-     */
-    public static List<String> extractCommentTexts(byte[] buffer, @Nullable String videoId) {
-        List<String> results = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        if (buffer == null || buffer.length == 0) {
-            return results;
-        }
-        List<ProtoNode> root = ProtoNode.parse(buffer);
-        if (root != null) {
-            collectAttributedCommentTexts(root, videoId, results, seen);
-        }
-        return results;
-    }
+    private static volatile boolean persistedLogsLoaded = false;
 
-    private static void collectAttributedCommentTexts(List<ProtoNode> nodes, @Nullable String videoId,
-                                                      List<String> out, Set<String> seen) {
-        for (int i = 0, size = nodes.size(); i < size; i++) {
-            ProtoNode node = nodes.get(i);
-            final int fn = node.getFieldNumber();
-            if (fn == INNERTUBE_COMMAND_FIELD_NUMBER
-                    || fn == BUTTON_VIEW_MODEL_FIELD_NUMBER
-                    || fn == TOGGLE_BUTTON_VIEW_MODEL_FIELD_NUMBER
-                    || fn == LIKE_BUTTON_VIEW_MODEL_FIELD_NUMBER
-                    || fn == ADD_TO_PLAYLIST_BUTTON_VIEW_MODEL_FIELD_NUMBER
-                    || fn == RENDERER_CONTEXT_FIELD_NUMBER
-                    || fn == LOGGING_DIRECTIVES_FIELD_NUMBER) {
-                continue;
-            }
-
-            if (fn == TEXT_CONTENT_FIELD_NUMBER && isAttributedStringParent(node.getParent())) {
-                if (node.isText()) {
-                    addFilteredCommentText(node.getText(), videoId, out, seen);
-                    continue;
-                }
-                String multiLine = decodeGenuineMultiLineText(node);
-                if (multiLine != null) {
-                    addFilteredCommentText(multiLine, videoId, out, seen);
-                    continue;
+    private static void loadPersistedMatchLogsIfEnabled() {
+        if (persistedLogsLoaded) return;
+        persistedLogsLoaded = true;
+        if (!"always".equalsIgnoreCase(KeywordFilterSettings.HIDE_KEYWORD_CONTENT_LOG_RETENTION.get())) {
+            return;
+        }
+        String raw = KeywordFilterSettings.KEYWORD_MATCH_LOG_PERSISTED.get();
+        if (raw == null || raw.isEmpty()) return;
+        try {
+            JSONArray arr = new JSONArray(raw);
+            synchronized (recentMatchLogs) {
+                for (int i = 0, len = Math.min(arr.length(), MAX_MATCH_LOG_ENTRIES); i < len; i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    Source src = Source.HOME;
+                    try {
+                        src = Source.valueOf(o.optString("s", "HOME"));
+                    } catch (IllegalArgumentException ignored) {
+                    }
+                    String vid = o.optString("v", "");
+                    String author = o.optString("a", "");
+                    String avatar = o.optString("av", "");
+                    recentMatchLogs.addLast(new MatchLogEntry(
+                            o.optLong("t", System.currentTimeMillis()),
+                            src,
+                            o.optString("w", ""),
+                            o.optString("m", ""),
+                            o.optString("r", ""),
+                            vid.isEmpty() ? null : vid,
+                            o.optBoolean("d", false),
+                            author.isEmpty() ? null : author,
+                            avatar.isEmpty() ? null : avatar
+                    ));
                 }
             }
-
-            if (node.children != null) {
-                collectAttributedCommentTexts(node.children, videoId, out, seen);
-            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "Failed to load persisted match log", ex);
         }
     }
 
-    private static boolean isAttributedStringParent(@Nullable ProtoNode parent) {
-        if (parent == null || parent.children == null || parent.children.size() < 2) {
-            return false;
+    private static final AtomicBoolean persistLogScheduled = new AtomicBoolean(false);
+
+    private static void persistMatchLogsLocked() {
+        if (!"always".equalsIgnoreCase(KeywordFilterSettings.HIDE_KEYWORD_CONTENT_LOG_RETENTION.get())) {
+            return;
         }
-        int field1Count = 0;
-        boolean hasStyleOrRunField = false;
-        for (int i = 0, size = parent.children.size(); i < size; i++) {
-            ProtoNode child = parent.children.get(i);
-            int fn = child.getFieldNumber();
-            if (fn > 12) {
-                return false;
-            }
-            if (fn == TEXT_CONTENT_FIELD_NUMBER) {
-                field1Count++;
-                if (field1Count > 1) return false;
-            } else if (fn == 3 || fn == 4
-                    || fn == STYLE_RUNS_FIELD_NUMBER
-                    || fn == COMMAND_RUNS_FIELD_NUMBER
-                    || fn == ATTACHMENT_RUNS_FIELD_NUMBER
-                    || fn == DECORATION_RUNS_FIELD_NUMBER) {
-                hasStyleOrRunField = true;
-            }
+        if (!persistLogScheduled.compareAndSet(false, true)) {
+            return;
         }
-        return field1Count == 1 && hasStyleOrRunField;
+        Utils.runOnBackgroundThread(() -> {
+            persistLogScheduled.set(false);
+            try {
+                List<MatchLogEntry> snapshot;
+                synchronized (recentMatchLogs) {
+                    snapshot = new ArrayList<>(recentMatchLogs);
+                }
+                JSONArray arr = new JSONArray();
+                for (MatchLogEntry e : snapshot) {
+                    JSONObject o = new JSONObject();
+                    o.put("t", e.timestampMs());
+                    o.put("s", e.source().name());
+                    o.put("w", e.matchedWord());
+                    o.put("m", e.matchedText());
+                    o.put("r", e.ruleDisplay());
+                    if (e.videoId() != null) o.put("v", e.videoId());
+                    o.put("d", e.debugMode());
+                    if (e.authorName() != null) o.put("a", e.authorName());
+                    if (e.avatarUrl() != null) o.put("av", e.avatarUrl());
+                    arr.put(o);
+                }
+                KeywordFilterSettings.KEYWORD_MATCH_LOG_PERSISTED.save(arr.toString());
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "Failed to persist match log", ex);
+            }
+        });
     }
 
     @Nullable
@@ -1334,26 +1404,18 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         return decoded;
     }
 
-    private static void addFilteredCommentText(@Nullable String rawText, @Nullable String videoId,
-                                               List<String> out, Set<String> seen) {
-        String cleaned = normalizeAndFilterUserText(rawText, videoId);
-        if (cleaned == null) {
-            return;
-        }
-        if (COMMENT_UI_LABELS.contains(cleaned.toLowerCase(Locale.ROOT))) {
-            return;
-        }
-        if (seen.add(cleaned)) {
-            out.add(cleaned);
-        }
-    }
-
     /**
      * Extracts human-readable visible content texts (video title, channel name/metadata row,
      * @handle) from feed/search video card buffers.
      */
-    public static List<String> extractSearchableTexts(byte[] buffer, @Nullable String accessibility,
+    public static List<String> extractSearchableTexts(@Nullable byte[] buffer, @Nullable String accessibility,
                                                       @Nullable String videoId) {
+        List<ProtoNode> root = (buffer != null && buffer.length > 0) ? ProtoNode.parse(buffer) : null;
+        return extractSearchableTexts(root, accessibility, videoId);
+    }
+
+    private static List<String> extractSearchableTexts(@Nullable List<ProtoNode> root, @Nullable String accessibility,
+                                                       @Nullable String videoId) {
         List<String> results = new ArrayList<>();
         Set<String> seen = new HashSet<>();
 
@@ -1365,17 +1427,27 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
             addFilteredUserText(a11yText, videoId, results, seen);
         }
 
-        if (buffer != null && buffer.length > 0) {
-            List<ProtoNode> root = ProtoNode.parse(buffer);
-            if (root != null) {
-                // Structurally prune any embedded expandable_metadata.eml / inline_expander / PAfeedback_genai
-                // child element before extracting readable texts from the card buffer.
-                collectReadableProtoTexts(root, videoId, results, seen);
-                collectChannelHandlesRecursive(root, videoId, results, seen);
-            }
+        if (root != null) {
+            boolean hasSummaryAttachment = containsSummaryComponentMarker(root);
+            collectReadableProtoTexts(root, videoId, hasSummaryAttachment, results, seen);
+            collectChannelHandlesRecursive(root, videoId, results, seen);
         }
 
         return results;
+    }
+
+    private static boolean containsSummaryComponentMarker(List<ProtoNode> root) {
+        List<ProtoNode> textNodes = ProtoNode.textNodes(root);
+        for (int i = 0, size = textNodes.size(); i < size; i++) {
+            String t = textNodes.get(i).getText();
+            if (t.contains("PAfeedback_genai")
+                    || t.startsWith("expandable_metadata.")
+                    || t.startsWith("cell_expandable_metadata.")
+                    || t.startsWith("inline_expander.")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -1437,6 +1509,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
     }
 
     private static void collectReadableProtoTexts(List<ProtoNode> nodes, @Nullable String videoId,
+                                                  boolean checkSummaryPruning,
                                                   List<String> out, Set<String> seen) {
         for (int i = 0, size = nodes.size(); i < size; i++) {
             ProtoNode node = nodes.get(i);
@@ -1463,10 +1536,10 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
             }
 
             if (node.children != null) {
-                if (isExpandableSummaryAttachmentSubtree(node)) {
+                if (checkSummaryPruning && isExpandableSummaryAttachmentSubtree(node)) {
                     continue;
                 }
-                collectReadableProtoTexts(node.children, videoId, out, seen);
+                collectReadableProtoTexts(node.children, videoId, checkSummaryPruning, out, seen);
             } else if (fieldNumber == TEXT_CONTENT_FIELD_NUMBER) {
                 String multiLine = decodeGenuineMultiLineText(node);
                 if (multiLine != null) {
@@ -1738,6 +1811,48 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
     private static volatile String activeChipVideoId = "";
     private static volatile int activeChipClickIndex = 0;
 
+        private static volatile WeakReference<Object> shortsSequenceControllerRef = new WeakReference<>(null);
+    private static volatile WeakReference<View> activeShortsBannerRef = new WeakReference<>(null);
+    private static final String SHORTS_BANNER_TAG = "morphe_shorts_keyword_banner";
+    private static volatile String lastPausedShortVideoId = "";
+    private static volatile String lastSkippedShortVideoId = "";
+    private static volatile String pendingPauseShortVideoId = "";
+    private static volatile long lastShortsOverlaySeenMs = 0L;
+
+        private static final Pattern AI_BADGE_CONTENT_DESC_PATTERN = Pattern.compile(
+            "(?iu)(?:контент создан с помощью ии|создано с помощью ии"
+                    + "|altered or synthetic content|significantly edited or digitally generated"
+                    + "|ai[- ]generated content|synthetic media)"
+    );
+
+        private static final Map<String, String> aiLabeledVideoSignals =
+            Collections.synchronizedMap(Utils.createSizeRestrictedMap(120, true));
+
+    private static final Pattern AI_DISCLOSURE_TEXT_PATTERN = Pattern.compile(
+            "(?iu)(?:создано с помощью ии|аудио-? или видеоряд был измен[её]н или полностью сгенерирован"
+                    + "|altered or synthetic content|significantly edited or digitally generated"
+                    + "|sound or visuals were significantly edited or digitally generated)"
+    );
+
+    private static final Pattern AI_DISCLOSURE_JSON_PATTERN = Pattern.compile(
+            "(?i)(?:\"(?:hasSyntheticMedia|isSyntheticMedia|isAlteredOrSynthetic)\"\\s*:\\s*true"
+                    + "|altered_or_synthetic|synthetic_media"
+                    + "|создано с помощью ии|altered or synthetic content)"
+    );
+
+    private final StringFilterGroup shortsOverlayFilter = new StringFilterGroup(
+            null,
+            "reel_player_overlay",
+            "shorts_video_cell",
+            "altered_or_synthetic",
+            "synthetic_media",
+            "ai_disclosure"
+    );
+
+    public static void setShortsSequenceController(@Nullable Object controller) {
+        shortsSequenceControllerRef = new WeakReference<>(controller);
+    }
+
     public static final class SubtitleMatchItem {
         public final String matchedWord;
         public final String snippet;
@@ -1763,6 +1878,8 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         volatile boolean pending = true;
         volatile List<SubtitleMatchItem> items = Collections.emptyList();
         volatile List<ChipSeekPoint> seekPoints = Collections.emptyList();
+        volatile String titleMatchedWord = null;
+        volatile String aiDetectedSignal = null;
     }
 
     private static final Map<String, SubtitleScanState> subtitleScanCache =
@@ -1779,16 +1896,22 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
             }
             activeChipVideoId = videoId;
             activeChipClickIndex = 0;
-            Utils.runOnMainThread(EnhancedKeywordContentFilter::updatePlayerOverlayChip);
+            pendingPauseShortVideoId = "";
+            Utils.runOnMainThread(() -> {
+                updatePlayerOverlayChip();
+                dismissShortsAlertBanner();
+            });
 
-            if (!KeywordFilterSettings.HIDE_KEYWORD_CONTENT_CHECK_SUBTITLES.get()) {
+            boolean needScan = KeywordFilterSettings.HIDE_KEYWORD_CONTENT_CHECK_SUBTITLES.get()
+                    || (isShortsPlayerActive() && (KeywordFilterSettings.HIDE_KEYWORD_CONTENT_HIDE_AI.get()
+                    || KeywordFilterSettings.HIDE_KEYWORD_CONTENT_SHORTS_SKIP_TITLE.get()));
+            if (!needScan) {
                 return;
             }
             EnhancedKeywordContentFilter filter = instance;
             if (filter == null) return;
             filter.reparseIfNeeded();
             List<KeywordRule> rules = filter.parsedRules;
-            if (rules.isEmpty()) return;
             ensureSubtitleScanStarted(videoId, filter.currentRulesVersion, rules);
         } catch (Exception ex) {
             Logger.printException(() -> "EnhancedKeywordContentFilter.onVideoIdLoaded failure", ex);
@@ -1891,7 +2014,10 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         } finally {
             state.pending = false;
             state.latch.countDown();
-            Utils.runOnMainThread(EnhancedKeywordContentFilter::updatePlayerOverlayChip);
+            Utils.runOnMainThread(() -> {
+                updatePlayerOverlayChip();
+                handleShortsScanResult(videoId, state);
+            });
         }
     }
 
@@ -2259,6 +2385,8 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
             if (videoId.isEmpty()) {
                 return bytes;
             }
+
+            
 
             SubtitleScanState state = ensureSubtitleScanStarted(videoId, filter.currentRulesVersion, rules);
             if (state.pending) {
@@ -3136,6 +3264,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         }
 
         String response = Requester.parseString(conn);
+        inspectPlayerJsonForAiAndShortsTitle(videoId, response);
         return new String[]{selectBestCaptionTrackUrl(response, langMode, appLang), extractPoToken(response)};
     }
 
@@ -3307,10 +3436,14 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         HttpURLConnection conn = Requester.openConnection(urlStr);
         conn.setConnectTimeout(SUBTITLE_CONNECT_TIMEOUT_MS);
         conn.setReadTimeout(SUBTITLE_READ_TIMEOUT_MS);
-        conn.setRequestProperty("User-Agent", CaptionCookiesPatch.getUserAgent());
-        String cookies = CaptionCookiesPatch.getCookies();
-        if (!cookies.isEmpty()) {
-            conn.setRequestProperty("Cookie", cookies);
+        conn.setRequestProperty("User-Agent",
+                "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip");
+        try {
+            String cookies = CookieManager.getInstance().getCookie("https://www.youtube.com");
+            if (cookies != null && !cookies.isEmpty()) {
+                conn.setRequestProperty("Cookie", cookies);
+            }
+        } catch (Exception ignored) {
         }
         Map<String, String> authHeaders = AuthUtils.getRequestHeader();
         for (Map.Entry<String, String> entry : authHeaders.entrySet()) {
@@ -3370,6 +3503,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
 
     private static final Map<ComponentHost, Boolean> touchHookedBannerHosts =
             Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile boolean hasActiveSubtitleBanner = false;
 
     /**
      * Injection point called by {@code hookLithoSpannableString(KEYWORD_FILTER)}.
@@ -3380,16 +3514,14 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
                 return null;
             }
 
-            EnhancedKeywordContentFilter filter = instance;
-            if (filter == null) {
+            final boolean debug = KeywordFilterSettings.HIDE_KEYWORD_CONTENT_DEBUG.get();
+            final boolean checkSubtitles = KeywordFilterSettings.HIDE_KEYWORD_CONTENT_CHECK_SUBTITLES.get();
+            if (!debug && !checkSubtitles) {
                 return original;
             }
-            filter.reparseIfNeeded();
 
-            String rawStr = original.toString();
-
-            // 1. If this text contains the subtitle banner markers, decorate it with native pills & clickable spans
-            if (rawStr.contains(SUBTITLE_BANNER_START_MARKER)) {
+            if (checkSubtitles && TextUtils.indexOf(original, SUBTITLE_BANNER_START_MARKER) >= 0) {
+                hasActiveSubtitleBanner = true;
                 SpannableString spanned = original instanceof SpannableString ss
                         ? ss
                         : new SpannableString(original);
@@ -3397,10 +3529,17 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
                 return spanned;
             }
 
-            // 3. Debug Mode inline word highlighting
-            if (!KeywordFilterSettings.HIDE_KEYWORD_CONTENT_DEBUG.get()) {
+            if (!debug) {
                 return original;
             }
+
+            EnhancedKeywordContentFilter filter = instance;
+            if (filter == null) {
+                return original;
+            }
+            filter.reparseIfNeeded();
+
+            String rawStr = original.toString();
             if (getDebugRuleSpan(original) != null) {
                 return original;
             }
@@ -3446,8 +3585,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
                 return original;
             }
 
-            // Do not insert duplicate videoId-less log entries from onLithoTextLoaded;
-            // evaluateRulesAndRecord already records the full video/comment metadata.
+            
 
             SpannableStringBuilder builder = new SpannableStringBuilder(original);
             for (int i = 0, size = matchRanges.size(); i < size; i++) {
@@ -3495,6 +3633,15 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         if (path.contains(COMMENT_THREAD_PATH) || path.contains("|comment.e")) {
             return KeywordFilterSettings.HIDE_KEYWORD_CONTENT_COMMENTS.get();
         }
+        if (path.contains("reel_player_overlay")
+                || path.contains("shorts_video_cell")
+                || path.contains("shorts_player")
+                || path.contains("reel_metapanel")
+                || path.contains("shorts_title")
+                || path.contains("channel_bar")) {
+            lastShortsOverlaySeenMs = SystemClock.uptimeMillis();
+            return true;
+        }
         for (CharSequence prefix : startsWithFilter.filters) {
             if (path.startsWith(prefix.toString())) {
                 return isActiveForFeedContext(contextInterface);
@@ -3529,15 +3676,18 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
             return;
         }
         try {
-            if (KeywordFilterSettings.HIDE_KEYWORD_CONTENT_CHECK_SUBTITLES.get()
-                    && (host.getTextContent() != null || touchHookedBannerHosts.containsKey(host))) {
+            if (hasActiveSubtitleBanner && KeywordFilterSettings.HIDE_KEYWORD_CONTENT_CHECK_SUBTITLES.get()
+                    && (PlayerType.getCurrent().isMaximizedOrFullscreen() || !touchHookedBannerHosts.isEmpty())) {
                 attachBannerTouchHandlerIfNeeded(host);
+            }
+            if (KeywordFilterSettings.HIDE_KEYWORD_CONTENT_HIDE_AI.get() && isShortsPlayerActive()) {
+                checkVisibleShortsAiBadge(host);
             }
             boolean debugEnabled = KeywordFilterSettings.HIDE_KEYWORD_CONTENT_DEBUG.get();
             if (debugEnabled != lastDebugModeState) {
                 lastDebugModeState = debugEnabled;
                 debugMatchedTextMap.clear();
-                commentDecisionsById.clear();
+                hiddenComments.clear();
                 if (!debugEnabled && !debugOverlays.isEmpty()) {
                     Utils.runOnMainThread(EnhancedKeywordContentFilter::detachAllDebugOverlays);
                 }
@@ -3561,14 +3711,14 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         Spannable bannerSpannable = null;
         if (tc != null) {
             for (CharSequence item : tc.getTextItems()) {
-                if (item instanceof Spannable sp && item.toString().contains(SUBTITLE_BANNER_START_MARKER)) {
+                if (item instanceof Spannable sp && TextUtils.indexOf(sp, SUBTITLE_BANNER_START_MARKER) >= 0) {
                     bannerSpannable = sp;
                     break;
                 }
             }
         }
         if (bannerSpannable == null) {
-            if (touchHookedBannerHosts.remove(host) != null) {
+            if (!touchHookedBannerHosts.isEmpty() && touchHookedBannerHosts.remove(host) != null) {
                 host.setOnTouchListener(null);
             }
             return;
@@ -4005,10 +4155,8 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
         }
 
         void bind(ComponentHost host, @Nullable DebugRuleSpan span) {
-            // Ensure Android's RenderNode invokes onDrawForeground() so ViewOverlay is always drawn.
-            host.setWillNotDraw(false);
-            // Dim card children directly at RenderNode level (100% ROM-safe) while keeping overlay badge bright.
-            for (int i = 0, count = host.getChildCount(); i < count; i++) {
+                        host.setWillNotDraw(false);
+                        for (int i = 0, count = host.getChildCount(); i < count; i++) {
                 host.getChildAt(i).setAlpha(0.45f);
             }
             setBounds(0, 0, host.getWidth(), host.getHeight());
@@ -4088,15 +4236,487 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
 
     // endregion
 
+    // region Shorts & AI guard
+
+    @Nullable
+    private static String detectAiDisclosureInBuffer(@Nullable List<ProtoNode> parsedRoot, @Nullable CharSequence path,
+                                                     @Nullable String accessibility) {
+        if (path != null) {
+            String p = path.toString().toLowerCase(Locale.ROOT);
+            if (p.contains("altered_or_synthetic")
+                    || p.contains("synthetic_media")
+                    || p.contains("ai_disclosure")) {
+                return "Метка ИИ";
+            }
+        }
+        if (accessibility != null && !accessibility.isEmpty()) {
+            if (AI_DISCLOSURE_TEXT_PATTERN.matcher(accessibility).find()) {
+                return "Метка ИИ";
+            }
+        }
+        if (parsedRoot != null) {
+            try {
+                return detectAiDisclosureInTextNodes(ProtoNode.textNodes(parsedRoot));
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static String detectAiDisclosureInTextNodes(List<ProtoNode> textNodes) {
+        for (int i = 0, size = textNodes.size(); i < size; i++) {
+            String t = textNodes.get(i).getText().trim();
+            if (t.isEmpty()) continue;
+            if (AI_DISCLOSURE_TEXT_PATTERN.matcher(t).find()) {
+                return "Метка ИИ";
+            }
+            if ("Altered or synthetic".equalsIgnoreCase(t)) {
+                return "Метка ИИ";
+            }
+        }
+        return null;
+    }
+
+    private static void inspectPlayerJsonForAiAndShortsTitle(String videoId, String playerJson) {
+        try {
+            if (playerJson == null || playerJson.isEmpty()) return;
+            EnhancedKeywordContentFilter filter = instance;
+            if (filter == null) return;
+            SubtitleScanState state = subtitleScanCache.get(
+                    videoId + "|" + filter.currentRulesVersion + "|" + getSubtitleLanguageMode());
+
+            // 1. Check AI / synthetic content disclosure in /player JSON
+            if (KeywordFilterSettings.HIDE_KEYWORD_CONTENT_HIDE_AI.get()
+                    && AI_DISCLOSURE_JSON_PATTERN.matcher(playerJson).find()) {
+                aiLabeledVideoSignals.put(videoId, "Метка ИИ");
+                if (state != null) {
+                    state.aiDetectedSignal = "Метка ИИ";
+                }
+                Logger.printInfo(() -> "[KeywordFilter] AI label detected in /player JSON for " + videoId);
+            }
+
+            // 2. Check Shorts title & author from videoDetails
+            JSONObject root = new JSONObject(playerJson);
+            JSONObject vd = root.optJSONObject("videoDetails");
+            if (vd != null) {
+                String title = vd.optString("title", "").trim();
+                String author = vd.optString("author", "").trim();
+                List<KeywordRule> rules = filter.parsedRules;
+                if (!rules.isEmpty()) {
+                    List<String> texts = new ArrayList<>(2);
+                    if (!title.isEmpty()) texts.add(title);
+                    if (!author.isEmpty()) texts.add(author);
+                    for (int i = 0, size = rules.size(); i < size; i++) {
+                        List<MatchDetails> matched = rules.get(i).matchAcrossTexts(texts);
+                        if (matched != null && !matched.isEmpty()) {
+                            String word = matched.get(0).matchedWord();
+                            if (state != null) {
+                                state.titleMatchedWord = word;
+                            }
+                            recordMatchLog(Source.HOME, word, !title.isEmpty() ? title : author,
+                                    rules.get(i).displayRule, videoId,
+                                    KeywordFilterSettings.HIDE_KEYWORD_CONTENT_DEBUG.get(),
+                                    !author.isEmpty() ? author : null, null);
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "inspectPlayerJsonForAiAndShortsTitle failure", ex);
+        }
+    }
+
+    private static void onAiLabelDetected(String videoId, String signal,
+                                          @Nullable byte[] buffer, @Nullable String accessibility) {
+        boolean firstTime = (aiLabeledVideoSignals.put(videoId, signal) == null);
+        Logger.printInfo(() -> "[KeywordFilter] AI disclosure detected for " + videoId + ": " + signal);
+        EnhancedKeywordContentFilter filter = instance;
+        if (filter != null) {
+            SubtitleScanState state = subtitleScanCache.get(
+                    videoId + "|" + filter.currentRulesVersion + "|" + getSubtitleLanguageMode());
+            if (state != null) {
+                state.aiDetectedSignal = signal;
+            }
+            if (firstTime && isShortsPlayerActive() && videoId.equals(activeChipVideoId)) {
+                Utils.runOnMainThread(() -> {
+                    SubtitleScanState cur = getActiveVideoSubtitleState();
+                    if (cur != null) {
+                        handleShortsScanResult(videoId, cur);
+                    } else {
+                        SubtitleScanState tmp = new SubtitleScanState();
+                        tmp.pending = false;
+                        tmp.aiDetectedSignal = signal;
+                        handleShortsScanResult(videoId, tmp);
+                    }
+                });
+            }
+        }
+    }
+
+    private static void evaluateShortsMetadataTriggers(String videoId, List<String> texts,
+                                                       List<KeywordRule> rules, @Nullable byte[] buffer) {
+        if (texts.isEmpty() || rules.isEmpty()) return;
+        for (int i = 0, size = rules.size(); i < size; i++) {
+            List<MatchDetails> matched = rules.get(i).matchAcrossTexts(texts);
+            if (matched != null && !matched.isEmpty()) {
+                String word = matched.get(0).matchedWord();
+                EnhancedKeywordContentFilter filter = instance;
+                if (filter != null) {
+                    SubtitleScanState state = subtitleScanCache.get(
+                            videoId + "|" + filter.currentRulesVersion + "|" + getSubtitleLanguageMode());
+                    if (state != null && state.titleMatchedWord == null) {
+                        state.titleMatchedWord = word;
+                        if (isShortsPlayerActive() && videoId.equals(activeChipVideoId)) {
+                            Utils.runOnMainThread(() -> handleShortsScanResult(videoId, state));
+                        }
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    private static void handleShortsScanResult(String videoId, SubtitleScanState state) {
+        try {
+            if (!isShortsPlayerActive()) {
+                return;
+            }
+            String playingId = VideoInformation.getVideoId();
+            if (playingId.isEmpty()) playingId = VideoInformation.getStartingOrPlayingVideoId();
+            if (playingId.isEmpty() || !videoId.equals(playingId)) {
+                return;
+            }
+
+            final boolean debug = KeywordFilterSettings.HIDE_KEYWORD_CONTENT_DEBUG.get();
+            final boolean isRu = Locale.getDefault().getLanguage().equalsIgnoreCase("ru");
+
+            String aiSignal = state.aiDetectedSignal != null
+                    ? state.aiDetectedSignal
+                    : aiLabeledVideoSignals.get(videoId);
+            boolean hasAi = aiSignal != null && KeywordFilterSettings.HIDE_KEYWORD_CONTENT_HIDE_AI.get();
+            boolean hasTitleTrigger = state.titleMatchedWord != null
+                    && KeywordFilterSettings.HIDE_KEYWORD_CONTENT_SHORTS_SKIP_TITLE.get();
+            boolean hasSubtitleTrigger = !state.items.isEmpty()
+                    && KeywordFilterSettings.HIDE_KEYWORD_CONTENT_SHORTS_PAUSE_SUBTITLES.get();
+
+            if (!hasAi && !hasTitleTrigger && !hasSubtitleTrigger) {
+                return;
+            }
+
+                        List<String> parts = new ArrayList<>();
+            if (hasAi) {
+                parts.add(isRu ? "Метка ИИ" : "AI label");
+            }
+            if (hasTitleTrigger) {
+                parts.add((isRu ? "Название: " : "Title: ") + state.titleMatchedWord);
+            }
+            if (hasSubtitleTrigger) {
+                List<String> subWords = new ArrayList<>();
+                for (SubtitleMatchItem item : state.items) {
+                    String w = item.matchedWord;
+                    if (!subWords.contains(w)) {
+                        subWords.add(w);
+                        if (subWords.size() >= 3) break;
+                    }
+                }
+                parts.add((isRu ? "Субтитры: " : "Subtitles: ") + String.join(", ", subWords));
+            }
+            String bannerText = String.join(" · ", parts);
+
+            // In normal mode (non-debug): skip Short immediately on AI label or title trigger
+            if (!debug && (hasAi || hasTitleTrigger)) {
+                if (!videoId.equals(lastSkippedShortVideoId)) {
+                    lastSkippedShortVideoId = videoId;
+                    if (skipToNextShort()) {
+                        Utils.showToastShort((isRu ? "Пропущен Shorts · " : "Skipped Short · ") + bannerText);
+                        return;
+                    }
+                }
+            }
+
+            // Pause Shorts playback when subtitle triggers hit (or in debug mode / when skip unavailable)
+            if ((hasSubtitleTrigger || hasAi || hasTitleTrigger) && !videoId.equals(lastPausedShortVideoId)) {
+                lastPausedShortVideoId = videoId;
+                pauseCurrentPlayback();
+            }
+
+            showShortsAlertBanner(bannerText, hasAi, debug);
+        } catch (Exception ex) {
+            Logger.printException(() -> "handleShortsScanResult failure", ex);
+        }
+    }
+
+    private static void checkVisibleShortsAiBadge(ComponentHost host) {
+        CharSequence cd = host.getContentDescription();
+        if (cd == null || cd.length() < 6) {
+            return;
+        }
+        if (!AI_BADGE_CONTENT_DESC_PATTERN.matcher(cd).find()) {
+            return;
+        }
+                if (!host.isAttachedToWindow() || !host.isShown() || !isViewVisibleOnScreen(host)) {
+            return;
+        }
+        String playingId = VideoInformation.getVideoId();
+        if (playingId.isEmpty()) playingId = VideoInformation.getStartingOrPlayingVideoId();
+        if (playingId.isEmpty()) playingId = activeChipVideoId;
+        if (playingId == null || playingId.isEmpty()) {
+            return;
+        }
+        if (!aiLabeledVideoSignals.containsKey(playingId)) {
+            onAiLabelDetected(playingId, "Метка ИИ", null, cd.toString());
+        }
+    }
+
+    private static boolean isViewVisibleOnScreen(View view) {
+        if (view.getWidth() <= 0 || view.getHeight() <= 0) {
+            return false;
+        }
+        int[] loc = new int[2];
+        view.getLocationOnScreen(loc);
+        android.util.DisplayMetrics dm = view.getResources().getDisplayMetrics();
+        return loc[0] + view.getWidth() > 0 && loc[0] < dm.widthPixels
+                && loc[1] + view.getHeight() > 0 && loc[1] < dm.heightPixels;
+    }
+
+    private static boolean isShortsPlayerActive() {
+        if (ShortsPlayerState.isOpen()) {
+            return true;
+        }
+        if (SystemClock.uptimeMillis() - lastShortsOverlaySeenMs < 4000L) {
+            return true;
+        }
+        try {
+            Activity activity = Utils.getActivity();
+            if (activity != null && !activity.isFinishing()) {
+                int id = activity.getResources().getIdentifier(
+                        "reel_player_footer_container", "id", activity.getPackageName());
+                if (id != 0) {
+                    View v = activity.findViewById(id);
+                    if (v != null && v.isShown()) {
+                        lastShortsOverlaySeenMs = SystemClock.uptimeMillis();
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static void pauseCurrentPlayback() {
+        try {
+            String videoId = VideoInformation.getVideoId();
+            if (videoId.isEmpty()) videoId = VideoInformation.getStartingOrPlayingVideoId();
+            if (videoId.isEmpty()) videoId = activeChipVideoId;
+
+            VideoState state = VideoState.getCurrent();
+            if (state == VideoState.PAUSED || state == VideoState.ENDED) {
+                return;
+            }
+            if (state == VideoState.PLAYING) {
+                dispatchShortsCenterTapPause();
+                return;
+            }
+            if (videoId != null && !videoId.isEmpty()) {
+                pendingPauseShortVideoId = videoId;
+                final String targetId = videoId;
+                Utils.runOnMainThreadDelayed(() -> {
+                    if (!targetId.equals(pendingPauseShortVideoId)) return;
+                    if (!isShortsPlayerActive()) return;
+                    VideoState cur = VideoState.getCurrent();
+                    if (cur == VideoState.PAUSED || cur == VideoState.ENDED) {
+                        pendingPauseShortVideoId = "";
+                        return;
+                    }
+                    String nowId = VideoInformation.getVideoId();
+                    if (nowId.isEmpty()) nowId = activeChipVideoId;
+                    if (targetId.equals(nowId)) {
+                        pendingPauseShortVideoId = "";
+                        dispatchShortsCenterTapPause();
+                    }
+                }, 650);
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "pauseCurrentPlayback failure", ex);
+        }
+    }
+
+    private static void dispatchShortsCenterTapPause() {
+        try {
+            if (!isShortsPlayerActive()) return;
+            VideoState cur = VideoState.getCurrent();
+            if (cur == VideoState.PAUSED || cur == VideoState.ENDED) return;
+
+            Activity activity = Utils.getActivity();
+            if (activity != null && !activity.isFinishing() && activity.getWindow() != null) {
+                View decor = activity.getWindow().getDecorView();
+                int w = decor.getWidth();
+                int h = decor.getHeight();
+                if (w > 0 && h > 0) {
+                    float tapX = w * 0.50f;
+                    float tapY = h * 0.36f;
+                    long downTime = SystemClock.uptimeMillis();
+                    MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, tapX, tapY, 0);
+                    MotionEvent up = MotionEvent.obtain(downTime, downTime + 40, MotionEvent.ACTION_UP, tapX, tapY, 0);
+                    try {
+                        decor.dispatchTouchEvent(down);
+                        decor.dispatchTouchEvent(up);
+                    } finally {
+                        down.recycle();
+                        up.recycle();
+                    }
+                    return;
+                }
+            }
+            Context ctx = Utils.getContext();
+            if (ctx != null) {
+                AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                if (am != null) {
+                    final long now = SystemClock.uptimeMillis();
+                    am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+                    am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PAUSE, 0));
+                }
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "dispatchShortsCenterTapPause failure", ex);
+        }
+    }
+
+    private static boolean skipToNextShort() {
+        try {
+            Object controller = shortsSequenceControllerRef.get();
+            if (controller != null) {
+                Method skipMethod = controller.getClass().getMethod("patch_skipToNextShort");
+                skipMethod.invoke(controller);
+                return true;
+            }
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "patch_skipToNextShort unavailable, using swipe fallback", ex);
+        }
+        return dispatchShortsSwipeNext();
+    }
+
+    private static boolean dispatchShortsSwipeNext() {
+        try {
+            Activity activity = Utils.getActivity();
+            if (activity == null || activity.isFinishing() || activity.getWindow() == null) {
+                return false;
+            }
+            View decor = activity.getWindow().getDecorView();
+            int w = decor.getWidth();
+            int h = decor.getHeight();
+            if (w <= 0 || h <= 0) return false;
+
+            float x = w * 0.50f;
+            float startY = h * 0.72f;
+            float endY = h * 0.22f;
+            long downTime = SystemClock.uptimeMillis();
+            MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, x, startY, 0);
+            decor.dispatchTouchEvent(down);
+            down.recycle();
+
+            final int steps = 6;
+            for (int i = 1; i <= steps; i++) {
+                float frac = i / (float) steps;
+                float y = startY + (endY - startY) * frac;
+                long t = downTime + i * 18L;
+                MotionEvent move = MotionEvent.obtain(downTime, t, MotionEvent.ACTION_MOVE, x, y, 0);
+                decor.dispatchTouchEvent(move);
+                move.recycle();
+            }
+            MotionEvent up = MotionEvent.obtain(downTime, downTime + (steps + 1) * 18L, MotionEvent.ACTION_UP, x, endY, 0);
+            decor.dispatchTouchEvent(up);
+            up.recycle();
+            return true;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "dispatchShortsSwipeNext failure", ex);
+            return false;
+        }
+    }
+
+    private static void showShortsAlertBanner(String message, boolean isAi, boolean debug) {
+        try {
+            dismissShortsAlertBanner();
+            Activity activity = Utils.getActivity();
+            if (activity == null || activity.isFinishing()) return;
+            ViewGroup content = activity.findViewById(android.R.id.content);
+            if (content == null) return;
+
+            LinearLayout banner = new LinearLayout(activity);
+            banner.setTag(SHORTS_BANNER_TAG);
+            banner.setOrientation(LinearLayout.HORIZONTAL);
+            banner.setGravity(Gravity.CENTER_VERTICAL);
+            banner.setPadding(Dim.dp12, Dim.dp6, Dim.dp12, Dim.dp6);
+
+                        GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(Dim.dp(999));
+            bg.setColor(0x7A000000);
+            bg.setStroke(Math.max(1, Dim.dp(1) / 2), 0x24FFFFFF);
+            banner.setBackground(bg);
+
+            ImageView iconView = new ImageView(activity);
+            iconView.setImageDrawable(new VectorSubtitlesIconDrawable(0xE6FFFFFF));
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(Dim.dp(14), Dim.dp(14));
+            iconLp.setMarginEnd(Dim.dp6);
+            banner.addView(iconView, iconLp);
+
+            TextView textView = new TextView(activity);
+            textView.setText(message);
+            textView.setTextColor(0xF2FFFFFF);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            textView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            textView.setSingleLine(true);
+            textView.setEllipsize(TextUtils.TruncateAt.END);
+            textView.setIncludeFontPadding(false);
+            banner.addView(textView, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            banner.setClickable(true);
+            banner.setOnClickListener(v -> dismissShortsAlertBanner());
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Dim.dp(28),
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL
+            );
+            lp.topMargin = Dim.dp(58);
+            lp.leftMargin = Dim.dp16;
+            lp.rightMargin = Dim.dp16;
+            content.addView(banner, lp);
+            activeShortsBannerRef = new WeakReference<>(banner);
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "showShortsAlertBanner failure", ex);
+        }
+    }
+
+    private static void dismissShortsAlertBanner() {
+        try {
+            View old = activeShortsBannerRef.get();
+            if (old != null && old.getParent() instanceof ViewGroup parent) {
+                parent.removeView(old);
+            }
+            activeShortsBannerRef = new WeakReference<>(null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    // endregion
+
     @Override
     protected void onBroadFilterDetected(@Nullable String matched) {
         Utils.showSnackbarLong(str("morphe_hide_keyword_toast_invalid_broad", matched));
     }
 
     private void recordHide(Source source, @Nullable String extractedVideoId, @Nullable String fallbackText) {
-        String videoId = source == Source.COMMENTS
-                ? (VideoInformation.getVideoId().isEmpty() ? null : VideoInformation.getVideoId())
-                : extractedVideoId;
+        String videoId = extractedVideoId;
+        if (source == Source.COMMENTS && (videoId == null || videoId.isEmpty())) {
+            String active = VideoInformation.getVideoId();
+            videoId = active.isEmpty() ? null : active;
+        }
         if (videoId == null || videoId.isEmpty()) {
             if (fallbackText == null || fallbackText.isEmpty()) return;
             videoId = "h_" + Integer.toHexString(fallbackText.hashCode());
@@ -4109,7 +4729,7 @@ public final class EnhancedKeywordContentFilter extends EnhancedBufferPhraseFilt
     }
 
     private Source detectSource(StringFilterGroup matchedGroup, ContextInterface contextInterface) {
-        if (matchedGroup == commentsFilter || matchedGroup == commentRepliesFilter) return Source.COMMENTS;
+        if (matchedGroup == commentsFilter) return Source.COMMENTS;
         if (PlayerType.getCurrent().isMaximizedOrFullscreen()) return Source.HOME;
         if (NavigationBar.isSearchBarActive()) return Source.SEARCH;
         NavigationBar.NavigationButton nav = NavigationBar.NavigationButton.getSelectedNavigationButton(contextInterface);

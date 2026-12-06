@@ -1,3 +1,10 @@
+/*
+ * Copyright 2026 IMXEren.
+ * https://gitlab.com/IMXEren/mix-patches
+ *
+ * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
+ */
+
 package app.mix.native
 
 /**
@@ -48,9 +55,6 @@ open class NativeFingerprint(
                     constants != null || custom != null
         ) { "At least one field must be set" }
     }
-
-    /** Retained for source compatibility. Fingerprint matches are context-local and are not cached. */
-    fun clearMatch() = Unit
 
     /**
      * Resolves this fingerprint against every library in the context.
@@ -165,7 +169,6 @@ open class NativeFingerprint(
             for (function in candidates) {
                 val match = matchOrNull(context, function) ?: continue
                 result += match
-                clearMatch()
             }
         }
         return result.ifEmpty { null }
@@ -183,14 +186,6 @@ open class NativeFingerprint(
     @Suppress("unused")
     fun matchAll(context: NativeLibPatchContext) =
         matchAllOrNull(context) ?: throw NativePatchException("Failed to match any function: $this")
-
-    /** The matched function, or null. */
-    @Suppress("unused")
-    fun originalFunctionOrNull(context: NativeLibPatchContext): NativeFunction? = matchOrNull(context)?.function
-
-    /** The matched function. */
-    @Suppress("unused")
-    fun originalFunction(context: NativeLibPatchContext): NativeFunction = match(context).function
 
     private fun matchStrings(function: NativeFunction): List<NativeMatch.StringMatch>? {
         val stringsLocal = strings ?: return null

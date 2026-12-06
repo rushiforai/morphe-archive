@@ -149,6 +149,8 @@
     s.setProperty('--ovx-outline', cssColor(R.outline));
     s.setProperty('--ovx-primary-container', cssColor(R.primaryContainer));
     s.setProperty('--ovx-on-primary-container', cssColor(R.onPrimaryContainer));
+    s.setProperty('--ovx-secondary-container', cssColor(R.secondaryContainer));
+    s.setProperty('--ovx-on-secondary-container', cssColor(R.onSecondaryContainer));
   }
 
   // --- colour helpers ------------------------------------------------------
@@ -280,6 +282,7 @@
   // The three places an icon can live, each with its own Material 3 role. The navigation
   // bar's selected item is an indicator (secondary container) with its icon on it
   // (on-secondary container), which is what the vendor's cyan bar and tint stand in for.
+  // The tab row itself is not painted from here; see isTabRowItem().
   function chromeRole(el) {
     for (var p = el.parentNode; p && p.nodeType === 1; p = p.parentNode) {
       if (p.id === 'divFooter') {
@@ -294,6 +297,27 @@
       }
     }
     return { color: R.onSurfaceVariant, css: MUTED, indicator: LINK };
+  }
+
+  // The tab row recolours itself: the vendor moves a class (divMenuItemSelected) on the
+  // item and that one class paints the cell, the rule under it and the icon mask. An
+  // inline colour written by this script outranks the vendor's class rule and cannot be
+  // taken back, so the colour would stay on the tab after the selection moved to
+  // another one. Those elements are left to the tab row rules in dark.css, which follow
+  // the class the vendor keeps current. The notification badge is not a state colour and
+  // keeps the normal pass.
+  function isTabRowItem(el) {
+    var doc = el.ownerDocument || document;
+    var footer = doc.getElementById('divFooter');
+    if (!footer || !footer.contains(el)) return false;
+    for (var p = el; p && p !== footer; p = p.parentNode) {
+      if (p.nodeType !== 1 || !p.classList) continue;
+      if (p.classList.contains('pastille')) return false;
+      if (p.classList.contains('divMenuItem') || p.classList.contains('divMenuItemIcone')) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // A gradient is a light surface when every visible colour stop is light.
@@ -645,6 +669,7 @@
   function paintElement(el, view) {
     var tag = el.tagName ? el.tagName.toUpperCase() : '';
     if (SKIP_TAGS[tag]) return 0;
+    if (isTabRowItem(el)) return 0;
 
     var cs;
     try {

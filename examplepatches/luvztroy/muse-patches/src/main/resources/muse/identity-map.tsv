@@ -7,3 +7,5 @@ com.facebook.aura.androidx-startup	com.facebook.aura.mcdebug.androidx-startup
 com.facebook.aura.firebaseinitprovider	com.facebook.aura.mcdebug.firebaseinitprovider
 com.facebook.aura.provider.AccessLibraryContentProvider	com.facebook.aura.mcdebug.provider.AccessLibraryContentProvider
 com.facebook.aura.provider.phoneid	com.facebook.aura.mcdebug.provider.phoneid
+com.facebook.aura.avatars	com.facebook.aura.mcdebug.avatars
+com.facebook.aura.permission.PARTNER_ACCESS	com.facebook.aura.mcdebug.permission.PARTNER_ACCESS

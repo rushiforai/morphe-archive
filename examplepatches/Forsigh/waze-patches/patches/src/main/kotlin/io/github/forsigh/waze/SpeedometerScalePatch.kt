@@ -2,6 +2,7 @@ package io.github.forsigh.waze
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
@@ -163,8 +164,14 @@ val speedometerScalePatch = bytecodePatch(
             println("speedometerScalePatch: both at stock size, always-on = ${if (always == true) "on" else "off"}")
             return@execute
         }
-        method.implementation
+        val body = method.implementation
             ?: error("speedometerScalePatch: speedometer update method found but has no body")
+        // scaleBlock owns v0-v2 on top of the receiver; below that the injected writes land in
+        // registers the method does not have.
+        if (body.registerCount < 4) throw PatchException(
+            "speedometerScalePatch: ${method.name} has only ${body.registerCount} registers, the " +
+                "scale block needs at least 4 - refusing to emit code that would not verify"
+        )
         method.addInstructions(0, scaleBlock(dialScale, signScale, method.definingClass))
         println("speedometerScalePatch: dial ${dialScale}x, sign ${signScale}x")
     }

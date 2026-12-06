@@ -289,6 +289,8 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     void setBackdropLuminance(float luminance) {
+        // The same picture sampled again: nothing to redraw (a redraw would sample again).
+        if (Math.abs(backdropLuminance - luminance) < 0.002f) return;
         backdropLuminance = luminance;
         invalidateSelf();
     }

@@ -1,11 +1,11 @@
 include:
   - project: renovate-bot/renovate-runner
-    ref: v26.1.0
+    ref: v27.0.0
     file: /templates/renovate.gitlab-ci.yml
 
 variables:
   # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
-  CI_RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:44.141.0-full@sha256:c3cdf31b799385dbd3e0a7fa8f16e970d8ade775517b1e1d13bab21096b8b7f8
+  CI_RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.15.3-full@sha256:e0f745a4a2d14a4c0c358545637dd95c45f96e76dc54f9222abca17bbf7a5491
 
 renovate:
   stage: automate

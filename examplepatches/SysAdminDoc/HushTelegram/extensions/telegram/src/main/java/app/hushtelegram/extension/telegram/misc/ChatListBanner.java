@@ -33,6 +33,9 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  * title is light, picked from the title's color as the bar draws, so a theme change keeps the title
  * and icons readable. A picture gets a veil of the same kind over it. The picture is kept by
  * {@link SavedPicture} and decoded off the main thread at the bar's size.
+ *
+ * <p>The banner can be see-through and its picture zoomed in (#116). A see-through banner waits until
+ * just before the bar's children draw, so Telegram's own fill or blur is there to show through it.
  */
 public final class ChatListBanner {
     private ChatListBanner() {}
@@ -64,6 +67,13 @@ public final class ChatListBanner {
 
     /** How much of a veil lies over a picture, out of 255: white under a dark title, black under a light one. */
     static final int VEIL = 0x99;
+
+    /** A banner at full opacity, and a picture at the size that just fills the bar, in percent. */
+    public static final int FULL = 100;
+    /** The opacities the Banner opacity row offers, in percent, most opaque first. */
+    public static final int[] OPACITIES = {100, 80, 60, 40, 20};
+    /** The zooms the Banner picture zoom row offers, in percent of the size that just fills the bar. */
+    public static final int[] ZOOMS = {100, 125, 150, 175, 200};
 
     /** What a saved choice paints. */
     enum Kind { NONE, GRADIENT, PICTURE }
@@ -115,11 +125,45 @@ public final class ChatListBanner {
         return NONE.equals(value) || PICTURE.equals(value) || gradient(value) >= 0;
     }
 
+    /** Whether [percent] is one of {@link #OPACITIES}, the only opacities its row saves. */
+    public static boolean opacityOffered(int percent) {
+        return offered(OPACITIES, percent);
+    }
+
+    /** Whether [percent] is one of {@link #ZOOMS}, the only zooms its row saves. */
+    public static boolean zoomOffered(int percent) {
+        return offered(ZOOMS, percent);
+    }
+
+    private static boolean offered(int[] choices, int percent) {
+        for (int choice : choices) if (choice == percent) return true;
+        return false;
+    }
+
     /** The saved choice, or none while settings aren't read yet or HushTelegram is paused. */
     static String chosen() {
         if (!Utils.settingsReady()) return NONE;
         String saved = Settings.CHAT_LIST_BANNER.get();
         return saved == null ? NONE : saved;
+    }
+
+    /** The saved opacity, or full while settings aren't read yet or for one its row never saves. */
+    static int opacity() {
+        if (!Utils.settingsReady()) return FULL;
+        Integer saved = Settings.CHAT_LIST_BANNER_OPACITY.get();
+        return saved != null && opacityOffered(saved) ? saved : FULL;
+    }
+
+    /** The saved zoom, or none while settings aren't read yet or for one its row never saves. */
+    static int zoom() {
+        if (!Utils.settingsReady()) return FULL;
+        Integer saved = Settings.CHAT_LIST_BANNER_ZOOM.get();
+        return saved != null && zoomOffered(saved) ? saved : FULL;
+    }
+
+    /** [percent] opacity out of 255, as a paint's alpha takes it. */
+    static int alpha(int percent) {
+        return Math.round(Math.max(0, Math.min(FULL, percent)) * 255f / FULL);
     }
 
     /** The two colors of gradient [index], light under a dark title and deep under a light one. */
@@ -170,6 +214,7 @@ public final class ChatListBanner {
     /**
      * Called first as a top bar draws, before its own fill and blur. The chat list's bar with a
      * banner chosen gets it painted; every other bar, and the chat list's with none, is left alone.
+     * A see-through banner is left to {@link #over}, so the blur this draw asks about still paints.
      */
     public static void draw(View bar, Canvas canvas) {
         if (bar == null || canvas == null) return;
@@ -177,17 +222,41 @@ public final class ChatListBanner {
             if (holiday(bar) == 0) return;
             HookStatus.invoked(FamilyNames.HOLIDAY_LOOK);
             BARS.put(bar, Boolean.TRUE);
-            boolean drew = paint(bar, canvas, chosen());
+            if (opacity() < FULL) {
+                DREW.remove(bar);
+                return;
+            }
+            boolean drew = paint(bar, canvas, chosen(), FULL);
             if (drew) DREW.put(bar, Boolean.TRUE);
             else DREW.remove(bar);
-            if (drew != shown) {
-                shown = drew;
-                HookStatus.counted(FamilyNames.HOLIDAY_LOOK, drew ? "chat list banner shown" : "chat list banner cleared");
-            }
+            counted(drew);
         } catch (Throwable failure) {
             DREW.remove(bar);
             HookStatus.threw(FamilyNames.HOLIDAY_LOOK, "chat list banner", failure);
         }
+    }
+
+    /**
+     * Called just before a top bar draws its children, after its own fill and blur. A see-through
+     * banner on the chat list's bar is painted here, over whatever Telegram painted; a banner at full
+     * opacity was already painted by {@link #draw} and every other bar is left alone.
+     */
+    public static void over(View bar, Canvas canvas) {
+        if (bar == null || canvas == null) return;
+        try {
+            int opacity = opacity();
+            if (opacity >= FULL || holiday(bar) == 0) return;
+            counted(paint(bar, canvas, chosen(), opacity));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HOLIDAY_LOOK, "chat list banner over the blur", failure);
+        }
+    }
+
+    /** Notes once each time the banner starts or stops showing. */
+    private static void counted(boolean drew) {
+        if (drew == shown) return;
+        shown = drew;
+        HookStatus.counted(FamilyNames.HOLIDAY_LOOK, drew ? "chat list banner shown" : "chat list banner cleared");
     }
 
     /**
@@ -204,8 +273,8 @@ public final class ChatListBanner {
         }
     }
 
-    /** Paints [saved]'s banner over [bar]. False when there's nothing to paint yet. */
-    static boolean paint(View bar, Canvas canvas, String saved) {
+    /** Paints [saved]'s banner over [bar] at [opacity] percent. False when there's nothing to paint yet. */
+    static boolean paint(View bar, Canvas canvas, String saved, int opacity) {
         int width = bar.getWidth(), height = bar.getHeight();
         if (width <= 0 || height <= 0) return false;
         Context context = bar.getContext();
@@ -213,24 +282,36 @@ public final class ChatListBanner {
         if (kind == Kind.NONE) return false;
         boolean light = lightTitle(titleColor(bar));
         AREA.set(0, 0, width, height);
-        if (kind == Kind.GRADIENT) {
-            int[] pair = colors(gradient(saved), light);
-            if (shader == null || shaderWidth != width || shaderStart != pair[0] || shaderEnd != pair[1]) {
-                shader = new LinearGradient(0, 0, width, 0, pair[0], pair[1], Shader.TileMode.CLAMP);
-                shaderWidth = width;
-                shaderStart = pair[0];
-                shaderEnd = pair[1];
-            }
-            FILL.setShader(shader);
-            canvas.drawRect(AREA, FILL);
-            return true;
+        Bitmap bitmap = null;
+        int zoom = FULL;
+        if (kind == Kind.PICTURE) {
+            // Decoded at the zoomed size, so a picture zoomed in stays sharp. Until the copy at this size
+            // lands the last one is drawn zoomed, and with none yet Telegram's own fill shows.
+            zoom = zoom();
+            bitmap = SHOWN.bitmap(context, width * zoom / FULL, decodeHeight(height) * zoom / FULL);
+            if (bitmap == null) return false;
         }
-        // Until the copy at this size lands, Telegram's own fill shows.
-        Bitmap bitmap = SHOWN.bitmap(context, width, decodeHeight(height));
-        if (bitmap == null) return false;
-        SavedPicture.drawFilling(canvas, bitmap, AREA, PICTURE_PAINT);
-        VEIL_PAINT.setColor(veil(light));
-        canvas.drawRect(AREA, VEIL_PAINT);
+        // A see-through banner goes on a layer of its own, so a picture and its veil fade as one.
+        int layer = opacity < FULL ? canvas.saveLayerAlpha(0, 0, width, height, alpha(opacity)) : -1;
+        try {
+            if (kind == Kind.GRADIENT) {
+                int[] pair = colors(gradient(saved), light);
+                if (shader == null || shaderWidth != width || shaderStart != pair[0] || shaderEnd != pair[1]) {
+                    shader = new LinearGradient(0, 0, width, 0, pair[0], pair[1], Shader.TileMode.CLAMP);
+                    shaderWidth = width;
+                    shaderStart = pair[0];
+                    shaderEnd = pair[1];
+                }
+                FILL.setShader(shader);
+                canvas.drawRect(AREA, FILL);
+            } else {
+                SavedPicture.drawFilling(canvas, bitmap, AREA, PICTURE_PAINT, zoom / (float) FULL);
+                VEIL_PAINT.setColor(veil(light));
+                canvas.drawRect(AREA, VEIL_PAINT);
+            }
+        } finally {
+            if (layer >= 0) canvas.restoreToCount(layer);
+        }
         return true;
     }
 
@@ -244,8 +325,11 @@ public final class ChatListBanner {
         }
     }
 
-    /** Asks every chat list bar to draw again, for when the picture's copy lands. Main thread only. */
-    static void redraw() {
+    /**
+     * Asks every chat list bar to draw again: for when the picture's copy lands, and for a new opacity
+     * or zoom, which the next draw picks up without letting go of the copy. Main thread only.
+     */
+    public static void redraw() {
         try {
             for (View bar : new ArrayList<>(BARS.keySet())) {
                 if (bar != null) bar.invalidate();

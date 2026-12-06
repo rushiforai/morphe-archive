@@ -1,9 +1,10 @@
 package app.morphe.patches.all.icon
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 
 @Suppress("unused")
-val hideAppIconPatch = resourcePatch(
+val hideAppIconPatch = patch(
     name = "Hide app icon",
     description = "Hides the app from the launcher.",
     default = false,

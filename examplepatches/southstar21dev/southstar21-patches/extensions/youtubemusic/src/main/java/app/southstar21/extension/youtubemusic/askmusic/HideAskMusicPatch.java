@@ -122,7 +122,6 @@ public final class HideAskMusicPatch {
             if (!Settings.hideAskMusic()) return false;
             changed = false;
             hideAll(activity.getWindow().getDecorView());
-            hideTopBarButton(activity);
             return changed;
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Hide Ask Music", t);
@@ -137,10 +136,22 @@ public final class HideAskMusicPatch {
      * Every view with one of the ids, in one walk: YouTube Music keeps copies of some (the
      * player's, for videos). Lists are skipped: none of the buttons is in one, and a list lays
      * itself out on every frame it scrolls.
+     * <p>
+     * The top bars' Ask Music button is a menu item whose image carries Ask Music's label. Every
+     * page has a top bar of its own (Home's, Library's, a playlist's), and YouTube Music keeps
+     * the pages it left in the hierarchy, so each one found in the walk is checked.
      */
     private static void hideAll(View view) {
         int viewId = view.getId();
         if (viewId != View.NO_ID) {
+            if (viewId == topBarImageId) {
+                // The whole menu item (the image's parent), so the bar closes the gap.
+                if (!TextUtils.isEmpty(label) && label.contentEquals(String.valueOf(view.getContentDescription()))
+                        && view.getParent() instanceof ViewGroup) {
+                    hide((View) view.getParent());
+                }
+                return;
+            }
             for (int id : ids) {
                 if (id == viewId) {
                     hide(view);
@@ -152,28 +163,6 @@ public final class HideAskMusicPatch {
         if (view instanceof ViewGroup && !view.getClass().getName().endsWith("RecyclerView")) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) hideAll(group.getChildAt(i));
-        }
-    }
-
-    /** The top bar's Ask Music button: the menu item whose image carries Ask Music's label. */
-    private static void hideTopBarButton(Activity activity) {
-        if (topBarImageId == 0 || TextUtils.isEmpty(label)) return;
-        int toolbarId = id(activity.getResources(), activity, "toolbar", "id");
-        View toolbar = toolbarId == 0 ? null : activity.findViewById(toolbarId);
-        if (!(toolbar instanceof ViewGroup)) return;
-        findLabelled((ViewGroup) toolbar, 0);
-    }
-
-    private static void findLabelled(ViewGroup group, int depth) {
-        if (depth > 4) return;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            if (child.getId() == topBarImageId && label.contentEquals(String.valueOf(child.getContentDescription()))) {
-                // The whole menu item (the image's parent), so the bar closes the gap.
-                hide(group);
-                return;
-            }
-            if (child instanceof ViewGroup) findLabelled((ViewGroup) child, depth + 1);
         }
     }
 

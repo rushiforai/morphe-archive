@@ -10,7 +10,8 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 /**
- * Patches → Keyboard: live toggle to hide/restore Rambler Bangla's app drawer launcher icon.
+ * Patches → System &amp; Preferences: live toggle to hide/restore Rambler Bangla's app drawer
+ * launcher icon.
  */
 public final class GboardLauncherIconSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
@@ -42,7 +43,7 @@ public final class GboardLauncherIconSettingsFeature
 
     @Override
     public String getRootSectionKey() {
-        return GboardPatchesSettingsContract.ROOT_SECTION_KEYBOARD;
+        return GboardPatchesSettingsContract.ROOT_SECTION_SYSTEM;
     }
 
     @Override
@@ -87,7 +88,7 @@ public final class GboardLauncherIconSettingsFeature
                                                             : R.string.gboard_patches_launcher_icon_toast_shown)
                                                     : R.string.gboard_patches_launcher_icon_toast_failed));
                                     GboardPatchesSettingsContract.refresh(host);
-                                })))));
+                                }).setMasterToggle(true)))));
     }
 
     private String text(int resId) {

@@ -73,9 +73,14 @@ final class M3NavigationViews {
             tintPaint.setStyle(Paint.Style.FILL);
         }
 
-        void updateTint(int colorWithAlpha) {
-            tintPaint.setColor(colorWithAlpha);
-            invalidate();
+        void updateTint(int colorWithAlpha, boolean blurUpdated) {
+            boolean colorChanged = tintPaint.getColor() != colorWithAlpha;
+            if (colorChanged) {
+                tintPaint.setColor(colorWithAlpha);
+            }
+            if (colorChanged || blurUpdated) {
+                invalidate();
+            }
         }
 
         @Override
@@ -94,6 +99,8 @@ final class M3NavigationViews {
                             overlayLoc[0] - selfLoc[0],
                             (overlayLoc[1] + M3NavigationFilter.sharedBlurTopY) - selfLoc[1]
                     );
+                    float s = M3NavigationFilter.BLUR_DOWNSCALE;
+                    canvas.scale(s, s);
                     canvas.drawRenderNode(M3NavigationFilter.sharedBackdropBlurNode);
                     canvas.restoreToCount(save);
                 }
@@ -129,13 +136,26 @@ final class M3NavigationViews {
         }
 
         void update(float trackProgress, boolean isPlaying, int color) {
-            this.progress = Math.max(0f, Math.min(1f, trackProgress));
+            float clamped = Math.max(0f, Math.min(1f, trackProgress));
+            float nextAmp = this.ampFraction + ((isPlaying ? 1f : 0f) - this.ampFraction) * 0.22f;
+            if (Math.abs(nextAmp - (isPlaying ? 1f : 0f)) < 0.005f) {
+                nextAmp = isPlaying ? 1f : 0f;
+            }
+            boolean changed = Math.abs(clamped - this.progress) > 0.0005f
+                    || this.playing != isPlaying
+                    || Math.abs(nextAmp - this.ampFraction) > 0.001f
+                    || activePaint.getColor() != color;
+            this.progress = clamped;
             this.playing = isPlaying;
-            this.ampFraction += ((isPlaying ? 1f : 0f) - ampFraction) * 0.22f;
-            activePaint.setColor(color);
-            thumbPaint.setColor(color);
-            inactivePaint.setColor(M3NavigationFilter.withAlpha(color, 77));
-            invalidate();
+            this.ampFraction = nextAmp;
+            if (activePaint.getColor() != color) {
+                activePaint.setColor(color);
+                thumbPaint.setColor(color);
+                inactivePaint.setColor(M3NavigationFilter.withAlpha(color, 77));
+            }
+            if (changed) {
+                invalidate();
+            }
         }
 
         @Override
@@ -227,6 +247,17 @@ final class M3NavigationViews {
         @Nullable private Drawable searchIconDrawable;
         @Nullable private Drawable libIconDrawable;
         @Nullable private Drawable libActionIconDrawable;
+        @Nullable private Drawable cachedHomeIconSrc;
+        @Nullable private Drawable cachedSearchIconSrc;
+        @Nullable private Drawable cachedLibIconSrc;
+        @Nullable private Drawable cachedLibActionIconSrc;
+        private int cachedHomeIconTint = 0;
+        private int cachedSearchIconTint = 0;
+        private int cachedLibIconTint = 0;
+        private int cachedLibActionIconTint = 0;
+        private int lastContainerPaintColor = 0;
+        private int lastActiveContainerPaintColor = 0;
+        private int lastSearchContainerPaintColor = 0;
 
         private final int touchSlop;
         private float downX, downY;
@@ -317,30 +348,83 @@ final class M3NavigationViews {
                 float libL, float libT, float libR, float libB,
                 float searchL, float searchT, float searchR, float searchB,
                 float bAlpha,
-                float sAlpha
+                float sAlpha,
+                boolean blurUpdated
         ) {
+            String nextTitle = TextUtils.isEmpty(lastTitle) ? M3NavigationFilter.DEFAULT_FALLBACK_TITLE : lastTitle;
+            String nextArtist = (lastArtist != null) ? lastArtist : "";
+
+            boolean changed = blurUpdated
+                    || Math.abs(this.barAlpha - bAlpha) > 0.002f
+                    || Math.abs(this.searchAlpha - sAlpha) > 0.002f
+                    || this.nativeMiniVisible != isNativeMiniVisible
+                    || !TextUtils.equals(this.fallbackTitle, nextTitle)
+                    || !TextUtils.equals(this.fallbackArtist, nextArtist)
+                    || this.useLibraryActionInRightSlot != useLibAction
+                    || this.isMinimizedState != isMinimized
+                    || this.homeSelected != isHomeSelected
+                    || this.searchSelected != isSearchSelected
+                    || this.libSelected != isLibSelected
+                    || rectChanged(homeRect, homeL, homeT, homeR, homeB)
+                    || rectChanged(miniRect, miniL, miniT, miniR, miniB)
+                    || rectChanged(libRect, libL, libT, libR, libB)
+                    || rectChanged(searchRect, searchL, searchT, searchR, searchB)
+                    || containerPaint.getColor() != lastContainerPaintColor
+                    || activeContainerPaint.getColor() != lastActiveContainerPaintColor
+                    || searchContainerPaint.getColor() != lastSearchContainerPaintColor;
+
             this.barAlpha = bAlpha;
             this.searchAlpha = sAlpha;
             this.nativeMiniVisible = isNativeMiniVisible;
-            this.fallbackTitle = TextUtils.isEmpty(lastTitle) ? M3NavigationFilter.DEFAULT_FALLBACK_TITLE : lastTitle;
-            this.fallbackArtist = (lastArtist != null) ? lastArtist : "";
+            this.fallbackTitle = nextTitle;
+            this.fallbackArtist = nextArtist;
             this.useLibraryActionInRightSlot = useLibAction;
             this.isMinimizedState = isMinimized;
             this.homeSelected = isHomeSelected;
             this.searchSelected = isSearchSelected;
             this.libSelected = isLibSelected;
+            lastContainerPaintColor = containerPaint.getColor();
+            lastActiveContainerPaintColor = activeContainerPaint.getColor();
+            lastSearchContainerPaintColor = searchContainerPaint.getColor();
 
             int searchIconTint = M3NavigationFilter.prefInvertSearch ? currentContainerColor : currentContentColor;
-            homeIconDrawable = cloneAndTint(homeIcon, currentContentColor);
-            searchIconDrawable = cloneAndTint(searchIcon, searchIconTint);
-            libIconDrawable = cloneAndTint(libIcon, currentContentColor);
-            libActionIconDrawable = cloneAndTint(libActionIcon, currentContentColor);
+            if (homeIcon != cachedHomeIconSrc || currentContentColor != cachedHomeIconTint) {
+                cachedHomeIconSrc = homeIcon;
+                cachedHomeIconTint = currentContentColor;
+                homeIconDrawable = cloneAndTint(homeIcon, currentContentColor);
+                changed = true;
+            }
+            if (searchIcon != cachedSearchIconSrc || searchIconTint != cachedSearchIconTint) {
+                cachedSearchIconSrc = searchIcon;
+                cachedSearchIconTint = searchIconTint;
+                searchIconDrawable = cloneAndTint(searchIcon, searchIconTint);
+                changed = true;
+            }
+            if (libIcon != cachedLibIconSrc || currentContentColor != cachedLibIconTint) {
+                cachedLibIconSrc = libIcon;
+                cachedLibIconTint = currentContentColor;
+                libIconDrawable = cloneAndTint(libIcon, currentContentColor);
+                changed = true;
+            }
+            if (libActionIcon != cachedLibActionIconSrc || currentContentColor != cachedLibActionIconTint) {
+                cachedLibActionIconSrc = libActionIcon;
+                cachedLibActionIconTint = currentContentColor;
+                libActionIconDrawable = cloneAndTint(libActionIcon, currentContentColor);
+                changed = true;
+            }
 
             homeRect.set(homeL, homeT, homeR, homeB);
             miniRect.set(miniL, miniT, miniR, miniB);
             libRect.set(libL, libT, libR, libB);
             searchRect.set(searchL, searchT, searchR, searchB);
-            invalidate();
+            if (changed) {
+                invalidate();
+            }
+        }
+
+        private static boolean rectChanged(RectF r, float l, float t, float ri, float b) {
+            return Math.abs(r.left - l) > 0.5f || Math.abs(r.top - t) > 0.5f
+                    || Math.abs(r.right - ri) > 0.5f || Math.abs(r.bottom - b) > 0.5f;
         }
 
         @Nullable
@@ -395,8 +479,7 @@ final class M3NavigationViews {
                             View tab = M3NavigationFilter.homeTabRef.get();
                             if (tab != null) tab.performClick();
                         } else if (target == TARGET_SEARCH) {
-                            View tab = M3NavigationFilter.searchTabRef.get();
-                            if (tab != null) tab.performClick();
+                            M3NavigationFilter.triggerNativeSearchClick(getRootView());
                         } else if (target == TARGET_LIBRARY) {
                             View fab = M3NavigationFilter.activeLibraryActionFabRef.get();
                             if (useLibraryActionInRightSlot && fab != null) fab.performClick();
@@ -500,6 +583,8 @@ final class M3NavigationViews {
             int save = canvas.save();
             canvas.clipPath(clipTarget);
             canvas.translate(0, M3NavigationFilter.sharedBlurTopY);
+            float s = M3NavigationFilter.BLUR_DOWNSCALE;
+            canvas.scale(s, s);
             canvas.drawRenderNode(blurNode);
             canvas.restoreToCount(save);
         }
@@ -580,6 +665,9 @@ final class M3NavigationViews {
                         float dy = anchorY - event.getRawY();
                         float dx = event.getRawX() - anchorX;
                         long now = SystemClock.uptimeMillis();
+                        if (Math.abs(dy) >= scrollTriggerPx * 0.35f && Math.abs(dy) > Math.abs(dx)) {
+                            M3NavigationFilter.lastScrollActivityMs = now;
+                        }
                         if (Math.abs(dy) >= scrollTriggerPx && Math.abs(dy) > Math.abs(dx) * 1.25f) {
                             if (now - M3NavigationFilter.lastScrollToggleTimeMs >= M3NavigationFilter.SCROLL_COOLDOWN_MS) {
                                 if (dy > 0 && !M3NavigationFilter.isScrollHidden) {

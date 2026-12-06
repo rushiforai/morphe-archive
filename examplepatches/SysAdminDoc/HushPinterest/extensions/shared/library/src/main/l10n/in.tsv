@@ -168,7 +168,11 @@ Privacy	Privasi
 Pin actions	Tindakan Pin
 Interface	Antarmuka
 Hide shopping and product pins	Sembunyikan belanja dan Pin produk
-Hides product pins, shopping stories, featured boards and Shop the look under pins. Visit and Paid link stay.	Menyembunyikan pin produk, cerita belanja, papan unggulan, dan Shop the look di bawah pin. Tautan kunjungan dan label tautan berbayar tetap ada.
+# context: a Feed switch right under Hide shopping and product pins. "Paid link" is the tag Pinterest puts under pins whose links earn their creator money; use the tag Pinterest shows in your language.
+Hide Paid link pins	Sembunyikan Pin "Tautan berbayar"
+Hides product pins, shopping stories, other people's shop boards and Shop the look under pins. Your own boards and a pin's Visit button stay.	Menyembunyikan pin produk, cerita belanja, papan toko milik orang lain, dan Shop the look di bawah pin. Papan milik Anda sendiri dan tautan kunjungan pin tetap ada.
+# context: the summary under Hide Paid link pins. Use Pinterest's own word for the Paid link tag.
+Removes pins tagged Paid link, whose links pay their creator, from your home feed, search, related pins and other people's boards. Your own pins stay.	Menghapus pin berlabel "Tautan berbayar", yang tautannya menghasilkan uang bagi pembuatnya, dari feed beranda, pencarian, pin terkait, dan papan orang lain. Pin milik Anda sendiri tetap ada.
 # context: a Feed switch under Hide shopping and product pins, from the Filter feed patch. It removes pins that play a video (video pins and idea pins with video) from the lists Pinterest shows. Photos and animated GIFs stay. The title is also the name of that part of the patch in the build report.
 Hide video pins	Sembunyikan pin video
 Removes pins that play a video from your home feed, search, related pins and other people's boards. Photos and GIFs stay.	Menghapus pin yang memutar video dari beranda, pencarian, pin terkait, dan papan milik orang lain. Foto dan GIF tetap ada.
@@ -211,6 +215,8 @@ Hide Create button	Sembunyikan tombol Buat
 Hide Notifications button	Sembunyikan tombol Notifikasi
 Hide Search button	Sembunyikan tombol Cari
 Hide header buttons	Sembunyikan tombol header
+# context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
+Hide Creator Hub and board suggestions	Sembunyikan Pusat Kreator dan saran papan
 Filter pin menu	Filter menu Pin
 Hide collage menu items	Sembunyikan opsi kolase
 Hide Search image menu item	Sembunyikan opsi Cari gambar
@@ -240,6 +246,21 @@ That app can't share the sound. Pick one saved on the phone.	Aplikasi itu tidak 
 Saving a pin will play the sound you picked.	Menyimpan pin akan memutar suara yang kamu pilih.
 Saving a pin will play %s.	Menyimpan pin akan memutar %s.
 Saving a pin will play Pinterest's sound again.	Menyimpan pin akan memutar suara Pinterest lagi.
+Pick a board save sound	Pilih suara simpan ke papan
+Board save sound	Suara simpan ke papan
+Plays when you save a pin into a board you choose, instead of the sound above. With none picked, the sound above plays there.	Diputar saat kamu menyimpan pin ke papan yang kamu pilih, bukan suara di atas. Jika belum ada yang dipilih, suara di atas yang diputar.
+Saving a pin into a board plays the sound you picked. Tap to pick another sound or use the sound above again.	Menyimpan pin ke papan memutar suara yang kamu pilih. Ketuk untuk memilih suara lain atau kembali ke suara di atas.
+Saving a pin into a board plays %s. Tap to pick another sound or use the sound above again.	Menyimpan pin ke papan memutar %s. Ketuk untuk memilih suara lain atau kembali ke suara di atas.
+Use the sound above again	Gunakan suara di atas lagi
+Saving into a board will play the sound you picked.	Menyimpan ke papan akan memutar suara yang kamu pilih.
+Saving into a board will play %s.	Menyimpan ke papan akan memutar %s.
+Board saves will play the sound above again.	Menyimpan ke papan akan memutar suara di atas lagi.
+Save sound volume	Volume suara simpan
+%s. How loud the sounds you pick play, as a share of your phone's media volume.	%s. Seberapa keras suara pilihanmu diputar, sebagai bagian dari volume media ponselmu.
+Full	Penuh
+Three quarters	Tiga perempat
+Half	Setengah
+A quarter	Seperempat
 Custom splash logo	Logo pembuka khusus
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Menampilkan logo yang dipilih saat menambal di layar yang kamu lihat saat Pinterest dimulai, bukan logo Pinterest. Android 13 dan yang lebih baru. Tampil mulai dari pembukaan berikutnya.
 Disable update nag	Sembunyikan pemberitahuan pembaruan
@@ -355,6 +376,8 @@ Hides Create in the bottom bar and at the top of Home. The change shows the next
 Hides Notifications in the bottom bar, and Notifications or Inbox at the top of Home. The change shows the next time they update.	Menyembunyikan Notifikasi di bilah bawah, serta Notifikasi atau Kotak masuk di bagian atas Beranda. Perubahan terlihat saat keduanya diperbarui berikutnya.
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Menyembunyikan Cari di bilah bawah. Perubahan terlihat saat bilah diperbarui berikutnya.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Menyembunyikan tombol ikon kecil di ujung bilah atas. Kembali, tombol teks, dan kontrol akun tetap ada. Perubahan terlihat saat bilah diperbarui berikutnya.
+# context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
+Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	Menghapus tombol Pusat Kreator dan saran papan "Pantau apa yang menginspirasi Anda" dari profil Anda. Pusat Kreator tetap ada di pengaturan Pinterest. Perubahan terlihat saat profil Anda dimuat berikutnya.
 Hides Add to collage and Remix collage in pin menus you open from now on. A menu that's already open won't change.	Menyembunyikan Tambahkan ke kolase dan Remix kolase di menu pin yang Anda buka mulai sekarang. Menu yang sudah terbuka tidak berubah.
 Hides Search image in pin menus you open from now on. A menu that's already open won't change.	Menyembunyikan Cari gambar di menu pin yang Anda buka mulai sekarang. Menu yang sudah terbuka tidak berubah.
 Hides Promote pin in pin menus you open from now on. A menu that's already open won't change.	Menyembunyikan Promosikan pin di menu pin yang Anda buka mulai sekarang. Menu yang sudah terbuka tidak berubah.
@@ -449,8 +472,16 @@ With nothing left in it, the menu keeps Pinterest's buttons.	Tanpa tombol lain, 
 hiding Pinterest's long-press buttons	menyembunyikan tombol tekan lama Pinterest
 # context: Long-press view, a View button added after Download in the round menu a held grid pin opens (Pinterest's own word for it in that menu: Lihat), and its switch on the Pin actions page. It shows the pin's picture full screen. The toasts show when the picture can't be opened. The third line names this part of the patch in a coverage summary.
 Long-press view	Lihat dengan tekan lama
-Adds View to a grid pin's long-press menu. It shows the picture full screen without opening the pin. Pinch or double-tap to zoom.	Menambahkan Lihat ke menu tekan lama pin di kisi. Gambar ditampilkan layar penuh tanpa membuka pin. Cubit atau ketuk dua kali untuk zoom.
+Adds View to a grid pin's long-press menu. It shows the picture full screen without opening the pin. Pinch or double-tap to zoom. Swipe sideways for the next pin, or up or down to close.	Menambahkan Lihat ke menu tekan lama pin di kisi. Gambar ditampilkan layar penuh tanpa membuka pin. Cubit atau ketuk dua kali untuk zoom. Geser ke samping untuk pin berikutnya, atau ke atas atau bawah untuk menutup.
 View in the long-press menu	Lihat di menu tekan lama
+# context: Arrows in View, a switch under Long-press view on the Pin actions page (View is Pinterest's own word for the button: Lihat). With it on, View's full-screen picture gets two round arrow buttons at its sides; Previous pin and Next pin are what a screen reader says for them.
+Arrows in View	Panah di Lihat
+Adds arrow buttons to View's full-screen picture for the pins before and after it in the grid. Swiping sideways works either way.	Menambahkan tombol panah ke gambar layar penuh Lihat untuk pin sebelum dan sesudahnya di kisi. Geser ke samping juga tetap bisa.
+Previous pin	Pin sebelumnya
+Next pin	Pin berikutnya
+# context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
+Keep the long-press menu open	Biarkan menu tekan lama tetap terbuka
+Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Jika kamu mengangkat jari dari menu tekan lama pin di kisi tanpa memilih, menu tetap terbuka agar kamu bisa mengetuk tombol. Ketuk di luar menu atau tekan Kembali untuk menutupnya.
 That image is too big to open.	Gambar itu terlalu besar untuk dibuka.
 Couldn't open the image. Check your connection and try again.	Tidak bisa membuka gambar. Periksa koneksi lalu coba lagi.
 # context: Hide ads coverage in a partial build: each list holder or ad-only view the patch did or didn't hook, named in the Feed page summary. The last row adds how many of a target's hooks went in.
@@ -727,6 +758,12 @@ Hide suggested boards	Sembunyikan papan saran
 When you save a pin, hides the board Pinterest suggests under your own boards. Your own boards stay. The change shows the next time you save a pin.	Saat menyimpan pin, menyembunyikan papan yang disarankan Pinterest di bawah papan Anda sendiri. Papan Anda tetap ada. Perubahan terlihat saat Anda menyimpan pin berikutnya.
 Expand board list	Buka penuh daftar papan
 Opens the sheet that lists your boards all the way up when you save a pin, so more boards show without dragging it. The change shows the next time you save a pin.	Membuka penuh lembar berisi papan Anda saat menyimpan pin, sehingga lebih banyak papan terlihat tanpa perlu menariknya. Perubahan terlihat saat Anda menyimpan pin berikutnya.
+Board list height	Tinggi daftar papan
+%s. How far Expand board list opens the sheet when you save a pin. Fit your boards stops under your last board, or at the top of the screen when they don't all fit.	%s. Seberapa jauh Buka penuh daftar papan membuka lembar saat kamu menyimpan pin. Pas dengan papanmu berhenti di bawah papan terakhirmu, atau di atas layar jika tidak semuanya muat.
+Fit your boards	Pas dengan papanmu
+Full screen	Layar penuh
+Save right away	Langsung simpan
+When you save from a pin you opened, Pinterest waits a moment after you tap a board before it saves. With this on, it saves and closes the sheet at once. A save that fails still tells you.	Saat kamu menyimpan dari pin yang dibuka, Pinterest menunggu sebentar setelah kamu mengetuk papan sebelum menyimpan. Jika ini aktif, pin langsung disimpan dan lembar langsung ditutup. Jika gagal, kamu tetap diberi tahu.
 Install microG-RE to use Google sign-in.	Instal microG-RE untuk masuk dengan Google.
 Turn on microG-RE to use Google sign-in.	Aktifkan microG-RE untuk masuk dengan Google.
 microG-RE didn't answer. Open it, then try again.	microG-RE tidak merespons. Buka lalu coba lagi.
@@ -877,6 +914,9 @@ Hide suggested searches	Sembunyikan pencarian yang disarankan
 The colored searches under the search bar on search results no longer show. The filter button stays. The change shows the next time you search.	Pencarian berwarna di bawah bilah pencarian pada hasil pencarian tidak muncul lagi. Tombol filter tetap ada. Perubahannya terlihat saat kamu mencari lagi.
 Swipe down to close pins	Geser ke bawah untuk menutup pin
 Close a pin you opened by pulling it down. Pinterest built this gesture but only gives it to some accounts. Back and the back arrow work as before. The change shows on the next pin you open.	Tutup pin yang kamu buka dengan menariknya ke bawah. Pinterest sudah membuat gerakan ini, tapi hanya memberikannya ke sebagian akun. Kembali dan panah kembali tetap berfungsi seperti biasa. Perubahannya terlihat di pin berikutnya yang kamu buka.
+# context: Arrows on pin pages, a switch under Swipe down to close pins on the Interface page. With it on, a pin opened from a grid gets two round arrow buttons at its sides that move to the pin before or after it, the way a sideways swipe does. Previous pin and Next pin are what a screen reader says for them.
+Arrows on pin pages	Panah di halaman pin
+Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. The change shows on the next pin you open.	Menambahkan tombol panah ke pin yang kamu buka untuk pin sebelum dan sesudahnya, ke tempat geser ke samping akan membawamu. Geser juga tetap bisa. Perubahannya terlihat di pin berikutnya yang kamu buka.
 Full-size profile photos	Foto profil ukuran penuh
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Ketuk foto profil seseorang di profilnya untuk melihatnya dalam ukuran penuh. Pinterest sudah melakukan ini untuk sebagian akun. Perubahannya terlihat di profil berikutnya yang kamu buka.
 Best video quality	Kualitas video terbaik
@@ -946,6 +986,9 @@ Shows Pinterest's text in the font you pick below, the system font or a font fil
 # context: a Pin page switch under Hide Remix button on pins. Pinterest's own chip on the picture of a pin made in its Shuffles app reads Made with Shuffles (Pinterest string shuffles_closeup_made_with_shuffles); use that language's label for it.
 Hide Made with Shuffles	Sembunyikan Dibuat dengan Shuffles
 Takes the Made with Shuffles label off the picture of a pin made in Pinterest's Shuffles app. The change shows on the next pin you open.	Menghapus label Dibuat dengan Shuffles dari gambar pin yang dibuat di aplikasi Shuffles milik Pinterest. Perubahan terlihat pada pin berikutnya yang Anda buka.
+# context: a Pin page switch under Hide Made with Shuffles. Pinterest's own line under a remixed pin's picture reads Remixed from <name> (Pinterest string collage_closeup_remix_attribution); use that language's wording for it.
+Hide Remixed from	Sembunyikan Di-remix dari
+Takes the Remixed from line, with the name of the pin it came from, off a remixed pin you open. The change shows on the next pin you open.	Menghapus baris Di-remix dari, beserta nama pin asalnya, dari pin hasil remix yang Anda buka. Perubahan terlihat pada pin berikutnya yang Anda buka.
 # context: an Interface switch under Hide pin title and description. It takes the title off every pin in the grids (Home, search results, boards, related pins), not the pin page.
 Hide titles under grid pins	Sembunyikan judul di bawah pin kisi
 Takes the title off the pins in Home, search, boards and related pins, with no space left behind. The change shows the next time a list loads.	Menghapus judul dari pin di Beranda, pencarian, papan, dan pin terkait, tanpa menyisakan ruang kosong. Perubahan terlihat saat daftar dimuat berikutnya.
@@ -970,3 +1013,27 @@ Width and height	Lebar dan tinggi
 File size	Ukuran file
 # context: a choice under Image size shows.
 Width, height and file size	Lebar, tinggi, dan ukuran file
+# context: Transparent gesture bar is a switch under Interface, part of AMOLED black. The gesture bar is Android's own strip at the very bottom of the screen (the swipe handle, or the Back, Home and Recents buttons). Use the word Android uses for it in this language.
+Transparent gesture bar	Bilah gestur transparan
+Lets the page show through behind the gesture bar or navigation buttons at the bottom of the screen. Pinterest already does this for some accounts. Its bottom bar moves up to stay clear of the gesture bar. A change applies the next time Pinterest starts.	Membuat halaman terlihat tembus di balik bilah gestur atau tombol navigasi di bagian bawah layar. Pinterest sudah melakukan ini untuk sebagian akun. Bilah bawahnya bergeser naik agar tidak menutupi bilah gestur. Perubahan berlaku saat Pinterest dimulai berikutnya.
+# context: Black gesture strip is a switch under Interface, part of AMOLED black, right under Black bottom bar. The strip is the band Pinterest draws behind Android's gesture bar (the swipe handle, or the Back, Home and Recents buttons). Use the same word for gesture bar as Transparent gesture bar does, and the translated name of Black bottom bar.
+Black gesture strip	Strip gestur hitam
+In dark mode, paints the strip behind the gesture bar or navigation buttons pure black once Pinterest's launch logo is gone. Black bottom bar alone leaves that strip in Pinterest's color. Light mode stays as it is.	Dalam mode gelap, mewarnai strip di balik bilah gestur atau tombol navigasi menjadi hitam pekat setelah logo pembuka Pinterest hilang. Jika hanya Bilah bawah hitam yang aktif, strip itu tetap berwarna Pinterest. Mode terang tetap seperti biasa.
+# context: two rows on the Interface page under Hide navigation buttons, from the Hide navigation buttons patch. The switch hides the red dot (the unread badge) Pinterest puts on its Notifications tab (nav_bar_tab_label_notifications) in the bottom bar and on the bell at the top of Home. The second row opens a box for a hex color that paints the dot while it shows. %1$s is a color code like #3366FF. The first line also names this part of the patch in a build report and the settings import preview.
+Hide Notifications dot	Sembunyikan titik di Notifikasi
+Hides the red dot on Notifications in the bottom bar and at the top of Home. Your notifications still come in. The change shows the next time the dot updates.	Menyembunyikan titik merah di Notifikasi pada bilah bawah dan di bagian atas Beranda. Notifikasi Anda tetap masuk. Perubahan terlihat saat titik diperbarui berikutnya.
+Notifications dot color	Warna titik Notifikasi
+Paints the dot on Notifications in a color you pick. It's Pinterest's red for now.	Mewarnai titik di Notifikasi dengan warna pilihan Anda. Saat ini masih merah Pinterest.
+Painting the Notifications dot %1$s. Tap to change it.	Titik Notifikasi diwarnai %1$s. Ketuk untuk mengubahnya.
+Type a hex color, like #3366FF, or three digits, like #36F. A light color gets dark text so a count on the dot stays readable.	Ketik warna hex, misalnya #3366FF, atau tiga digit, misalnya #36F. Warna terang mendapat teks gelap agar angka di titik tetap terbaca.
+Couldn't open the Notifications dot color. Try again.	Warna titik Notifikasi tidak dapat dibuka. Coba lagi.
+Couldn't save the Notifications dot color. Try again.	Warna titik Notifikasi tidak dapat disimpan. Coba lagi.
+The Notifications dot goes back to Pinterest's red.	Titik Notifikasi kembali ke merah Pinterest.
+The Notifications dot turns %1$s.	Titik Notifikasi menjadi %1$s.
+# context: headings of the settings import preview when the file changes no switch, only texts: the muted words and both colors (Save button color and Notifications dot color), only the colors, or only the Notifications dot color.
+Your muted words and colors will change.	Kata yang Anda bisukan dan warna Anda akan berubah.
+Your colors will change.	Warna Anda akan berubah.
+Your Notifications dot color will change.	Warna titik Notifikasi Anda akan berubah.
+# context: a switch on the Interface page under Hide offline banner, from the Hide pop-up banners patch. It turns down Pinterest's how-to tips (tooltips and coach marks, like the hint on the Save button), the first-run tours Pinterest shows again to people who've used the app for a long time, and the pop-up after saving a pin whose button reads Invite collaborators (Pinterest's invite_collaborators_literal). The title also names this part of the patch in a build report and the settings import preview.
+Hide tips and tooltips	Sembunyikan tips dan tooltip
+Turns down Pinterest's how-to tips, like the hint on the Save button, the first-time tours it shows again and the "Invite collaborators" pop-up after you save. A tip that's already open stays.	Menolak tips cara pakai Pinterest, seperti petunjuk di tombol Simpan, tur perkenalan yang ditampilkannya lagi, dan pop-up "Undang kolaborator" setelah Anda menyimpan. Tips yang sudah terbuka tetap ada.

@@ -857,6 +857,13 @@ public class SettingsStatus {
         ghostModeLocalLikesEnabled = true;
     }
 
+    /** Ghost mode opens shared links privately (#613). TikTok Lite takes its links elsewhere. */
+    public static boolean ghostModePrivateLinksEnabled = false;
+
+    public static void enableGhostModePrivateLinks() {
+        ghostModePrivateLinksEnabled = true;
+    }
+
     public static void enableDisableTelemetry() {
         disableTelemetryEnabled = true;
     }
@@ -1071,6 +1078,27 @@ public class SettingsStatus {
         inboxWidgetGuideEnabled = true;
     }
 
+    /** Hide inbox items found the stories tray's Thoughts cell on this build and hooked its bind. */
+    public static boolean inboxThoughtsEnabled = false;
+
+    public static void enableInboxThoughts() {
+        inboxThoughtsEnabled = true;
+    }
+
+    /** Hide inbox items hooked the trays' story and LIVE cells, so Stories tray shows and Story circle size work. */
+    public static boolean storyTrayLayoutEnabled = false;
+
+    public static void enableStoryTrayLayout() {
+        storyTrayLayoutEnabled = true;
+    }
+
+    /** Hide inbox items found the story ring's colors and their resolver on this build and hooked both. */
+    public static boolean storyRingColorEnabled = false;
+
+    public static void enableStoryRingColor() {
+        storyRingColorEnabled = true;
+    }
+
     /** Hide profile shortcuts found the profile picture's Thoughts bubble on this build and hooked it. */
     public static boolean profileThoughtsEnabled = false;
 
@@ -1205,6 +1233,13 @@ public class SettingsStatus {
 
     public static void enableCreatorPlaylists() {
         creatorPlaylistsEnabled = true;
+    }
+
+    /** Schedule posts put its switch in front of the post page's non-shop schedule check. */
+    public static boolean schedulePostsEnabled = false;
+
+    public static void enableSchedulePosts() {
+        schedulePostsEnabled = true;
     }
 
     /** Show commenter handle and region hooked the comment cell's name, reply label and time. */

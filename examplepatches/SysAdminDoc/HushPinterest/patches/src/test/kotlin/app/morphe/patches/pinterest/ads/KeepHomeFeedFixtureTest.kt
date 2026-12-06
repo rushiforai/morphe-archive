@@ -33,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22b
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore
 import com.android.tools.smali.dexlib2.writer.pool.DexPool
@@ -166,10 +167,8 @@ class KeepHomeFeedFixtureTest {
             presenter.sourceFile, presenter.annotations, presenter.fields, presenter.methods.map { method ->
                 if (method != refresh) method else ImmutableMethod(method.definingClass, method.name, method.parameters,
                     method.returnType, method.accessFlags, method.annotations, method.hiddenApiRestrictions,
-                    ImmutableMethodImplementation(method.implementation!!.registerCount, method.implementation!!.instructions.map {
-                        if (it.opcode != Opcode.AND_INT_LIT8 || (it as NarrowLiteralInstruction).narrowLiteral != 2) it
-                        else ImmutableInstruction22b(Opcode.AND_INT_LIT8, (it as TwoRegisterInstruction).registerA, it.registerB, 4)
-                    }, method.implementation!!.tryBlocks, method.implementation!!.debugItems))
+                    ImmutableMethodImplementation(method.implementation!!.registerCount, movedMaskBit(method), method.implementation!!.tryBlocks,
+                        method.implementation!!.debugItems))
             })
         val noAwayCheck = ImmutableClassDef(presenter.type, presenter.accessFlags, presenter.superclass, presenter.interfaces,
             presenter.sourceFile, presenter.annotations, presenter.fields, presenter.methods.filterNot { it == build.check })
@@ -268,6 +267,27 @@ class KeepHomeFeedFixtureTest {
     }
 
     private fun reference(instruction: Instruction) = (instruction as? ReferenceInstruction)?.reference?.toString()
+
+    /**
+     * The refresh with its mask bit moved from 0x2 to 0x4: the literal of an `and-int/lit8` through
+     * 14.45.0, the `const/4` loaded just before an `and-int` on 14.46.0. Fails when neither is there,
+     * so the case can't pass on an unchanged method.
+     */
+    private fun movedMaskBit(method: Method): List<Instruction> {
+        val code = method.implementation!!.instructions.toList()
+        val moved = code.mapIndexed { at, it ->
+            when {
+                it.opcode == Opcode.AND_INT_LIT8 && (it as NarrowLiteralInstruction).narrowLiteral == 2 ->
+                    ImmutableInstruction22b(Opcode.AND_INT_LIT8, (it as TwoRegisterInstruction).registerA, it.registerB, 4)
+                it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 2 &&
+                    code.getOrNull(at + 1)?.opcode in listOf(Opcode.AND_INT_2ADDR, Opcode.AND_INT) ->
+                    ImmutableInstruction11n(Opcode.CONST_4, (it as OneRegisterInstruction).registerA, 4)
+                else -> it
+            }
+        }
+        assertTrue("${method.definingClass}->${method.name} has no mask bit 0x2 to move", moved.zip(code).any { (a, b) -> a !== b })
+        return moved
+    }
 
     private fun flag(context: BytecodePatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()

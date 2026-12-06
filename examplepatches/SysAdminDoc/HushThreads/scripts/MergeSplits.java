@@ -44,7 +44,9 @@ public final class MergeSplits {
             Path input = Files.copy(bundle.toPath(), inputDirectory.resolve(bundle.getName()));
             // A successful merge does not establish native ELF or 16 KB ZIP alignment. The
             // verification and receipt scripts inspect the merge and final patched APK.
-            new ApkMerger().merge(input.toFile(), merged, true, null, true, null, false);
+            // Patcher 2.7.0 swapped the last argument (cleanMetaInf) for a target device and a step
+            // callback. No target device keeps every split, and the callback can't be null.
+            new ApkMerger().merge(input.toFile(), merged, true, null, true, null, null, step -> kotlin.Unit.INSTANCE);
             // The merger answers nothing, so the file is the only evidence it worked.
             if (!merged.isFile() || merged.length() == 0) {
                 throw new IOException("[merge] the merge of " + bundle.getName() + " wrote no APK at " + merged.getPath());

@@ -53,4 +53,12 @@
         <item>ru</item>
         <item>en</item>
     </string-array>
+    <string-array name="morphe_hide_keyword_content_log_retention_entries">
+        <item>@string/morphe_hide_keyword_log_retention_session</item>
+        <item>@string/morphe_hide_keyword_log_retention_always</item>
+    </string-array>
+    <string-array name="morphe_hide_keyword_content_log_retention_entry_values">
+        <item>session</item>
+        <item>always</item>
+    </string-array>
 </resources>

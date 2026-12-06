@@ -201,21 +201,70 @@ internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopy(
     pattern: ByteArray,
     replacement: ByteArray,
     highestReadCacheIndex: Int,
-    label: String
+    label: String,
+    frameSize: Int? = null
 ): ByteArray {
     val offset = uniqueOffset(pattern, label)
+    return replaceHermesFunctionBodyWithAppendedCopyAt(
+        functionOffset = offset,
+        functionSize = pattern.size,
+        replacement = replacement,
+        highestReadCacheIndex = highestReadCacheIndex,
+        label = label,
+        frameSize = frameSize
+    )
+}
+
+/**
+ * Explicit-offset variant of [replaceHermesFunctionBodyWithAppendedCopy] for
+ * tiny functions whose bytecode alone is not unique (for example property
+ * getters that all load a different environment slot).
+ */
+internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopyAt(
+    functionOffset: Int,
+    functionSize: Int,
+    replacement: ByteArray,
+    highestReadCacheIndex: Int,
+    label: String,
+    frameSize: Int? = null
+): ByteArray = replaceHermesFunctionBodyWithAppendedCopyAtHeader(
+    headerOffset = findHermesFunctionHeaderOffset(functionOffset, functionSize),
+    functionOffset = functionOffset,
+    functionSize = functionSize,
+    replacement = replacement,
+    highestReadCacheIndex = highestReadCacheIndex,
+    label = label,
+    frameSize = frameSize
+)
+
+/**
+ * Header-explicit variant for functions whose code offset is shared by other
+ * deduplicated function headers (for example tiny property getters).
+ */
+internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopyAtHeader(
+    headerOffset: Int,
+    functionOffset: Int,
+    functionSize: Int,
+    replacement: ByteArray,
+    highestReadCacheIndex: Int,
+    label: String,
+    frameSize: Int? = null,
+    clearOriginal: Boolean = true
+): ByteArray {
     if (replacement.size > 0x7FFF) {
         throw PatchException("Replacement for $label is too large.")
     }
 
-    val headerOffset = findHermesFunctionHeaderOffset(offset, pattern.size)
     val footerOffset = size - HERMES_SHA1_SIZE
     val patched = copyOf(size + replacement.size)
     replacement.copyInto(patched, footerOffset)
 
     // The old body is dead code now. Clear it so later patches that search for
-    // bytecode patterns only find the active copy.
-    patched.fill(0x00, offset, offset + pattern.size)
+    // bytecode patterns only find the active copy. Shared/deduplicated bodies
+    // must stay intact for the other function headers that still point at them.
+    if (clearOriginal) {
+        patched.fill(0x00, functionOffset, functionOffset + functionSize)
+    }
 
     val offsetWord = patched.readUInt32(headerOffset)
     val sizeWord = patched.readUInt32(headerOffset + 4)
@@ -227,6 +276,17 @@ internal fun ByteArray.replaceHermesFunctionBodyWithAppendedCopy(
         headerOffset + 4,
         (sizeWord and 0x7FFF.inv()) or replacement.size
     )
+
+    if (frameSize != null) {
+        if (frameSize !in 0..0x7F) {
+            throw PatchException("Frame size $frameSize for $label does not fit the header.")
+        }
+        val frameWord = patched.readUInt32(headerOffset + 8)
+        patched.writeUInt32(
+            headerOffset + 8,
+            (frameWord and 0x01FFFFFF) or (frameSize shl 25)
+        )
+    }
 
     // Byte 13 of a Hermes 96 function header is highestReadCacheIndex.
     val cacheByte = headerOffset + 13

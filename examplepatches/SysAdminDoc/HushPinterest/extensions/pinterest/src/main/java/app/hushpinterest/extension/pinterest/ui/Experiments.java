@@ -25,6 +25,11 @@ public final class Experiments {
     static final String PROFILE_PHOTO = "ce_android_enlarge_other_user_profile_pic";
     /** Videos play at the largest size Pinterest has instead of its usual cap. */
     static final String VIDEO_SIZE = "android_video_remove_track_selector_max_video_size";
+    /**
+     * Pages run under the gesture bar, which turns see-through, and the bottom bar moves up clear of
+     * it (#56). Plain "enabled" leaves out what Pinterest's "enabled_denim_scrim" group adds on top.
+     */
+    static final String TRANSPARENT_NAV = "hfp_global_nav_transparent_navbar_android";
     /** The group every check of these experiments looks for. */
     static final String ENABLED = "enabled";
 
@@ -41,6 +46,8 @@ public final class Experiments {
                 return answer(FamilyNames.FULL_SIZE_PROFILE_PHOTOS, Settings.FULL_SIZE_PROFILE_PHOTOS);
             case VIDEO_SIZE:
                 return answer(FamilyNames.BEST_VIDEO_QUALITY, Settings.BEST_VIDEO_QUALITY);
+            case TRANSPARENT_NAV:
+                return answer(FamilyNames.AMOLED_BLACK, Settings.TRANSPARENT_GESTURE_BAR);
             default:
                 return null;
         }

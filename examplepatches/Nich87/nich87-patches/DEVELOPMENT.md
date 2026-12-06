@@ -118,6 +118,57 @@ selectable patches sharing an internal sheet/observation base (`AudioQualityBase
   - USB Direct playback and reconnection were verified on Apple Music 7.0.3 with
     a UAC 1.0 DAC. UAC 2.0 clock validation is covered by host tests.
 
+### Binaural playback
+
+The Now Playing **Playback quality switch** offers Apple's binaural mix on speakers
+and headphones. Tap the left-hand choice to select Dolby Atmos or Binaural when
+both are available. If the current stream has not exposed its renditions, **Check
+for binaural mix** requests the spatial stream. Unavailable mixes fall back to the
+app's selected format. **Highest Quality** selects the best stereo source.
+For spatial tracks playing ordinary AAC, tap the AAC label to open the switch.
+The Binaural label appears when the player reports the binaural mix.
+
+On Android 13 and later the optional `Binaural playback` patch prefers Apple's
+headphone mix when streaming to wired, USB or Bluetooth headsets on a device
+without native Atmos playback. For classic Bluetooth, open **Settings → Audio
+→ Binaural playback → Identify Bluetooth devices** and allow Nearby devices.
+Apple Music uses its usual selection when a playable binaural mix is unavailable.
+During online playback it requests the streaming variants again if the cached
+rendition does not match the current binaural preference.
+
+Turn on **Use on speakers** in the same menu to include
+the phone's speakers and identified Bluetooth speakers, even on an Atmos-capable
+phone. This takes effect when selecting the next stream. An explicit playback
+quality selection takes priority. Choose **Use automatic quality** in this
+menu to clear a manual selection. Automatic selection preserves downloaded audio. A manual selection can stream an alternate rendition when online.
+
+### Discord Rich Presence
+
+Enable the `Discord Rich Presence` patch, then turn on **Share playback on Discord**
+in Apple Music settings. IPC connects to the signed-in Discord Android app on
+the same device. To share through OAuth, turn on **Use OAuth** and select
+**Link Discord account**. The song and project buttons can be toggled separately.
+The song button appears when the track has an Apple Music catalog ID.
+
+In **Playback text**, choose the heading, either detail line, artwork text
+or icon text. Enter a fixed label or tap placeholders to build a format such
+as `{title} / {artist}`. Available fields are `{title}`, `{artist}`, `{album}`,
+`{duration}`, `{status}` and `{applemusic}` (the catalog song link). Clearing
+the heading restores **Apple Music**. Clearing another field hides its text.
+Discord localizes “Listening to” for each viewer.
+
+With **Hide when paused** enabled, pausing clears the shared activity and
+resuming restores it. This works with both IPC and OAuth.
+
+For OAuth, open **Discord Social SDK → Getting Started** for the selected
+application in the Developer Portal and submit the setup form to enable
+the `sdk.social_layer_presence` permission. Under **OAuth2**, enable
+**Public Client** and register `discord-YOUR_APP_ID:/authorize/callback` as its mobile
+redirect URI. The default ID is `1578746577605103749`. If you change the ID
+in Apple Music after patching, OAuth requires a browser that supports Android
+Auth Tab. You can also set the ID when applying the patch to register its
+callback in the APK manifest. [Discord mobile account linking](https://docs.discord.com/developers/discord-social-sdk/development-guides/account-linking-on-mobile)
+
 ### LRCLIB lyrics
 
 `LRCLIB lyrics` loads synced and unsynced lyrics from LRCLIB, per-song local
@@ -208,22 +259,54 @@ of approximately 5.92 seconds. Other formats use the app's normal audio path.
 
 ### Liquid Glass rendering
 
-The bottom tabs and mini-player use the active, untinted Regular material
-from iOS 26 beta 2 (`23A5276f`) as their reference. `GlassPyramid` crops the
-live Apple Music backdrop, prepares a quarter-resolution base, and repeatedly
-halves it with the recovered 13-sample filter. `GlassShaders` evaluates a
-continuous-corner signed distance field and blends adjacent blur levels at
-the inner and outer refraction coordinates. The face, ambient bleed and
-shadow use the recovered size and color equations.
+All Liquid Glass surfaces on both phones and tablets (bottom navigation bar,
+mini-player, mini-player-to-Now-Playing morph transition, floating search bar,
+top overflow/option buttons, tablet top navigation bar and tablet sidebar drawer)
+use AGSL ports of the QuartzCore Liquid Glass shaders on Android 13+.
+`GlassPyramid` crops the live Apple Music backdrop to a half-resolution base and
+builds up to 6 mip levels using the clamped 13-tap QuartzCore filter.
+`GlassShaders.REGULAR` evaluates the QuartzCore continuous-corner supercircle
+SDF in dp and applies the full background pipeline: contact ring shadow,
+backdrop-tinted Gaussian drop shadow, inner refraction with distance-ramped
+blur and 7-tap oblique (`-15°`) rim chromatic dispersion, blur-fill contrast
+blending, outer refraction lip, luma-compressed YCC face treatment, ambient edge
+bleed, inline key/fill highlight, hue-preserving highlight clamping and a
+dual-lobe specular/diffuse SDF rim.
 
-The selected tab uses separate backdrop refraction and lifted-content warp.
-The shape field blends toward circular ends as the bounds narrow. The
-backdrop refraction tapers at the lens centerline, where the sampling
-direction changes sides. The renderer uses the Android tab views and springs
-with RenderNode sampling and compositing. The centerline taper, highlight
-settings and chromatic edge are Android adaptations.
-Fidelity depends on the Android backdrop boundaries and on the material the
-iOS compositor selected for the reference frame.
+On the phone bottom navigation bar, the resting selected tab is rendered inside
+the bar shader as a supercircle capsule vibrancy pill that crossfades into a
+chained `RenderEffect` port of the 6-stage tab lens on press and drag:
+`belowGlass` + `glassBody` (with medial-axis taper, bevel refraction, ring
+shadow and inline contour highlight), `warpMaterialInk` (portal warp and slight
+icon/label magnification), 7-tap oblique `chromaticDispersion` over both glass
+and warped tab ink, dual-lobe `rimHighlight` with the QuartzCore rim vibrancy
+matrix, and gamma-2.4 `innerShadow`.
+
+At window widths of 600 dp and above, `TabletGlass` also binds the tablet
+sidebar (`drawer_blur`, clearing its opaque theme slab on Android 13+ and
+disabling the `NavigationView` inset scrim so cutouts do not draw a shaded
+stripe), top navigation (`top_nav_blur`) and mini-player (`mini_player_blur`),
+while `floating_search_bar_blur` and `option_button_blur` bind across both
+phones and tablets.
+
+### Tablet split-view Now Playing
+
+Select `Tablet split-view Now Playing` to let Apple Music follow the device's
+rotation setting. Landscape phones with at least 480 dp of available width and
+a smallest width of 320 dp put artwork beside track details and playback controls,
+with an embedded native lyrics preview above the track metadata when lyrics are
+available. Opening lyrics or Up Next places that panel beside the artwork and
+track details. Playback buttons sit directly below the timeline, all three Now
+Playing views (song, lyrics and Up Next) share the same 5-button bottom row
+(translation/pronunciation, lyrics, cast, Up Next and vocal separation), and the
+translation/pronunciation menu opens above the button when anchored at the
+bottom edge. The lyrics source button sits below the lyrics.
+
+Landscape tablets with at least 720 dp of available width and a smallest width
+of 600 dp show the same unified 5-button row on the song view and in the left
+column of both lyrics and Up Next, giving the right-hand lyrics and Up Next
+panels full top-to-bottom height with a compact 12 dp edge fade and a centered
+source pill footer when LRCLIB is active.
 
 ### Library metadata repair
 
@@ -318,6 +401,49 @@ playlists instead of Apple Music's client-generated title-gradient covers:
 - Skips deferred `"0.1"` auto-generation in `PlaylistPageController` and allows
   classic 4-up artwork loading for playlists carrying `"0.1"`, while preserving
   custom photo uploads (`"0.0"`) and manually selected gradient styles (`"1.0"`).
+
+### Classic Replay highlight reel
+
+`Classic Replay highlight reel` (`default = false`) hooks Apple Music's
+in-app Replay WebView (`ReplayFragment.onCreateView`) and bridge logging hooks
+(`ReplayViewModel.fetchPageData`, `ReplayViewModel.shareFromWebView`) to render
+Apple Music Replay 2026 (and newer) highlight reels in any supported Replay
+generation—**2025**, **2024**, **2023**, or **2026 Default**—with an optional
+toggle to apply the selected classic format to earlier years (2022–2025):
+
+- Wraps the Replay `WebViewClient` and `WebChromeClient` (preserving Apple's
+  domain checks, error dialogs, and transparent `getDefaultVideoPoster()`),
+  registers a `@JavascriptInterface` (`window.VoidhackReplay`) backed by
+  `SharedPreferences("voidhack_replay_reel")` (defaulting to `2025` style,
+  past years unmodified), and adds a compact bottom-center switcher pill in
+  `ReplayFragment`'s `action_sheet_list` overlay that opens an Apple Music-styled
+  dark bottom sheet (`ReplayStyleSheet`) with a one-tap **Hide Button** option
+  for clean screenshots/recordings.
+- Intercepts `replay.music.apple.com` / `beta-replay.music.apple.com`
+  `/assets/index-*.js` via `shouldInterceptRequest`, caches the transformed
+  bundle in memory, and applies minify-resilient structural rewrites
+  (`ReplayBundleRewriter`) routed through a runtime `__vhResolveStyle(year)`
+  helper. Supports all four formats cleanly:
+  - **2025**: Skottie templates (`/api/replay-assets/2025/*.json`), 15 artworks,
+    image/MP4 video sharing, `Replay’26` wordmark SVG, dynamic summary year,
+    share filename, and `AMWeb.Replay.25.*` year localization before token
+    interpolation.
+  - **2024**: Skottie templates (`/api/replay-assets/2024/*.json`), 15 artworks,
+    image/MP4 video sharing, dynamic `Landing_Year.png` recap year, and share
+    filename.
+  - **2023**: Classic templates (`/api/replay-assets/2023/*.json`), 8 artworks,
+    DOM header year badge, image-only sharing (`canShareVideo = false`), and
+    share filename.
+  - **2026 Default**: Original `HighlightsPlayer2026Mobile/Desktop`,
+    `CoverSlide2026`, `ShareSlide2026`, and lazy `config-*.js`.
+  If any required rule fails to match a future upstream bundle, the hook logs
+  the failed rule names and falls back to the unmodified script.
+- Emits structured diagnostics under `adb logcat -s VoidhackReplay25` (including
+  active style selection, intercepted bundle rule counts, `/api/replay-assets/`
+  requests, sanitized bridge calls, and forwarded WebView JS console messages).
+  Run `adb shell setprop log.tag.VoidhackReplay25 VERBOSE` before opening Replay
+  to also enable Chrome DevTools WebView inspection
+  (`setWebContentsDebuggingEnabled`).
 
 ### Twitter/X Spaces local mute
 

@@ -8,9 +8,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.patch.Compatibility
+import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
 
 /**
  * Keeps recent destinations out of the app without touching how they are stored.
@@ -50,6 +49,16 @@ private val RecentsReadV3Fingerprint = Fingerprint(
     returnType = "Ljava/lang/Object;",
 )
 
+/**
+ * 5.29.0.0: the read moved into the start screen's generated switch dispatcher
+ * `com.waze.main_screen.p.ac.invoke()`. Same JNI call, picked by content below.
+ */
+private val RecentsReadV4Fingerprint = Fingerprint(
+    definingClass = "Lcom/waze/main_screen/p/ac;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+)
+
 private const val FETCH_CALL = "Lcom/waze/places/PlacesNativeManager;->fetchRecentsNTV()[B"
 
 @Suppress("unused")
@@ -60,18 +69,7 @@ val noRecentDestinationsPatch = bytecodePatch(
 ) {
     // The read bridge only exists in these three builds; older Waze keeps its history elsewhere and
     // this row would fail rather than do nothing. Morphe hides it there instead of offering a dead row.
-    compatibleWith(
-        Compatibility(
-            name = "Waze",
-            packageName = "com.waze",
-            // Same rule as the shared compatibility: one release, one Waze build. The read bridge
-            // this row hooks also exists on earlier builds, but a bundle is only claimed for the
-            // version it was verified against.
-            targets = listOf(
-                AppTarget(version = "5.28.4.900"),
-            ),
-        ),
-    )
+    compatibleWith(COMPATIBILITY_WAZE)
     category("Privacy & Updates")
 
     execute {
@@ -79,7 +77,8 @@ val noRecentDestinationsPatch = bytecodePatch(
         // class still exists without this call, so a bind-order pick would stop at a dead namesake.
         var bound: MutableMethod? = null
         for (candidate in listOf(
-            RecentsReadFingerprint, RecentsReadV2Fingerprint, RecentsReadV3Fingerprint,
+            RecentsReadV4Fingerprint, RecentsReadFingerprint, RecentsReadV2Fingerprint,
+            RecentsReadV3Fingerprint,
         )) {
             val methodNow = try {
                 candidate.method

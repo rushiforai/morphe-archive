@@ -261,8 +261,8 @@ val likeCommentHistoryPatch = bytecodePatch(
     name = PATCH,
     description = "Keeps a list on your phone of the pins you like and the comments and replies you post. Find it " +
         "under Your likes and comments in HushPinterest settings > Privacy, where you can show only likes or only " +
-        "comments and tap one to open its pin. Unliking a pin takes it off the list. Starts off. Turn it on in " +
-        "HushPinterest settings > Privacy.",
+        "comments. Tapping a like opens its pin, and tapping a comment or reply opens the pin with its comments. " +
+        "Unliking a pin takes it off the list. Starts off. Turn it on in HushPinterest settings > Privacy.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, pinterestExtensionPatch)

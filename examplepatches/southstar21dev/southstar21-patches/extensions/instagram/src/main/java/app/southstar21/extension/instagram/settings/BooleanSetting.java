@@ -35,6 +35,11 @@ public final class BooleanSetting extends Setting {
         return prefs == null ? getDefault() : prefs.getBoolean(key, getDefault());
     }
 
+    @Override
+    boolean storedMatchesDefault() {
+        return get() == getDefault();
+    }
+
     public void set(boolean value) {
         Settings.preferences().edit().putBoolean(key, value).apply();
     }

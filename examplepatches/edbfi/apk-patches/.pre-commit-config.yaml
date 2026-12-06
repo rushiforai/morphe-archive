@@ -72,6 +72,12 @@ repos:
         entry: python scripts/catalog/render.py --check
         files: ^(catalog/|scripts/catalog/|docs/[^/]+\.md$)
         pass_filenames: false
+      - id: catalog-tests
+        name: Catalog tests
+        language: python
+        entry: python scripts/catalog/test_catalog.py
+        files: ^scripts/catalog/
+        pass_filenames: false
       - id: no-apps-or-bundles
         name: No APKs, bundles or keystores
         language: fail

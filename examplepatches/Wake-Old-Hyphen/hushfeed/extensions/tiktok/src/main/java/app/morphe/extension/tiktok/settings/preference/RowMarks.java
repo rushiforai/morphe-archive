@@ -62,6 +62,8 @@ final class RowMarks {
             Settings.GHOST_HIDE_PROFILE_VISITS.key,
             Settings.GHOST_HIDE_TYPING.key,
             Settings.GHOST_HIDE_LIVE_VIEWS.key,
+            // A shared link reaches TikTok without who shared it.
+            Settings.GHOST_PRIVATE_LINKS.key,
             Settings.HIDE_READ_RECEIPTS.key,
             Settings.STOP_WATCH_HISTORY.key,
             // TikTok's own usage reports, held back.
@@ -72,7 +74,9 @@ final class RowMarks {
             Settings.REGION_STORE_SPOOF.key,
             Settings.REGION_REQUEST_SPOOF.key,
             // A new Android ID and advertising ID: TikTok sees a phone it hasn't met.
-            DeviceIdentityPreference.KEY)));
+            DeviceIdentityPreference.KEY,
+            // A scheduled post reaches TikTok's servers from an account they didn't offer it to.
+            Settings.SCHEDULE_POSTS.key)));
 
     /** The red on the dark look: Material's error at tone 60, 5.3:1 on the black page. */
     static final int DARK_RED = 0xFFFF5449;

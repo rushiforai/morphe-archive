@@ -45,6 +45,9 @@ public final class VisualEditorEntry {
      * takes it over and shows it again when it closes; if no editor takes it, it is shown again.
      */
     private static WeakReference<View> preHidden = new WeakReference<>(null);
+    /** The window whose background preHide coloured, and the background it had (put back if no editor opens). */
+    private static WeakReference<View> preHiddenBg = new WeakReference<>(null);
+    @Nullable private static android.graphics.drawable.Drawable preHiddenOldBg;
 
     private VisualEditorEntry() {
     }
@@ -80,6 +83,19 @@ public final class VisualEditorEntry {
         if (content == null || content.getVisibility() != View.VISIBLE) return;
         content.setVisibility(View.INVISIBLE);
         preHidden = new WeakReference<>(content);
+        // What shows instead while the settings screen slides in and the editor loads is the window's own background,
+        // which is black on a light YouTube (Max, Dec 5: a black flash on entering). It takes YouTube's background.
+        try {
+            android.view.Window w = activity.getWindow();
+            if (w != null) {
+                View decor = w.getDecorView();
+                preHiddenBg = new WeakReference<>(decor);
+                preHiddenOldBg = decor.getBackground();
+                decor.setBackgroundColor(WebEditorDialog.themeBackground(activity));
+            }
+        } catch (Throwable ex) {
+            Logger.printDebug(() -> "Visual editor: could not colour the screen behind the editor");
+        }
         // never left hidden: shown again if no editor has taken it over by then
         content.postDelayed(VisualEditorEntry::restorePreHidden, 4000);
     }
@@ -94,7 +110,14 @@ public final class VisualEditorEntry {
 
     static void restorePreHidden() {
         View v = takePreHidden();
-        if (v != null) v.setVisibility(View.VISIBLE);
+        if (v != null) {
+            v.setVisibility(View.VISIBLE);
+            // the editor did not open: the window gets its own background back
+            View decor = preHiddenBg.get();
+            if (decor != null) decor.setBackground(preHiddenOldBg);
+        }
+        preHiddenBg = new WeakReference<>(null);
+        preHiddenOldBg = null;
     }
 
     static void onSettingsCreated(PreferenceFragment fragment) {

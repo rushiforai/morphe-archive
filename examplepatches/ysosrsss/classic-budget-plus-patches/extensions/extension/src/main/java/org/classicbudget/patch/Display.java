@@ -8,6 +8,7 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import java.util.WeakHashMap;
 
 /**
  * Module "Display": dark theme and screen transitions, set in Plus settings.
@@ -59,18 +60,35 @@ public final class Display {
         // Optional modules that need app-wide callbacks (present only when patched in).
         try { Class.forName("org.classicbudget.patch.Alerts").getMethod("install", Application.class).invoke(null, app); } catch (Exception absent) { }
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            private final WeakHashMap<Activity, Boolean> oledActivities = new WeakHashMap<>();
+
+            public void onActivityPreCreated(Activity activity, Bundle state) {
+                if (!PlusTheme.isOled(activity)) return;
+                int style = activity.getResources().getIdentifier("CbOledTheme", "style", activity.getPackageName());
+                if (style != 0) activity.getTheme().applyStyle(style, true);
+            }
+
             public void onActivityCreated(Activity a, Bundle b) {
                 CompactEntry.install(a);
+                boolean oled = PlusTheme.isOled(a);
+                oledActivities.put(a, oled);
+                if (oled) PlusTheme.applyOledWindow(a.getWindow());
                 // Android 10-11 have no per-app night mode: "Off" excludes the window from force dark.
                 if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT < 31 && OFF.equals(dark(a)))
-                    try { View.class.getMethod("setForceDarkAllowed", boolean.class).invoke(a.getWindow().getDecorView(), false); } catch (Exception ignored) { }
+                    PlusTheme.disableForceDark(a.getWindow().getDecorView());
             }
             public void onActivityStarted(Activity a) { }
-            public void onActivityResumed(Activity a) { }
+            public void onActivityResumed(Activity a) {
+                Boolean previous = oledActivities.get(a);
+                if (previous != null && previous != PlusTheme.isOled(a)) {
+                    oledActivities.remove(a);
+                    a.recreate();
+                }
+            }
             public void onActivityPaused(Activity a) { }
             public void onActivityStopped(Activity a) { }
             public void onActivitySaveInstanceState(Activity a, Bundle b) { }
-            public void onActivityDestroyed(Activity a) { }
+            public void onActivityDestroyed(Activity a) { oledActivities.remove(a); }
         });
     }
 
@@ -86,6 +104,19 @@ public final class Display {
     }
 
     public static void set(Context c, String key, String value) { prefs(c).edit().putString(key, value).commit(); if (DARK.equals(key)) applyNightMode(c); }
+
+    /** The original drawer has a teal gradient rather than a neutral surface. */
+    public static void navigationDrawer(View drawer) {
+        if (!PlusTheme.isOled(drawer.getContext())) return;
+        drawer.setBackgroundColor(android.graphics.Color.BLACK);
+        drawer.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            android.graphics.drawable.Drawable background = drawer.getBackground();
+            if (!(background instanceof android.graphics.drawable.ColorDrawable)
+                || ((android.graphics.drawable.ColorDrawable) background).getColor() != android.graphics.Color.BLACK) {
+                drawer.setBackgroundColor(android.graphics.Color.BLACK);
+            }
+        });
+    }
 
     /** Replaces every Activity.overridePendingTransition(enter, exit) call in the original code. */
     public static void transition(Activity a, int enter, int exit) {

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Check one ecosystem's built bundle, and the README's column for it, against catalog/.
 
-    parity.py morphe morphe/patches/build/catalog/morphe.json   # written by Morphe's CatalogExportTest
-    parity.py reseam reseam/build/reseam/unsigned/edbfi-patches.reseam
+    parity.py morphe ecosystems/morphe/patches/build/catalog/morphe.json   # written by Morphe's CatalogExportTest
+    parity.py reseam ecosystems/reseam/build/reseam/unsigned/edbfi-patches.reseam
 
 Only patches users see count: Morphe's named patches and Reseam's patches that aren't hidden.
 """
@@ -106,6 +106,7 @@ def compare(ecosystem: str, bundle: dict[str, dict[str, dict]]) -> dict[str, int
 def readme(ecosystem: str, counts: dict[str, int]) -> None:
     """The README's Supported apps column for this ecosystem links each app's page with its patch count."""
     lines = (ROOT / "README.md").read_text().splitlines()
+    require("## Supported apps" in lines, "README: missing ## Supported apps heading")
     start = lines.index("## Supported apps") + 1
     while start < len(lines) and not lines[start].startswith("|"):
         start += 1
@@ -113,20 +114,29 @@ def readme(ecosystem: str, counts: dict[str, int]) -> None:
     for line in lines[start:]:
         if not line.startswith("|"):
             break
-        table.append([cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip()[1:-1])])
-    require(len(table) >= 2, "README: Supported apps has no table")
+        cells = re.split(r"(?<!\\)\|", line.rstrip()[1:])
+        if cells[-1] == "":
+            cells.pop()
+        table.append([cell.strip() for cell in cells])
+    require(len(table) >= 2, "README: Supported apps has no complete table")
     header, separator, body = table[0], table[1], table[2:]
-    require(all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator), "README: Supported apps needs a separator row")
     require(all(len(row) == len(header) for row in table), "README: Supported apps rows differ in width")
-    column = next((i for i, name in enumerate(header) if name.split()[0] == LABELS[ecosystem]), None)
-    require(column is not None and header[:2] == ["App", "Package"], f"README: no {LABELS[ecosystem]} column")
+    require(all(header) and len(set(header)) == len(header), "README: Supported apps header cells must be unique and non-empty")
+    require(all(re.fullmatch(r":?-{3,}:?", cell) for cell in separator),
+            "README: Supported apps needs a valid separator row")
+    columns = [i for i, name in enumerate(header) if name.split()[0] == LABELS[ecosystem]]
+    require(header[:2] == ["App", "Package"] and len(columns) == 1,
+            f"README: header must start with App, Package and include exactly one {LABELS[ecosystem]} column")
+    column = columns[0]
     catalog = {app.package: app for app in apps()}
     linked = {}
+    seen = set()
     for row in body:
         match = re.fullmatch(r"`([^`]+)`", row[1])
         require(match is not None, f"README: {row[0]}'s Package must be one `package`")
         package = match.group(1)
-        require(package not in linked, f"README: {package} is listed twice")
+        require(package not in seen, f"README: {package} is listed twice")
+        seen.add(package)
         if row[column] == "—":
             continue
         match = re.fullmatch(r"\[(\d+) (patch|patches)\]\(docs/([a-z0-9]+)\.md\)", row[column])

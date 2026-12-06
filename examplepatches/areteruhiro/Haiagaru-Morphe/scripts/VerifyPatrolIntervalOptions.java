@@ -32,6 +32,13 @@ public class VerifyPatrolIntervalOptions {
         check(item(en,0,1).equals("5 min"));check(item(en,0,2).equals("10 min"));check(item(en,0,3).equals("15 min"));
         Document escaped=parse("<resources>"+labels+array("values","\\0","\\15","\\30","\\60","\\180","\\360","\\1440")+"</resources>");
         PatrolIntervalOptions.expand(escaped);check(item(escaped,1,1).equals("\\5"));check(item(escaped,1,2).equals("\\10"));
+        String doublePrefix = "\\\\";
+        Document doubleEscaped = parse("<resources>" + labels + array("values", doublePrefix + "0",
+                doublePrefix + "15", doublePrefix + "30", doublePrefix + "60", doublePrefix + "180",
+                doublePrefix + "360", doublePrefix + "1440") + "</resources>");
+        PatrolIntervalOptions.expand(doubleEscaped);
+        check(item(doubleEscaped,1,1).equals(doublePrefix + "5"));
+        check(item(doubleEscaped,1,2).equals(doublePrefix + "10"));
         Document missing=parse("<resources>"+labels+"</resources>");
         try{PatrolIntervalOptions.expand(missing);throw new AssertionError();}catch(java.util.NoSuchElementException expectedFailure){}
         check(missing.getElementsByTagName("item").getLength()==7);

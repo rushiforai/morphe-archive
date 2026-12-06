@@ -17,7 +17,7 @@ object Constants {
         signatures = setOf("f6c89315169de0080ab7ea3615262425609377f7617989e95205f409b30e5944"),
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1868DB,
-        targets = listOf(AppTarget(version = "5.26.1.1", versionCode = 5260101)),
+        targets = listOf(AppTarget(version = "5.26.1.1", versionCode = 5260101), AppTarget(version = "5.27.0.26", versionCode = 5270026)),
     )
 
     // The switches of the Fakh Patches page, in the order it lists them.

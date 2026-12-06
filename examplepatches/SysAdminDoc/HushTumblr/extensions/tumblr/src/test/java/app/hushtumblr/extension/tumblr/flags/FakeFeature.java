@@ -67,4 +67,7 @@ public enum FakeFeature {
 
     // Disable update prompts
     IN_APP_UPDATE,
+
+    // Hide the side menu
+    SIDE_NAVIGATION_DRAWER,
 }

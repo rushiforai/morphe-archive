@@ -44,8 +44,21 @@ public final class LocketPatchesRuntime {
             if (!active) {
                 continue;
             }
+            if (feature == LocketPatchFeature.ANTI_UNSEND) {
+                String vaultJson = LocketUnsentStore.buildStartupSnapshotJson();
+                values.put("deletedMoment", vaultJson);
+                if (detailBuf != null) {
+                    if (detailBuf.length() > 0) {
+                        detailBuf.append(", ");
+                    }
+                    detailBuf.append("deletedMoment=<len=").append(vaultJson.length()).append('>');
+                }
+            }
             List<LocketPatchOption> options = LocketPatchOption.forFeature(feature);
             for (LocketPatchOption option : options) {
+                if (option.valueKey == null) {
+                    continue;
+                }
                 Object wire = resolveWireValue(option);
                 if (wire != null) {
                     values.put(option.valueKey, wire);
@@ -79,8 +92,23 @@ public final class LocketPatchesRuntime {
 
     private static Object resolveWireValue(LocketPatchOption option) {
         switch (option.type) {
-            case INT_CHOICE:
-                return Integer.valueOf(LocketPatchesSettings.getOptionInt(option));
+            case INT_CHOICE: {
+                int val = LocketPatchesSettings.getOptionInt(option);
+                // Publish ANTI_UNSEND_RETENTION_HOURS as Double milliseconds to avoid 32-bit Int
+                // overflow past 24.85 days (Integer.MAX_VALUE ms).
+                if (option == LocketPatchOption.ANTI_UNSEND_RETENTION_HOURS) {
+                    return Double.valueOf((double) LocketUnsentStore.hoursToRetentionMs(val));
+                }
+                return Integer.valueOf(val);
+            }
+            case PRESET_CHOICE: {
+                if (option == LocketPatchOption.ANTI_UNSEND_MODE) {
+                    return Integer.valueOf(
+                            LocketUnsentStore.parseModeCode(LocketPatchesSettings.getOptionString(option))
+                    );
+                }
+                return LocketPatchesSettings.getOptionString(option);
+            }
             case INT_PERCENT_TO_DOUBLE:
                 return Double.valueOf(LocketPatchesSettings.getOptionInt(option) / 100.0d);
             case INT_SECONDS_TO_MS:
@@ -89,8 +117,15 @@ public final class LocketPatchesRuntime {
                 return Integer.valueOf((int) ((long) LocketPatchesSettings.getOptionInt(option) * 1024L * 1024L));
             case BOOL: {
                 boolean enabled = LocketPatchesSettings.getOptionBoolean(option);
-                // QUICK_REACTIONS_PIN_ORDER maps onto `suggestions_enabled = !pinOrder`.
-                if (option == LocketPatchOption.QUICK_REACTIONS_PIN_ORDER) {
+                // ANTI_UNSEND_SHOW_BADGE publishes the wire badge prefix string directly so Hermes
+                // can prepend "[unsent] " without adding any new strings to the HBC string table.
+                if (option == LocketPatchOption.ANTI_UNSEND_SHOW_BADGE) {
+                    return enabled ? "[unsent] " : "";
+                }
+                // QUICK_REACTIONS_PIN_ORDER maps onto `suggestions_enabled = !pinOrder`,
+                // and TIMESTAMPS_24_HOUR maps onto `hour12 = !use24Hour`.
+                if (option == LocketPatchOption.QUICK_REACTIONS_PIN_ORDER
+                        || option == LocketPatchOption.TIMESTAMPS_24_HOUR) {
                     return Boolean.valueOf(!enabled);
                 }
                 return Boolean.valueOf(enabled);
@@ -101,6 +136,14 @@ public final class LocketPatchesRuntime {
                     return LocketEmojiParser.toWireString(raw);
                 } catch (IllegalArgumentException ignored) {
                     return LocketEmojiParser.toWireString(option.defaultValue);
+                }
+            }
+            case ZOOM_STOPS_TEXT: {
+                String raw = LocketPatchesSettings.getOptionString(option);
+                try {
+                    return LocketZoomStopsParser.toWireJsonArray(raw);
+                } catch (IllegalArgumentException ignored) {
+                    return LocketZoomStopsParser.toWireJsonArray(option.defaultValue);
                 }
             }
             default:

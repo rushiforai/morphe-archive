@@ -129,7 +129,7 @@ Couldn't read a field value. Check and try again.,Nilai kolom tidak terbaca. Per
 "Type a website name to use instead of tiktok.com in links you share or copy, like vxtiktok.com. Leave empty to share TikTok's own links. Only TikTok links change, and only the website name.","Ketik nama situs untuk dipakai sebagai pengganti tiktok.com di tautan yang kamu bagikan atau salin, misalnya vxtiktok.com. Kosongkan untuk membagikan tautan asli TikTok. Hanya tautan TikTok yang berubah, dan hanya nama situsnya."
 "A small label on the feed shows the minutes or videos left of today's budget, whichever is closer to running out.",Label kecil di feed menunjukkan menit atau video yang tersisa dari anggaran hari ini.
 A tap on Home or on the For You tab while For You is showing no longer reloads it. The video you're on stays.,Mengetuk Beranda atau tab Untuk Kamu saat Untuk Kamu sedang tampil tidak lagi memuat ulang feed. Video yang sedang kamu tonton tetap.
-A video you paused stays paused when you come back to the app instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,Video yang kamu jeda tetap dijeda saat kamu kembali ke aplikasi alih-alih diputar lagi. Video yang kamu tinggalkan saat diputar mulai seperti biasa. Berfungsi mulai Android 10.
+A video you paused stays paused when you come back to the app or close a picture from the comments instead of starting again. One you left playing starts as usual. It works on Android 10 and newer.,Video yang kamu jeda tetap dijeda saat kamu kembali ke aplikasi atau menutup gambar dari komentar alih-alih diputar lagi. Video yang kamu tinggalkan saat diputar mulai seperti biasa. Berfungsi mulai Android 10.
 A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.,"Alamat web yang ditulis seseorang di komentar bisa diketuk, bukan disalin manual. Mengetuk bagian lain dari komentar tetap seperti sebelumnya."
 AI-generated posts,Kiriman buatan AI
 A forced value applies to this copy of TikTok whichever account is signed in. It can't get past a check the server makes.,"Nilai yang dipaksa berlaku untuk salinan TikTok ini, akun mana pun yang masuk. Nilai itu tidak bisa melewati pemeriksaan yang dilakukan server."
@@ -1728,7 +1728,6 @@ Comment sort and dislike styles,Urutan komentar dan gaya tidak suka
 "Message bubble colors, Inbox archive and sharing to more chats","Warna gelembung pesan, arsip Kotak Masuk, dan berbagi ke lebih banyak chat"
 Manage topics,Kelola topik
 Visual search,Pencarian visual
-AI Self,AI Self
 Long-press menu on every post,Menu tekan lama di setiap postingan
 TikTok's hold to speed up,Tahan untuk mempercepat dari TikTok
 TikTok's background play and Auto scroll,Putar di latar belakang dan gulir otomatis dari TikTok
@@ -3066,7 +3065,6 @@ Show how long a LIVE has been on,Tampilkan sudah berapa lama LIVE berlangsung
 "Adds a small line to LIVE rooms with how long the host has been live, counted from when the room started. With the room ID on too, it goes under that. Tap the line to shrink it to a dot.","Menambahkan baris kecil di ruang LIVE berisi sudah berapa lama host siaran langsung, dihitung sejak ruang dimulai. Jika ID ruang juga aktif, baris ini ada di bawahnya. Ketuk baris itu untuk mengecilkannya jadi titik."
 LIVE for %1$s,LIVE selama %1$s
 %1$s watching,%1$s menonton
-Open %1$s's profile,Buka profil %1$s
 Show exact LIVE battle scores,Tampilkan skor pertarungan LIVE yang tepat
 "In a LIVE battle, TikTok caps the big scores viewers see while the host sees the whole number. This shows the whole score in the battle bar and the co-host windows.","Dalam pertarungan LIVE, TikTok membatasi skor besar yang dilihat penonton, sementara host melihat angka lengkapnya. Ini menampilkan skor lengkap di bilah pertarungan dan jendela co-host."
 Start LIVEs at,Mulai LIVE dengan kualitas
@@ -3405,3 +3403,43 @@ What to do,Yang harus dilakukan
 "Open the ban notice in TikTok and tap Appeal. If it's gone, go to Settings and privacy, then Report a problem, and ask for a review. Pause Hushfeed while you wait.","Buka pemberitahuan blokir di TikTok lalu ketuk Ajukan banding. Jika sudah hilang, buka Pengaturan dan privasi, lalu Laporkan masalah, dan minta peninjauan. Jeda Hushfeed selama menunggu."
 TikTok's help page for banned accounts,Halaman bantuan TikTok untuk akun yang diblokir
 Read the warning from the top of these settings again,Baca lagi peringatan di bagian atas pengaturan ini
+Schedule posts,Jadwalkan postingan
+"Shows TikTok's own Schedule option on the post page, so you can pick a date and time for a post. TikTok's servers still decide whether a scheduled post goes up.","Menampilkan opsi Jadwalkan milik TikTok di halaman posting, jadi Anda bisa memilih tanggal dan jam untuk postingan. Server TikTok tetap yang memutuskan apakah postingan terjadwal tayang."
+Open shared links privately,Buka tautan bagikan secara privat
+"A TikTok link you open from another app loses the parts that say who shared it, so TikTok isn't told whose share you opened. Short links are opened on this phone first, without your account. Needs Ghost mode on.","Tautan TikTok yang kamu buka dari aplikasi lain kehilangan bagian yang menyebut siapa yang membagikannya, jadi TikTok tidak tahu bagikan siapa yang kamu buka. Tautan pendek dibuka di ponsel ini dulu, tanpa akunmu. Mode siluman harus menyala."
+Link opened the usual way,Tautan dibuka seperti biasa
+Open profile,Buka profil
+Show %1$s's profile card,Tampilkan kartu profil %1$s
+Stories tray shows,Deret Story menampilkan
+Stories and LIVEs,Story dan LIVE
+Stories only,Hanya Story
+LIVEs only,Hanya LIVE
+The trays at the top of the Inbox and the Following feed. Your own circle always stays.,Deret di bagian atas Kotak Masuk dan feed Mengikuti. Lingkaranmu sendiri selalu tetap ada.
+Story circle size,Ukuran lingkaran Story
+The circles in the trays at the top of the Inbox and the Following feed. The names under them keep their size.,Lingkaran di deret bagian atas Kotak Masuk dan feed Mengikuti. Nama di bawahnya tetap dengan ukurannya.
+Story ring color,Warna cincin Story
+The ring around a story you haven't watched yet. Rings around stories you've seen stay gray.,Cincin di sekitar Story yang belum kamu tonton. Cincin di sekitar Story yang sudah kamu lihat tetap abu-abu.
+Hide Thoughts in the Inbox,Sembunyikan Thoughts di Kotak Masuk
+"The Thoughts circles in the stories tray go, note bubbles and all. Hide Thoughts on profiles covers the bubble above a profile picture.","Lingkaran Thoughts di deret Story hilang beserta gelembung catatannya. Gelembung di atas foto profil disembunyikan oleh ""Sembunyikan Thoughts di profil""."
+Count my likes and follows,Hitung suka dan ikuti saya
+"After each like or follow you send, a short note says how many you've sent in the last 24 hours. Unlikes and unfollows don't count. The count stays on this phone.","Setelah setiap suka atau ikuti yang kamu kirim, catatan singkat menunjukkan berapa banyak yang sudah kamu kirim dalam 24 jam terakhir. Batal suka dan berhenti mengikuti tidak dihitung. Hitungannya tetap di ponsel ini."
+Daily like limit,Batas suka harian
+Daily follow limit,Batas ikuti harian
+Wait between likes and follows,Jeda antara suka dan ikuti
+"A reminder you set for yourself, not one from TikTok. The note after each like says when you're close to it and when you've reached it, and the like still goes through. It needs Count my likes and follows on.","Pengingat yang kamu atur sendiri, bukan batas dari TikTok. Catatan setelah setiap suka memberi tahu saat kamu hampir mencapainya dan saat sudah mencapainya, dan suka tetap terkirim. Perlu “Hitung suka dan ikuti saya” aktif."
+"A reminder you set for yourself, not one from TikTok. The note after each follow says when you're close to it and when you've reached it, and the follow still goes through. It needs Count my likes and follows on.","Pengingat yang kamu atur sendiri, bukan batas dari TikTok. Catatan setelah setiap ikuti memberi tahu saat kamu hampir mencapainya dan saat sudah mencapainya, dan ikuti tetap terkirim. Perlu “Hitung suka dan ikuti saya” aktif."
+"A like from the heart or a double tap, or a tap on Follow, that comes sooner than this after your last like or follow doesn't go through, and a note asks you to wait. Unlikes and unfollows aren't held.","Suka dari ikon hati atau ketuk dua kali, atau ketukan pada Ikuti, yang datang lebih cepat dari ini setelah suka atau ikuti terakhirmu tidak dikirim, dan catatan memintamu menunggu. Batal suka dan berhenti mengikuti tidak ditahan."
+%1$d likes a day,%1$d suka sehari
+%1$d follows a day,%1$d ikuti sehari
+1 second,1 detik
+2 seconds,2 detik
+3 seconds,3 detik
+5 seconds,5 detik
+"Likes today: %1$d, follows: %2$d","Suka hari ini: %1$d, ikuti: %2$d"
+%1$d of %2$d likes today. Limit reached.,%1$d dari %2$d suka hari ini. Batas tercapai.
+%1$d of %2$d follows today. Limit reached.,%1$d dari %2$d ikuti hari ini. Batas tercapai.
+%1$d of %2$d likes today. Close to your limit.,%1$d dari %2$d suka hari ini. Hampir mencapai batas.
+%1$d of %2$d follows today. Close to your limit.,%1$d dari %2$d ikuti hari ini. Hampir mencapai batas.
+%1$d of %2$d likes today,%1$d dari %2$d suka hari ini
+%1$d of %2$d follows today,%1$d dari %2$d ikuti hari ini
+Wait a moment before your next like or follow,Tunggu sebentar sebelum suka atau ikuti berikutnya

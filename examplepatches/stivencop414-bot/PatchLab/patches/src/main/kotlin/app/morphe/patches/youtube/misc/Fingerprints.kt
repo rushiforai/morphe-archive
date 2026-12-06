@@ -6,11 +6,8 @@ import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val FIREBASE_ANALYTICS_DESCRIPTOR = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
-internal const val FIREBASE_HELPER_DESCRIPTOR = "Lito;"
-internal const val FIREBASE_TOGGLE_DESCRIPTOR = "Laldk;"
 internal const val NEW_VERSION_ACTIVITY_DESCRIPTOR =
     "Lcom/google/android/apps/youtube/app/application/upgrade/NewVersionAvailableActivity;"
-internal const val SURFACE_VIEW_SECURE_DESCRIPTOR = "Laqbl;"
 
 /**
  * `Laldk;->a()V` is the analytics collection toggler.

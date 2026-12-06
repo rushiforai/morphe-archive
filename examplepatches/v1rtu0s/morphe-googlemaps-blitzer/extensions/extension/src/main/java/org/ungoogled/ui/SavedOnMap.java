@@ -140,17 +140,33 @@ public final class SavedOnMap {
                 || (Shapes.navCamAt > 0L && (SystemClock.uptimeMillis() - Shapes.navCamAt) < 25_000L);
     }
 
+    private static boolean isRoutePreviewActiveNow() {
+        return Steer.sessionOpen();
+    }
+
     private static boolean shouldForceNavMarkers() {
         return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON && MobileSpeedCameras.NAV)
                 || (Shapes.speedCamerasPatched() && SpeedCameras.ON && SpeedCameras.MAP)
                 || (Shapes.wazeAlertsPatched() && WazeAlerts.ON && WazeAlerts.MAP);
     }
 
-    /** Called after PersonalPlaceLabelGenerator construction so nav instances are captured immediately. */
+    static boolean shouldForceRoutePreviewMarkers() {
+        return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON
+                    && (MobileSpeedCameras.MAP || MobileSpeedCameras.NAV || MobileSpeedCameras.WATCHER))
+                || (Shapes.speedCamerasPatched() && SpeedCameras.ON && SpeedCameras.MAP)
+                || (Shapes.wazeAlertsPatched() && WazeAlerts.ON && WazeAlerts.MAP);
+    }
+
+    private static boolean shouldForceKeepShownNow() {
+        return (isNavActiveNow() && shouldForceNavMarkers())
+                || (isRoutePreviewActiveNow() && shouldForceRoutePreviewMarkers());
+    }
+
+    /** Called after PersonalPlaceLabelGenerator construction so nav/preview instances are captured immediately. */
     public static void registerGenerator(Object labels) {
         try {
             boolean added = trackGenerator(labels);
-            if (isNavActiveNow() && shouldForceNavMarkers() && (added || isOursEmpty(labels))) {
+            if (shouldForceKeepShownNow() && (added || isOursEmpty(labels))) {
                 refresh();
             }
         } catch (Throwable ignored) {}
@@ -158,12 +174,12 @@ public final class SavedOnMap {
 
     /**
      * From the start of PersonalPlaceLabelGenerator.<switch>(boolean): keeps native personal-place
-     * symbols ON throughout Turn-by-Turn Navigation whenever any road/camera overlay is active.
+     * symbols ON throughout Turn-by-Turn Navigation and Directions Route Preview whenever any road/camera overlay is active.
      */
     public static boolean overrideShown(Object labels, boolean on) {
         try {
             boolean added = trackGenerator(labels);
-            if (isNavActiveNow() && shouldForceNavMarkers()) {
+            if (shouldForceKeepShownNow()) {
                 if (added || isOursEmpty(labels)) {
                     refresh();
                 }
@@ -211,7 +227,7 @@ public final class SavedOnMap {
     public static void shown(Object labels, boolean on) {
         boolean isNew = trackGenerator(labels);
         if (!on) {
-            if (isNavActiveNow() && shouldForceNavMarkers()) {
+            if (shouldForceKeepShownNow()) {
                 refresh();
             }
             return;
@@ -221,9 +237,9 @@ public final class SavedOnMap {
         }
     }
 
-    /** Ensures live nav generators are refreshed if they currently hold zero synthetic items. */
+    /** Ensures live nav/preview generators are refreshed if they currently hold zero synthetic items. */
     static void refreshIfEmptyInNav() {
-        if (!isNavActiveNow() || !shouldForceNavMarkers()) return;
+        if (!shouldForceKeepShownNow()) return;
         List<Object> live = liveGenerators();
         for (int i = 0; i < live.size(); i++) {
             if (isOursEmpty(live.get(i))) {

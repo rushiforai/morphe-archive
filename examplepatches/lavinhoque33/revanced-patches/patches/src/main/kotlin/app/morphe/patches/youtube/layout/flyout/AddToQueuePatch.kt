@@ -7,6 +7,7 @@
  * Modified by lavinhoque33, 2026-11-23.
  * Modified by lavinhoque33, 2026-11-24
  * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavinhoque33, 2026-12-05
  */
 
 package app.morphe.patches.youtube.layout.flyout
@@ -31,6 +32,7 @@ import app.morphe.patches.youtube.utils.dismiss.dismissPlayerHookPatch
 import app.morphe.patches.youtube.utils.dismiss.hookDismissObserver
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.loadvideo.loadVideoHookPatch
+import app.morphe.patches.youtube.utils.loadvideo.queuedVideoStartHook
 import app.morphe.patches.youtube.utils.patch.PatchList.ADD_TO_QUEUE
 import app.morphe.patches.youtube.utils.playlist.playlistPatch
 import app.morphe.patches.youtube.utils.playertype.playerTypeHookPatch
@@ -44,6 +46,7 @@ import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.patches.youtube.video.information.playerStatusOverrideHook
 import app.morphe.patches.youtube.video.information.videoEndMethod
 import app.morphe.patches.youtube.video.information.videoInformationPatch
+import app.morphe.patches.youtube.video.videoid.hookPlayerResponseVideoId
 import app.morphe.patches.youtube.video.videoid.hookVideoId
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
 import app.morphe.util.Utils.printWarn
@@ -151,6 +154,17 @@ val addToQueuePatch = bytecodePatch(
         }
 
         addSleepTimerController()
+
+        // Without the sequencer the queue cannot start a video in the background, so it leaves the Next button,
+        // the media controls and the end of the video to YouTube there and never loses a video.
+        if (queuedVideoStartHook()) {
+            hookPlayerResponseVideoId("$EXTENSION_LOCAL_QUEUE_CLASS->onPlayerResponseVideoId(Ljava/lang/String;Z)V")
+        } else {
+            printWarn(
+                "\"${ADD_TO_QUEUE.title}\": the playback sequencer was not found, " +
+                        "so the queue does not play the next video while the app is in the background."
+            )
+        }
 
         setExtensionIsPatchIncluded(EXTENSION_CLASS)
         setExtensionIsPatchIncluded(EXTENSION_LOCAL_QUEUE_CLASS)

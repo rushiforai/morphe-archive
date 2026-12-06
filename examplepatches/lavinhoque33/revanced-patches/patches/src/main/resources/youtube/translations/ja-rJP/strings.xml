@@ -34,8 +34,8 @@ GmsCore の電池の最適化を無効にしても、バッテリーの使用に
 AI についてのみ議論するチャンネルや、動画の一部に AI を使用しているチャンネルは報告しないでください。
 
 報告は公開されており、チャンネルがリストに追加される前に審査されます。削除は GitHub からのリクエストによってのみ可能です。"</string>
-    <string name="morphe_aislist_submit_failed">報告に失敗しました。接続を確認してください。</string>
-    <string name="morphe_aislist_submit_failed_channel">この動画のチャンネルが見つかりません。</string>
+    <string name="morphe_aislist_submit_failed">報告できませんでした。インターネット接続を確認してください。</string>
+    <string name="morphe_aislist_submit_failed_channel">この動画のチャンネルが見つかりませんでした。</string>
     <string name="morphe_aislist_submit_failed_conflict">AiSList は報告を保存できませんでした。後でもう一度お試しください。</string>
     <string name="morphe_aislist_submit_failed_rate_limit">レポートが送信されすぎました。後でもう一度お試しください。</string>
     <string name="morphe_aislist_submit_failed_rejected">AiSList が報告を拒否しました。</string>
@@ -271,8 +271,8 @@ DeArrow.ajay.app を開くには、ここをタップしてください。"</str
     <string name="morphe_navigation_bar_style_user_dialog_message">このスタイルは、デバイスや YouTube のバージョンによってはサポートされていない場合があり、レイアウトの問題やクラッシュを引き起こす可能性があります。</string>
     <string name="morphe_notification_dot_color_summary">通知ドットの色を変更します。</string>
     <string name="morphe_notification_dot_color_title">通知ドットの色</string>
-    <string name="morphe_oauth2_connection_failure_auth_error">VR にログインできません: %s</string>
-    <string name="morphe_oauth2_connection_failure_auth_not_approved">VR にログインできません。ウェブサイトの認証が承認されませんでした。</string>
+    <string name="morphe_oauth2_connection_failure_auth_error">VR にログインできませんでした (%s)。</string>
+    <string name="morphe_oauth2_connection_failure_auth_not_approved">VR にログインできませんでした。ウェブサイトでの認証が承認されませんでした。</string>
     <string name="morphe_oauth2_connection_failure_generic">OAuth2 は一時的に利用できません</string>
     <string name="morphe_oauth2_connection_failure_status">OAuth2 は一時的に利用できません (ステータス%d)。</string>
     <string name="morphe_oauth2_connection_failure_status_400">Android VR へのログインが期限切れです。再度ログインしてください。</string>
@@ -358,7 +358,7 @@ YouTube Premium に加入している場合、この設定は必要ない可能�
     <string name="morphe_save_to_watch_later_already_exists_toast">この動画は既に「後で見る」に保存されています。</string>
     <string name="morphe_save_to_watch_later_button_summary">タップすると、動画を [後で見る] に保存します。長押しするとキューオプションを表示します。</string>
     <string name="morphe_save_to_watch_later_button_title">[[後で見る] に保存] ボタンを表示</string>
-    <string name="morphe_save_to_watch_later_error_toast">この動画は「後で見る」に保存できません。</string>
+    <string name="morphe_save_to_watch_later_error_toast">この動画を [後で見る] に保存できませんでした。</string>
     <string name="morphe_save_to_watch_later_flyout_title">[後で見る] に保存</string>
     <string name="morphe_save_to_watch_later_kids_flyout_button_summary">子ども向け動画の関連動画のフライアウトメニューに [[後で見る] に保存] ボタンを表示します。</string>
     <string name="morphe_save_to_watch_later_kids_flyout_button_title">子ども向け動画の関連動画に [[後で見る] に保存] ボタンを表示</string>
@@ -393,7 +393,7 @@ YouTube Premium に加入している場合、この設定は必要ない可能�
     <string name="morphe_splash_screen_animation_style_entry_3">白黒</string>
     <string name="morphe_splash_screen_animation_style_title">スプラッシュ画面のスタイル</string>
     <string name="morphe_spoof_video_streams_about_end_early">・動画が 1 秒早く終了する可能性があります。</string>
-    <string name="morphe_spoof_video_streams_about_js">・難読化の解除に失敗した場合、再生に失敗する可能性があります。</string>
+    <string name="morphe_spoof_video_streams_about_js">・難読化の解除に失敗した場合、動画を再生できない可能性があります。</string>
     <string name="morphe_spoof_video_streams_about_no_audio_tracks">・[音声トラック] メニューは表示されません。</string>
     <string name="morphe_spoof_video_streams_about_no_av1">・AV1 コーデックは利用できません。</string>
     <string name="morphe_spoof_video_streams_about_no_force_original_audio">・[オリジナルの音声を強制的に使用] 設定は利用できません。</string>
@@ -411,7 +411,7 @@ YouTube Premium に加入している場合、この設定は必要ない可能�
     <string name="morphe_spoof_video_streams_client_failing_dialog_switch">切り替える</string>
     <string name="morphe_spoof_video_streams_client_failing_dialog_title">デフォルトクライアントが動作しません。</string>
     <string name="morphe_spoof_video_streams_client_type_title">偽装するクライアントを選択</string>
-    <string name="morphe_spoof_video_streams_no_clients_toast">クライアントの動画ストリームを取得できませんでした</string>
+    <string name="morphe_spoof_video_streams_no_clients_toast">クライアントの動画ストリームを取得できませんでした。</string>
     <string name="morphe_spoof_video_streams_player_js_variant_title">JavaScript 版プレーヤー</string>
     <string name="morphe_spoof_video_streams_screen_summary">動画再生の問題を防ぐために、クライアントの動画ストリームを偽装します。</string>
     <string name="morphe_spoof_video_streams_screen_title">動画ストリームを偽装</string>
@@ -438,7 +438,7 @@ YouTube Premium に加入している場合、この設定は必要ない可能�
 ・このアプリが 6 ヶ月間使用されなかった場合、Google はこの認証を削除します。
 ・Google アカウントのパスワードを変更するか、Google アカウントの設定からこのデバイスの登録を解除した場合は、再度ログインする必要があります。"</string>
     <string name="morphe_spoof_video_streams_sign_in_android_vr_success_dialog_title">ログインに成功しました</string>
-    <string name="morphe_spoof_video_streams_sign_in_android_vr_toast_get_activation_code_failed">アクティベーションコードを発行できませんでした</string>
+    <string name="morphe_spoof_video_streams_sign_in_android_vr_toast_get_activation_code_failed">アクティベーション コードを発行できませんでした。</string>
     <string name="morphe_spoof_video_streams_stats_for_nerds_summary_off">統計情報に偽装したクライアントを表示します。</string>
     <string name="morphe_spoof_video_streams_stats_for_nerds_summary_on">統計情報に現在のクライアントを表示します。</string>
     <string name="morphe_spoof_video_streams_stats_for_nerds_title">統計情報に偽装したクライアントを表示</string>
@@ -503,7 +503,7 @@ API キーは決して共有しないでください。キーにアクセスで�
     <string name="morphe_vot_max_speech_rate_title">吹き替え音声の加速上限</string>
     <string name="morphe_vot_mymemory_email_summary">これは任意です。MyMemory のメールアドレスを入力すると、1 日の上限を 5,000 文字から 50,000 文字に引き上げることができます。未入力の場合は、未ログインユーザー向けの上限が適用されます。</string>
     <string name="morphe_vot_mymemory_email_title">MyMemory メール</string>
-    <string name="morphe_vot_mymemory_error">MyMemory が翻訳に失敗しました (status %s)。</string>
+    <string name="morphe_vot_mymemory_error">MyMemory で翻訳できませんでした (ステータス: %s)。</string>
     <string name="morphe_vot_mymemory_info_summary">"API キー不要の無料翻訳 APIです。無料プランでは 1 日あたり最大 5,000 文字、メールアドレスを登録すれば最大 50,000 文字まで利用可能です。
 
 ここをタップすると MyMemory.translated.net を開きます。"</string>
@@ -515,7 +515,7 @@ API キーは決して共有しないでください。キーにアクセスで�
     <string name="morphe_vot_openrouter_api_key_title">OpenRouter API キー</string>
     <string name="morphe_vot_openrouter_credits_message">OpenRouter のクレジット上限に達しました。OpenRouter.ai で残高をチャージするか、API キーの利用上限を引き上げてください。</string>
     <string name="morphe_vot_openrouter_credits_title">OpenRouter のクレジット上限に達しました。</string>
-    <string name="morphe_vot_openrouter_error">OpenRouter の翻訳に失敗しました (HTTP %s)。</string>
+    <string name="morphe_vot_openrouter_error">OpenRouter で翻訳できませんでした (HTTP %s)。</string>
     <string name="morphe_vot_openrouter_info_summary">"OpenRouter 経由の有料 AI 翻訳です。一度チャージするだけで、数千本の動画を翻訳できます。Mistral Nemo は最も安価な選択肢であり、Gemma 4 は最高品質の翻訳を提供します。
 
 ここをタップすると OpenRouter.ai を開きます。"</string>
@@ -661,7 +661,7 @@ API キーは決して共有しないでください。キーにアクセスで�
     <string name="revanced_change_youtube_header_summary_on">左上のヘッダーを「Premium」に変更します。</string>
     <string name="revanced_change_youtube_header_title">YouTube ヘッダーを変更</string>
     <string name="revanced_confirm_user_dialog_title">続行しますか？</string>
-    <string name="revanced_copy_error">テキストをコピーできませんでした</string>
+    <string name="revanced_copy_error">テキストをコピーできませんでした。</string>
     <string name="revanced_credits_title">クレジット</string>
     <string name="revanced_custom_dpi_summary">このアプリのみに適用する表示密度 (DPI)です。\n\n0 = システムのデフォルト</string>
     <string name="revanced_custom_dpi_title">カスタム DPI</string>
@@ -704,7 +704,7 @@ API キーは決して共有しないでください。キーにアクセスで�
     <string name="revanced_debug_logs_disabled">デバッグログは無効です。</string>
     <string name="revanced_debug_logs_export_success">ログをエクスポートしました。</string>
     <string name="revanced_debug_logs_failed_to_copy_to_clipboard">ログが大きすぎるため、コピーできません。</string>
-    <string name="revanced_debug_logs_failed_to_export">ログのエクスポートに失敗しました: %s</string>
+    <string name="revanced_debug_logs_failed_to_export">ログをエクスポートできませんでした (%s)。</string>
     <string name="revanced_debug_logs_none_found">ログが見つかりません。</string>
     <string name="revanced_debug_protobuffer_summary_off">デバッグログにプロトコルバッファを含みます。</string>
     <string name="revanced_debug_protobuffer_summary_on">デバッグログにプロトコルバッファを含みます。</string>
@@ -982,7 +982,7 @@ API キーは決して共有しないでください。キーにアクセスで�
 
 制限事項:
 ・ディスプレイが実際には HDR に対応していない場合、色合いが正常に表示されない可能性があります。
-・デコーダーが HDR に対応していない場合、動画の再生に失敗する可能性があります。
+・デコーダーが HDR に対応していない場合、動画を再生できない可能性があります。
 ・HDR は依然として [動画ストリームを偽装] のクライアントに依存します。"</string>
     <string name="revanced_fullscreen_ads_closed_toast">全画面広告を閉じました。</string>
     <string name="revanced_gemini_cancelled">キャンセルしました</string>
@@ -991,22 +991,22 @@ API キーは決して共有しないでください。キーにアクセスで�
     <string name="revanced_gemini_error_already_running_summarize">要約はすでに進行中です。</string>
     <string name="revanced_gemini_error_already_running_transcribe">文字起こしはすでに進行中です。</string>
     <string name="revanced_gemini_error_already_running_yandex_transcribe">Yandex 文字起こしはすでに実行中です。</string>
-    <string name="revanced_gemini_error_api_failed">Gemini API リクエストに失敗しました: %s</string>
-    <string name="revanced_gemini_error_dialog_show">ダイアログの表示エラー</string>
+    <string name="revanced_gemini_error_api_failed">Gemini API リクエストに失敗しました (%s)。</string>
+    <string name="revanced_gemini_error_dialog_show">ダイアログを表示できませんでした。</string>
     <string name="revanced_gemini_error_no_api_key">ReVanced Extended 設定で Gemini API キーが設定されていません。</string>
     <string name="revanced_gemini_error_no_video">動画の URL を取得できませんでした。</string>
-    <string name="revanced_gemini_error_overlay_display">字幕オーバーレイの表示に失敗しました</string>
+    <string name="revanced_gemini_error_overlay_display">字幕オーバーレイを表示できませんでした。</string>
     <string name="revanced_gemini_error_transcription_no_raw_data">解析するための元の文字起こしデータがありません</string>
     <string name="revanced_gemini_error_transcription_parse">文字起こしデータの解析に失敗しました。</string>
-    <string name="revanced_gemini_error_translation_failed">Gemini 翻訳に失敗しました</string>
-    <string name="revanced_gemini_error_translation_parse_failed">Gemini 翻訳の解析に失敗しました</string>
+    <string name="revanced_gemini_error_translation_failed">Gemini で翻訳できませんでした。</string>
+    <string name="revanced_gemini_error_translation_parse_failed">Gemini の翻訳結果の解析に失敗しました。</string>
     <string name="revanced_gemini_highlight_words_summary">動画字幕で話されている単語を一つずつ強調表示します。</string>
     <string name="revanced_gemini_highlight_words_title">話された単語を強調表示</string>
     <string name="revanced_gemini_loading_default">読み込み中…</string>
     <string name="revanced_gemini_loading_summarize">動画を要約中…</string>
     <string name="revanced_gemini_loading_transcribe">動画の文字起こし中…</string>
     <string name="revanced_gemini_loading_yandex_transcribe">Yandex: 字幕を取得中…</string>
-    <string name="revanced_gemini_status_translating">Gemini で翻訳しています…\n\n⚠️ Gemini が指示を無視したり制限に達したりすると、この手順は失敗する可能性があります。</string>
+    <string name="revanced_gemini_status_translating">Gemini で翻訳しています…\n\n⚠️ Gemini が指示を無視したり制限に達したりすると、翻訳できない可能性があります。</string>
     <string name="revanced_gemini_summary_title">Gemini 動画要約</string>
     <string name="revanced_gemini_time_taken">(%d 秒かかりました)</string>
     <string name="revanced_gemini_transcribe_bad_token_exception">字幕を表示するには「他のアプリに重ねて表示」を有効にしてください</string>
@@ -1902,7 +1902,7 @@ API キーは決して共有しないでください。キーにアクセスで�
 ミニプレーヤーをスワイプして拡大/縮小できます。"</string>
     <string name="revanced_miniplayer_hide_overlay_buttons_legacy_title">拡大/縮小ボタンを非表示</string>
     <string name="revanced_miniplayer_hide_overlay_buttons_summary_off">オーバーレイボタンを非表示にします。</string>
-    <string name="revanced_miniplayer_hide_overlay_buttons_summary_on">オーバーレイボタンを非表示にします。</string>
+    <string name="revanced_miniplayer_hide_overlay_buttons_summary_on">"オーバーレイボタンを非表示にします。"</string>
     <string name="revanced_miniplayer_hide_overlay_buttons_title">オーバーレイボタンを非表示</string>
     <string name="revanced_miniplayer_hide_rewind_forward_summary_off">次の動画/前の動画へスキップするボタンを非表示にします。</string>
     <string name="revanced_miniplayer_hide_rewind_forward_summary_on">次の動画/前の動画へスキップするボタンを非表示にします。</string>
@@ -1947,7 +1947,7 @@ API キーは決して共有しないでください。キーにアクセスで�
     <string name="revanced_offline_delete_title">ダウンロードを削除</string>
     <string name="revanced_offline_download_complete">ダウンロードが完了しました。</string>
     <string name="revanced_offline_download_complete_toast">ダウンロード完了: %s</string>
-    <string name="revanced_offline_download_failed">ダウンロードに失敗しました: %s</string>
+    <string name="revanced_offline_download_failed">ダウンロードできませんでした (%s)。</string>
     <string name="revanced_offline_download_merging">動画と音声を結合中…</string>
     <string name="revanced_offline_download_preparing">ダウンロードの準備中…</string>
     <string name="revanced_offline_download_progress">ダウンロード中 (%d%%)</string>
@@ -2023,7 +2023,7 @@ API キーを取得するには、ここをタップしてください。"</stri
     <string name="revanced_overlay_button_loop_segment_copy_toast">ループセグメントの URL をコピーしました。</string>
     <string name="revanced_overlay_button_loop_segment_copy_unavailable_toast">最初に、ループの開始点と終了点を選択してください。</string>
     <string name="revanced_overlay_button_loop_segment_enabled_toast">%1$s - %2$s をループします。</string>
-    <string name="revanced_overlay_button_loop_segment_invalid_time_toast">現在の再生時間を使用できません。</string>
+    <string name="revanced_overlay_button_loop_segment_invalid_time_toast">現在の再生時間を使用できませんでした。</string>
     <string name="revanced_overlay_button_loop_segment_marker_size_summary">A および B のシークバーマーカーの大きさを調整します。</string>
     <string name="revanced_overlay_button_loop_segment_marker_size_title">A と B の大きさ</string>
     <string name="revanced_overlay_button_loop_segment_seekbar_summary">シークバー上に A と B のマーカーでループ範囲を表示します。</string>
@@ -2035,7 +2035,7 @@ API キーを取得するには、ここをタップしてください。"</stri
     <string name="revanced_overlay_button_mute_volume_summary">タップすると現在の動画の音声をミュートにします。もう一度タップするとミュートを解除します。</string>
     <string name="revanced_overlay_button_mute_volume_title">音声ミュートボタンを表示</string>
     <string name="revanced_overlay_button_not_allowed_warning">ボタンの状態を変更するには、長押ししてください。</string>
-    <string name="revanced_overlay_button_play_all_not_available_toast">チャンネル ID が一致しないため、再生リストを生成できません。</string>
+    <string name="revanced_overlay_button_play_all_not_available_toast">チャンネル ID が一致しないため、再生リストを生成できませんでした。</string>
     <string name="revanced_overlay_button_play_all_summary">"タップすると、チャンネルに投稿されているすべての動画の再生リストを生成します。
 タップして長押しすると、元に戻ります。
 
@@ -2184,7 +2184,7 @@ API キーを取得するには、ここをタップしてください。"</stri
     <string name="revanced_queue_manager_check_failed_generic">キューマネージャーは利用できません (%s)。</string>
     <string name="revanced_queue_manager_check_failed_playlist_id">再生リストを識別できませんでした。</string>
     <string name="revanced_queue_manager_check_failed_queue">キューは空です</string>
-    <string name="revanced_queue_manager_check_failed_video_id">動画を識別できませんでした</string>
+    <string name="revanced_queue_manager_check_failed_video_id">動画を識別できませんでした。</string>
     <string name="revanced_queue_manager_fetch_failed_add">動画を追加できませんでした。</string>
     <string name="revanced_queue_manager_fetch_failed_create">キューを作成できませんでした。</string>
     <string name="revanced_queue_manager_fetch_failed_delete">キューを削除できませんでした。</string>
@@ -2458,10 +2458,10 @@ API キーの発行方法については、ここをタップしてください�
     <string name="revanced_sb_segments_selfpromo_sum">無報酬のプロモーションあるいはセルフプロモーションであるという点を除いては「スポンサー」と同様です。商品、寄付、コラボした人に関する内容を含みます。</string>
     <string name="revanced_sb_segments_sponsor">スポンサー</string>
     <string name="revanced_sb_segments_sponsor_sum">有料プロモーション、有料紹介、直接広告が含まれます。セルフプロモーションや、個人の好きなクリエイター/ウェブサイト/商品に対する無償の活動は含まれません。</string>
-    <string name="revanced_sb_settings_export_failed">エクスポートできませんでした: %s</string>
+    <string name="revanced_sb_settings_export_failed">エクスポートできませんでした (%s)。</string>
     <string name="revanced_sb_settings_ie_sum">SponsorBlock 設定の JSON は、ReVanced Extended やその他の SponsorBlock プラットフォームにインポート/エクスポートできます。</string>
     <string name="revanced_sb_settings_ie_sum_warning">ReVanced Extended や他のプラットフォームの SponsorBlock にインポート/エクスポート可能な SponsorBlock 設定の JSON です。これにはプライベートユーザー ID が含まれています。共有する際は十分注意してください。</string>
-    <string name="revanced_sb_settings_import_failed">インポートできませんでした: %s</string>
+    <string name="revanced_sb_settings_import_failed">インポートできませんでした (%s)。</string>
     <string name="revanced_sb_settings_import_successful">設定をインポートしました。</string>
     <string name="revanced_sb_settings_revanced_export_user_id_warning">この設定には SponsorBlock のプライベートユーザー ID が含まれています。\n\nユーザー ID はパスワードのようなものであるため、誰とも共有しないようにしてください。</string>
     <string name="revanced_sb_settings_revanced_export_user_id_warning_dismiss">今後表示しない</string>
@@ -2523,14 +2523,14 @@ API キーの発行方法については、ここをタップしてください�
     <string name="revanced_sb_stats_submissions_sum">作成したセグメントを表示するには、ここをタップしてください。</string>
     <string name="revanced_sb_stats_username">あなたのユーザー名: &lt;b&gt;%s&lt;/b&gt;</string>
     <string name="revanced_sb_stats_username_change">ここをタップしてユーザー名を変更</string>
-    <string name="revanced_sb_stats_username_change_unknown_error">ユーザー名を変更できませんでした。ステータス: %1$d %2$s</string>
+    <string name="revanced_sb_stats_username_change_unknown_error">ユーザー名を変更できませんでした (ステータス: %1$d %2$s)。</string>
     <string name="revanced_sb_stats_username_changed">ユーザー名を変更しました。</string>
-    <string name="revanced_sb_submit_failed_duplicate">セグメントを送信できません。\n既に存在します。</string>
-    <string name="revanced_sb_submit_failed_forbidden">セグメントを送信できません: %s。</string>
-    <string name="revanced_sb_submit_failed_invalid">セグメントを送信できません: %s。</string>
-    <string name="revanced_sb_submit_failed_rate_limit">セグメントを送信できません。\nレート制限です (同じユーザーまたは IP アドレスからのリクエストが多すぎます)。</string>
+    <string name="revanced_sb_submit_failed_duplicate">セグメントを送信できませんでした。\n同じセグメントがすでに存在します。</string>
+    <string name="revanced_sb_submit_failed_forbidden">セグメントを送信できませんでした (理由: %s)。</string>
+    <string name="revanced_sb_submit_failed_invalid">セグメントを送信できませんでした (理由: %s)。</string>
+    <string name="revanced_sb_submit_failed_rate_limit">セグメントを送信できませんでした。\nレート制限です (同じユーザーまたは IP アドレスからのリクエストが多すぎます)。</string>
     <string name="revanced_sb_submit_failed_timeout">SponsorBlock は一時的に停止しています。</string>
-    <string name="revanced_sb_submit_failed_unknown_error">セグメントを送信できません (ステータス: %1$d %2$s)。</string>
+    <string name="revanced_sb_submit_failed_unknown_error">セグメントを送信できませんでした (ステータス: %1$d %2$s)。</string>
     <string name="revanced_sb_submit_succeeded">セグメントの送信が完了しました。</string>
     <string name="revanced_sb_toast_on_connection_error">API が利用できない場合にトーストを表示</string>
     <string name="revanced_sb_toast_on_connection_error_sum_off">SponsorBlock が利用できない場合、トーストを表示します。</string>
@@ -2539,9 +2539,9 @@ API キーの発行方法については、ここをタップしてください�
     <string name="revanced_sb_toast_on_skip_duration_sum">セグメントが自動的にスキップされたときに表示されるトースト通知が、自動的に非表示になるまでの時間の長さです。</string>
     <string name="revanced_sb_vote_category">カテゴリーを変更</string>
     <string name="revanced_sb_vote_downvote">反対</string>
-    <string name="revanced_sb_vote_failed_forbidden">セグメントへの投票に失敗しました: %s。</string>
-    <string name="revanced_sb_vote_failed_timeout">セグメントに投票できません (API がタイムアウトしました)。</string>
-    <string name="revanced_sb_vote_failed_unknown_error">セグメントへの投票に失敗しました (ステータス: %1$d %2$s)。</string>
+    <string name="revanced_sb_vote_failed_forbidden">セグメントに投票できませんでした (理由: %s)。</string>
+    <string name="revanced_sb_vote_failed_timeout">セグメントに投票できませんでした (API がタイムアウトしました)。</string>
+    <string name="revanced_sb_vote_failed_unknown_error">セグメントに投票できませんでした (ステータス: %1$d %2$s)。</string>
     <string name="revanced_sb_vote_no_segments">投票できるセグメントがありません。</string>
     <string name="revanced_sb_vote_segment_time_to_from">%1$s から %2$s</string>
     <string name="revanced_sb_vote_upvote">賛成</string>
@@ -2768,15 +2768,15 @@ Cookie の使用は万能薬ではありません。
     <string name="revanced_spoof_streaming_data_side_effects_ipados">"・AV1 コーデックには対応していません。
 ・動画を再生して 1 分後に止まる、または一部の地域では利用できない可能性があります。"</string>
     <string name="revanced_spoof_streaming_data_side_effects_mweb">"・[音声トラック] メニューは表示されません。
-・難読化の解除に失敗すると、動画の再生に失敗する可能性があります。
+・難読化の解除に失敗すると、動画を再生できない可能性があります。
 ・10 秒経っても動画が再生されない可能性があります。その場合は、動画の再読み込みボタンをタップする必要があります。
 ・動画の再生開始に時間がかかる可能性があります。"</string>
-    <string name="revanced_spoof_streaming_data_side_effects_tv">"・難読化の解除に失敗すると、動画の再生に失敗する可能性があります。
+    <string name="revanced_spoof_streaming_data_side_effects_tv">"・難読化の解除に失敗すると、動画を再生できない可能性があります。
 ・10 秒経っても動画が再生されない可能性があります。その場合は、動画の再読み込みボタンをタップする必要があります。
 ・動画の再生開始に時間がかかる可能性があります。
 ・360° VR 没入モードは利用できません。"</string>
-    <string name="revanced_spoof_streaming_data_side_effects_tv_simply">"・難読化の解除に失敗すると、動画の再生に失敗する可能性があります。
-・一部のアカウントでは PoToken が必要な場合があり、その場合は動画の再生に失敗します。
+    <string name="revanced_spoof_streaming_data_side_effects_tv_simply">"・難読化の解除に失敗すると、動画を再生できない可能性があります。
+・一部のアカウントでは PoToken が必要な場合があり、その場合は動画を再生できません。
 ・10 秒経っても動画が再生されない可能性があります。その場合は、動画の再読み込みボタンをタップする必要があります。
 ・動画の再生開始に時間がかかる可能性があります。"</string>
     <string name="revanced_spoof_streaming_data_side_effects_unknown">・不明</string>
@@ -2979,8 +2979,8 @@ JavaScript クライアントの中では、「TV Simply」が推奨されます
     <string name="revanced_vot_pause_video_while_preparing_translation_summary_off">翻訳が要求されると動画は一時停止し、翻訳された音声が準備できると再生が再開されます。</string>
     <string name="revanced_vot_pause_video_while_preparing_translation_summary_on">翻訳が要求されると動画は一時停止し、翻訳された音声が準備できると再生が再開されます。</string>
     <string name="revanced_vot_pause_video_while_preparing_translation_title">翻訳の準備中に動画を一時停止</string>
-    <string name="revanced_vot_playback_error">翻訳音声を再生できませんでした</string>
-    <string name="revanced_vot_proxy_url_fetch_failed">VOT ワーカープロキシホストの取得に失敗しました。</string>
+    <string name="revanced_vot_playback_error">翻訳音声を再生できませんでした。</string>
+    <string name="revanced_vot_proxy_url_fetch_failed">VOT ワーカーのプロキシ ホストを取得できませんでした。</string>
     <string name="revanced_vot_proxy_url_fetch_success">VOT ワーカープロキシホストが %s に更新されました。</string>
     <string name="revanced_vot_proxy_url_fetch_summary">現在のプロキシワーカーホストを手動で取得します。自動的に更新されることはありません。</string>
     <string name="revanced_vot_proxy_url_fetch_title">最新のプロキシサーバーを取得</string>
@@ -3043,19 +3043,19 @@ JavaScript クライアントの中では、「TV Simply」が推奨されます
     <string name="revanced_whitelist_removed">チャンネル「%1$s」を %2$s ホワイトリストから削除しました。</string>
     <string name="revanced_whitelist_settings_summary">ホワイトリストに登録したチャンネルのリストを確認/削除します。</string>
     <string name="revanced_whitelist_settings_title">チャンネルのホワイトリスト</string>
-    <string name="revanced_yandex_error_download_subs_failed">字幕ファイルのダウンロードに失敗しました (コード: %1$d)</string>
+    <string name="revanced_yandex_error_download_subs_failed">字幕ファイルをダウンロードできませんでした (コード: %1$d)。</string>
     <string name="revanced_yandex_error_internal_no_chosen_url">内部エラー: 選択されたトラックに URL がありません</string>
-    <string name="revanced_yandex_error_internal_null_subs_response">内部エラー: 最終字幕の取得に失敗しました</string>
+    <string name="revanced_yandex_error_internal_null_subs_response">内部エラー: 最終字幕の取得に失敗しました。</string>
     <string name="revanced_yandex_error_network_generic">ネットワークエラー</string>
     <string name="revanced_yandex_error_network_subs_fetch">字幕ファイルの取得中にネットワークエラーが発生しました</string>
     <string name="revanced_yandex_error_no_language_selected">言語が選択されていません</string>
     <string name="revanced_yandex_error_no_subs_for_language">%s には字幕がありません</string>
     <string name="revanced_yandex_error_no_subs_returned">字幕トラックがありません</string>
     <string name="revanced_yandex_error_server_try_again">文字起こし中にエラーが発生しました。しばらくしてからもう一度お試しください。</string>
-    <string name="revanced_yandex_error_subs_parsing_failed">字幕 JSON コンテンツの解析に失敗しました</string>
+    <string name="revanced_yandex_error_subs_parsing_failed">字幕の JSON コンテンツの解析に失敗しました。</string>
     <string name="revanced_yandex_error_subs_processing_failed">字幕コンテンツの処理中にエラーが発生しました</string>
     <string name="revanced_yandex_error_subs_stuck_processing">内部エラー: 字幕処理が停止しました</string>
-    <string name="revanced_yandex_error_translation_failed">翻訳に失敗しました</string>
+    <string name="revanced_yandex_error_translation_failed">翻訳できませんでした。</string>
     <string name="revanced_yandex_error_unknown">不明なエラー</string>
     <string name="revanced_yandex_status_processing_hour">残り 1 時間以上…</string>
     <string name="revanced_yandex_status_processing_minute">残り約 1 分…</string>
@@ -3074,13 +3074,13 @@ JavaScript クライアントの中では、「TV Simply」が推奨されます
     <string name="revanced_copy_select_text_success">テキストをクリップボードにコピーしました</string>
     <string name="revanced_copy_select_text_summary">動画の説明文または投稿を長押しして、任意の部分を選択してコピーします</string>
     <string name="revanced_copy_select_text_title">説明文と投稿のテキストを選択</string>
-    <string name="morphe_dearrow_account_connection_failure">アカウントの詳細を一時的に利用できません</string>
+    <string name="morphe_dearrow_account_connection_failure">アカウント情報を一時的に取得できません。</string>
     <string name="morphe_dearrow_account_thumbnails">合計で &lt;b&gt;%s&lt;/b&gt; 個のサムネイルを送信しました</string>
     <string name="morphe_dearrow_account_thumbnails_summary">作成したサムネイルを表示するには、ここをタップしてください</string>
     <string name="morphe_dearrow_account_titles">合計で &lt;b&gt;%s&lt;/b&gt; 個のタイトルを送信しました</string>
     <string name="morphe_dearrow_account_titles_summary">作成したタイトルを表示するには、ここをタップしてください</string>
     <string name="morphe_dearrow_account_username_change">ここをタップしてユーザー名を変更してください。ユーザー名は SponsorBlock と同じです</string>
-    <string name="morphe_dearrow_account_username_change_error">ユーザー名の変更に失敗しました (status: %1$s %2$s)</string>
+    <string name="morphe_dearrow_account_username_change_error">ユーザー名を変更できませんでした (ステータス: %1$s %2$s)。</string>
     <string name="morphe_dearrow_clean_up_titles_summary">DeArrowのタイトルがないビデオのタイトルをクリーンアップします。大文字の単語は通常のケースに変更され、絵文字、特殊文字、および繰り返しの感嘆符は削除されます</string>
     <string name="morphe_dearrow_clean_up_titles_title">タイトルのクリーンアップ</string>
     <string name="morphe_dearrow_guidelines_summary">ガイドラインには、タイトルやサムネイルの送信および投票に関するルールとヒントが含まれています</string>
@@ -3094,12 +3094,12 @@ JavaScript クライアントの中では、「TV Simply」が推奨されます
     <string name="morphe_dearrow_vote_current_frame_content">%s のフレームをサムネイルとして送信しますか？</string>
     <string name="morphe_dearrow_vote_current_frame_playing">ビデオが再生中です。表示されているフレームを送信するには、まずビデオを一時停止してください</string>
     <string name="morphe_dearrow_vote_downvoted">DeArrow に反対票を送信しました</string>
-    <string name="morphe_dearrow_vote_failed_code">投票を送信できませんでした (ステータスコード: %s)</string>
-    <string name="morphe_dearrow_vote_failed_connection">投票を送信できませんでした。接続を確認して、もう一度お試しください</string>
+    <string name="morphe_dearrow_vote_failed_code">投票を送信できませんでした (ステータスコード: %s)。</string>
+    <string name="morphe_dearrow_vote_failed_connection">投票を送信できませんでした。インターネット接続を確認して、もう一度お試しください。</string>
     <string name="morphe_dearrow_vote_failed_locked">これはロックされており、VIPユーザーのみが低評価を付けることができます</string>
     <string name="morphe_dearrow_vote_failed_rate_limit">このビデオへの投票はまだ進行中です。しばらくしてからもう一度お試しください</string>
-    <string name="morphe_dearrow_vote_failed_reason">DeArrow が投票を受け付けませんでした: %s</string>
-    <string name="morphe_dearrow_vote_fetch_failed">この動画のタイトルとサムネイルを読み込めませんでした</string>
+    <string name="morphe_dearrow_vote_failed_reason">DeArrow が投票を受け付けませんでした (理由: %s)。</string>
+    <string name="morphe_dearrow_vote_fetch_failed">この動画のタイトルとサムネイルを読み込めませんでした。</string>
     <string name="morphe_dearrow_vote_frame_step">%s 秒</string>
     <string name="morphe_dearrow_vote_loading">読み込み中…</string>
     <string name="morphe_dearrow_vote_locked">ロック済み</string>
@@ -3123,7 +3123,7 @@ JavaScript クライアントの中では、「TV Simply」が推奨されます
     <string name="morphe_debug_save_push_notifications_title">プッシュ通知を保存</string>
     <string name="morphe_debug_saved_push_notifications_cleared">保存済みプッシュ通知を消去しました</string>
     <string name="morphe_debug_saved_push_notifications_count">保存済みプッシュ通知: %s</string>
-    <string name="morphe_debug_saved_push_notifications_export_failed">プッシュ通知のファイル出力に失敗しました</string>
+    <string name="morphe_debug_saved_push_notifications_export_failed">プッシュ通知をエクスポートできませんでした。</string>
     <string name="morphe_debug_saved_push_notifications_export_success">プッシュ通知のファイル出力に成功しました</string>
     <string name="morphe_debug_saved_push_notifications_none_found">保存済みプッシュ通知は見つかりませんでした</string>
     <string name="morphe_debug_saved_push_notifications_summary">保存済みプッシュ通知のエクスポートまたは消去</string>
@@ -3162,4 +3162,107 @@ JavaScript クライアントの中では、「TV Simply」が推奨されます
     <string name="morphe_ungroup_notifications_title">通知のグループ化を解除</string>
     <string name="morphe_video_action_bar_layout_entry_2">クラシック（1 行）</string>
     <string name="morphe_video_action_bar_layout_title">動画アクションバーのレイアウト</string>
+    <string name="morphe_glass_menus_screen_title">ガラス風メニュー</string>
+    <string name="morphe_glass_menus_title">ガラス風メニューを有効化</string>
+    <string name="morphe_glass_menus_summary">ウィンドウのぼかしに対応した Android 12 以降のデバイスで、すりガラス風のメニューを表示します。</string>
+    <string name="morphe_glass_menus_opacity_title">ガラスの不透明度</string>
+    <string name="morphe_glass_snackbars_title">ガラス風のスナックバーを有効化</string>
+    <string name="morphe_glass_snackbars_summary">「後で見るに保存しました」などのスナックバーを、アプリのテーマカラーに合わせたすりガラス風のデザインで表示します。</string>
+    <string name="morphe_hide_comments_gif_button_summary_off">コメント入力欄の [GIF] ボタンを非表示にします。</string>
+    <string name="morphe_hide_comments_gif_button_summary_on">コメント入力欄の [GIF] ボタンを非表示にします。</string>
+    <string name="morphe_hide_comments_gif_button_title">[GIF] ボタンを非表示</string>
+    <string name="morphe_hide_comments_gifs_and_images_summary_off">コメントや返信に含まれる GIF と画像を非表示にします。</string>
+    <string name="morphe_hide_comments_gifs_and_images_summary_on">コメントや返信に含まれる GIF と画像を非表示にします。</string>
+    <string name="morphe_hide_comments_gifs_and_images_title">コメント内の GIF と画像を非表示</string>
+    <string name="morphe_hide_live_chat_gift_animation_and_cards_summary_off">ライブチャットのギフトのアニメーションとカードを非表示にします。</string>
+    <string name="morphe_hide_live_chat_gift_animation_and_cards_summary_on">ライブチャットのギフトのアニメーションとカードを非表示にします。</string>
+    <string name="morphe_hide_live_chat_gift_animation_and_cards_title">ギフトのアニメーションとカードを非表示</string>
+    <string name="morphe_hide_live_chat_gift_button_summary_off">ライブチャットから [ギフト] ボタンを非表示にします。</string>
+    <string name="morphe_hide_live_chat_gift_button_summary_on">ライブチャットから [ギフト] ボタンを非表示にします。</string>
+    <string name="morphe_hide_live_chat_gift_button_title">[ギフト] ボタンを非表示</string>
+    <string name="revanced_shorts_ambient_mode_title">ショート動画でのアンビエントモード</string>
+    <string name="revanced_shorts_ambient_mode_summary">横長の動画など、画面全体に収まらないショート動画の周囲の余白を、動画の色に合わせた柔らかな光のエフェクトで埋めます。ショート動画の再生中はバッテリーの消費量が増加します。設定変更後に開いたショート動画から適用されます。</string>
+    <string name="revanced_hide_shorts_lens_button_summary_off">ショート動画を一時停止したときに表示される [レンズ] ボタンを非表示にします。</string>
+    <string name="revanced_hide_shorts_lens_button_summary_on">ショート動画を一時停止した際に表示される [レンズ] ボタンを非表示にします。</string>
+    <string name="revanced_hide_shorts_lens_button_title">[レンズ] ボタンを非表示</string>
+    <string name="revanced_hide_shorts_menu_report_summary_off">ショート動画のメニューから [報告] を非表示にします。\n\n通常の動画プレーヤーの [報告] メニューには影響しません。</string>
+    <string name="revanced_hide_shorts_menu_report_summary_on">ショート動画のメニューから [報告] を非表示にします。\n\n通常の動画プレーヤーの [報告] メニューには影響しません。</string>
+    <string name="revanced_hide_shorts_menu_report_title">[報告] を非表示</string>
+    <string name="revanced_hide_shorts_menu_send_feedback_summary_off">ショート動画のメニューから [フィードバックを送信] を非表示にします。</string>
+    <string name="revanced_hide_shorts_menu_send_feedback_summary_on">ショート動画のメニューから [フィードバックを送信] を非表示にします。</string>
+    <string name="revanced_hide_shorts_menu_send_feedback_title">[フィードバックを送信] を非表示</string>
+    <string name="revanced_hide_shorts_menu_stats_for_nerds_summary_off">ショート動画のメニューから [統計情報] を非表示にします。\n\n通常の動画プレーヤーの [統計情報] メニューには影響しません。</string>
+    <string name="revanced_hide_shorts_menu_stats_for_nerds_summary_on">ショート動画のメニューから [統計情報] を非表示にします。\n\n通常の動画プレーヤーの [統計情報] メニューには影響しません。</string>
+    <string name="revanced_hide_shorts_menu_stats_for_nerds_title">[統計情報] を非表示</string>
+    <string name="revanced_shorts_play_pause_button_background_opacity_title">再生/一時停止ボタンの背景の不透明度</string>
+    <string name="revanced_shorts_play_pause_button_background_opacity_summary">ショート動画をタップしたときに表示される再生/一時停止アイコンの背後にある暗い円形の背景の不透明度を調整します。60% に設定すると元の不透明度になります。背景が非表示の場合は適用されません。</string>
+    <string name="revanced_preference_category_shorts_menu_items">メニュー項目</string>
+    <string name="revanced_sb_new_segment_alignment">セグメント作成時の操作ボタンの配置</string>
+    <string name="revanced_sb_new_segment_alignment_left">左</string>
+    <string name="revanced_sb_new_segment_alignment_right">右</string>
+    <string name="revanced_sb_new_segment_alignment_sum">セグメント作成時の操作ボタンをプレーヤーの左右どちらに表示するかを設定します。</string>
+    <string name="morphe_ghost_play_view_history_summary_count">このデバイスに %1$d 件の動画の視聴履歴が保存されています (%2$s)。タップして履歴を確認するか、再生を再開してください。</string>
+    <string name="morphe_ghost_play_view_history_summary_empty">まだ動画が記録されていません。</string>
+    <string name="morphe_ghost_play_toolbar_timed_badge">%d 分</string>
+    <string name="morphe_ghost_play_flyout_action">ゴーストモードで再生</string>
+    <string name="morphe_ghost_play_video_active_toast">この動画のゴーストモードをオンにしました。</string>
+    <string name="morphe_ghost_play_video_off_toast">この動画のゴーストモードをオフにしました。</string>
+    <string name="morphe_ghost_play_session_on_toast">ゴーストモードをオンにしました。</string>
+    <string name="morphe_ghost_play_session_off_toast">ゴーストモードをオフにしました。</string>
+    <string name="morphe_ghost_play_timer_set_toast">ゴーストモードを %d 分間オンにしました。</string>
+    <string name="morphe_ghost_play_timer_cancelled_keep_on_toast">タイマーを解除しました。ゴーストモードはオンのままです。</string>
+    <string name="morphe_ghost_play_timer_invalid_toast">1 ~ 720 分の範囲で時間を入力してください。</string>
+    <string name="morphe_ghost_play_dialog_title">ゴーストモード</string>
+    <string name="morphe_ghost_play_state_on">オン</string>
+    <string name="morphe_ghost_play_state_off">オフ</string>
+    <string name="morphe_ghost_play_close">閉じる</string>
+    <string name="morphe_ghost_play_open_settings">すべての設定</string>
+    <string name="morphe_ghost_play_quick_power_hint">タップしてゴーストモードのオンとオフを切り替えます。</string>
+    <string name="morphe_ghost_play_quick_timer_title">タイマー付きゴーストモード</string>
+    <string name="morphe_ghost_play_quick_timer_sub">タップして時間を選択</string>
+    <string name="morphe_ghost_play_quick_timer_running">タイマー作動中・残り %d 分</string>
+    <string name="morphe_ghost_play_quick_timer_running_sub">タイマーが終了すると、ゴーストモードがオフになります。</string>
+    <string name="morphe_ghost_play_quick_timer_change">時間を変更</string>
+    <string name="morphe_ghost_play_quick_timer_cancel_keep_on">タイマーを解除してゴーストモードを維持</string>
+    <string name="morphe_ghost_play_timer_minutes_chip">%d 分</string>
+    <string name="morphe_ghost_play_timer_custom_hint">カスタム時間 (1 ~ 720 分)</string>
+    <string name="morphe_ghost_play_timer_custom_set">設定</string>
+    <string name="morphe_ghost_play_quick_channel_state_on">このチャンネルのゴーストモードはオンです。</string>
+    <string name="morphe_ghost_play_quick_channel_state_off">このチャンネルのゴーストモードはオフです。</string>
+    <string name="morphe_ghost_play_quick_channel_count">設定済みのチャンネル: %d 件</string>
+    <string name="morphe_ghost_play_quick_channel_manage_btn">リスト (%d)</string>
+    <string name="morphe_ghost_play_channel_added_toast">「%s」をゴーストモードの自動適用対象に追加しました。</string>
+    <string name="morphe_ghost_play_channel_removed_toast">「%s」をゴーストモードの自動適用対象から削除しました。</string>
+    <string name="morphe_ghost_play_history_title">ゴーストモードのローカル視聴履歴</string>
+    <string name="morphe_ghost_play_history_subtitle_size">動画: %1$d 件 (%2$s)・タップしてゴーストモードで再生を再開、長押しして削除</string>
+    <string name="morphe_ghost_play_history_search_hint">動画タイトルまたはチャンネル名で絞り込む…</string>
+    <string name="morphe_ghost_play_history_no_match">ゴーストモードのローカル視聴履歴に一致する動画がありません。</string>
+    <string name="morphe_ghost_play_history_empty">ゴーストモードのローカル視聴履歴はまだありません。</string>
+    <string name="morphe_ghost_play_history_clear_all">すべて削除</string>
+    <string name="morphe_ghost_play_history_clear_confirm_title">ゴーストモードのローカル視聴履歴を削除しますか？</string>
+    <string name="morphe_ghost_play_history_clear_confirm_message">このデバイスに保存されているゴーストモードのすべての視聴履歴が完全に削除されます。</string>
+    <string name="morphe_ghost_play_history_cleared_toast">ゴーストモードのローカル視聴履歴を削除しました。</string>
+    <string name="morphe_ghost_play_history_item_removed_toast">ゴーストモードのローカル視聴履歴から削除しました。</string>
+    <string name="morphe_ghost_play_channels_manager_title">ゴーストモードを自動適用するチャンネル</string>
+    <string name="morphe_ghost_play_channels_enable_here">このチャンネルのゴーストモードを有効化</string>
+    <string name="morphe_ghost_play_channels_disable_here">このチャンネルのゴーストモードを無効化</string>
+    <string name="morphe_ghost_play_channels_tab_saved">追加済み (%d)</string>
+    <string name="morphe_ghost_play_channels_tab_search">検索して追加</string>
+    <string name="morphe_ghost_play_channels_filter_hint">チャンネル名、@ハンドル、またはトピックで絞り込む…</string>
+    <string name="morphe_ghost_play_channels_empty">チャンネルが追加されていません。[検索して追加] でチャンネル名、@ハンドル、または URL からチャンネルを検索してください。</string>
+    <string name="morphe_ghost_play_channels_filter_no_match">絞り込み条件に一致する追加済みのチャンネルがありません。</string>
+    <string name="morphe_ghost_play_channels_add_current">再生中: %s</string>
+    <string name="morphe_ghost_play_channels_add_button">追加</string>
+    <string name="morphe_ghost_play_channels_added_badge">追加済み</string>
+    <string name="morphe_ghost_play_channels_delete_button">削除</string>
+    <string name="morphe_ghost_play_channels_search_hint">チャンネル名、@ハンドル、または URL…</string>
+    <string name="morphe_ghost_play_channels_search_button">検索</string>
+    <string name="morphe_ghost_play_channels_search_guide">チャンネル名、@ハンドル、または YouTube チャンネルの URL を入力し、[検索] ボタンをタップしてください。</string>
+    <string name="morphe_ghost_play_channels_searching">YouTube チャンネルを検索中…</string>
+    <string name="morphe_ghost_play_channels_search_error">検索できませんでした。インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="morphe_ghost_play_channels_search_no_results">チャンネルが見つかりませんでした。</string>
+    <string name="morphe_ghost_play_channels_search_count">チャンネルが %d 件見つかりました。[追加] ボタンをタップして、ゴーストモードの自動適用を有効にしてください。</string>
+    <string name="morphe_ghost_play_channels_recent_videos">最近の動画</string>
+    <string name="morphe_ghost_play_channels_loading_details">最近の動画を読み込み中…</string>
+    <string name="morphe_ghost_play_channels_no_recent_videos">最近の動画が見つかりませんでした。タップして再試行してください。</string>
 </resources>

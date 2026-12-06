@@ -46,30 +46,33 @@ final class GlassDrawable extends Drawable {
         capsule.set(transitionBounds == null ? getBounds() : transitionBounds);
         if (capsule.isEmpty() || opacity == 0) return;
         float radius = transitionBounds == null ? Math.min(capsule.width(), capsule.height()) / 2f : transitionRadius;
-        boolean drawn = backdrop != null && backdrop.draw(canvas, capsule, radius, dark, parallax, engagement, opacity);
-        paint.setStyle(Paint.Style.FILL);
-        if (!drawn) {
-            paint.setColor(dark ? SURFACE_DARK : SURFACE_LIGHT);
-            paint.setAlpha(MATERIAL_ALPHA * opacity / 255);
-            canvas.drawRoundRect(capsule, radius, radius, paint);
-            if (engagement > 0f) {
-                paint.setColor(dark ? Color.WHITE : Color.BLACK);
-                paint.setAlpha((int) (opacity * (dark ? 0.07f : 0.035f) * engagement));
-                canvas.drawRoundRect(capsule, radius, radius, paint);
-            }
-        }
         float inset = INSET_DP * density;
-        if (selectionWidth > 0f && capsule.width() > 2f * inset && capsule.height() > 2f * inset) {
+        boolean hasSelection = selectionWidth > 0f && capsule.width() > 2f * inset && capsule.height() > 2f * inset;
+        if (hasSelection) {
             float width = Math.min(capsule.width() - inset * 2, selectionWidth);
             float left = Math.max(inset, Math.min(capsule.width() - inset - width, center - width / 2f));
             selection.set(capsule.left + left, capsule.top + inset, capsule.left + left + width,
                     capsule.bottom - inset);
+        }
+        boolean drawn = backdrop != null && backdrop.draw(
+                canvas, capsule, radius, dark, parallax, engagement, opacity,
+                hasSelection ? selection : null, hasSelection ? Math.max(0f, 1f - press) : 0f);
+        if (drawn) return;
+
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(dark ? SURFACE_DARK : SURFACE_LIGHT);
+        paint.setAlpha(MATERIAL_ALPHA * opacity / 255);
+        canvas.drawRoundRect(capsule, radius, radius, paint);
+        if (engagement > 0f) {
             paint.setColor(dark ? Color.WHITE : Color.BLACK);
-            float selectionAlpha = drawn ? (dark ? 0.075f : 0.045f) * (1f - press) : 0.10f;
-            paint.setAlpha(Math.round(opacity * selectionAlpha));
+            paint.setAlpha((int) (opacity * (dark ? 0.07f : 0.035f) * engagement));
+            canvas.drawRoundRect(capsule, radius, radius, paint);
+        }
+        if (hasSelection) {
+            paint.setColor(dark ? Color.WHITE : Color.BLACK);
+            paint.setAlpha(Math.round(opacity * 0.10f));
             canvas.drawRoundRect(selection, selection.height() / 2f, selection.height() / 2f, paint);
         }
-        if (drawn) return;
 
         selection.set(capsule);
         selection.inset(density / 2f, density / 2f);

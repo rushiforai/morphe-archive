@@ -199,7 +199,7 @@ internal fun Method.holderCountSites(): HolderCountSites {
     }.map { format ->
         val call = instructions[format] as FiveRegisterInstruction
         val number = call.registerD
-        // 48.0.3 loads the formatter's fallback text between the boxing and the call.
+        // 48.0.4 loads the formatter's fallback text between the boxing and the call.
         val fallback = instructions.getOrNull(format - 1)
         val boxedAt = if (fallback?.opcode == Opcode.CONST_STRING &&
             (fallback as OneRegisterInstruction).registerA == call.registerE &&

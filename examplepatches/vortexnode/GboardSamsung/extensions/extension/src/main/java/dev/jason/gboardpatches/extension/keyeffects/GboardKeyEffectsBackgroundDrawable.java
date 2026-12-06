@@ -3,14 +3,13 @@ package dev.jason.gboardpatches.extension.keyeffects;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -27,10 +26,9 @@ import java.util.List;
  * Delegates first to the original background Drawable so Gboard themes, Frosted Glass, and AMOLED
  * Black remain 100% intact.
  */
-public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
+public final class GboardKeyEffectsBackgroundDrawable extends DrawableWrapper {
     private static final int MAX_ACTIVE = 24;
 
-    private final Drawable delegate;
     private final WeakReference<View> hostViewRef;
     private final Context appContext;
     private final List<ActiveEffect> activeEffects = new ArrayList<>();
@@ -39,13 +37,13 @@ public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
     private int colorStep = 0;
 
     public GboardKeyEffectsBackgroundDrawable(Drawable delegate, View hostView) {
-        this.delegate = delegate;
+        super(delegate);
         this.hostViewRef = new WeakReference<>(hostView);
         this.appContext = hostView != null ? hostView.getContext().getApplicationContext() : null;
     }
 
     public Drawable getDelegate() {
-        return delegate;
+        return getDrawable();
     }
 
     public void spawn(float localX, float localY, int mode, int palette, int intensity) {
@@ -86,20 +84,9 @@ public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
     }
 
     @Override
-    protected void onBoundsChange(Rect bounds) {
-        super.onBoundsChange(bounds);
-        if (delegate != null) {
-            delegate.setBounds(bounds);
-        }
-    }
-
-    @Override
     public void draw(Canvas canvas) {
         Rect b = getBounds();
-        if (delegate != null) {
-            delegate.setBounds(b);
-            delegate.draw(canvas);
-        }
+        super.draw(canvas);
         if (activeEffects.isEmpty()) {
             return;
         }
@@ -139,21 +126,7 @@ public final class GboardKeyEffectsBackgroundDrawable extends Drawable {
         }
     }
 
-    @Override
-    public void setAlpha(int alpha) {
-        if (delegate != null) delegate.setAlpha(alpha);
-    }
 
-    @Override
-    public void setColorFilter(ColorFilter colorFilter) {
-        if (delegate != null) delegate.setColorFilter(colorFilter);
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public int getOpacity() {
-        return delegate != null ? delegate.getOpacity() : PixelFormat.TRANSLUCENT;
-    }
 
     /**
      * Shared deterministic renderer for all 8 Keys Cafe Keyboard underlay effects.

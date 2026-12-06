@@ -52,7 +52,8 @@ internal val karaokePronunciationPatch = bytecodePatch {
                 }
         }
 
-        // Keep the original word animation in the primary lyric layout.
+        val inflater = karaoke.fields.single { it.type == "Landroid/view/LayoutInflater;" }
+        // In compact layouts keep the animated original above the generated reading.
         originalPreferred.addInstructionsWithLabels(
             0,
             """
@@ -61,6 +62,14 @@ internal val karaokePronunciationPatch = bytecodePatch {
                 invoke-virtual {p0}, $song
                 move-result-object v0
                 invoke-static {v0}, $HOOK->usesLineGuide(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :native
+                move-object v0, p0
+                check-cast v0, ${karaoke.type}
+                iget-object v0, v0, $inflater
+                invoke-virtual {v0}, Landroid/view/LayoutInflater;->getContext()Landroid/content/Context;
+                move-result-object v0
+                invoke-static {v0}, $HOOK->keepOriginalPrimary(Landroid/content/Context;)Z
                 move-result v0
                 if-eqz v0, :native
                 return v0

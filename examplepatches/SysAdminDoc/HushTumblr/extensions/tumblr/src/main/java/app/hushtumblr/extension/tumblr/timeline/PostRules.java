@@ -196,6 +196,15 @@ public final class PostRules {
         return payload instanceof HushCommunityPost && ((HushCommunityPost) payload).hushCommunity() != null;
     }
 
+    /**
+     * Whether Tumblr sent [payload] as a post shared to a community the signed-in account is a
+     * member of: the community's is_member. A community the bridge can't read isn't one.
+     */
+    static boolean isJoinedCommunityPost(@Nullable Object payload) {
+        Object community = payload instanceof HushCommunityPost ? ((HushCommunityPost) payload).hushCommunity() : null;
+        return community instanceof HushCommunityInfo && ((HushCommunityInfo) community).hushCommunityMember();
+    }
+
     /** The post [payload] is, or null when it isn't one. */
     @Nullable
     static HushPost postOf(@Nullable Object payload) {

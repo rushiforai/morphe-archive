@@ -127,14 +127,15 @@ public final class SelectBetween {
         if (plan.pick.isEmpty()) plan.outcome = Outcome.NOTHING;
     }
 
-    /** Asked as Telegram finishes the selection bar's buttons. Select all and Screenshot go in here too. */
+    /** Asked as Telegram finishes the selection bar's buttons. Select all, Screenshot and Hide for me go in here too. */
     public static void addItem(Object chat) {
         HookStatus.invoked(FamilyNames.MESSAGE_MENU_REPEAT);
         try {
             boolean between = on();
             boolean all = SelectAll.inChats();
             boolean screenshot = SelectionScreenshot.on();
-            if (!between && !all && !screenshot) return;
+            boolean hide = HiddenMessages.inSelection();
+            if (!between && !all && !screenshot && !hide) return;
             Object menu = menu(chat);
             if (menu == null) return;
             int width = Math.round(48 * Utils.getContext().getResources().getDisplayMetrics().density);
@@ -150,6 +151,10 @@ public final class SelectBetween {
                 addMenuItem(menu, SelectionScreenshot.ITEM, SelectionScreenshot.icon(), L10n.t("Screenshot"), width);
                 HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "selection screenshot offered");
             }
+            if (hide) {
+                addMenuItem(menu, HiddenMessages.SELECTION_ITEM, HiddenMessages.icon(), L10n.t("Hide for me"), width);
+                HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "selection hide offered");
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "select between item", failure);
         }
@@ -159,6 +164,7 @@ public final class SelectBetween {
     public static int clicked(Object chat, int id) {
         if (id == SelectionScreenshot.ITEM) return SelectionScreenshot.clicked(chat);
         if (id == SelectAll.ITEM) return all(chat);
+        if (id == HiddenMessages.SELECTION_ITEM) return HiddenMessages.hideSelected(chat);
         if (id != ITEM) return id;
         try {
             if (!on()) return id;

@@ -97,46 +97,45 @@ internal fun recentsDaoReference(): InstructionFilter {
     )
 }
 
-internal object RecentsListViewStateFlowFingerprint : Fingerprint(
-    name = "<init>",
-    strings = listOf("changeServerManager", "observeConnectionFeedbackViewState"),
+internal object RecentsDataToStringFingerprint : ToStringFingerprint("RecentsData(user=")
+
+internal fun recentsListFreeUserCheckFingerprint() = freeUserCheckFingerprint(
+    name = "invokeSuspend",
+    followingFilters = arrayOf(newInstance(RecentsDataToStringFingerprint.originalClassDef.type)),
 )
 
-internal object DefaultConnectionViewStateFlowFingerprint : Fingerprint(
-    name = "<init>",
-    strings = listOf(
-        "effectiveCurrentUserSettings",
-        "getConnectIntentViewState",
-        "observeDefaultConnection",
+internal fun defaultConnectionRecentsFingerprint() = Fingerprint(
+    name = "invokeSuspend",
+    filters = listOf(
+        isFreeUserCall(),
+        anyInstruction(
+            methodCall(
+                parameters = listOf("L", "L", vpnUserType, "L", "L", "L", "L"),
+                returnType = "Ljava/io/Serializable;",
+                opcodes = listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE),
+            ),
+            methodCall(
+                parameters = listOf("L", vpnUserType, "L", "L", "L", "L"),
+                returnType = "Ljava/io/Serializable;",
+                opcodes = listOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE),
+            ),
+        ),
     ),
 )
 
-internal fun defaultConnectionRecentsFingerprint(): Fingerprint {
-    val owner = DefaultConnectionViewStateFlowFingerprint.originalClassDef.type
+internal fun quickConnectIntentFingerprint(): Fingerprint {
+    val recentsLambda = recentsListFreeUserCheckFingerprint().originalClassDef.type
     return Fingerprint(
-        name = "invokeSuspend",
+        returnType = "Ljava/lang/Object;",
+        parameters = listOf("L"),
         filters = listOf(
             isFreeUserCall(),
-            methodCall(
-                definingClass = owner,
-                parameters = listOf(owner, "L", vpnUserType, "L", "L", "L", "L"),
-                opcodes = listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE),
-            ),
+            opcode(Opcode.MOVE_RESULT, MatchAfterImmediately()),
+            newInstance(recentsLambda),
         ),
+        custom = { _, classDef -> classDef.type != recentsLambda },
     )
 }
-
-internal object GetQuickConnectIntentConstructorFingerprint : Fingerprint(
-    name = "<init>",
-    parameters = List(7) { "L" },
-    strings = listOf("getDefaultConnectIntent", "observeDefaultConnection"),
-)
-
-internal fun quickConnectIntentFingerprint() = freeUserCheckFingerprint(
-    definingClass = GetQuickConnectIntentConstructorFingerprint.originalClassDef.type,
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("L"),
-)
 
 internal object DefaultConnectionSettingStateToStringFingerprint :
     ToStringFingerprint("DefaultConnectionSettingState(iconRes=")

@@ -304,6 +304,8 @@ final class ShareSheetGlass {
         final boolean comments;
         private final View decor;
         private final float density;
+        /** From the Glass studio, read when the sheet opens: glass on the share buttons, on the comment field. */
+        private final boolean glassButtons, glassField;
         private final ArrayList<Saved> saved = new ArrayList<>();
 
         private ShareGlassDrawable glass;
@@ -331,6 +333,8 @@ final class ShareSheetGlass {
             this.comments = comments;
             this.decor = activity.getWindow().getDecorView();
             this.density = activity.getResources().getDisplayMetrics().density;
+            this.glassButtons = comments || GlassLook.get(GlassLook.SHARE_BUTTONS);
+            this.glassField = !comments || GlassLook.get(GlassLook.COMMENTS_FIELD);
         }
 
         boolean isFor(View panel, View content) {
@@ -363,7 +367,7 @@ final class ShareSheetGlass {
         private boolean style() {
             if (content.getWidth() <= 0 || content.getHeight() <= 0) return false;
             dark = readDark();
-            glass = new ShareGlassDrawable(content, density);
+            glass = new ShareGlassDrawable(content, density, comments ? GlassLook.COMMENTS : GlassLook.SHARE);
             View dimmer = ids.dimmer != 0 ? host.findViewById(ids.dimmer) : null;
             glass.setSkip(dimmer);
             glass.setDark(dark);
@@ -404,7 +408,7 @@ final class ShareSheetGlass {
                 }
             }
             if (comments) {
-                commentField();
+                if (glassField) commentField();
                 return;
             }
             searchField();
@@ -458,7 +462,7 @@ final class ShareSheetGlass {
                 return;
             }
             save(field);
-            field.setBackground(new ShareCapsuleDrawable(density, dark, solidInsets(bg)));
+            field.setBackground(new ShareCapsuleDrawable(density, dark, solidInsets(bg), glass));
         }
 
         /** The comment field's outlined pill becomes a glass capsule. */
@@ -472,7 +476,7 @@ final class ShareSheetGlass {
             }
             if (bg == null) return;
             save(field);
-            field.setBackground(new ShareCapsuleDrawable(density, dark, solidInsets(bg)));
+            field.setBackground(new ShareCapsuleDrawable(density, dark, solidInsets(bg), glass));
         }
 
         private static final Rect noInsets = new Rect();
@@ -515,12 +519,19 @@ final class ShareSheetGlass {
             View box = ids.buttonContainer != 0 ? item.findViewById(ids.buttonContainer) : null;
             if (box == null) return;
             Drawable bg = box.getBackground();
+            if (!glassButtons) {
+                // Glass buttons are off: Instagram's own disc, also on a row kept from before.
+                if (bg instanceof ShareCapsuleDrawable && ((ShareCapsuleDrawable) bg).original() != null) {
+                    box.setBackground(((ShareCapsuleDrawable) bg).original());
+                }
+                return;
+            }
             if (bg instanceof ShareCapsuleDrawable) {
                 ((ShareCapsuleDrawable) bg).setDark(dark);
             } else if (isGrey(bg) && isGreyTint(box.getBackgroundTintList())) {
                 // Only the grey discs: Instagram may still color the disc for an app (WhatsApp,
                 // Meta AI), and then the capsule shows the colored one.
-                ShareCapsuleDrawable capsule = new ShareCapsuleDrawable(density, dark, noInsets);
+                ShareCapsuleDrawable capsule = new ShareCapsuleDrawable(density, dark, noInsets, glass);
                 box.setBackground(capsule);
                 capsule.setOriginal(bg);
             }

@@ -11,7 +11,7 @@
 // preview and the App view build. Each scenario presses a control with the mouse (down, hold, slide where the
 // control slides, up) and photographs every 16 ms frame until the glass has landed. Each frame is a SHA-256 of
 // the screenshot; compare lists the frames whose pixels differ.
-// perf: the same presses on the real clock, a fresh page per run, Light and Full at deviceScaleFactor 3:
+// perf: the same presses on the real clock, a fresh page per run, Light and Full at deviceScaleFactor 3 (--dsf N for another):
 // main-thread time in the glass's frame code (liquidFrame), style recalculations and layouts per frame (CDP
 // Performance metrics), the area the press filter works on (filter region x device pixels x passes), and
 // the frame times Chromium reached. Headless Chromium draws with SwiftShader (the GPU in software), so GPU
@@ -277,7 +277,7 @@ async function perf() {
     if (GREP && !GREP.some(g => sc.name.includes(g))) continue;
     const rows = [];
     for (let r = 0; r < RUNS; r++) {
-      const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 3, colorScheme: "dark" });
+      const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: Number(arg("dsf", 3)), colorScheme: "dark" });
       await initPage(page, { gt, yt: "dark", design: sc.design });
       await page.addInitScript(() => {
         // instruments: time in the glass's frame code, its filter's working area, the frame times
@@ -292,7 +292,7 @@ async function perf() {
       await page.evaluate(() => {
         const real = liquidFrame, dpr = devicePixelRatio;
         window.liquidFrame = function () { const t = performance.now(); const r = real.apply(this, arguments); const g = window.__gp; g.js += performance.now() - t; g.frames++;
-          for (const s of liquidSessions) { const f = s.filter && s.filter.f; if (!f || !s.copy || s.copy.style.filter === "none" || !s.copy.style.filter) continue; const k = lzoom(s.box) * dpr, w = +f.getAttribute("width") * k, h = +f.getAttribute("height") * k; g.area += w * h * (s.filter.d.length === 3 ? 9 : 2); }
+          for (const s of liquidSessions) for (const [F, c] of [[s.filter, s.copy], ...(s.zc ? [[s.zc.f, s.zc.el]] : [])]) { const f = F && F.f; if (!f || !c || c.style.filter === "none" || !c.style.filter) continue; const k = lzoom(s.box) * dpr, w = +f.getAttribute("width") * k, h = +f.getAttribute("height") * k; g.area += w * h * (F.d.length === 3 ? 9 : 2); } // (the target's zoomed copy, s.zc, counts too)
           return r; };
       });
       await warm(P); await page.waitForTimeout(400);

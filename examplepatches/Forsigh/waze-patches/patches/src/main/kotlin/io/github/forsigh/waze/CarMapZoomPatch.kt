@@ -111,8 +111,8 @@ val carMapZoomPatch = bytecodePatch(
 
         // Written through the shared native helper, not a hand-rolled call in a Java setter: that
         // hook only fired when Waze persisted some unrelated boolean, so on a run with no such write
-        // the scale was never set (and it had no isReady() guard). recordNativeLong lands on both
-        // config-sync callbacks and checks isReady() first.
+        // the scale was never set (and the old helper had no readiness guard). recordNativeLong lands
+        // on every config-sync callback and checks ConfigManager's singleton before writing.
         recordNativeLong("cmz", SCALE_FIELD to tenths)
 
         println(

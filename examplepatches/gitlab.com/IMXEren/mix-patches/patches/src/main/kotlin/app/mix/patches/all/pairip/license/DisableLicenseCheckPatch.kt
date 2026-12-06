@@ -7,13 +7,13 @@ package app.mix.patches.all.pairip.license
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.returnEarly
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import java.util.logging.Logger
 
 @Suppress("unused")
-val disableLicenseCheckPatch = bytecodePatch(
+val disableLicenseCheckPatch = patch(
     name = "Disable Pairip license check",
     description = "Disables Play Integrity API (pairip) client-side license check. This patch does not bypass Play Integrity attestation or pairipcore virtualization.",
     default = false

@@ -1,6 +1,13 @@
+/*
+ * Copyright 2026 IMXEren.
+ * https://gitlab.com/IMXEren/mix-patches
+ *
+ * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
+ */
+
 package app.mix.patches.shared.resource
 
-import app.morphe.patcher.patch.ResourcePatchContext
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.util.Document
 import app.morphe.util.adoptChild
 import app.morphe.util.asSequence
@@ -20,7 +27,7 @@ internal const val ANDROID_VALUE_ATTR = "android:value"
 /**
  * Applies a configuration block to the AndroidManifest document.
  */
-fun ResourcePatchContext.androidManifest(
+fun androidManifest(
     block: Manifest.() -> Unit,
 ): Document = document("AndroidManifest.xml").use { document ->
     document.apply(block)

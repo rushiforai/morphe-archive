@@ -115,9 +115,10 @@ class TopicSuggestionsFixtureTest {
         }
         // A case landing just after the cast starts an arm there, which casts something else.
         val caseAfterCast = replace(build.binder, { it.isTopicBinder() }) { instructions ->
-            val switch = instructions[1] as OffsetInstruction
-            val payloadAt = address(instructions, 1) + switch.codeOffset
-            val landing = address(instructions, build.arm + 1) - address(instructions, 1)
+            val switchAt = topicSwitchAt(instructions)
+            val switch = instructions[switchAt] as OffsetInstruction
+            val payloadAt = address(instructions, switchAt) + switch.codeOffset
+            val landing = address(instructions, build.arm + 1) - address(instructions, switchAt)
             instructions.mapIndexed { at, instruction ->
                 if (address(instructions, at) != payloadAt) instruction else {
                     val payload = instruction as PackedSwitchPayload
@@ -135,9 +136,12 @@ class TopicSuggestionsFixtureTest {
         // The discriminator read into the view's register leaves the hook an int.
         val overwritten = replace(build.binder, { it.isTopicBinder() }) { instructions ->
             val read = instructions[0] as TwoRegisterInstruction
-            val switch = instructions[1] as OffsetInstruction
-            listOf(ImmutableInstruction22c(Opcode.IGET, view, read.registerB, (read as ReferenceInstruction).reference),
-                ImmutableInstruction31t(Opcode.PACKED_SWITCH, view, switch.codeOffset)) + instructions.drop(2)
+            val switchAt = topicSwitchAt(instructions)
+            val switch = instructions[switchAt] as OffsetInstruction
+            instructions.toMutableList().apply {
+                set(0, ImmutableInstruction22c(read.opcode, view, read.registerB, (read as ReferenceInstruction).reference))
+                set(switchAt, ImmutableInstruction31t(Opcode.PACKED_SWITCH, view, switch.codeOffset))
+            }
         }
         val otherCast = replace(build.binder, { it.isTopicBinder() }) { instructions ->
             val read = instructions[0] as TwoRegisterInstruction
@@ -295,9 +299,10 @@ class TopicSuggestionsFixtureTest {
     /** Where the binder's switch starts an arm: right after the switch, then at each of its cases. */
     private fun starts(instructions: List<Instruction>): List<Int> {
         val addresses = instructions.runningFold(0) { at, instruction -> at + instruction.codeUnits }
-        val switchAt = addresses[1]
-        val payloadAt = addresses.indexOf(switchAt + (instructions[1] as OffsetInstruction).codeOffset)
+        val switchIndex = topicSwitchAt(instructions)
+        val switchAt = addresses[switchIndex]
+        val payloadAt = addresses.indexOf(switchAt + (instructions[switchIndex] as OffsetInstruction).codeOffset)
         val payload = instructions[payloadAt] as PackedSwitchPayload
-        return (listOf(TOPIC_FALL_THROUGH) + payload.switchElements.map { addresses.indexOf(switchAt + it.offset) }).distinct()
+        return (listOf(switchIndex + 1) + payload.switchElements.map { addresses.indexOf(switchAt + it.offset) }).distinct()
     }
 }

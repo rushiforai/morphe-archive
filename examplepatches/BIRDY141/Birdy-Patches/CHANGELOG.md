@@ -1,3 +1,16 @@
+## [2.6.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.5.0...v2.6.0) (2026-12-05)
+
+### ✨ New Features
+
+* **account:** auto-skip startup account picker by selecting last used profile ([d39f41c](https://github.com/BIRDY141/Birdy-Patches/commit/d39f41cddf9c74e9a0dbcb06a742e705962f9121))
+* **player:** add Screen Dimming menu & toggle button, double-press Seek Step, translucent capsules, and separate Queue settings ([7a4e066](https://github.com/BIRDY141/Birdy-Patches/commit/7a4e066a9eeaf78e6a298ebdd5df28a3da05ed17))
+* **queue:** add Video Queue button, session queue drawer, and native long-press queue menu ([16544fd](https://github.com/BIRDY141/Birdy-Patches/commit/16544fde55f4f397efcb2dba0f08367846fa896d))
+* **shorts:** add Hide Shorts everywhere option and rename tab/shelf toggle ([5ad001e](https://github.com/BIRDY141/Birdy-Patches/commit/5ad001ef2b5d0d072ad6002f1f90eb2148b06bd5))
+
+### 🐛 Bug Fixes
+
+* **captions:** fix manual auto-translate selection, instant Captions menu label sync, and speed observer performance ([1bb43f5](https://github.com/BIRDY141/Birdy-Patches/commit/1bb43f55ce3a5dc25023e49291c7b511be754d00))
+
 ## [2.5.0](https://github.com/BIRDY141/Birdy-Patches/compare/v2.4.0...v2.5.0) (2026-12-05)
 
 ### ✨ New Features

@@ -32,7 +32,7 @@ private fun removeManifestPermissions(doc: Document, blocked: Set<String>): List
 val gboardStripPermissionsPatch = resourcePatch(
     name = "Remove Permissions",
     description = "Removes permissions you pick below.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 
@@ -40,7 +40,7 @@ val gboardStripPermissionsPatch = resourcePatch(
         key = "stripContacts",
         title = "Contacts",
         description = "Removes contact access (no contact name suggestions).",
-        default = false,
+        default = true,
         required = false,
     )
 
@@ -48,7 +48,7 @@ val gboardStripPermissionsPatch = resourcePatch(
         key = "stripAudio",
         title = "Microphone",
         description = "Removes microphone access (no voice dictation).",
-        default = false,
+        default = true,
         required = false,
     )
 
@@ -56,7 +56,7 @@ val gboardStripPermissionsPatch = resourcePatch(
         key = "stripMedia",
         title = "Photos & files",
         description = "Removes photo access (no custom image themes).",
-        default = false,
+        default = true,
         required = false,
     )
 
@@ -64,7 +64,7 @@ val gboardStripPermissionsPatch = resourcePatch(
         key = "stripUserDictionary",
         title = "Dictionary sync",
         description = "Removes system dictionary access.",
-        default = false,
+        default = true,
         required = false,
     )
 
@@ -72,7 +72,7 @@ val gboardStripPermissionsPatch = resourcePatch(
         key = "stripCrossProfile",
         title = "Work profile link",
         description = "Separates work and personal profiles.",
-        default = false,
+        default = true,
         required = false,
     )
 
@@ -117,3 +117,4 @@ val gboardStripPermissionsPatch = resourcePatch(
         println("[Remove Permissions] Revoked ${removedList.size} permission(s) from AndroidManifest.xml: ${removedShortNames.joinToString(", ")}")
     }
 }
+

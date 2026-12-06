@@ -289,12 +289,17 @@ public final class GlobalSearchHome {
         List<Activity> activities=new ArrayList<>();
         for(WeakReference<Object> ref:new ArrayList<>(HOMES)){
             Object home=ref.get();
-            Activity activity=home==null?null:Haiagaru.toolbarActivity(home);
-            if(activity!=null&&!activities.contains(activity))activities.add(activity);
+            Activity activity=home==null?null:ownActivity(home);
+            if(activity!=null&&!activity.isFinishing()&&!activity.isDestroyed()&&!activities.contains(activity))activities.add(activity);
         }
         return activities;
     }
 
+    private static Activity ownActivity(Object fragment){
+        try{
+            return (Activity)fragment.getClass().getMethod("getActivity").invoke(fragment);
+        }catch(ReflectiveOperationException unavailable){return null;}
+    }
     static boolean hasSearchText(View root){
         String text=filterText(root);
         return text!=null&&!text.trim().isEmpty();

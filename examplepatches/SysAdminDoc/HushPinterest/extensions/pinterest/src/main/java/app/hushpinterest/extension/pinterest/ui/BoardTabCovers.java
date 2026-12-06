@@ -48,7 +48,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.Executor;
+import java.util.function.UnaryOperator;
 
+import app.hushpinterest.extension.pinterest.actions.CoverImages;
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.HushDialogs;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
@@ -81,6 +84,10 @@ public final class BoardTabCovers {
     private static final long MAX_FILE_BYTES = 20L * 1024 * 1024;
     private static final long PIN_WINDOW_MS = 10 * 60 * 1000;
     private static final int MAX_DECODED_SIDE = 4096;
+
+    /** Where and how a picked pin's wider copy is asked for. Tests answer it themselves. */
+    static volatile Executor sharpener = Utils::runOnBackgroundThread;
+    static volatile UnaryOperator<String> sharpest = CoverImages::sharpest;
 
     /** The picture Pinterest wanted for each header, by its image view. */
     private static final Map<View, String> STOCK = new WeakHashMap<>();
@@ -265,7 +272,8 @@ public final class BoardTabCovers {
     @Nullable
     private static String show(View image, String board, Cover cover) {
         setBlackCover(image, BLACK.equals(cover.kind));
-        if (URL.equals(cover.kind)) return cover.value;
+        // A cover picked before #48 can be a grid's 236 pixel copy. Every picture has a 736 one.
+        if (URL.equals(cover.kind)) return CoverImages.standard(cover.value);
         if (image instanceof ImageView) ((ImageView) image).setImageDrawable(new ColorDrawable(Color.BLACK));
         if (FILE.equals(cover.kind)) loadFile(image, board, cover.value);
         return null;
@@ -389,9 +397,33 @@ public final class BoardTabCovers {
         View image = pendingImage == null ? null : pendingImage.get();
         clearPinPick();
         if (board == null || url == null || url.isEmpty()) return;
-        store(board, URL, url);
+        String kept = CoverImages.standard(url);
+        store(board, URL, kept);
         if (image != null && showing(image, board)) refresh(image, board);
         confirmSet();
+        if (CoverImages.sharpens(kept)) sharpen(board, kept, new WeakReference<>(image));
+    }
+
+    /**
+     * Asks the media host for a wider copy of a picked pin (#48) and keeps it, unless the board's
+     * cover changed while it asked. A grid pin often comes with only its 236 pixel copy.
+     */
+    private static void sharpen(String board, String kept, WeakReference<View> image) {
+        sharpener.execute(() -> {
+            String sharp = sharpest.apply(kept);
+            if (sharp.equals(kept)) return;
+            Utils.runOnMainThread(() -> {
+                try {
+                    Cover now = cover(board);
+                    if (now == null || !URL.equals(now.kind) || !kept.equals(now.value)) return;
+                    store(board, URL, sharp);
+                    View shown = image.get();
+                    if (shown != null && showing(shown, board) && covering()) refresh(shown, board);
+                } catch (Throwable failure) {
+                    HookStatus.threw(FamilyNames.BOARD_TABS, "sharpen board tab cover", failure);
+                }
+            });
+        });
     }
 
     private static void pickFile(Activity activity, View image, String board) {

@@ -20,7 +20,7 @@ pluginManagement {
 }
 
 plugins {
-    id("app.morphe.patches") version "2.1.0-dev.1"
+    id("app.morphe.patches") version "2.1.2"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
@@ -45,19 +45,6 @@ mapOf(
         includeBuild(libDir) {
             dependencySubstitution {
                 substitute(module(libraryName)).using(project(":"))
-            }
-        }
-    }
-}
-
-// Include morphe-patches-library as composite build if it exists locally.
-// It is a multi-module project, so each artifact maps to a specific subproject.
-file("../morphe-patches-library").let { libDir ->
-    if (libDir.exists()) {
-        includeBuild(libDir) {
-            dependencySubstitution {
-                substitute(module("app.morphe:morphe-patches-library")).using(project(":patch-library"))
-                substitute(module("app.morphe:morphe-extensions-library")).using(project(":extension-library"))
             }
         }
     }

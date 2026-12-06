@@ -6,6 +6,7 @@ import app.bin0culars.patches.reddit.misc.settings.BinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.addBinocularsModsSetting
 import app.bin0culars.patches.reddit.misc.settings.binocularsModsSettingsPatch
 import app.bin0culars.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
+import app.bin0culars.patches.reddit.shared.PatchCategory
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -17,6 +18,7 @@ import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.p0Register
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -30,6 +32,7 @@ val commentEmojiReplyPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_REDDIT)
+        category(PatchCategory.POSTS)
         dependsOn(binocularsModsSettingsPatch)
         extendWith("extensions/extension.mpe")
 
@@ -44,19 +47,29 @@ val commentEmojiReplyPatch =
                 ),
             )
 
-            CommentGestureConstructorFingerprint.method.apply {
-                val p3Reg = p0Register + 3
+            CommentLayoutPointerInputFingerprint.method.apply {
+                val ctorIndex = CommentLayoutPointerInputFingerprint.instructionMatches.first().index - 1
+                val ctorInstr = instructions.getOrNull(ctorIndex)
+                if (!ctorInstr.isDirectInit()) {
+                    throw PatchException("Expected handler <init> before pointerInput in $definingClass->$name")
+                }
+                val reg =
+                    when {
+                        ctorInstr is FiveRegisterInstruction && ctorInstr.registerCount >= 4 -> ctorInstr.registerF
+                        ctorInstr is RegisterRangeInstruction && ctorInstr.registerCount >= 4 -> ctorInstr.startRegister + 3
+                        else -> throw PatchException("Unexpected <init> instruction format in $definingClass->$name")
+                    }
                 val invoke =
-                    if (p3Reg > 15) {
-                        "invoke-static/range { p3 .. p3 }, $EXTENSION_CLASS->wrapLongPress(Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;"
+                    if (reg <= 15) {
+                        "invoke-static { v$reg }, $EXTENSION_CLASS->wrapLongPress(Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;"
                     } else {
-                        "invoke-static { p3 }, $EXTENSION_CLASS->wrapLongPress(Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;"
+                        "invoke-static/range { v$reg .. v$reg }, $EXTENSION_CLASS->wrapLongPress(Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function0;"
                     }
                 addInstructions(
-                    0,
+                    ctorIndex,
                     """
                         $invoke
-                        move-result-object p3
+                        move-result-object v$reg
                     """.trimIndent(),
                 )
             }
@@ -151,3 +164,8 @@ private fun patchStringStub(
         """.trimIndent(),
     )
 }
+
+private fun Instruction?.isDirectInit(): Boolean =
+    this != null &&
+        (opcode == Opcode.INVOKE_DIRECT || opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+        ((this as? ReferenceInstruction)?.reference as? MethodReference)?.name == "<init>"

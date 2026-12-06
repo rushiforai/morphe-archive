@@ -32,7 +32,9 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 
 import org.junit.After;
 import org.junit.Before;
@@ -59,6 +61,14 @@ public class BoardTabCoversTest {
     private static final String BOARD = "1234";
     private static final String STOCK = "https://i.pinimg.com/stock.jpg";
     private static final String PICKED = "https://i.pinimg.com/picked.jpg";
+    private static final String PICTURE = "0b/b2/5b/0bb25b05de960e1fee5da5e9c4e8f12e";
+    private static final String GRID_COPY = "https://i.pinimg.com/236x/" + PICTURE + ".jpg";
+    private static final String STANDARD_COPY = "https://i.pinimg.com/736x/" + PICTURE + ".jpg";
+    private static final String SHARP_COPY = "https://i.pinimg.com/1200x/" + PICTURE + ".jpg";
+    private static final String ORIGINAL_COPY = "https://i.pinimg.com/originals/" + PICTURE + ".png";
+
+    private Executor sharpener;
+    private UnaryOperator<String> sharpest;
 
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
@@ -82,9 +92,14 @@ public class BoardTabCoversTest {
     @Before public void tab() {
         build(RuntimeEnvironment.getApplication());
         Settings.BOARD_TAB_COVERS.save(true);
+        sharpener = BoardTabCovers.sharpener;
+        sharpest = BoardTabCovers.sharpest;
+        BoardTabCovers.sharpest = url -> { throw new AssertionError("asked the media host for " + url); };
     }
 
     @After public void restore() {
+        BoardTabCovers.sharpener = sharpener;
+        BoardTabCovers.sharpest = sharpest;
         Settings.BOARD_TAB_COVERS.resetToDefault();
         BoardTabCovers.COVERS.resetToDefault();
         BoardTabCovers.clearPinPick();
@@ -321,6 +336,48 @@ public class BoardTabCoversTest {
         BoardTabCovers.usePin(PICKED);
         assertFalse(BoardTabCovers.pickingPin());
         assertEquals(PICKED, BoardTabCovers.coverUrl(image, STOCK));
+    }
+
+    @Test public void aPickedGridPinKeepsTheStandardCopyAtOnceThenTheSharpOne() {
+        List<Runnable> asking = new ArrayList<>();
+        BoardTabCovers.sharpener = asking::add;
+        BoardTabCovers.sharpest = url -> url.equals(STANDARD_COPY) ? SHARP_COPY : url;
+        BoardTabCovers.startPinPick(image, BOARD);
+        BoardTabCovers.usePin(GRID_COPY);
+        assertEquals(STANDARD_COPY, BoardTabCovers.coverUrl(image, STOCK));
+        assertEquals(1, asking.size());
+        asking.get(0).run();
+        ShadowLooper.idleMainLooper();
+        assertEquals(SHARP_COPY, BoardTabCovers.coverUrl(image, STOCK));
+    }
+
+    @Test public void aCoverChangedWhileTheSharpCopyWasAskedForStays() {
+        List<Runnable> asking = new ArrayList<>();
+        BoardTabCovers.sharpener = asking::add;
+        BoardTabCovers.sharpest = url -> SHARP_COPY;
+        BoardTabCovers.startPinPick(image, BOARD);
+        BoardTabCovers.usePin(GRID_COPY);
+        BoardTabCovers.store(BOARD, BoardTabCovers.BLACK, null);
+        asking.get(0).run();
+        ShadowLooper.idleMainLooper();
+        assertNull(BoardTabCovers.coverUrl(image, STOCK));
+    }
+
+    @Test public void aPickedOriginalOrWideCopyAsksNothing() {
+        List<Runnable> asking = new ArrayList<>();
+        BoardTabCovers.sharpener = asking::add;
+        for (String url : new String[]{ORIGINAL_COPY, SHARP_COPY, PICKED}) {
+            BoardTabCovers.startPinPick(image, BOARD);
+            BoardTabCovers.usePin(url);
+            assertEquals(url, BoardTabCovers.coverUrl(image, STOCK));
+        }
+        assertEquals(0, asking.size());
+    }
+
+    /** A cover kept before #48 can be the 236 pixel copy a grid hands out. */
+    @Test public void aCoverKeptAsAGridCopyShowsTheStandardOne() {
+        BoardTabCovers.store(BOARD, BoardTabCovers.URL, GRID_COPY);
+        assertEquals(STANDARD_COPY, BoardTabCovers.coverUrl(image, STOCK));
     }
 
     @Test public void aPinWithoutAPickChangesNothing() {

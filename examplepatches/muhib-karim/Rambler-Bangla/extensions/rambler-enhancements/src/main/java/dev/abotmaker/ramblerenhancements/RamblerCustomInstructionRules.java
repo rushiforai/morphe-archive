@@ -470,7 +470,7 @@ public final class RamblerCustomInstructionRules {
     }
 
     public static List<Rule> readRules(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return Collections.emptyList();
         }
@@ -478,7 +478,7 @@ public final class RamblerCustomInstructionRules {
     }
 
     public static boolean writeRules(Context context, List<Rule> rules) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return false;
         }
@@ -522,7 +522,7 @@ public final class RamblerCustomInstructionRules {
     }
 
     public static Set<String> readDisabledApps(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return Collections.emptySet();
         }
@@ -534,7 +534,7 @@ public final class RamblerCustomInstructionRules {
     }
 
     public static boolean writeDisabledApps(Context context, Collection<String> packages) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
         if (prefs == null) {
             return false;
         }

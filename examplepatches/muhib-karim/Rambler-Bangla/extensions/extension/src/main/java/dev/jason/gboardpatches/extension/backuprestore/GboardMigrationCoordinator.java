@@ -255,8 +255,10 @@ final class GboardMigrationCoordinator {
             }
         }
         if (parts.hasRambler()) {
-            restored += importRamblerJson(context, parts.ramblerJson) ? 1 : 0;
-            ramblerOk = true;
+            ramblerOk = importRamblerJson(context, parts.ramblerJson);
+            if (ramblerOk) {
+                restored++;
+            }
         }
         if (parts.hasGboardData()) {
             restoreGboardData(host, parts.gboardData, progress, restored, patchesOk, ramblerOk);
@@ -314,7 +316,14 @@ final class GboardMigrationCoordinator {
 
     private static boolean importRamblerJson(Context context, String json) {
         Object result = invokeRambler("importJson", context, json);
-        return result != null;
+        if (result == null) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(result.getClass().getField("success").get(result));
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static Object invokeRambler(String method, Context context, Object... extra) {

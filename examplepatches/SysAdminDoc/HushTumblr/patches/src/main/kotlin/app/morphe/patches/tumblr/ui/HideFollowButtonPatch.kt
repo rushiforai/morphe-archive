@@ -39,6 +39,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 private const val PATCH = "Hide the Follow button"
 internal const val HIDE_FOLLOW_HOOK = "$POST_PARTS->hideFollowButton()Z"
 internal const val TRAIL_FOLLOW_HOOK = "$POST_PARTS->trailFollow(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val JOIN_HOOK = "$POST_PARTS->communityJoined(I)I"
 
 /** A post card's header. A view named in Tumblr's layouts, so R8 keeps its name. */
 internal const val POST_CARD_HEADER = "Lcom/tumblr/ui/widget/PostCardHeader;"
@@ -72,11 +73,17 @@ private const val SET_VISIBILITY = "Landroid/view/View;->setVisibility(I)V"
  * which that check never sees. [resolveTrailFollow] finds the method that shows it, and
  * `PostParts.trailFollow` hands that method no trail entry while the switch is on, so Tumblr hides
  * the button the way it does when there's nobody to follow.
+ *
+ * A community post's header carries a server-sent Join action instead, and Tumblr hides it when the
+ * account already joined the community or asked to. [resolveJoinedCheck] finds where the header's
+ * Join action test asks that, and `PostParts.communityJoined` answers yes while Hide Join buttons is
+ * on, so the header hides the button as it does for a community you're in.
  */
 @Suppress("unused")
 val hideFollowButtonPatch = bytecodePatch(
     name = PATCH,
     description = "Takes the Follow button out of the header of posts from blogs you don't follow yet." +
+        " Another switch takes the Join button off community posts in your feeds." +
         " Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
     default = true,
 ) {
@@ -90,7 +97,15 @@ val hideFollowButtonPatch = bytecodePatch(
         // Found and checked before any edit, so a refusal leaves the APK as it was.
         val check = resolveFollowButtonCheck()
         val trail = resolveTrailFollow()
+        val joined = resolveJoinedCheck()
         check.returnEarlyWhen(PATCH, HIDE_FOLLOW_HOOK, "const/4 v0, 0x1\nreturn v0")
+        joined.method.addInstructions(
+            joined.index,
+            """
+                invoke-static {v${joined.register}}, $JOIN_HOOK
+                move-result v${joined.register}
+            """,
+        )
         val entry = trail.method.parameterRegister(trail.parameter)
         trail.method.addInstructions(
             0,
@@ -127,6 +142,53 @@ internal fun BytecodePatchContext.resolveFollowButtonCheck(): MutableMethod {
         .distinctBy { "${it.name}(${it.parameterTypes.joinToString("")})" }
         .only(PATCH, "the header's Follow button check")
     return mutableOf(check).also { it.requireLocals(PATCH, 1) }
+}
+
+/** Where the Join action test has the answer to whether the account joined the community: [register], from [index] on. */
+internal class JoinedSite(val method: MutableMethod, val index: Int, val register: Int)
+
+/**
+ * Where the header's Join action test has asked whether the account already joined a post's
+ * community, throwing when this build has no such test, several, or one the hook can't go in.
+ *
+ * The test is the one instance method of [POST_CARD_HEADER] returning a boolean that reads the JOIN
+ * constant of [FOLLOW_ACTION]. It asks Tumblr's store of joined communities twice by the community's
+ * name, joined and then requested, each an interface call taking a String and returning a boolean,
+ * and answers yes, hiding the button, when either says so. The hook goes after the first answer is
+ * moved into its register and before the branch that reads it. In 47.4.1.100 that's
+ * `PostCardHeader.y2`, asking `jfb.h` and then `jfb.g`. Found by reading Tumblr 47.4.1.100 (2026-12-05).
+ */
+internal fun BytecodePatchContext.resolveJoinedCheck(): JoinedSite {
+    requireExtensionHook(PATCH, JOIN_HOOK)
+    val header = classDefByOrNull(POST_CARD_HEADER)
+        ?: throw PatchException("$PATCH: Tumblr's $POST_CARD_HEADER wasn't found")
+    val test = header.methods
+        .filter { method ->
+            !method.isStatic() && method.returnType == "Z" &&
+                method.instructionList().any {
+                    it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.let { field ->
+                        field.definingClass == FOLLOW_ACTION && field.name == "JOIN"
+                    } == true
+                }
+        }
+        .only(PATCH, "the header's Join action test")
+    val body = test.instructionList()
+    val asks = body.indices.filter { at ->
+        body[at].opcode == Opcode.INVOKE_INTERFACE && body[at].methodRef()?.let { call ->
+            call.returnType == "Z" && call.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;")
+        } == true
+    }
+    requireShape(PATCH, asks.size == 2, "the header's Join action test asks about the community ${asks.size} times, not twice")
+    val ask = asks.first()
+    val moved = body.getOrNull(ask + 1)
+    val branch = body.getOrNull(ask + 2)
+    requireShape(PATCH, moved?.opcode == Opcode.MOVE_RESULT && branch?.opcode == Opcode.IF_NEZ &&
+        (branch as OneRegisterInstruction).registerA == (moved as OneRegisterInstruction).registerA,
+        "the header's Join action test doesn't branch on its first answer straight away")
+    val register = (moved as OneRegisterInstruction).registerA
+    requireShape(PATCH, register <= 15, "the Join answer is in v$register, past what the added call can name")
+    requireShape(PATCH, !test.isJumpTarget(ask + 2), "something in the Join action test jumps past the hook")
+    return JoinedSite(mutableOf(test), ask + 2, register)
 }
 
 /** The method that shows a reblog trail entry's Follow button, and which of its declared parameters is the entry. */

@@ -35,6 +35,7 @@ public final class GlassHeaderBlur {
         float relTop;
         float width;
         float height;
+        float radius;
     }
 
     private static final Function1<Object, Object> HEADER_DRAW =
@@ -156,11 +157,12 @@ public final class GlassHeaderBlur {
             slot.relTop = headerRelTop;
             slot.width = w;
             slot.height = h;
+            slot.radius = radius;
 
             slot.appliedRadius = GlassBlur.recordBlurInto(
-                    slot.node, slot.appliedRadius, contentLeft, contentTop, w, h);
+                    slot.node, slot.appliedRadius, contentLeft, contentTop, w, h, radius);
 
-            int m = (int) Math.ceil(GlassBlur.blurRadiusPx());
+            int m = GlassBlur.marginPx();
             canvas.save();
             try {
                 CLIP_PATH.reset();
@@ -191,7 +193,8 @@ public final class GlassHeaderBlur {
                             slot.relLeft + headerTx,
                             slot.relTop + headerTy,
                             slot.width,
-                            slot.height);
+                            slot.height,
+                            slot.radius);
                 }
             }
         } catch (Throwable ignored) {

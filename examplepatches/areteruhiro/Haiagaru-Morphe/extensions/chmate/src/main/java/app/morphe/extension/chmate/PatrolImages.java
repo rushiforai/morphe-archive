@@ -108,7 +108,7 @@ public final class PatrolImages {
             }
         }
     }
-    private static boolean enabled() { return prefs().getBoolean("patrolImagesEnabled", false); }
+    private static boolean enabled() { return !MediaCacheMaintenance.nativeOnly()&&prefs().getBoolean("patrolImagesEnabled", false); }
     private static void collect(List<?> responses, String method, Set<String> images) throws ReflectiveOperationException {
         for (Object response : responses) {
             if (!enabled() || Thread.currentThread().isInterrupted()) return;

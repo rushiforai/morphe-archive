@@ -84,7 +84,8 @@ final class GboardPatchesRestorePreviewFeature
                         false));
             }
             sections.add(new GboardPatchesSettingsContract.Section(
-                    module.getModuleName(),
+                    GboardPatchesBackupManager.localizedModuleName(
+                            context, module.getModuleId(), module.getModuleName()),
                     text(R.string.gboard_patches_backup_restore_preview_module_summary,
                             differenceCount),
                     GboardPatchesSettingsContract.SectionStyle.DEFAULT,

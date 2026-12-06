@@ -15,10 +15,18 @@
     "gradle",
     "npm"
   ],
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "osvVulnerabilityAlerts": true,
   "pruneStaleBranches": true,
   "semanticCommits": "enabled",
+  "gitlabci": {
+    "managerFilePatterns": [
+      "/(^|/)\\.gitlab-ci\\.ya?ml$/",
+      "/^\\.gitlab/ci/.+\\.ya?ml$/"
+    ]
+  },
   "gitlabci-include": {
     "managerFilePatterns": [
       "/(^|/)\\.gitlab-ci\\.ya?ml$/",
@@ -29,7 +37,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.gitlab/ci/release\\.yml$/"
+        "/^\\.gitlab/ci/mise\\.yml$/"
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+MISE_VERSION: (?<currentValue>v?\\d+\\.\\d+\\.\\d+)"
@@ -61,6 +69,13 @@
       ]
     },
     {
+      "description": "Do not bump catalogs pinned to app-bundled library versions",
+      "matchFileNames": [
+        "extensions/reddit/sync/libs.versions.toml"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Update Morphe dependencies manually",
       "matchDatasources": [
         "maven"
@@ -69,6 +84,16 @@
         "/^app\\.morphe(?:[.:]|$)/"
       ],
       "enabled": false
+    },
+    {
+      "description": "Hold hiddenapibypass until extensions compile against SDK 37",
+      "matchDatasources": [
+        "maven"
+      ],
+      "matchPackageNames": [
+        "org.lsposed.hiddenapibypass:hiddenapibypass"
+      ],
+      "allowedVersions": "<6.2"
     },
     {
       "description": "Keep release-note generation compatible",

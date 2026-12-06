@@ -49,6 +49,7 @@ final class GlassTopTabs {
     private static volatile boolean hooksApplied;
     private static volatile WeakReference<Function2<Object, Object, Object>> currentBelow;
     private static volatile Object weightModifier;
+    private static volatile float headerTabsReductionDp;
 
     private static final class BelowWrapper implements Function2<Object, Object, Object> {
         final Function2<Object, Object, Object> original;
@@ -188,12 +189,19 @@ final class GlassTopTabs {
         }
     }
 
+    static float headerTabsReductionDp() {
+        return headerTabsReductionDp;
+    }
+
     static float headerTabsHeight(float original) {
         try {
             if (!isTabsActive()) {
+                headerTabsReductionDp = 0f;
                 return original;
             }
-            return onTablet() ? TABLET_HEADER_TABS_HEIGHT_DP : HEADER_TABS_HEIGHT_DP;
+            float replacement = onTablet() ? TABLET_HEADER_TABS_HEIGHT_DP : HEADER_TABS_HEIGHT_DP;
+            headerTabsReductionDp = Math.max(0f, original - replacement);
+            return replacement;
         } catch (Throwable ignored) {
             return original;
         }

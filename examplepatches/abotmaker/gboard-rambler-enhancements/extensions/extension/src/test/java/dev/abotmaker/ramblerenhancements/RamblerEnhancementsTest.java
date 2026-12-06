@@ -15,6 +15,7 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
+import android.media.AudioManager;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -50,6 +51,7 @@ public final class RamblerEnhancementsTest {
         RamblerCustomInstructionRules.clearForTesting();
         RamblerTextPipeline.clearForTesting();
         RamblerDictationStats.clearForTesting();
+        RamblerDictationSounds.clearForTesting();
         RamblerLearnedFixesTracker.clearForTesting();
         RamblerMuseStatsBridge.setBackendForTesting(null);
         RamblerDynamicConfig.AGENTIC_CONTEXT_FIELD = "b";
@@ -136,6 +138,185 @@ public final class RamblerEnhancementsTest {
         Shadows.shadowOf(app).denyPermissions(Manifest.permission.VIBRATE);
         RamblerDictationStats.onVoiceStart();
         assertFalse(vibrator.isVibrating());
+    }
+
+    @Test
+    public void dictationSoundsSynthesizeCleanPcmAcrossAllStylesAndCues() {
+        String[] styles = {
+                RamblerEnhancementsSettings.SOUND_STYLE_SOFT,
+                RamblerEnhancementsSettings.SOUND_STYLE_CLICK,
+                RamblerEnhancementsSettings.SOUND_STYLE_WOOD,
+                RamblerEnhancementsSettings.SOUND_STYLE_THOCK,
+                RamblerEnhancementsSettings.SOUND_STYLE_CLASSIC
+        };
+        for (String style : styles) {
+            for (RamblerDictationSounds.Cue cue : RamblerDictationSounds.Cue.values()) {
+                short[] pcm = RamblerDictationSounds.synthesizePcm(style, cue);
+                assertTrue("Missing PCM for " + style + "/" + cue, pcm != null && pcm.length > 400);
+                assertTrue("PCM unexpectedly long for " + style + "/" + cue,
+                        pcm.length < RamblerDictationSounds.SAMPLE_RATE_HZ / 4);
+                int maxAbs = 0;
+                for (short sample : pcm) {
+                    int abs = Math.abs((int) sample);
+                    if (abs > maxAbs) {
+                        maxAbs = abs;
+                    }
+                }
+                assertTrue("Silent PCM for " + style + "/" + cue, maxAbs > 4000);
+                assertTrue("Clipped PCM for " + style + "/" + cue, maxAbs <= 32767);
+            }
+        }
+    }
+
+    @Test
+    public void dictationSoundsRespectRingerModeHeadphonesAndFullLifecycle() {
+        Application app = RuntimeEnvironment.getApplication();
+        RamblerFlagRuntime.seedApplicationContext(app);
+        RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+
+        final java.util.List<String> played = new java.util.ArrayList<String>();
+        RamblerDictationSounds.setPlayerOverrideForTesting(
+                (style, cue, gain, pcm) -> played.add(style + ":" + cue.name()));
+
+        // Disabled by default -> silent and stock voice sound is NOT suppressed.
+        assertFalse(RamblerEnhancementsSettings.readDictationSoundsEnabled(app));
+        assertFalse(RamblerDictationSounds.shouldSuppressStockVoiceSound());
+        RamblerDictationSounds.setRingerModeOverrideForTesting(AudioManager.RINGER_MODE_NORMAL);
+        RamblerDictationSounds.setHeadphonesOverrideForTesting(false);
+        RamblerDictationStats.onVoiceStart();
+        assertTrue(played.isEmpty());
+
+        // Enable Sounds with Wood style & Subtle volume -> suppresses Gboard's stock mic chime.
+        assertTrue(RamblerEnhancementsSettings.writeDictationSoundsEnabled(app, true));
+        assertTrue(RamblerDictationSounds.shouldSuppressStockVoiceSound());
+        assertTrue(RamblerEnhancementsSettings.writeDictationSoundsStyle(
+                app, RamblerEnhancementsSettings.SOUND_STYLE_WOOD));
+        assertTrue(RamblerEnhancementsSettings.writeDictationSoundsVolume(
+                app, RamblerEnhancementsSettings.SOUND_VOLUME_SUBTLE));
+
+        // Silent ringer mutes cues even with headphones.
+        RamblerDictationSounds.setRingerModeOverrideForTesting(AudioManager.RINGER_MODE_SILENT);
+        RamblerDictationSounds.setHeadphonesOverrideForTesting(true);
+        assertFalse(RamblerDictationSounds.shouldPlayLiveCue(app));
+
+        // Vibrate ringer mutes phone speaker, but allows connected earbuds.
+        RamblerDictationSounds.setRingerModeOverrideForTesting(AudioManager.RINGER_MODE_VIBRATE);
+        RamblerDictationSounds.setHeadphonesOverrideForTesting(false);
+        assertFalse(RamblerDictationSounds.shouldPlayLiveCue(app));
+        RamblerDictationSounds.setHeadphonesOverrideForTesting(true);
+        assertTrue(RamblerDictationSounds.shouldPlayLiveCue(app));
+
+        // Headphones-only toggle gates normal ringer on phone speaker.
+        RamblerDictationSounds.setRingerModeOverrideForTesting(AudioManager.RINGER_MODE_NORMAL);
+        assertTrue(RamblerEnhancementsSettings.writeDictationSoundsHeadphonesOnly(app, true));
+        RamblerDictationSounds.setHeadphonesOverrideForTesting(false);
+        assertFalse(RamblerDictationSounds.shouldPlayLiveCue(app));
+        RamblerDictationSounds.setHeadphonesOverrideForTesting(true);
+        assertTrue(RamblerDictationSounds.shouldPlayLiveCue(app));
+
+        // Controlled clock + delayed scheduler for lifecycle verification.
+        final long[] elapsed = {1000L};
+        final long[] wall = {100_000L};
+        RamblerDictationStats.setClockForTesting(new RamblerDictationStats.Clock() {
+            @Override
+            public long elapsedRealtime() {
+                return elapsed[0];
+            }
+
+            @Override
+            public long currentTimeMillis() {
+                return wall[0];
+            }
+        });
+        final Runnable[] pendingNoText = {null};
+        RamblerDictationStats.setDelayedSchedulerForTesting(
+                new RamblerDictationStats.DelayedScheduler() {
+                    @Override
+                    public void schedule(Runnable action, long delayMs) {
+                        pendingNoText[0] = action;
+                    }
+
+                    @Override
+                    public void cancelAll() {
+                        pendingNoText[0] = null;
+                    }
+                });
+
+        // 1. Normal commit fires Start -> Done ONLY (no sound on stop), even when Stats is OFF.
+        RamblerEnhancementsSettings.writeStatsEnabled(app, false);
+        played.clear();
+        RamblerDictationStats.onVoiceStart();
+        elapsed[0] += 900L;
+        RamblerDictationStats.onListeningStop();
+        elapsed[0] += 400L;
+        wall[0] += 1300L;
+        RamblerDictationStats.onDictationCommitted(app, "Hello world");
+        RamblerDictationStats.onVoiceStop();
+        assertNull("Committed session must not arm No-Text fallback", pendingNoText[0]);
+        assertEquals(Arrays.asList("wood:START", "wood:DONE"), played);
+
+        // 2. Emoji-only commit still fires Done (text WAS inserted).
+        played.clear();
+        elapsed[0] += 1000L;
+        wall[0] += 2000L;
+        RamblerDictationStats.onVoiceStart();
+        elapsed[0] += 500L;
+        RamblerDictationStats.onListeningStop();
+        elapsed[0] += 300L;
+        RamblerDictationStats.onDictationCommitted(app, "\uD83D\uDC4D");
+        assertEquals(Arrays.asList("wood:START", "wood:DONE"), played);
+
+        // 3. Manual Cancel (abortVoiceSession) stays silent after Start.
+        played.clear();
+        elapsed[0] += 1000L;
+        RamblerDictationStats.onVoiceStart();
+        elapsed[0] += 400L;
+        RamblerDictationStats.onVoiceAbort();
+        RamblerDictationStats.onListeningStop();
+        RamblerDictationStats.onVoiceStop();
+        assertNull(pendingNoText[0]);
+        assertEquals(Collections.singletonList("wood:START"), played);
+
+        // 4. Silent Auto-Retry stays quiet during retry, then fires Done when retry commits.
+        played.clear();
+        elapsed[0] += 1000L;
+        wall[0] += 2000L;
+        RamblerDictationStats.onVoiceStart();
+        elapsed[0] += 600L;
+        RamblerDictationStats.onListeningStop();
+        elapsed[0] += 300L;
+        RamblerDictationStats.onVoiceErrorBegin();
+        RamblerDictationStats.onVoiceErrorPendingRetry();
+        RamblerDictationStats.onVoiceErrorFinished();
+        RamblerDictationStats.onVoiceStop();
+        assertNull("Pending auto-retry must suppress No-Text fallback", pendingNoText[0]);
+        assertEquals(Collections.singletonList("wood:START"), played);
+        elapsed[0] += 500L;
+        RamblerDictationStats.onDictationCommitted(app, "Recovered text");
+        assertEquals(Arrays.asList("wood:START", "wood:DONE"), played);
+
+        // 5. Real error / empty / silent stop stay silent (no Done sound when no text inserted).
+        played.clear();
+        elapsed[0] += 1000L;
+        RamblerDictationStats.onVoiceStart();
+        elapsed[0] += 500L;
+        RamblerDictationStats.onListeningStop();
+        elapsed[0] += 400L;
+        RamblerDictationStats.onVoiceErrorBegin();
+        RamblerDictationStats.onVoiceErrorFinished();
+        assertEquals(Collections.singletonList("wood:START"), played);
+
+        played.clear();
+        elapsed[0] += 1000L;
+        RamblerDictationStats.onVoiceStart();
+        elapsed[0] += 500L;
+        RamblerDictationStats.onListeningStop();
+        elapsed[0] += 400L;
+        RamblerDictationStats.onDictationCommitted(app, "   ");
+        RamblerDictationStats.onVoiceStop();
+        assertTrue("Empty session still arms No-Text haptic fallback", pendingNoText[0] != null);
+        pendingNoText[0].run();
+        assertEquals(Collections.singletonList("wood:START"), played);
     }
 
     @Test
@@ -782,6 +963,12 @@ public final class RamblerEnhancementsTest {
         RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(context, true);
         RamblerEnhancementsSettings.writeMaxSessionSeconds(context, 900);
         RamblerEnhancementsSettings.writeDictationHapticsEnabled(context, true);
+        RamblerEnhancementsSettings.writeDictationSoundsEnabled(context, true);
+        RamblerEnhancementsSettings.writeDictationSoundsStyle(
+                context, RamblerEnhancementsSettings.SOUND_STYLE_WOOD);
+        RamblerEnhancementsSettings.writeDictationSoundsVolume(
+                context, RamblerEnhancementsSettings.SOUND_VOLUME_MEDIUM);
+        RamblerEnhancementsSettings.writeDictationSoundsHeadphonesOnly(context, true);
         RamblerEnhancementsSettings.writeVoiceSendEnabled(context, true);
         RamblerEnhancementsSettings.writeVoiceSendTriggers(context, "fire away");
         RamblerCustomInstructionRules.upsertRule(
@@ -819,6 +1006,12 @@ public final class RamblerEnhancementsTest {
         assertTrue(RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context));
         assertEquals(900, RamblerEnhancementsSettings.readMaxSessionSeconds(context));
         assertTrue(RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
+        assertTrue(RamblerEnhancementsSettings.readDictationSoundsEnabled(context));
+        assertEquals(RamblerEnhancementsSettings.SOUND_STYLE_WOOD,
+                RamblerEnhancementsSettings.readDictationSoundsStyle(context));
+        assertEquals(RamblerEnhancementsSettings.SOUND_VOLUME_MEDIUM,
+                RamblerEnhancementsSettings.readDictationSoundsVolume(context));
+        assertTrue(RamblerEnhancementsSettings.readDictationSoundsHeadphonesOnly(context));
         assertTrue(RamblerEnhancementsSettings.readVoiceSendEnabled(context));
         assertEquals("fire away", RamblerEnhancementsSettings.readVoiceSendTriggers(context));
         assertEquals("Default prompt", fakeCustomInstr[0]);

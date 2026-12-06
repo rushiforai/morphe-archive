@@ -8,21 +8,21 @@
 package app.mix.patches.reddit.customclients
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchBuilder
 import app.morphe.patcher.patch.Patch
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.returnEarly
+import app.morphe.patcher.patch.PatchDefinition
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 
 fun fixRedgifsApiPatch(
-    extensionPatch: Patch<*>,
-    block: BytecodePatchBuilder.() -> Unit = {},
-) = bytecodePatch(
+    extensionPatch: Patch,
+    block: PatchDefinition.() -> Unit = {},
+) = patch(
     name = "Fix Redgifs API",
     default = true
 ) {
     dependsOn(
         extensionPatch,
-        bytecodePatch {
+        patch {
             execute {
                 Fingerprint(
                     definingClass = "Lapp/mix/extension/shared/fixes/redgifs/BaseFixRedgifsApiPatch;",

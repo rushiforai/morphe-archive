@@ -2,15 +2,16 @@
 <resources>
     <string name="morphe_glass_menus_screen_title">Glass menus</string>
     <string name="morphe_glass_menus_title">Enable glass menus</string>
-    <string name="morphe_glass_menus_summary">Show frosted menus on Android 12+ devices with window blur support.</string>
+    <string name="morphe_glass_menus_summary">Show frosted menus on Android 12+ devices. The system blurs the picture behind a menu in real time when window blur is on, and the app blurs a copy of it when window blur is off. With Battery saver on, menus keep a plain, readable tint without blur.</string>
     <string name="morphe_glass_menus_opacity_title">Glass opacity</string>
     <string name="morphe_glass_menus_blur_title">Background blur</string>
     <string name="morphe_glass_menus_dim_title">Dim behind the menu</string>
     <string name="morphe_glass_snackbars_title">Glass snack bars</string>
     <string name="morphe_glass_snackbars_summary">Show snack bars, such as Saved to Watch later, as frosted glass in the colors of the app theme.</string>
     <string name="morphe_glass_menus_video_tint_title">Video color tint</string>
-    <string name="morphe_glass_menus_video_tint_summary">Tint menus over a video, such as Shorts, with the colors of the video, and keep their text readable on bright scenes.</string>
+    <string name="morphe_glass_menus_video_tint_summary">Tint menus over a video, such as Shorts, with the colors of the video, and keep their text readable on bright scenes. When the system blurs the menu, the tint is set once, as the menu opens.</string>
     <string name="morphe_glass_menus_video_rate_title">Video glass update rate</string>
+    <string name="morphe_glass_menus_video_rate_summary">How closely the blurred picture and the tint follow a video when window blur is off and the app blurs a copy of it. With window blur on, the system blurs the video in real time and this setting is not used.</string>
     <string name="morphe_glass_menus_video_rate_entry_1">Real time (every frame, uses more battery)</string>
     <string name="morphe_glass_menus_video_rate_entry_2">Smooth (default)</string>
     <string name="morphe_glass_menus_video_rate_entry_3">Battery saver (every few seconds)</string>
@@ -921,6 +922,34 @@ If you are a YouTube Premium user, this setting may not be required"</string>
     <string name="morphe_video_delay_dialog_input_hint">Delay in milliseconds</string>
     <string name="morphe_video_delay_summary">Delays the video to keep it in sync with laggy audio, such as Bluetooth headphones (0-5000 ms)</string>
     <string name="morphe_video_delay_title">Video delay</string>
+    <string name="morphe_video_effect_title">Video effect</string>
+    <string name="morphe_video_effect_entry_none">Off</string>
+    <string name="morphe_video_effect_button_flyout_title">Show Video effect menu</string>
+    <string name="morphe_video_effects_category_title">Video effects</string>
+    <string name="morphe_video_effects_custom_title">Edit video effects</string>
+    <string name="morphe_video_effects_custom_summary">Change, rename, delete or add video effects. Effects are shader code, so an AI chatbot can write new ones</string>
+    <string name="morphe_video_effects_custom_empty">No video effects. Tap Add effect to make one.</string>
+    <string name="morphe_video_effects_custom_add">Add effect</string>
+    <string name="morphe_video_effects_custom_close">Close</string>
+    <string name="morphe_video_effects_custom_delete">Delete</string>
+    <string name="morphe_video_effects_custom_restore">Restore defaults</string>
+    <string name="morphe_video_effects_custom_add_title">New effect</string>
+    <string name="morphe_video_effects_custom_edit_title">Edit effect</string>
+    <string name="morphe_video_effects_custom_name_empty">Enter a name for the effect</string>
+    <string name="morphe_video_effects_custom_name_exists">An effect with this name already exists</string>
+    <string name="morphe_video_effects_custom_error_title">Effect has an error</string>
+    <string name="morphe_video_effects_custom_error_message">"Videos are shown without the effect until the code is fixed. Give this error to the AI that wrote the code:
+
+%s"</string>
+    <string name="morphe_video_effects_custom_cut_off_message">"The code ends inside a function or comment, so it was probably cut off while it was copied or pasted. Pasted text can be cut off at %d characters.
+
+Ask the AI for shorter code, or paste the code in parts."</string>
+    <string name="morphe_video_effects_custom_copy_error">Copy error</string>
+    <string name="morphe_video_effects_custom_save_anyway">Save anyway</string>
+    <string name="morphe_video_effects_custom_delete_title">Delete effect?</string>
+    <string name="morphe_video_effects_custom_delete_message">%s will be deleted.</string>
+    <string name="morphe_name">Name</string>
+    <string name="morphe_copy_code">Copy code</string>
     <string name="morphe_ungroup_notifications_summary">Shows each video in grouped uploads as a separate entry in the Notifications tab</string>
     <string name="morphe_ungroup_notifications_title">Ungroup notifications</string>
     <string name="morphe_unlock_queue_summary">"Unlocks YouTube’s video queue
@@ -2778,6 +2807,7 @@ Audio is saved to %2$s"</string>
     <string name="revanced_offline_picker_mp4_hint">MP4 with AAC audio</string>
     <string name="revanced_offline_picker_vp9_hint">WebM with Opus audio</string>
     <string name="revanced_offline_audio_track">Audio language</string>
+    <string name="revanced_offline_audio_track_hint">Choose one audio track</string>
     <string name="revanced_offline_voice_over_include">Include voice-over translation</string>
     <string name="revanced_offline_voice_over_summary">Also saves the Yandex translation as an MP3 in the audio folder</string>
     <string name="revanced_offline_voice_over_preparing">Preparing the voice-over translation…</string>
@@ -2917,6 +2947,7 @@ Audio is saved to %2$s"</string>
     <string name="revanced_preference_category_shorts_menu_items">Menu items</string>
     <string name="revanced_preference_category_shorts_shelf">Shorts shelves</string>
     <string name="revanced_preference_category_shorts_video_quality">Shorts video quality</string>
+    <string name="revanced_preference_category_shorts_swipe_gestures">Shorts swipe gestures</string>
     <string name="revanced_preference_category_shorts_playback_speed">Shorts playback speed</string>
     <string name="revanced_preference_category_suggested_actions">Suggested actions</string>
     <string name="revanced_preference_category_video_quality">Video quality</string>
@@ -3473,6 +3504,12 @@ This may not work if:
     <string name="revanced_shorts_autoplay_disabled_toast">Shorts autoplay disabled</string>
     <string name="revanced_shorts_autoplay_enabled_toast">Shorts autoplay enabled</string>
     <string name="revanced_shorts_autoplay_summary">Automatically advance to the next Short instead of repeating the current Short</string>
+    <string name="revanced_shorts_clear_screen_button_label">Clear</string>
+    <string name="revanced_shorts_clear_screen_button_summary_off">Clear screen button is not added to the Shorts buttons</string>
+    <string name="revanced_shorts_clear_screen_button_summary_on">"Clear screen button is added above the Like button of Shorts
+
+Tap it to hide the Shorts controls, the same as Clear screen in the Shorts menu. Use the Restore screen button to show them again"</string>
+    <string name="revanced_shorts_clear_screen_button_title">Clear screen button</string>
     <string name="revanced_shorts_custom_actions_about_about_summary">"This feature is still experimental, so there is no guarantee that it will work perfectly
 
 Most bugs cannot be fixed due to client-side limitations, so use it only for testing purposes"</string>
@@ -3730,6 +3767,10 @@ Adjust brightness by swiping vertically on the left side of the screen"</string>
 
 Seek the video by swiping horizontally on the top half of the screen"</string>
     <string name="revanced_swipe_seek_title">Enable seek gesture</string>
+    <string name="revanced_swipe_shorts_bottom_zone_title">Shorts bottom swipe gesture</string>
+    <string name="revanced_swipe_shorts_horizontal_zone_summary">Percentage of the Short height reserved at the top and bottom edges for configured swipe actions. Swipes that start elsewhere, and vertical swipes, keep paging through Shorts</string>
+    <string name="revanced_swipe_shorts_horizontal_zone_title">Shorts horizontal swipe area</string>
+    <string name="revanced_swipe_shorts_top_zone_title">Shorts top swipe gesture</string>
     <string name="revanced_swipe_speed_distance_summary">The amount of pixels to swipe to change the video speed. Lower values make the speed change faster, higher values make it slower (1-1000)</string>
     <string name="revanced_swipe_speed_distance_title">Speed distance</string>
     <string name="revanced_swipe_speed_summary_off">Fullscreen speed swipe is disabled</string>

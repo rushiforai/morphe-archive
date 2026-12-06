@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.resourceFile
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PAGE = "app.fakh.extension.jira.FakhPatchesActivity"
@@ -95,6 +96,33 @@ val settingsRowsPatch = patch {
                 """,
             )
         }
+
+        // The icon of the Settings row of the Account screen: the icon-set getter the row's code calls just before it
+        // reads the "settings" title. Its R8 name changes every release, so it is read from that code.
+        val iconGetters = mutableSetOf<String>()
+        classDefForEach { classDef ->
+            if (!classDef.type.startsWith("Lcom/atlassian/jira/feature/profile/impl/view/")) return@classDefForEach
+            classDef.methods.forEach { method ->
+                val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                instructions.forEachIndexed { index, instruction ->
+                    val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference ?: return@forEachIndexed
+                    if (instruction.opcode != Opcode.SGET || field.name != "settings" || !field.definingClass.endsWith("/R\$string;")) return@forEachIndexed
+                    instructions.subList(0, index).asReversed().firstNotNullOfOrNull { before ->
+                        ((before as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
+                            before.opcode == Opcode.INVOKE_STATIC && it.definingClass.contains("/icons/categories/") && it.parameterTypes.size == 1
+                        }
+                    }?.let { iconGetters += it.definingClass.removePrefix("L").removeSuffix(";").replace('/', '.') + "." + it.name }
+                }
+            }
+        }
+        val accountIcon = iconGetters.singleOrNull() ?: throw PatchException("The Settings row's icon was not found: $iconGetters")
+        settings.methods.single { it.name == "accountIcon" }.addInstructions(
+            0,
+            """
+                const-string v0, "$accountIcon"
+                return-object v0
+            """,
+        )
 
         var added = 0
         classDefForEach { classDef ->

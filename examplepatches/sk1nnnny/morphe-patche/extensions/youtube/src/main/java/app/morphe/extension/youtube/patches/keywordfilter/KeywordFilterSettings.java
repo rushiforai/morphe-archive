@@ -35,6 +35,17 @@ public final class KeywordFilterSettings {
             "morphe_hide_keyword_content_use_regex", true, false);
     public static final BooleanSetting HIDE_KEYWORD_CONTENT_CASE_SENSITIVE = new BooleanSetting(
             "morphe_hide_keyword_content_case_sensitive", false, false);
+    public static final BooleanSetting HIDE_KEYWORD_CONTENT_HIDE_AI = new BooleanSetting(
+            "morphe_hide_keyword_content_hide_ai", true, false);
+    public static final BooleanSetting HIDE_KEYWORD_CONTENT_SHORTS_PAUSE_SUBTITLES = new BooleanSetting(
+            "morphe_hide_keyword_content_shorts_pause_subtitles", true, false,
+            parent(HIDE_KEYWORD_CONTENT_CHECK_SUBTITLES));
+    public static final BooleanSetting HIDE_KEYWORD_CONTENT_SHORTS_SKIP_TITLE = new BooleanSetting(
+            "morphe_hide_keyword_content_shorts_skip_title", true, false);
+    public static final StringSetting HIDE_KEYWORD_CONTENT_LOG_RETENTION = new StringSetting(
+            "morphe_hide_keyword_content_log_retention", "session", false);
+    public static final StringSetting KEYWORD_MATCH_LOG_PERSISTED = new StringSetting(
+            "morphe_keyword_match_log_persisted", "", false);
     public static final BooleanSetting HIDE_KEYWORD_CONTENT_DEBUG = new BooleanSetting(
             "morphe_hide_keyword_content_debug", false, false);
 
@@ -51,6 +62,10 @@ public final class KeywordFilterSettings {
         HIDE_KEYWORD_CONTENT_USE_AND_OPERATOR.get();
         HIDE_KEYWORD_CONTENT_USE_REGEX.get();
         HIDE_KEYWORD_CONTENT_CASE_SENSITIVE.get();
+        HIDE_KEYWORD_CONTENT_HIDE_AI.get();
+        HIDE_KEYWORD_CONTENT_SHORTS_PAUSE_SUBTITLES.get();
+        HIDE_KEYWORD_CONTENT_SHORTS_SKIP_TITLE.get();
+        HIDE_KEYWORD_CONTENT_LOG_RETENTION.get();
         HIDE_KEYWORD_CONTENT_DEBUG.get();
     }
 

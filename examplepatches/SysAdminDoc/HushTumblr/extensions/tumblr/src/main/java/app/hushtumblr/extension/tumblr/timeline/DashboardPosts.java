@@ -47,6 +47,15 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * For you tab alone, which {@link #onForYou} tells from the tab's own arguments. Following, Your
  * tags and every other tab keep them. A blog followed while its post is on screen stays until a
  * later page brings it again.
+ *
+ * <p>Hide community posts and Hide posts from communities you haven't joined (in Hide suggested
+ * communities' family), and Text posts only from blogs you follow and Hide text posts in
+ * communities (in Hide text posts' family), act here too. A community's own page and the
+ * Communities tab load the same responses as the dashboard, and someone who opens a community
+ * wants its posts. A community post is one Tumblr sent with a community ({@link HushCommunityPost}),
+ * joined when that community says the account is a member ({@link HushCommunityInfo}), the flag
+ * Tumblr's own header reads to offer Join. A text post is what Hide text posts calls one
+ * ({@link PostRules#kindOf}).
  */
 public final class DashboardPosts {
     private DashboardPosts() {}
@@ -57,6 +66,14 @@ public final class DashboardPosts {
     static final int OWN_REBLOG = 2;
     /** Tumblr sent the post as one from a blog the signed-in account follows. */
     static final int FOLLOWED = 4;
+    /** The post was shared to a community. */
+    static final int COMMUNITY = 8;
+    /** The post was shared to a community the signed-in account is a member of. */
+    static final int JOINED = 16;
+    /** The post has neither pictures nor video, its reblog trail included. */
+    static final int TEXT = 32;
+    /** The post was made on a blog of yours, a reblog or not. */
+    static final int OWN = 64;
 
     /**
      * The arguments Tumblr's dashboard host gives each tab it builds from the server's tab list:
@@ -70,16 +87,22 @@ public final class DashboardPosts {
 
     /**
      * Injected into the card wrapper's constructor: what [post] is, as {@link #LIKED},
-     * {@link #OWN_REBLOG} and {@link #FOLLOWED} bits, read whatever the switches say so one turned
-     * on later applies to the next page. Anything that isn't a post, or can't be read, is none of
-     * them. Never throws.
+     * {@link #OWN_REBLOG}, {@link #FOLLOWED}, {@link #COMMUNITY}, {@link #JOINED}, {@link #TEXT}
+     * and {@link #OWN} bits, read whatever the switches say so one turned on later applies to the
+     * next page. Anything that isn't a post, or can't be read, is none of them. Never throws.
      */
     public static int facts(@Nullable Object post) {
         try {
             int facts = PostRules.isLiked(post) ? LIKED : 0;
             HushPost value = PostRules.postOf(post);
-            if (value != null && PostRules.isOwn(post) && PostRules.isReblog(value, value.hushTrail())) facts |= OWN_REBLOG;
+            List<?> trail = value == null ? null : value.hushTrail();
+            boolean own = PostRules.isOwn(post);
+            if (own) facts |= OWN;
+            if (value != null && own && PostRules.isReblog(value, trail)) facts |= OWN_REBLOG;
             if (post instanceof HushPaidPost && ((HushPaidPost) post).hushFollowed()) facts |= FOLLOWED;
+            if (PostRules.isCommunityPost(post)) facts |= COMMUNITY;
+            if (PostRules.isJoinedCommunityPost(post)) facts |= JOINED;
+            if (value != null && PostRules.kindOf(value, trail) == PostRules.Kind.TEXT) facts |= TEXT;
             return facts;
         } catch (Throwable unreadable) {
             return 0;
@@ -87,7 +110,7 @@ public final class DashboardPosts {
     }
 
     /**
-     * [items], a page for [fragment], without the posts these four switches take out when the
+     * [items], a page for [fragment], without the posts these eight switches take out when the
      * screen is the dashboard. Any other screen, or a page they leave whole, gets [items] itself
      * back. Never throws.
      */
@@ -104,22 +127,34 @@ public final class DashboardPosts {
                     Settings.HIDE_REBLOGS_OF_YOURS);
             boolean followed = PostRules.on(PatchFamily.Capability.FOLLOWED_IN_FOR_YOU, FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU,
                     Settings.HIDE_FOLLOWED_IN_FOR_YOU);
+            boolean communities = PostRules.on(PatchFamily.Capability.SUGGESTED_COMMUNITY_CARDS,
+                    FamilyNames.HIDE_SUGGESTED_COMMUNITIES, Settings.HIDE_COMMUNITY_POSTS);
+            boolean unjoined = PostRules.on(PatchFamily.Capability.SUGGESTED_COMMUNITY_CARDS,
+                    FamilyNames.HIDE_SUGGESTED_COMMUNITIES, Settings.HIDE_UNJOINED_COMMUNITY_POSTS);
+            boolean onlyFollowed = PostRules.on(PatchFamily.Capability.TEXT_POSTS, FamilyNames.HIDE_TEXT_POSTS,
+                    Settings.TEXT_POSTS_ONLY_FOLLOWED);
+            boolean communityText = PostRules.on(PatchFamily.Capability.TEXT_POSTS, FamilyNames.HIDE_TEXT_POSTS,
+                    Settings.HIDE_COMMUNITY_TEXT_POSTS);
+            boolean community = communities || unjoined, text = onlyFollowed || communityText;
             if (!liked) family = own ? FamilyNames.HIDE_OWN_REBLOGS : yours ? FamilyNames.HIDE_REBLOGS_OF_YOURS
-                    : FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU;
-            if (!liked && !own && !yours && !followed || items == null || items.isEmpty()
+                    : followed ? FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU : community ? FamilyNames.HIDE_SUGGESTED_COMMUNITIES
+                    : FamilyNames.HIDE_TEXT_POSTS;
+            if (!liked && !own && !yours && !followed && !community && !text || items == null || items.isEmpty()
                     || !RootPostMutes.onDashboard(fragment)) return items;
             // Asked once the screen is known to be the dashboard, and only of the switch that needs it.
             followed = followed && onForYou(fragment);
             Set<String> blogs = yours ? accountBlogs() : Collections.emptySet();
-            if (!liked && !own && !followed && blogs.isEmpty()) return items;
+            if (!liked && !own && !followed && blogs.isEmpty() && !community && !text) return items;
             List<Object> kept = new ArrayList<>(items.size());
-            int likedOut = 0, ownOut = 0, yoursOut = 0, followedOut = 0;
+            int likedOut = 0, ownOut = 0, yoursOut = 0, followedOut = 0, communityOut = 0, textOut = 0;
             for (Object item : items) {
                 int facts = factsOf(item);
                 if (liked && (facts & LIKED) != 0) likedOut++;
                 else if (own && (facts & OWN_REBLOG) != 0) ownOut++;
                 else if (!blogs.isEmpty() && reblogOfYours(item, blogs)) yoursOut++;
                 else if (followed && (facts & FOLLOWED) != 0) followedOut++;
+                else if (community && dropsCommunityPost(facts, communities)) communityOut++;
+                else if (text && dropsTextPost(facts, onlyFollowed, communityText)) textOut++;
                 else kept.add(item);
             }
             if (kept.size() == items.size()) return items;
@@ -127,15 +162,40 @@ public final class DashboardPosts {
             for (int i = 0; i < ownOut; i++) HookStatus.counted(FamilyNames.HIDE_OWN_REBLOGS, "post removed");
             for (int i = 0; i < yoursOut; i++) HookStatus.counted(FamilyNames.HIDE_REBLOGS_OF_YOURS, "post removed");
             for (int i = 0; i < followedOut; i++) HookStatus.counted(FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU, "post removed");
+            for (int i = 0; i < communityOut; i++) HookStatus.counted(FamilyNames.HIDE_SUGGESTED_COMMUNITIES, "community post removed");
+            for (int i = 0; i < textOut; i++) HookStatus.counted(FamilyNames.HIDE_TEXT_POSTS, "dashboard text post removed");
             // Tumblr takes an empty page for the end of the feed, so the fragment is told to go on.
             if (kept.isEmpty()) TimelinePaging.emptied(likedOut > 0 ? FamilyNames.HIDE_LIKED_POSTS
                     : ownOut > 0 ? FamilyNames.HIDE_OWN_REBLOGS : yoursOut > 0 ? FamilyNames.HIDE_REBLOGS_OF_YOURS
-                    : FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU);
+                    : followedOut > 0 ? FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU
+                    : communityOut > 0 ? FamilyNames.HIDE_SUGGESTED_COMMUNITIES : FamilyNames.HIDE_TEXT_POSTS);
             return kept;
         } catch (Throwable failure) {
             HookStatus.threw(family, "dashboard page", failure);
             return items;
         }
+    }
+
+    /**
+     * Whether a post with [facts] leaves the dashboard for a community switch: any community post
+     * while Hide community posts ([all]) is on, otherwise one from a community the account hasn't
+     * joined, Hide posts from communities you haven't joined being the other switch.
+     */
+    static boolean dropsCommunityPost(int facts, boolean all) {
+        return (facts & COMMUNITY) != 0 && (all || (facts & JOINED) == 0);
+    }
+
+    /**
+     * Whether a text post with [facts] leaves the dashboard: Hide text posts in communities
+     * ([inCommunities]) takes those shared to a community, and Text posts only from blogs you
+     * follow ([onlyFollowed]) those that aren't from a blog the account follows, a blog of its own
+     * or a community it joined. Posts with pictures or video always stay.
+     */
+    static boolean dropsTextPost(int facts, boolean onlyFollowed, boolean inCommunities) {
+        if ((facts & TEXT) == 0) return false;
+        boolean community = (facts & COMMUNITY) != 0;
+        if (inCommunities && community) return true;
+        return onlyFollowed && (facts & (FOLLOWED | OWN)) == 0 && !(community && (facts & JOINED) != 0);
     }
 
     /**

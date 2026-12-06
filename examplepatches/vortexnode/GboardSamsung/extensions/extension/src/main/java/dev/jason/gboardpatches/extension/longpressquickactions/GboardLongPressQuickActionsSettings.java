@@ -17,6 +17,9 @@ public final class GboardLongPressQuickActionsSettings {
     public static final String PREF_KEY_WHATSAPP_ENTER_KEY =
             "pref_long_press_quick_actions_whatsapp_enter_key";
     public static final boolean DEFAULT_WHATSAPP_ENTER_KEY = false;
+    public static final String PREF_KEY_STRIP_SPACE_BEFORE_PUNCT =
+            "pref_long_press_quick_actions_strip_space_before_punct";
+    public static final boolean DEFAULT_STRIP_SPACE_BEFORE_PUNCT = true;
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_GLOBE_DRAG_ENABLED = false;
     public static final boolean DEFAULT_SELECT_ALL_WHEN_UNSELECTED = false;
@@ -184,5 +187,17 @@ public final class GboardLongPressQuickActionsSettings {
             return false;
         }
         return preferences.edit().putBoolean(PREF_KEY_WHATSAPP_ENTER_KEY, enabled).commit();
+    }
+
+    public static boolean isStripSpaceBeforePunctuationEnabled(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                preferences -> readBoolean(preferences, PREF_KEY_STRIP_SPACE_BEFORE_PUNCT,
+                        DEFAULT_STRIP_SPACE_BEFORE_PUNCT),
+                DEFAULT_STRIP_SPACE_BEFORE_PUNCT);
+    }
+
+    public static boolean writeStripSpaceBeforePunctuation(Context context, boolean enabled) {
+        return writeBoolean(context, PREF_KEY_STRIP_SPACE_BEFORE_PUNCT, enabled);
     }
 }

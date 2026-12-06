@@ -135,7 +135,7 @@ class SwitchedReturnFixturesTest {
                         add(before(UpdateBootFinishedTaskFingerprint.method, UPDATE_CHECKS_SWITCH))
                         add(before(PitayaPluginLookupFingerprint.method, AI_PROFILING_SWITCH))
                         add(before(PitayaRealProviderFingerprint.method, AI_PROFILING_SWITCH))
-                        // 48.0.3 never starts Pitaya Lite, so it has two Pitaya doors.
+                        // 48.0.4 never starts Pitaya Lite, so it has two Pitaya doors.
                         PitayaLiteStartFingerprint.methodOrNull?.let { add(before(it, AI_PROFILING_SWITCH)) }
                         add(before(resolveVoiceCommentPublishGate(), VOICE_COMMENTS_SWITCH, true))
                         add(before(PasskeyDeviceSupportFingerprint.method, PASSKEY_SIGN_IN_SWITCH, false))

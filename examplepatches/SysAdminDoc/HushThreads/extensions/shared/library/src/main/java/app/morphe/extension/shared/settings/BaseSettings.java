@@ -64,17 +64,16 @@ public class BaseSettings {
     public static final BooleanSetting SAFE_MODE = new BooleanSetting("hushthreads_safe_mode", FALSE, true, false, null, null);
 
     /**
-     * Whether the Quick setups row is off the settings home page. A long press on that row hides
-     * it, and a row on the Pause, backup and diagnostics page brings it back. It's the screen's own
-     * state: no restart, and it stays out of settings files and Quick setups.
+     * Whether Got it took the About your account notice off the top of the settings. It's the
+     * screen's own state: no restart, and it stays out of settings files.
      */
-    public static final BooleanSetting HIDE_QUICK_SETUPS =
-            new BooleanSetting("hushthreads_hide_quick_setups", FALSE, false, false, null, null);
+    public static final BooleanSetting RISK_NOTICE_DISMISSED =
+            new BooleanSetting("hushthreads_risk_notice_dismissed", FALSE, false, false, null, null);
 
     /**
      * Whether the HushThreads settings shortcut is in the menu Threads' launcher icon shows on a
      * long press (HushFacebook#146). It's one of the ways back into the settings, so a pause leaves
-     * it as it's set, and it stays out of settings files and Quick setups.
+     * it as it's set, and it stays out of settings files and Reset to defaults.
      */
     public static final BooleanSetting SETTINGS_SHORTCUT =
             new BooleanSetting("hushthreads_settings_shortcut", TRUE, false, false, null, null);
@@ -91,7 +90,7 @@ public class BaseSettings {
         // HushThreads's own state and its diagnostics, which keep working while it is paused.
         Setting.keepWhenPaused(DEBUG, DEBUG_LOG_FILTERS, CAPTURE_JAVA_CRASHES, DEBUG_STACKTRACE,
                 DEBUG_TOAST_ON_ERROR, CHECK_ENVIRONMENT_WARNINGS_ISSUED, MORPHE_LANGUAGE, SHOW_MENU_ICONS,
-                FIRST_TIME_APP_LAUNCHED, EXPERIMENTAL_APP_CONFIRMED, PAUSED, SAFE_MODE, HIDE_QUICK_SETUPS,
+                FIRST_TIME_APP_LAUNCHED, EXPERIMENTAL_APP_CONFIRMED, PAUSED, SAFE_MODE, RISK_NOTICE_DISMISSED,
                 SETTINGS_SHORTCUT, SETTINGS_ROW, SETTINGS_LOGO_PRESS);
 
         final long now = System.currentTimeMillis();

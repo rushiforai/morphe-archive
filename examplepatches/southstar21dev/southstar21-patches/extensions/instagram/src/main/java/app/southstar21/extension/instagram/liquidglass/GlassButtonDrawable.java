@@ -169,10 +169,16 @@ final class GlassButtonDrawable extends Drawable {
         float cx = b.exactCenterX();
         float cy = b.exactCenterY();
 
+        // The header's Milk and Rim light (see GlassLook), kept by the group.
+        if (group != null) group.syncLook();
+        float milk = group != null ? group.milk : 1f;
+        float rimLight = group != null ? group.rim : 1f;
+        int fillAlpha = GlassLook.alpha((pressed ? 0xD0 : 0xB8) * milk);
         int fillColor = dark
-                ? (pressed ? Color.argb(0xD0, 0x3A, 0x3A, 0x3E) : Color.argb(0xB8, 0x26, 0x26, 0x2A))
-                : (pressed ? Color.argb(0xD0, 0xE8, 0xE8, 0xEC) : Color.argb(0xB8, 0xFF, 0xFF, 0xFF));
-        int rimColor = dark ? Color.argb(0x2A, 0xFF, 0xFF, 0xFF) : Color.argb(0x14, 0, 0, 0);
+                ? (pressed ? Color.argb(fillAlpha, 0x3A, 0x3A, 0x3E) : Color.argb(fillAlpha, 0x26, 0x26, 0x2A))
+                : (pressed ? Color.argb(fillAlpha, 0xE8, 0xE8, 0xEC) : Color.argb(fillAlpha, 0xFF, 0xFF, 0xFF));
+        int rimColor = dark ? Color.argb(GlassLook.alpha(0x2A * rimLight), 0xFF, 0xFF, 0xFF)
+                : Color.argb(GlassLook.alpha(0x14 * rimLight), 0, 0, 0);
         fill.setColor(scaleAlpha(fillColor, reveal));
         rim.setColor(scaleAlpha(rimColor, reveal));
 

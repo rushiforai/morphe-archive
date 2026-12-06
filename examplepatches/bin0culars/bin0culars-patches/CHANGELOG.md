@@ -1,3 +1,197 @@
+## [1.22.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.21.0...v1.22.0) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** Custom Feeds as a collapsible sidebar section with your feeds and a create button ([#151](https://github.com/bin0culars/bin0culars-patches/issues/151)) ([10e299b](https://github.com/bin0culars/bin0culars-patches/commit/10e299bfe1e41b8c12cc289d901cea74f3da355f))
+* **reddit:** glass Refraction and Sliding selection options for the navigation bar ([#166](https://github.com/bin0culars/bin0culars-patches/issues/166)) ([88053f6](https://github.com/bin0culars/bin0culars-patches/commit/88053f66d5954d2843f39000ae7e7fc4bafb6183))
+* **reddit:** glass Shine, Readability and Grain options for the navigation bar ([#164](https://github.com/bin0culars/bin0culars-patches/issues/164)) ([0c0f50e](https://github.com/bin0culars/bin0culars-patches/commit/0c0f50e4ad56cbbb6c14671e5701d4e556214e0c))
+* **reddit:** group patches by category in Morphe Manager ([#150](https://github.com/bin0culars/bin0culars-patches/issues/150)) ([f05b163](https://github.com/bin0culars/bin0culars-patches/commit/f05b1637cb49ded0d52df57cd6b45ac3f4438ddc))
+* **reddit:** open pages with the header collapsed ([#149](https://github.com/bin0culars/bin0culars-patches/issues/149)) ([e936469](https://github.com/bin0culars/bin0culars-patches/commit/e9364693f3f9a4b45321e86027d3fd118e621c2b))
+* **reddit:** open posts in a bottom sheet on phones ([#146](https://github.com/bin0culars/bin0culars-patches/issues/146)) ([0b71f74](https://github.com/bin0culars/bin0culars-patches/commit/0b71f74b891c4d46b0a9099f1b9bb21f8b99c657))
+* **reddit:** option to hide the "swipe again to exit" hint ([#160](https://github.com/bin0culars/bin0culars-patches/issues/160)) ([538cae3](https://github.com/bin0culars/bin0culars-patches/commit/538cae31f189062d8927018de061d20031689440))
+* **reddit:** option to rename the bin0culars mods entry ([#161](https://github.com/bin0culars/bin0culars-patches/issues/161)) ([8548e80](https://github.com/bin0culars/bin0culars-patches/commit/8548e802979e0a77347107feeb6a8350e7a46ab9))
+* **reddit:** Saved navigation bar shortcut that opens your profile's Saved tab ([#169](https://github.com/bin0culars/bin0culars-patches/issues/169)) ([30c82b0](https://github.com/bin0culars/bin0culars-patches/commit/30c82b0bcb3436d75a265434ebbc4fed53e0af42))
+* **reddit:** settings assistant to describe what you want and find settings ([#170](https://github.com/bin0culars/bin0culars-patches/issues/170)) ([4f7cc8f](https://github.com/bin0culars/bin0culars-patches/commit/4f7cc8fd73b0a496ca57719f773305ba13775820))
+* **reddit:** snap feed scrolling, one post per flick ([#165](https://github.com/bin0culars/bin0culars-patches/issues/165)) ([0bcd79b](https://github.com/bin0culars/bin0culars-patches/commit/0bcd79b65c8dc973d65f7e6f4cdfcb7803ad9053))
+* **reddit:** volume keys jump between posts and comments ([#145](https://github.com/bin0culars/bin0culars-patches/issues/145)) ([5598be6](https://github.com/bin0culars/bin0culars-patches/commit/5598be6266b884553b4c742ba657ac0cf99bde48))
+
+### 🐛 Bug Fixes
+
+* **reddit:** bring back the coloured circle behind the top-bar profile button ([#155](https://github.com/bin0culars/bin0culars-patches/issues/155)) ([f9615e4](https://github.com/bin0culars/bin0culars-patches/commit/f9615e4e46d2b68d7005decf7d6e0da7789112e4))
+* **reddit:** community header re-expands with the tablet grid feed ([#156](https://github.com/bin0culars/bin0culars-patches/issues/156)) ([a6139bb](https://github.com/bin0culars/bin0culars-patches/commit/a6139bbe78f6c6b580d2b7e0dacab9377bad8513))
+* **reddit:** glass Search button no longer disappears after opening links or moving between screens ([#167](https://github.com/bin0culars/bin0culars-patches/issues/167)) ([e606499](https://github.com/bin0culars/bin0culars-patches/commit/e606499a8e957acfc4a9097c50a90fa455c958e8))
+* **reddit:** hide the floating search button while a post is open in the bottom sheet ([#159](https://github.com/bin0culars/bin0culars-patches/issues/159)) ([46aa976](https://github.com/bin0culars/bin0culars-patches/commit/46aa976d0d6bed768f39498c440ae40d9b8f1c19))
+* **reddit:** no blink when closing the post bottom sheet ([#148](https://github.com/bin0culars/bin0culars-patches/issues/148)) ([5b9ca05](https://github.com/bin0culars/bin0culars-patches/commit/5b9ca054e9af627fae07c3df323c894fb24d1fcc))
+* **reddit:** open the full-screen reply editor on top of the post bottom sheet and side panel ([#162](https://github.com/bin0culars/bin0culars-patches/issues/162)) ([140e852](https://github.com/bin0culars/bin0culars-patches/commit/140e852bb6db49b4362fed44004f0e0272441cfb))
+* **reddit:** profile button opens profile over Home without orange circle ([#153](https://github.com/bin0culars/bin0culars-patches/issues/153)) ([5907767](https://github.com/bin0culars/bin0culars-patches/commit/59077678b89874827fc16c63606adef11b1f1a23))
+* **reddit:** show your custom feeds in the Custom Feeds sidebar section ([#154](https://github.com/bin0culars/bin0culars-patches/issues/154)) ([71efe86](https://github.com/bin0culars/bin0culars-patches/commit/71efe8656b58f42b3458345f94202f2a7e845d1d))
+* **reddit:** snap scrolling stops below a see-through status bar ([#168](https://github.com/bin0culars/bin0culars-patches/issues/168)) ([0ff8d5b](https://github.com/bin0culars/bin0culars-patches/commit/0ff8d5b7ecbaac47887e461b526e850ff9877098))
+* **reddit:** status bar icons stay dark after closing the post bottom sheet ([#158](https://github.com/bin0culars/bin0culars-patches/issues/158)) ([8b4d29c](https://github.com/bin0culars/bin0culars-patches/commit/8b4d29cc3da3004bf05e4e55c77047d096c12ec4))
+* **reddit:** support Reddit 2026.49.0 ([#157](https://github.com/bin0culars/bin0culars-patches/issues/157)) ([c6d481d](https://github.com/bin0culars/bin0culars-patches/commit/c6d481d7c7f0955f3dd0d3856c2c384aab302168))
+* **reddit:** volume keys on the feed after closing a post sheet ([#152](https://github.com/bin0culars/bin0culars-patches/issues/152)) ([df4b706](https://github.com/bin0culars/bin0culars-patches/commit/df4b706cbc871a2a81d2ef94b77350c5f61ce528))
+
+## [1.22.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.21.0...v1.22.0) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** Custom Feeds as a collapsible sidebar section with your feeds and a create button ([#151](https://github.com/bin0culars/bin0culars-patches/issues/151)) ([10e299b](https://github.com/bin0culars/bin0culars-patches/commit/10e299bfe1e41b8c12cc289d901cea74f3da355f))
+* **reddit:** glass Refraction and Sliding selection options for the navigation bar ([#166](https://github.com/bin0culars/bin0culars-patches/issues/166)) ([88053f6](https://github.com/bin0culars/bin0culars-patches/commit/88053f66d5954d2843f39000ae7e7fc4bafb6183))
+* **reddit:** glass Shine, Readability and Grain options for the navigation bar ([#164](https://github.com/bin0culars/bin0culars-patches/issues/164)) ([0c0f50e](https://github.com/bin0culars/bin0culars-patches/commit/0c0f50e4ad56cbbb6c14671e5701d4e556214e0c))
+* **reddit:** group patches by category in Morphe Manager ([#150](https://github.com/bin0culars/bin0culars-patches/issues/150)) ([f05b163](https://github.com/bin0culars/bin0culars-patches/commit/f05b1637cb49ded0d52df57cd6b45ac3f4438ddc))
+* **reddit:** open pages with the header collapsed ([#149](https://github.com/bin0culars/bin0culars-patches/issues/149)) ([e936469](https://github.com/bin0culars/bin0culars-patches/commit/e9364693f3f9a4b45321e86027d3fd118e621c2b))
+* **reddit:** open posts in a bottom sheet on phones ([#146](https://github.com/bin0culars/bin0culars-patches/issues/146)) ([0b71f74](https://github.com/bin0culars/bin0culars-patches/commit/0b71f74b891c4d46b0a9099f1b9bb21f8b99c657))
+* **reddit:** option to hide the "swipe again to exit" hint ([#160](https://github.com/bin0culars/bin0culars-patches/issues/160)) ([538cae3](https://github.com/bin0culars/bin0culars-patches/commit/538cae31f189062d8927018de061d20031689440))
+* **reddit:** option to rename the bin0culars mods entry ([#161](https://github.com/bin0culars/bin0culars-patches/issues/161)) ([8548e80](https://github.com/bin0culars/bin0culars-patches/commit/8548e802979e0a77347107feeb6a8350e7a46ab9))
+* **reddit:** Saved navigation bar shortcut that opens your profile's Saved tab ([#169](https://github.com/bin0culars/bin0culars-patches/issues/169)) ([30c82b0](https://github.com/bin0culars/bin0culars-patches/commit/30c82b0bcb3436d75a265434ebbc4fed53e0af42))
+* **reddit:** settings assistant to describe what you want and find settings ([#170](https://github.com/bin0culars/bin0culars-patches/issues/170)) ([4f7cc8f](https://github.com/bin0culars/bin0culars-patches/commit/4f7cc8fd73b0a496ca57719f773305ba13775820))
+* **reddit:** snap feed scrolling, one post per flick ([#165](https://github.com/bin0culars/bin0culars-patches/issues/165)) ([0bcd79b](https://github.com/bin0culars/bin0culars-patches/commit/0bcd79b65c8dc973d65f7e6f4cdfcb7803ad9053))
+* **reddit:** volume keys jump between posts and comments ([#145](https://github.com/bin0culars/bin0culars-patches/issues/145)) ([5598be6](https://github.com/bin0culars/bin0culars-patches/commit/5598be6266b884553b4c742ba657ac0cf99bde48))
+
+### 🐛 Bug Fixes
+
+* **reddit:** bring back the coloured circle behind the top-bar profile button ([#155](https://github.com/bin0culars/bin0culars-patches/issues/155)) ([f9615e4](https://github.com/bin0culars/bin0culars-patches/commit/f9615e4e46d2b68d7005decf7d6e0da7789112e4))
+* **reddit:** community header re-expands with the tablet grid feed ([#156](https://github.com/bin0culars/bin0culars-patches/issues/156)) ([a6139bb](https://github.com/bin0culars/bin0culars-patches/commit/a6139bbe78f6c6b580d2b7e0dacab9377bad8513))
+* **reddit:** glass Search button no longer disappears after opening links or moving between screens ([#167](https://github.com/bin0culars/bin0culars-patches/issues/167)) ([e606499](https://github.com/bin0culars/bin0culars-patches/commit/e606499a8e957acfc4a9097c50a90fa455c958e8))
+* **reddit:** hide the floating search button while a post is open in the bottom sheet ([#159](https://github.com/bin0culars/bin0culars-patches/issues/159)) ([46aa976](https://github.com/bin0culars/bin0culars-patches/commit/46aa976d0d6bed768f39498c440ae40d9b8f1c19))
+* **reddit:** no blink when closing the post bottom sheet ([#148](https://github.com/bin0culars/bin0culars-patches/issues/148)) ([5b9ca05](https://github.com/bin0culars/bin0culars-patches/commit/5b9ca054e9af627fae07c3df323c894fb24d1fcc))
+* **reddit:** open the full-screen reply editor on top of the post bottom sheet and side panel ([#162](https://github.com/bin0culars/bin0culars-patches/issues/162)) ([140e852](https://github.com/bin0culars/bin0culars-patches/commit/140e852bb6db49b4362fed44004f0e0272441cfb))
+* **reddit:** profile button opens profile over Home without orange circle ([#153](https://github.com/bin0culars/bin0culars-patches/issues/153)) ([5907767](https://github.com/bin0culars/bin0culars-patches/commit/59077678b89874827fc16c63606adef11b1f1a23))
+* **reddit:** show your custom feeds in the Custom Feeds sidebar section ([#154](https://github.com/bin0culars/bin0culars-patches/issues/154)) ([71efe86](https://github.com/bin0culars/bin0culars-patches/commit/71efe8656b58f42b3458345f94202f2a7e845d1d))
+* **reddit:** snap scrolling stops below a see-through status bar ([#168](https://github.com/bin0culars/bin0culars-patches/issues/168)) ([0ff8d5b](https://github.com/bin0culars/bin0culars-patches/commit/0ff8d5b7ecbaac47887e461b526e850ff9877098))
+* **reddit:** status bar icons stay dark after closing the post bottom sheet ([#158](https://github.com/bin0culars/bin0culars-patches/issues/158)) ([8b4d29c](https://github.com/bin0culars/bin0culars-patches/commit/8b4d29cc3da3004bf05e4e55c77047d096c12ec4))
+* **reddit:** support Reddit 2026.49.0 ([#157](https://github.com/bin0culars/bin0culars-patches/issues/157)) ([c6d481d](https://github.com/bin0culars/bin0culars-patches/commit/c6d481d7c7f0955f3dd0d3856c2c384aab302168))
+* **reddit:** volume keys on the feed after closing a post sheet ([#152](https://github.com/bin0culars/bin0culars-patches/issues/152)) ([df4b706](https://github.com/bin0culars/bin0culars-patches/commit/df4b706cbc871a2a81d2ef94b77350c5f61ce528))
+
+## [1.22.0-dev.20](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.19...v1.22.0-dev.20) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** settings assistant to describe what you want and find settings ([#170](https://github.com/bin0culars/bin0culars-patches/issues/170)) ([4f7cc8f](https://github.com/bin0culars/bin0culars-patches/commit/4f7cc8fd73b0a496ca57719f773305ba13775820))
+
+## [1.22.0-dev.19](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.18...v1.22.0-dev.19) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** Saved navigation bar shortcut that opens your profile's Saved tab ([#169](https://github.com/bin0culars/bin0culars-patches/issues/169)) ([30c82b0](https://github.com/bin0culars/bin0culars-patches/commit/30c82b0bcb3436d75a265434ebbc4fed53e0af42))
+
+## [1.22.0-dev.18](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.17...v1.22.0-dev.18) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **reddit:** snap scrolling stops below a see-through status bar ([#168](https://github.com/bin0culars/bin0culars-patches/issues/168)) ([0ff8d5b](https://github.com/bin0culars/bin0culars-patches/commit/0ff8d5b7ecbaac47887e461b526e850ff9877098))
+
+## [1.22.0-dev.17](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.16...v1.22.0-dev.17) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **reddit:** glass Search button no longer disappears after opening links or moving between screens ([#167](https://github.com/bin0culars/bin0culars-patches/issues/167)) ([e606499](https://github.com/bin0culars/bin0culars-patches/commit/e606499a8e957acfc4a9097c50a90fa455c958e8))
+
+## [1.22.0-dev.16](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.15...v1.22.0-dev.16) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** glass Refraction and Sliding selection options for the navigation bar ([#166](https://github.com/bin0culars/bin0culars-patches/issues/166)) ([88053f6](https://github.com/bin0culars/bin0culars-patches/commit/88053f66d5954d2843f39000ae7e7fc4bafb6183))
+
+## [1.22.0-dev.15](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.14...v1.22.0-dev.15) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** snap feed scrolling, one post per flick ([#165](https://github.com/bin0culars/bin0culars-patches/issues/165)) ([0bcd79b](https://github.com/bin0culars/bin0culars-patches/commit/0bcd79b65c8dc973d65f7e6f4cdfcb7803ad9053))
+
+## [1.22.0-dev.14](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.13...v1.22.0-dev.14) (2026-12-05)
+
+### ✨ New Features
+
+* **reddit:** glass Shine, Readability and Grain options for the navigation bar ([#164](https://github.com/bin0culars/bin0culars-patches/issues/164)) ([0c0f50e](https://github.com/bin0culars/bin0culars-patches/commit/0c0f50e4ad56cbbb6c14671e5701d4e556214e0c))
+
+## [1.22.0-dev.13](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.12...v1.22.0-dev.13) (2026-12-04)
+
+### ✨ New Features
+
+* **reddit:** option to hide the "swipe again to exit" hint ([#160](https://github.com/bin0culars/bin0culars-patches/issues/160)) ([538cae3](https://github.com/bin0culars/bin0culars-patches/commit/538cae31f189062d8927018de061d20031689440))
+* **reddit:** option to rename the bin0culars mods entry ([#161](https://github.com/bin0culars/bin0culars-patches/issues/161)) ([8548e80](https://github.com/bin0culars/bin0culars-patches/commit/8548e802979e0a77347107feeb6a8350e7a46ab9))
+
+### 🐛 Bug Fixes
+
+* **reddit:** open the full-screen reply editor on top of the post bottom sheet and side panel ([#162](https://github.com/bin0culars/bin0culars-patches/issues/162)) ([140e852](https://github.com/bin0culars/bin0culars-patches/commit/140e852bb6db49b4362fed44004f0e0272441cfb))
+
+## [1.22.0-dev.12](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.11...v1.22.0-dev.12) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **reddit:** hide the floating search button while a post is open in the bottom sheet ([#159](https://github.com/bin0culars/bin0culars-patches/issues/159)) ([46aa976](https://github.com/bin0culars/bin0culars-patches/commit/46aa976d0d6bed768f39498c440ae40d9b8f1c19))
+
+## [1.22.0-dev.11](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.10...v1.22.0-dev.11) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **reddit:** status bar icons stay dark after closing the post bottom sheet ([#158](https://github.com/bin0culars/bin0culars-patches/issues/158)) ([8b4d29c](https://github.com/bin0culars/bin0culars-patches/commit/8b4d29cc3da3004bf05e4e55c77047d096c12ec4))
+
+## [1.22.0-dev.10](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.9...v1.22.0-dev.10) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **reddit:** support Reddit 2026.49.0 ([#157](https://github.com/bin0culars/bin0culars-patches/issues/157)) ([c6d481d](https://github.com/bin0culars/bin0culars-patches/commit/c6d481d7c7f0955f3dd0d3856c2c384aab302168))
+
+## [1.22.0-dev.9](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.8...v1.22.0-dev.9) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **reddit:** community header re-expands with the tablet grid feed ([#156](https://github.com/bin0culars/bin0culars-patches/issues/156)) ([a6139bb](https://github.com/bin0culars/bin0culars-patches/commit/a6139bbe78f6c6b580d2b7e0dacab9377bad8513))
+
+## [1.22.0-dev.8](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.7...v1.22.0-dev.8) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **reddit:** bring back the coloured circle behind the top-bar profile button ([#155](https://github.com/bin0culars/bin0culars-patches/issues/155)) ([f9615e4](https://github.com/bin0culars/bin0culars-patches/commit/f9615e4e46d2b68d7005decf7d6e0da7789112e4))
+
+## [1.22.0-dev.7](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.6...v1.22.0-dev.7) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **reddit:** show your custom feeds in the Custom Feeds sidebar section ([#154](https://github.com/bin0culars/bin0culars-patches/issues/154)) ([71efe86](https://github.com/bin0culars/bin0culars-patches/commit/71efe8656b58f42b3458345f94202f2a7e845d1d))
+
+## [1.22.0-dev.6](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.5...v1.22.0-dev.6) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **reddit:** profile button opens profile over Home without orange circle ([#153](https://github.com/bin0culars/bin0culars-patches/issues/153)) ([5907767](https://github.com/bin0culars/bin0culars-patches/commit/59077678b89874827fc16c63606adef11b1f1a23))
+
+## [1.22.0-dev.5](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.4...v1.22.0-dev.5) (2026-12-04)
+
+### ✨ New Features
+
+* **reddit:** open pages with the header collapsed ([#149](https://github.com/bin0culars/bin0culars-patches/issues/149)) ([e936469](https://github.com/bin0culars/bin0culars-patches/commit/e9364693f3f9a4b45321e86027d3fd118e621c2b))
+
+## [1.22.0-dev.4](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.3...v1.22.0-dev.4) (2026-12-04)
+
+### ✨ New Features
+
+* **reddit:** Custom Feeds as a collapsible sidebar section with your feeds and a create button ([#151](https://github.com/bin0culars/bin0culars-patches/issues/151)) ([10e299b](https://github.com/bin0culars/bin0culars-patches/commit/10e299bfe1e41b8c12cc289d901cea74f3da355f))
+
+### 🐛 Bug Fixes
+
+* **reddit:** volume keys on the feed after closing a post sheet ([#152](https://github.com/bin0culars/bin0culars-patches/issues/152)) ([df4b706](https://github.com/bin0culars/bin0culars-patches/commit/df4b706cbc871a2a81d2ef94b77350c5f61ce528))
+
+## [1.22.0-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.2...v1.22.0-dev.3) (2026-12-03)
+
+### ✨ New Features
+
+* **reddit:** group patches by category in Morphe Manager ([#150](https://github.com/bin0culars/bin0culars-patches/issues/150)) ([f05b163](https://github.com/bin0culars/bin0culars-patches/commit/f05b1637cb49ded0d52df57cd6b45ac3f4438ddc))
+
+## [1.22.0-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.22.0-dev.1...v1.22.0-dev.2) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **reddit:** no blink when closing the post bottom sheet ([#148](https://github.com/bin0culars/bin0culars-patches/issues/148)) ([5b9ca05](https://github.com/bin0culars/bin0culars-patches/commit/5b9ca054e9af627fae07c3df323c894fb24d1fcc))
+
+## [1.22.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.21.0...v1.22.0-dev.1) (2026-12-03)
+
+### ✨ New Features
+
+* **reddit:** open posts in a bottom sheet on phones ([#146](https://github.com/bin0culars/bin0culars-patches/issues/146)) ([0b71f74](https://github.com/bin0culars/bin0culars-patches/commit/0b71f74b891c4d46b0a9099f1b9bb21f8b99c657))
+* **reddit:** volume keys jump between posts and comments ([#145](https://github.com/bin0culars/bin0culars-patches/issues/145)) ([5598be6](https://github.com/bin0culars/bin0culars-patches/commit/5598be6266b884553b4c742ba657ac0cf99bde48))
+
 ## [1.21.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.0...v1.21.0) (2026-12-03)
 
 ### ✨ New Features

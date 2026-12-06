@@ -51,9 +51,10 @@ private val legacyAllAccessFingerprint = Fingerprint(
 
 /** `UserInventoryStatus.<init>()` loads cached owned watchfaces; its ownership check sits on the same class. */
 private val userInventoryInitFingerprint = Fingerprint(
+    name = "<init>",
     returnType = "V",
     parameters = listOf(),
-    strings = listOf("OwnedFaces", "***** ERROR **** Could not load owned faces"),
+    strings = listOf("OwnedFaces"),
 )
 
 /** Ad SDK content providers that initialize before `Application.onCreate`. */

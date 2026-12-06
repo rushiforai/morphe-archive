@@ -658,8 +658,8 @@ public final class VideoDownloads {
 
     /**
      * PineDrama's download file when {@code played} is an address of a different file, or null.
-     * Playback reads it too: Force original dub plays this file's sound with the copy (#8), split
-     * tracks included.
+     * Playback reads it too: Original voices on dubbed copies plays this file's sound with the
+     * copy (#8), on copies that don't come as split tracks.
      */
     public static Object originalAddress(Object video, Object played) {
         String own = Reflect.string(played, "getUri", "uri");

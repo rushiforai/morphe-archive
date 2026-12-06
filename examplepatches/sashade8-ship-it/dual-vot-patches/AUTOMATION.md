@@ -17,6 +17,11 @@ Each scheduled delivery uses its own concurrency group. A queued runner job in
 one schedule slot therefore cannot block the other slot; manual runs remain
 serialized with each other.
 
+Publication has a separate lock per channel, shared by both schedules and
+manual runs. Dev can prepare its own prerelease when Stable fails. If the two
+upstream branches point to an unpublished Stable version, Dev waits for its
+shared Stable bundle.
+
 ## Safety model
 
 Preparation and publication run as separate jobs:
@@ -24,16 +29,20 @@ Preparation and publication run as separate jobs:
 1. A read-only job fetches the upstream tag, performs the merge, builds the
    Android patch bundle, regenerates metadata, and validates Dual VoT.
 2. The job exports an incremental Git bundle, release plan, and `.mpp`.
-3. A write-enabled job verifies their commit and SHA-256 values, publishes the
-   release, and advances the channel branch. It does not execute upstream code.
+3. A write-enabled job checks out the same controller commit used by Prepare
+   and downloads that attempt's exact artifact. It verifies the plan, commit
+   and SHA-256 before publishing the release and advancing the channel branch.
+   The job runs only the controller code.
 
 An update is rejected when:
 
 - an unknown source file has a merge conflict;
+- a candidate's controller, settings, resource or JVM compatibility tests fail;
 - Gradle compilation fails;
 - a required Dual VoT source file is missing;
 - either translation patch is absent from generated metadata;
-- the `.mpp` manifest, version, size, or checksum is inconsistent;
+- the `.mpp` manifest, version, size, ZIP integrity, license files or checksum
+  are inconsistent;
 - the Yandex player-event compatibility tests fail, including execution without
   Kotlin classes;
 - a Java-only YouTube extension's compiled DEX links `kotlin.Unit` or
@@ -68,5 +77,15 @@ Open **Actions → Sync Morphe upstream → Run workflow** and select:
 - `stable` to check only Morphe `main`;
 - `dev` to check only Morphe `dev`.
 
-The workflow uses the repository-scoped `GITHUB_TOKEN`; no personal access
-token or external bot account is required.
+Prepare and Report use the repository-scoped `GITHUB_TOKEN`. Publish uses the
+existing `UPSTREAM_SYNC_TOKEN` to update refs that may contain workflow changes.
+If the branch push response is lost, Publish checks whether the candidate is
+already reachable from the remote branch. It preserves the release if the
+server state cannot be verified.
+
+## Test candidates
+
+The PR workflow for changes from this repository targeting `main` builds an
+exact Dev preview from the published branches, the proposed controller and the
+selected Morphe tag. It uploads the test MPP and its SHA-256 with read-only
+repository and package permissions. The preview has no publication job.

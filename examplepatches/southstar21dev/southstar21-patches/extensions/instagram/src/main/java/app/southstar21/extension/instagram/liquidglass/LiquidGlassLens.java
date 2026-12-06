@@ -604,14 +604,49 @@ final class LiquidGlassLens extends View {
         LiquidGlassLens.this.glass.invalidateSelf();
     };
     private boolean tilting;
+    /** Why the glint stands still for now, whatever the phone does (the HOLD_ bits). */
+    private int tiltHolds;
+    /** Instagram's bar, covered by the settled menu. */
+    private static final int HOLD_PAUSED = 1;
+    /** A preview that stopped drawing: out of sight, or a still that has settled. */
+    private static final int HOLD_FROZEN = 2;
+    /** A still preview (the saved builds, a gallery's bars): a picture, not a live bar. */
+    private static final int HOLD_STILL = 4;
+
+    void setTiltPaused(boolean held) {
+        holdTilt(HOLD_PAUSED, held);
+    }
+
+    void setTiltFrozen(boolean held) {
+        holdTilt(HOLD_FROZEN, held);
+    }
+
+    void setTiltStill(boolean held) {
+        holdTilt(HOLD_STILL, held);
+    }
+
+    private void holdTilt(int reason, boolean held) {
+        int holds = held ? tiltHolds | reason : tiltHolds & ~reason;
+        if (holds == tiltHolds) return;
+        tiltHolds = holds;
+        updateTilt();
+    }
+
+    private void updateTilt() {
+        updateTilt(isAttachedToWindow() ? getWindowVisibility() : GONE);
+    }
 
     /**
-     * Keeps the motion sensor on only while it can be seen: the setting is on, the view is
-     * attached, its window is showing (so not with the screen off) and the shaders exist.
+     * Keeps the motion sensor on only while the glint can be seen moving: the setting is on, the
+     * view is attached, its window is showing (so not with the screen off), the shaders exist and
+     * nothing holds it (see {@link #tiltHolds}).
+     *
+     * @param windowVisibility the window's visibility: passed in, because while a view is being
+     *                         detached it still reads as attached and its window as visible
      */
-    private void updateTilt() {
-        boolean want = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isAttachedToWindow()
-                && getWindowVisibility() == VISIBLE && bar.getVisibility() == VISIBLE && style().tiltLight
+    private void updateTilt(int windowVisibility) {
+        boolean want = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && windowVisibility == VISIBLE
+                && tiltHolds == 0 && bar.getVisibility() == VISIBLE && style().tiltLight
                 && !style().solid;
         if (want == tilting) return;
         tilting = want;
@@ -627,17 +662,26 @@ final class LiquidGlassLens extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        updateTilt();
+        // Still reads as attached here: let the sensor go regardless.
+        updateTilt(GONE);
     }
 
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
-        updateTilt();
+        updateTilt(visibility);
     }
 
     /** Called by the controller every pre-draw to follow the bar around. */
     void sync() {
+        sync(true);
+    }
+
+    /**
+     * @param live whether what's behind the bar may have changed this frame: the drop records
+     *             it like the glass does, so it's drawn again only then (or while it moves)
+     */
+    void sync(boolean live) {
         updateTilt();
         applyStyle(style().southstar21);
         if (getVisibility() != bar.getVisibility()) setVisibility(bar.getVisibility());
@@ -693,7 +737,7 @@ final class LiquidGlassLens extends View {
                 startAnimating();
             }
         }
-        invalidate();
+        if (live || isAnimating()) invalidate();
     }
 
     /**

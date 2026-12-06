@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 /** GAS may wait 15 seconds for its script lock before producing any response. */
 final class SharedNgHttp {
     static final int CONNECT_MS=15_000, READ_MS=60_000, TOTAL_MS=90_000, MAX_BYTES=4*1024*1024;
+    private static final int MAX_REVIEWED_BYTES = 12 * 1024 * 1024;
     interface Connections { HttpURLConnection open(URL url)throws IOException; }
     interface Clock { long nanos(); }
 
@@ -34,6 +35,11 @@ final class SharedNgHttp {
         int left=remaining(clock,deadline);if(left==0)throw new SocketTimeoutException("Shared NG request deadline");return Math.min(left,limit);
     }
     private static String exchange(String verb,String address,String body,Connections connections,Clock clock,long deadline)throws IOException {
+        URL original = new URL(address);
+        String query = original.getQuery();
+        boolean reviewed = "GET".equals(verb) && ("raw.githubusercontent.com".equals(original.getHost())
+                || query != null && java.util.Arrays.asList(query.split("&")).contains("action=reviewed"));
+        int byteLimit = reviewed ? MAX_REVIEWED_BYTES : MAX_BYTES;
         for(int redirects=0;redirects<3;redirects++) {
             URL target=new URL(address);String host=target.getHost();
             if(!"https".equals(target.getProtocol())||target.getUserInfo()!=null||target.getPort()!=-1&&target.getPort()!=443
@@ -62,7 +68,7 @@ final class SharedNgHttp {
                     byte[] buffer=new byte[8192];int count;
                     for(;;) {
                         connection.setReadTimeout(timeout(clock,deadline,READ_MS));count=in.read(buffer);if(count==-1)break;
-                        if(out.size()+count>MAX_BYTES)throw new IOException("応答が大きすぎます");out.write(buffer,0,count);
+                        if(out.size()+count>byteLimit)throw new IOException("応答が大きすぎます");out.write(buffer,0,count);
                     }
                     timeout(clock,deadline,READ_MS);return out.toString("UTF-8");
                 }

@@ -7,8 +7,9 @@
     Patches PineDrama from the bundle being released with patch-for-device.ps1 and installs it (or,
     with -AuditBuild, walks the build already installed from that receipt), then opens every screen
     the patches reach: the main top tab, Following and Drama with swipes, the comment and share sheets,
-    search, and the Discover, Rewards, Inbox and Profile tabs. It then expands every HushPine
-    settings section, scrolls it to its end and collapses it, plus Search settings. HushPine opens
+    search, and the Discover, Rewards, Inbox and Profile tabs. It then opens every HushPine
+    settings page from the home page, scrolls it to its end and goes Back home, folds About open
+    and shut, and runs Search settings. HushPine opens
     from Profile's gear, or from a long press on a top tab when that route has no HushPine row. After
     each step the app has to still be the foreground app on the same process. Logcat's crash lines
     for it decide the rest.
@@ -265,7 +266,7 @@ function Close-WalkKeyboard {
     }
 }
 
-# A top tab: starts in the top strip and ends close by. 48.0.3's top tabs reach 252 of 1,600
+# A top tab: starts in the top strip and ends close by. 48.0.4's top tabs reach 252 of 1,600
 # pixels, past the strip's 240, and the full-screen video view (labeled Video) starts at 0.
 function Test-WalkTopTab($Node, [int]$Height) {
     $Node.Top -lt $Height * 0.15 -and $Node.Bottom -lt $Height * 0.2
@@ -447,8 +448,10 @@ function Open-WalkHushPine([string]$HubLabel, [int]$Width, [int]$Height) {
     return $false
 }
 
-$hushpinePages = @('Feed filter', 'Feed tabs', 'Feed screen', 'Playback', 'Screen time', 'Comments', 'Downloads',
-    'Share sheet', 'Inbox', 'Privacy', 'Region', 'App', 'Diagnostics', 'Backup and restore', 'About HushPine') |
+# The home page's rows in its order (PineDramaPreferenceFragment's Group enum). Each opens its own
+# page, except About HushPine, which folds open under its row.
+$hushpinePages = @('Privacy', 'Region', 'Feed filter', 'Feed tabs', 'Comments', 'Inbox', 'Share sheet', 'Playback',
+    'Downloads', 'Feed screen', 'App', 'Screen time', 'Pause and diagnostics', 'Backup and restore', 'About HushPine') |
     Where-Object { $_ -notin $appProfile.HiddenPages }
 foreach ($screen in Get-WalkPlannedScreens -AppProfile $appProfile -HushPinePages $hushpinePages) { $planned.Add($screen) }
 
@@ -562,7 +565,7 @@ try {
     $nodes = Get-WalkScreen 'before search' -AllowPause
     $search = @(Find-UiNode -Nodes $nodes -Label $WalkLabels.Search | Where-Object { $_.Top -lt $H * 0.15 }) | Select-Object -First 1
     if (-not $search) {
-        # 48.0.3's search button has no text or description: it's the unlabeled button at the
+        # 48.0.4's search button has no text or description: it's the unlabeled button at the
         # top right, beside the top tabs. The search page's text field below confirms it.
         $search = @($nodes | Where-Object {
                 $_.Clickable -and -not $_.Text -and -not $_.Desc -and $_.Top -lt $H * 0.15 -and $_.Left -ge $W * 0.8
@@ -616,30 +619,49 @@ try {
         }
     }
 
-    # HushPine settings: expand and collapse each section on the same main page.
+    # HushPine settings: open each category's page from the home page, scroll it to its end, Back
+    # home. About HushPine folds open under its own row instead.
     $searchLabel = Get-WalkTitleLabel 'Search settings' $translations
     if (Open-WalkHushPine $searchLabel $W $H) {
         Complete-WalkScreen 'settings: HushPine'
-        $boundaryTitles = @($hushpinePages) + @('Feature Gate Lab', 'HushPine', 'Report a problem', 'Support HushPine')
-        $boundaryLabel = (@($boundaryTitles | ForEach-Object { Get-WalkTitleLabel $_ $translations }) -join '|')
+        $pageLabel = (@($hushpinePages | ForEach-Object { Get-WalkTitleLabel $_ $translations }) -join '|')
+        $resetLabel = Get-WalkTitleLabel 'Reset to defaults' $translations
+        # A page pins its chips (one per page, by content description) under the bar; home has none.
+        $onPage = { param($Nodes) [bool]@($Nodes | Where-Object { $_.Desc -cmatch $pageLabel -and $_.Top -lt $H * 0.3 }) }
         foreach ($title in $hushpinePages) {
             $label = Get-WalkTitleLabel $title $translations
-            $closed = Get-WalkSectionView $label $W $H "closed $title"
-            if (-not $closed) { Write-WalkLog "no row for $title"; continue }
-            if (-not $closed.Next -or $closed.Next -cnotmatch $boundaryLabel) { $faults.Add("$title was not collapsed before the walk"); break }
-            Invoke-WalkTap $closed.Row "expand $title" 2500 $label
-            $expanded = Get-WalkSectionView $label $W $H "expanded $title"
-            if (-not $expanded -or -not $expanded.Next -or $expanded.Next -ceq $closed.Next -or
-                    $expanded.Next -cmatch $boundaryLabel) { $faults.Add("$title showed no inline controls"); break }
-            # The exact following row is the boundary. About also has a child named HushPine.
-            $stopLabel = '(?-i)^' + [regex]::Escape($closed.Next) + '$'
-            if (-not (Invoke-WalkScrollToEnd $title $W $H $stopLabel $label)) { $faults.Add("$title did not reach its final controls"); break }
-            Save-WalkShot "$title expanded"
-            $row = Find-WalkRow $label $W $H "collapse $title" 'title'
-            if (-not $row) { $faults.Add("$title lost its inline header"); break }
-            Invoke-WalkTap $row "collapse $title" 2000 $label
-            $collapsed = Get-WalkSectionView $label $W $H "collapsed $title"
-            if (-not $collapsed -or $collapsed.Next -cne $closed.Next) { $faults.Add("$title did not hide its inline controls"); break }
+            if ($title -eq 'About HushPine') {
+                $closed = Get-WalkSectionView $label $W $H "closed $title"
+                if (-not $closed) { $faults.Add("no row for $title on the HushPine home"); continue }
+                Invoke-WalkTap $closed.Row "unfold $title" 2500 $label
+                $expanded = Get-WalkSectionView $label $W $H "unfolded $title"
+                if (-not $expanded -or $expanded.Next -ceq $closed.Next) { $faults.Add("$title showed nothing under its row"); continue }
+                # The row that followed About while folded marks the end of what it shows.
+                $stopLabel = if ($closed.Next) { '(?-i)^' + [regex]::Escape($closed.Next) + '$' } else { $null }
+                if (-not (Invoke-WalkScrollToEnd $title $W $H $stopLabel $label)) { $faults.Add("$title did not reach its last row"); continue }
+                Save-WalkShot "$title unfolded"
+                $row = Find-WalkRow $label $W $H "fold $title" 'title'
+                if (-not $row) { $faults.Add("$title lost its row"); continue }
+                Invoke-WalkTap $row "fold $title" 2000 $label
+                $folded = Get-WalkSectionView $label $W $H "folded $title"
+                if (-not $folded -or $folded.Next -cne $closed.Next) { $faults.Add("$title did not fold shut"); continue }
+                Complete-WalkScreen "settings: $title"
+                continue
+            }
+            $row = Find-WalkRow $label $W $H "home row $title" 'title'
+            if (-not $row) { $faults.Add("no row for $title on the HushPine home"); continue }
+            Invoke-WalkTap $row "open $title" 2500 $label
+            $page = Get-WalkScreen "page $title"
+            if (-not (& $onPage $page) -or -not @(Find-UiNode -Nodes $page -Label $label -Id 'title' | Where-Object { $_.Top -lt $H * 0.5 })) {
+                $faults.Add("$title opened no page of its own"); Invoke-WalkBack $title; continue
+            }
+            # Every page ends with Reset to defaults but the two with nothing of their own to reset.
+            $stopLabel = if ($title -in @('Pause and diagnostics', 'Backup and restore')) { $null } else { $resetLabel }
+            if (-not (Invoke-WalkScrollToEnd $title $W $H $stopLabel $null)) { $faults.Add("$title did not reach its final controls"); Invoke-WalkBack $title; continue }
+            Save-WalkShot "$title page"
+            Invoke-WalkBack $title
+            $backHome = Get-WalkScreen "home after $title"
+            if ((& $onPage $backHome) -or -not @(Find-UiNode -Nodes $backHome -Label $pageLabel -Id 'title')) { $faults.Add("Back from $title didn't return to the HushPine home"); break }
             Complete-WalkScreen "settings: $title"
         }
         $row = Find-WalkRow $searchLabel $W $H 'home for search' 'title' 0.08

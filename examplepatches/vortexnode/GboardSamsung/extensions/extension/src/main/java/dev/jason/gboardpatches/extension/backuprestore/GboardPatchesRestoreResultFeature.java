@@ -53,7 +53,9 @@ final class GboardPatchesRestoreResultFeature
                     + " · " + module.getKeys().size()
                     + (module.getMessage() == null ? "" : " · " + module.getMessage());
             summaryRows.add(new GboardPatchesSettingsContract.InfoRow(
-                    module.getModuleName(), rowSummary, true));
+                    GboardPatchesBackupManager.localizedModuleName(
+                            context, module.getModuleId(), module.getModuleName()),
+                    rowSummary, true));
         }
         if (!summaryRows.isEmpty()) {
             sections.add(new GboardPatchesSettingsContract.Section(
@@ -105,7 +107,8 @@ final class GboardPatchesRestoreResultFeature
                         moduleStatus(module.getStatus()), true));
             }
             sections.add(new GboardPatchesSettingsContract.Section(
-                    module.getModuleName(),
+                    GboardPatchesBackupManager.localizedModuleName(
+                            context, module.getModuleId(), module.getModuleName()),
                     moduleStatus(module.getStatus())
                             + (module.getMessage() == null ? "" : " · " + module.getMessage()),
                     failed

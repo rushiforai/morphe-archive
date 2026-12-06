@@ -306,7 +306,11 @@ public final class L10n {
         List<String> tags = tags(context);
         if (pseudo(tags.get(0))) return Locale.ENGLISH;
         String tag = tableFor(tags).tag;
-        if (tag == null) return Locale.ENGLISH;
+        return tag == null ? Locale.ENGLISH : tableLocale(tag);
+    }
+
+    /** The language a table's tag names, as L10nTranslations keys it: "ru", "pt-rbr", "zh-hans". */
+    static Locale tableLocale(String tag) {
         int region = tag.indexOf("-r");
         if (region >= 0) return new Locale(tag.substring(0, region), tag.substring(region + 2));
         // A script table, zh-hans, is a language tag Locale reads whole.

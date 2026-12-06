@@ -47,6 +47,7 @@ public class StorageFolderTest {
         PauseForTests.resume();
         Settings.STORAGE_FOLDER.resetToDefault();
         Settings.STORAGE_FOLDER_NAME.resetToDefault();
+        Settings.PLUS_STORAGE_ROWS.resetToDefault();
         earlierFolders().edit().clear().commit();
         savedWait = StorageFolder.startupWaitMillis;
         StorageFolder.moved = null;
@@ -59,6 +60,7 @@ public class StorageFolderTest {
         allFilesAccess(false);
         Settings.STORAGE_FOLDER.resetToDefault();
         Settings.STORAGE_FOLDER_NAME.resetToDefault();
+        Settings.PLUS_STORAGE_ROWS.resetToDefault();
         earlierFolders().edit().clear().commit();
         PauseForTests.resume();
         HookStatus.clear();
@@ -73,6 +75,29 @@ public class StorageFolderTest {
         Context context = RuntimeEnvironment.getApplication();
         Shadows.shadowOf(context.getSystemService(AppOpsManager.class)).setMode("android:manage_external_storage",
                 context.getApplicationInfo().uid, context.getPackageName(), on ? AppOpsManager.MODE_ALLOWED : AppOpsManager.MODE_ERRORED);
+    }
+
+    /**
+     * Plus Messenger's own storage rows (#125): its build check hides them in the Play build, and
+     * the switch answers that check as "show" at those places only. Off or paused, Plus decides.
+     */
+    @Test public void plusStorageRowsShowOnlyWithTheSwitchOn() {
+        assertTrue("off, Plus's Play build check keeps them hidden", StorageFolder.plusRowsHidden(1));
+        assertFalse("a build that shows them stays as it is", StorageFolder.plusRowsHidden(0));
+
+        Settings.PLUS_STORAGE_ROWS.save(true);
+        assertFalse("on, they show", StorageFolder.plusRowsHidden(1));
+        assertFalse(StorageFolder.plusRowsHidden(0));
+        assertTrue(HookStatus.report().get(0), HookStatus.report().get(0).contains("Plus storage rows 1"));
+
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        try {
+            assertTrue("paused, Plus answers for itself", StorageFolder.plusRowsHidden(1));
+        } finally {
+            PauseForTests.resume();
+        }
+        Settings.PLUS_STORAGE_ROWS.save(false);
+        assertTrue(StorageFolder.plusRowsHidden(1));
     }
 
     @Test public void theFolderMovesOnlyWithEverythingInPlace() throws IOException {

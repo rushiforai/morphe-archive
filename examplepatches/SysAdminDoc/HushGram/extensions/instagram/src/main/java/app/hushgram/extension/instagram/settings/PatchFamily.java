@@ -188,7 +188,8 @@ public enum PatchFamily {
             Settings.HIDE_SEARCH_SUGGESTIONS, Settings.HIDE_SEARCH_RECOMMENDATIONS, Settings.HIDE_EXPLORE_TALL_REELS,
             Settings.HIDE_EXPLORE_WIDE_VIDEOS, Settings.FILTER_SEARCH_BY_DATE),
     RECENT_SEARCHES(FamilyNames.RECENT_SEARCHES, "recentSearches", null, Settings.DONT_SAVE_RECENT_SEARCHES),
-    ALL_RECENT_SEARCHES(FamilyNames.ALL_RECENT_SEARCHES, "allRecentSearches", null, Settings.SHOW_ALL_RECENT_SEARCHES),
+    ALL_RECENT_SEARCHES(FamilyNames.ALL_RECENT_SEARCHES, "allRecentSearches", null, Settings.SHOW_ALL_RECENT_SEARCHES,
+            Settings.HIDE_SEARCH_RECENT_STORIES),
     EXPLORE_MENU(FamilyNames.EXPLORE_MENU, "exploreMenu", null,
             Settings.EXPLORE_WITHOUT_PERSONALIZATION, Settings.HIDE_EXPLORE_MENU),
     SEARCH_MAP(FamilyNames.SEARCH_MAP, "searchMap", null, Settings.SEARCH_MAP_BUTTON),
@@ -282,6 +283,7 @@ public enum PatchFamily {
             Settings.ABOUT_ACCOUNT_BUTTON, Settings.PROFILE_HISTORY, Settings.PROFILE_HISTORY_SAVE_PICTURES,
             Settings.SAVED_PROFILES, Settings.PROFILE_PICTURE_LONG_PRESS, Settings.RING_TAP_OPENS_STORY),
     VOICE_MESSAGE(FamilyNames.VOICE_MESSAGE, "voiceMessage", null, Settings.DOWNLOAD_VOICE_MESSAGES),
+    DM_MEDIA(FamilyNames.DM_MEDIA, "dmMediaSave", null, Settings.SAVE_DM_MEDIA),
     HIDE_COMMENTS(FamilyNames.HIDE_COMMENTS, "hideComments", null, Settings.HIDE_COMMENTS, Settings.HIDE_COMMENT_REPLY,
             Settings.HIDE_COMMENT_LIKES, Settings.HIDE_COMMENT_AI_LABELS, Settings.HIDE_COMMENT_BOX,
             Settings.HIDE_COMMENT_SEARCH_PROMPT, Settings.HIDE_COMMENT_GIFT_BUTTON, Settings.HIDE_COMMENT_ABOUT_BUTTON,
@@ -689,6 +691,22 @@ public enum PatchFamily {
         return HIDE_COMMENTS.inBuild() && SettingsStatus.commentFacebookRow();
     }
 
+    /** Whether a test says this build can hide Search's Recent row of story circles, instead of asking {@link SettingsStatus}. */
+    @Nullable
+    static volatile Boolean searchRecentStoriesForTests;
+
+    /**
+     * Whether this build can hide Search's Recent row of story circles (#1014). Show all recent
+     * searches goes in without it when the Recent group's flag has moved, so that switch isn't offered then.
+     */
+    public static boolean searchRecentStoriesInBuild() {
+        Boolean forced = searchRecentStoriesForTests;
+        if (forced != null) return forced;
+        Set<PatchFamily> families = inBuildForTests;
+        if (families != null) return families.contains(ALL_RECENT_SEARCHES);
+        return ALL_RECENT_SEARCHES.inBuild() && SettingsStatus.searchRecentStories();
+    }
+
     /** Whether a test says this build can offer Interested everywhere, instead of asking {@link SettingsStatus}. */
     @Nullable
     static volatile Boolean interestedEverywhereForTests;
@@ -987,6 +1005,9 @@ public enum PatchFamily {
                 if (family == HIDE_COMMENTS && !commentFacebookRowInBuild()) {
                     lines.add("  Hide comments from Facebook: not in this build (the comment list's row from Facebook didn't match)");
                 }
+                if (family == ALL_RECENT_SEARCHES && !searchRecentStoriesInBuild()) {
+                    lines.add("  Hide Recent stories in Search: not in this build (the Recent group's row-of-circles flag didn't match)");
+                }
                 if (family == MENU_ITEMS && !interestedEverywhereInBuild()) {
                     lines.add("  Interested on every post and reel: not in this build (the reel menu's follow test or the post menu's flags didn't match)");
                 }
@@ -1211,7 +1232,7 @@ public enum PatchFamily {
             case MESSAGE_BOX:
                 return Collections.singletonList(Settings.HIDDEN_MESSAGE_BOX_BUTTONS);
             case MENU_ITEMS:
-                return Collections.singletonList(Settings.HIDDEN_MENU_ITEMS);
+                return Arrays.asList(Settings.HIDDEN_MENU_ITEMS, Settings.MENU_ORDER);
             case NOTIFICATION_GROUPS:
                 return Collections.singletonList(Settings.MUTED_NOTIFICATION_CHANNELS);
             case PROFILE_SUGGESTIONS:

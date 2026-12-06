@@ -160,13 +160,15 @@ public class NotificationStatusTest {
         String summary = FirebasePush.localStatus(context()).summary();
         assertTrue(summary, summary.contains("\nTelegram's reply to account 1 on Firebase: Accepted, 7 min ago"
                 + "\nTelegram's reply to account 1 on UnifiedPush: Refused, 7 min ago"
-                + "\nTelegram's reply to account 2 on Firebase: Refused (APP_PUSH_APIKEY_MISSING 400), 7 min ago"
+                + "\nTelegram's reply to account 2 on Firebase: Refused for your own API ID, 7 min ago"
                 + "\nTelegram's reply to account Unknown on Unknown: Accepted, 7 min ago"
-                // The refused key is the server's to fix, and the line under the replies says so.
-                + "\nAPP_PUSH_APIKEY_MISSING means Telegram's servers have no push key set up for this app. That's "
-                + "configured on Telegram's side, so no setting on this phone fixes it."
-                // The second account's Firebase refusal turned Telegram's own connection on.
+                // The missing key is expected with your own API ID, and the line under the replies says so.
+                + "\n" + OWN_API_ID
+                // The second account's Firebase refusal turned Telegram's own connection on, and that's what brings messages.
                 + "\nKeep-Alive Service and Background Connection on: Yes"
+                + "\n" + OWN_CONNECTION
+                // Robolectric's phone optimizes Telegram's battery.
+                + "\n" + BATTERY
                 + "\n\nThis only shows what's saved on this phone. It doesn't prove notifications will arrive."));
         assertFalse(summary, summary.contains(Long.toString(ALICE)));
         assertFalse(summary, summary.contains(Long.toString(BOB)));
@@ -185,6 +187,62 @@ public class NotificationStatusTest {
         summary = FirebasePush.localStatus(context()).summary();
         assertTrue(summary, summary.contains("Telegram's reply to account 1 on UnifiedPush: Refused, 7 min ago"));
         assertFalse(summary, summary.contains("account 2"));
+    }
+
+    private static final String OWN_API_ID = "Telegram's servers have no push key for your own API ID, so they turn this "
+            + "sign-up down (APP_PUSH_APIKEY_MISSING). That's expected, and no setting on this phone changes it.";
+    private static final String OWN_CONNECTION = "Your notifications come over Telegram's own connection instead, so they "
+            + "still arrive while Telegram is closed.";
+    private static final String BATTERY = "Android may stop Telegram's own connection after you leave the app. To keep it "
+            + "running, let Telegram use the battery without limits. The button below opens that setting.";
+
+    /**
+     * Issue #123: with your own API ID, Telegram's servers turn every Firebase sign-up down with
+     * APP_PUSH_APIKEY_MISSING, and the status showed that code as if something were broken. It now
+     * says in words why, that nothing on the phone changes it, and what still brings messages, and
+     * points at the battery setting only while Android holds Telegram back. The exports keep the code.
+     */
+    @Test public void aSignUpRefusedForYourOwnApiIdSaysWhatStillBringsMessages() throws Exception {
+        PatchFamily.registerDiagnostics();
+        android.content.SharedPreferences telegram = context().getSharedPreferences("Notifications", Context.MODE_PRIVATE);
+        telegram.edit().clear().commit();
+        android.os.PowerManager power = context().getSystemService(android.os.PowerManager.class);
+        String app = context().getPackageName();
+        FirebasePushTest.signUp(new FirebasePushTest.Place(ALICE), FirebasePushTest.FIREBASE, null,
+                new TLRPC.TL_error(400, "APP_PUSH_APIKEY_MISSING"));
+        try {
+            Shadows.shadowOf(power).setIgnoringBatteryOptimizations(app, true);
+            String summary = FirebasePush.localStatus(context()).summary();
+            assertTrue(summary, summary.contains("\nTelegram's reply to account 1 on Firebase: Refused for your own API ID, "
+                    + "less than a minute ago\n" + OWN_API_ID + "\nKeep-Alive Service and Background Connection on: Yes\n"
+                    + OWN_CONNECTION + "\n\nThis only shows what's saved on this phone."));
+            assertFalse("the code shows once, inside the sentence", summary.contains("APP_PUSH_APIKEY_MISSING 400"));
+            assertFalse(summary, summary.contains(BATTERY));
+            for (String report : bothExports()) {
+                assertTrue(report, report.contains("push registration answer: account 1, firebase, refused APP_PUSH_APIKEY_MISSING 400"));
+            }
+
+            Shadows.shadowOf(power).setIgnoringBatteryOptimizations(app, false);
+            summary = FirebasePush.localStatus(context()).summary();
+            assertTrue(summary, summary.contains(OWN_CONNECTION + "\n" + BATTERY + "\n\nThis only shows"));
+
+            String[][] languages = {{"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}};
+            for (String[] language : languages) {
+                RuntimeEnvironment.setQualifiers("+" + language[0]);
+                Map<String, String> table = SettingsL10nTest.TranslationsForTests.of(language[1]);
+                summary = FirebasePush.localStatus(context()).summary();
+                assertTrue(language[0] + ": " + summary, summary.contains(String.format(
+                        table.get("Telegram's reply to account %1$s on %2$s: %3$s, %4$s"), "1", "Firebase",
+                        table.get("Refused for your own API ID"), table.get("less than a minute ago"))));
+                for (String line : new String[]{OWN_API_ID, OWN_CONNECTION, BATTERY}) {
+                    assertTrue(language[0] + " lacks " + line + ": " + summary, summary.contains("\n" + table.get(line) + "\n"));
+                }
+                assertTrue(language[0], table.get(OWN_API_ID).contains("(APP_PUSH_APIKEY_MISSING)"));
+            }
+        } finally {
+            telegram.edit().clear().commit();
+            context().getSharedPreferences("hushtelegram_own_connection", Context.MODE_PRIVATE).edit().clear().commit();
+        }
     }
 
     /**
@@ -508,6 +566,7 @@ public class NotificationStatusTest {
                 {"in-rID", "Biarkan Layanan Tetap Menyala", "Koneksi Latar", "Pengaturan Telegram sendiri > Notifikasi", "Lainnya"},
                 {"it", "Servizio keep-alive", "Connessione in background", "Impostazioni > Notifiche", "Altro"},
                 {"pt-rBR", "Manter Serviço Ativo", "Conexão em Segundo Plano", "Configurações do Telegram > Notificações", "Outro"},
+                {"ru", "Перезапуск при закрытии", "Фоновое соединение", "Настройки > Уведомления", "Другое"},
                 {"tr", "Canlı Tutma Hizmeti", "Arka Plan Bağlantısı", "Ayarlar > Bildirimler", "Diğer"}};
         try {
             for (String[] language : languages) {
@@ -523,7 +582,7 @@ public class NotificationStatusTest {
     }
 
     @Test public void everyTranslationPreservesSeparateLabelsBooleansCountsAndUnknownState() throws Exception {
-        String[][] languages = {{"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"tr", "tr"}};
+        String[][] languages = {{"bg", "bg"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}};
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
             Map<String, String> table = SettingsL10nTest.TranslationsForTests.of(language[1]);

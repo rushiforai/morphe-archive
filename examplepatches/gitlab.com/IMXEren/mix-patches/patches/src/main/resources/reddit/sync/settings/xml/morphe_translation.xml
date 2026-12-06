@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.laurencedawson.reddit_sync.ui.preferences.HeaderPreference />
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Translation" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncListPreference android:key="morphe_translate_to" android:title="Translate to" android:entries="@array/morphe_translate_names" android:entryValues="@array/morphe_translate_codes" android:defaultValue="" app:useSimpleSummaryProvider="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncCheckBoxPreference android:key="morphe_translate_auto" android:title="Auto-translate" android:summary="Shows posts and comments in other languages translated, keeping their formatting. Tap the translate icon to see the original" android:defaultValue="false" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_translate_skip" android:persistent="false" android:title="Don't auto-translate" android:summary="None" />
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="Service" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncListPreference android:key="morphe_translate_service" android:title="Auto-translate with" android:entries="@array/morphe_translate_service_names" android:entryValues="@array/morphe_translate_service_values" android:defaultValue="device" app:useSimpleSummaryProvider="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_translate_cache" android:persistent="false" android:title="Clear translation cache" android:summary="Saved Google translations" />
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.CategoryHeaderPreference app:categoryTitle="On-device languages" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncListPreference android:key="morphe_translate_network" android:title="Download languages over" android:entries="@array/morphe_translate_network_names" android:entryValues="@array/morphe_translate_network_values" android:defaultValue="any" app:useSimpleSummaryProvider="true" />
+        <com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference android:key="morphe_translate_models" android:persistent="false" android:title="Downloaded languages" android:summary="None" />
+    </PreferenceCategory>
+</PreferenceScreen>

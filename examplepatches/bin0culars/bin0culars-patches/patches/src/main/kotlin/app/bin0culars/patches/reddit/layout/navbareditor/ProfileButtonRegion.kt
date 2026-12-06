@@ -9,6 +9,7 @@ import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -17,6 +18,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -120,6 +122,99 @@ private fun addOpenTabMethod(listBuilderClass: MutableClass, clickConstructor: M
 
         interfaces.add(EXTENSION_NAVIGATION_SCREEN_INTERFACE)
     }
+}
+
+private fun findNoArgMethod(classDef: ClassDef, returnType: String): Method? =
+    classDef.methods.singleOrNull { method ->
+        (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+            method.parameterTypes.isEmpty() &&
+            method.returnType == returnType
+    }
+
+private fun openProfileScreenSmali(
+    sessionRef: String,
+    activityRef: String,
+    profileCtor: MethodReference,
+    navigateMethod: MethodReference,
+): String {
+    val ctorCall = if (profileCtor.parameterTypes.size == 4) {
+        "const/4 v5, 0x0\n        invoke-direct { v2, v0, v3, v4, v5 }, $profileCtor"
+    } else {
+        "invoke-direct { v2, v0, v3, v4 }, $profileCtor"
+    }
+    return """
+        invoke-virtual { p0 }, $sessionRef
+        move-result-object v0
+        invoke-interface { v0 }, Lcom/reddit/session/Session;->getMode()Lcom/reddit/session/mode/common/SessionMode;
+        move-result-object v1
+        sget-object v2, Lcom/reddit/session/mode/common/SessionMode;->LOGGED_IN:Lcom/reddit/session/mode/common/SessionMode;
+        if-ne v1, v2, :fail
+        invoke-interface { v0 }, Lcom/reddit/session/Session;->getUsername()Ljava/lang/String;
+        move-result-object v0
+        if-eqz v0, :fail
+        invoke-virtual { p0 }, $activityRef
+        move-result-object v1
+        if-eqz v1, :fail
+        new-instance v2, Lcom/reddit/profile/ui/screens/detail/ProfileDetailsScreen;
+        invoke-static { p1 }, Lcom/reddit/profile/navigation/UserProfileDestination;->valueOf(Ljava/lang/String;)Lcom/reddit/profile/navigation/UserProfileDestination;
+        move-result-object v3
+        const/4 v4, 0x0
+        $ctorCall
+        invoke-static { v2 }, Lapp/bin0culars/extension/reddit/PostSidePanelPatch;->requestPanel(Ljava/lang/Object;)V
+        invoke-static { v1, v2, v4 }, $navigateMethod
+        const/4 v0, 0x1
+        return v0
+        :fail
+        const/4 v0, 0x0
+        return v0
+    """
+}
+
+private fun addOpenProfileScreenMethod(bottomNavClass: MutableClass) {
+    val sessionGetter = findNoArgMethod(bottomNavClass, "Lcom/reddit/session/Session;")
+    val activityGetter = generateSequence(bottomNavClass.superclass?.let(::classDefByOrNull)) { def ->
+        def.superclass?.let(::classDefByOrNull)
+    }.firstNotNullOfOrNull { findNoArgMethod(it, "Landroid/app/Activity;") }
+    val navigatorMatch = ProfileScreenNavigatorFingerprint.matchOrNull()
+    val profileCtor = navigatorMatch
+        ?.instructionMatches
+        ?.get(1)
+        ?.methodReference
+        ?.takeIf { it.parameterTypes.size in 3..4 }
+    val navigateMethod = navigatorMatch
+        ?.instructionMatches
+        ?.get(2)
+        ?.methodReference
+
+    val navigatorRefs = profileCtor?.let { ctor -> navigateMethod?.let { ctor to it } }
+
+    ImmutableMethod(
+        bottomNavClass.type,
+        "bin0_openProfileScreen",
+        listOf(ImmutableMethodParameter("Ljava/lang/String;", null, null)),
+        "Z",
+        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+        null,
+        null,
+        MutableMethodImplementation(8),
+    ).toMutable().apply {
+        if (sessionGetter != null && activityGetter != null && navigatorRefs != null) {
+            val sessionRef = "${sessionGetter.definingClass}->${sessionGetter.name}()${sessionGetter.returnType}"
+            val activityRef = "${activityGetter.definingClass}->${activityGetter.name}()${activityGetter.returnType}"
+            addInstructionsWithLabels(
+                0,
+                openProfileScreenSmali(sessionRef, activityRef, navigatorRefs.first, navigatorRefs.second),
+            )
+        } else {
+            addInstructions(
+                0,
+                """
+                    const/4 v0, 0x0
+                    return v0
+                """,
+            )
+        }
+    }.also(bottomNavClass.methods::add)
 }
 
 private fun addDrawProfileButtonMethod(targets: ButtonTargets): MutableMethod =
@@ -241,6 +336,7 @@ internal fun applyProfileButtonIfSupported(
         "Ljava/lang/Object;",
     )
     addOpenTabMethod(listBuilderMatch.classDef, tabClickMatch.originalMethod)
+    addOpenProfileScreenMethod(listBuilderMatch.classDef)
     addAvatarIconFactory(avatarTargets)
     val drawProfileButtonMethod = addDrawProfileButtonMethod(buttonTargets)
     hookAccountSlot(buttonTargets, drawProfileButtonMethod)

@@ -36,11 +36,24 @@ final class ArchiveResultActions {
     }
     static void show(Activity activity,String title,String address){
         if(NukoArchive.accepts(address)&&Uri.parse(address).getPath().startsWith("/r/-/")){
-            NukoArchive.resolve(activity,address,url->show(activity,title,url));return;
+            NukoArchive.resolve(activity, address, url -> {
+                String board = Uri.parse(address).getPathSegments().get(2);
+                showCopy(activity, new String[]{"スレ名", "スレURL", "スレ名とスレURL",
+                                "ぬこのURL", "スレ名とぬこURL", "板名とスレURL"},
+                        new String[]{title, url, title + "\n" + url, address,
+                                title + "\n" + address, board + "\n" + url});
+            });
+            return;
         }
-        String[] values=values(title,address);if(values==null||activity.isFinishing())return;
+        String[] values = values(title, address);
+        if (values == null) return;
+        showCopy(activity, new String[]{"スレ名", "スレURL", "スレ名とスレURL",
+                        "KyodemoのURL", "スレ名とKyodemo URL", "板名とスレURL"}, values);
+    }
+    private static void showCopy(Activity activity, String[] labels, String[] values) {
+        if (activity.isFinishing() || activity.isDestroyed()) return;
         new HaiagaruDialog.Builder(activity).setTitle("スレをコピー")
-            .setItems(new String[]{"スレ名","スレURL","スレ名とスレURL","KyodemoのURL","スレ名とKyodemo URL","板名とスレURL"},(d,which)->{
+            .setItems(labels,(d,which)->{
                 ((ClipboardManager)activity.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("スレ",values[which]));
                 android.widget.Toast.makeText(activity,"コピーしました",android.widget.Toast.LENGTH_SHORT).show();
             }).setNegativeButton("キャンセル",null).show();

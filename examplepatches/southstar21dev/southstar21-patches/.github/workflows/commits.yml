@@ -1,0 +1,40 @@
+name: Commits
+
+# Every released change (feat, fix, perf, bump) names its app in its scope: feat(Instagram - Mascot),
+# fix(Instagram), feat(YouTube Music). Morphe Manager only tells people about an update when the
+# changelog names their app. The commit-msg hook checks the same while committing; this catches
+# commits made without it, and the pull request's title, which a squash merge would use.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commits-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scopes:
+    name: App in the scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Check the commits and the title
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          status=0
+          node .github/scripts/app-scope.mjs range "$BASE..$HEAD" || status=1
+          node .github/scripts/app-scope.mjs title "$TITLE" || status=1
+          exit "$status"

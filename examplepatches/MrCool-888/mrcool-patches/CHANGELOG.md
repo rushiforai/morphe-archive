@@ -1,3 +1,29 @@
+## [1.6.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.0...v1.6.1) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* **OpenBubbles:** resend timed-out iMessages as new messages ([9f565ac](https://github.com/MrCool-888/mrcool-patches/commit/9f565aca2d7ad9dc5c6135985415e510556270e0))
+* **SmartLauncher:** stop hijacking the category bar long-press ([e9a9f35](https://github.com/MrCool-888/mrcool-patches/commit/e9a9f3533b8895091af5594795a534350a0aacae))
+* **SmartLauncher:** unlock features gated on LicenseStatus ([db44231](https://github.com/MrCool-888/mrcool-patches/commit/db4423199023f8de1bc73e8c17894cf027c65489))
+
+## [1.6.1-dev.3](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.1-dev.2...v1.6.1-dev.3) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* **OpenBubbles:** resend timed-out iMessages as new messages ([9f565ac](https://github.com/MrCool-888/mrcool-patches/commit/9f565aca2d7ad9dc5c6135985415e510556270e0))
+
+## [1.6.1-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.1-dev.1...v1.6.1-dev.2) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** stop hijacking the category bar long-press ([e9a9f35](https://github.com/MrCool-888/mrcool-patches/commit/e9a9f3533b8895091af5594795a534350a0aacae))
+
+## [1.6.1-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.0...v1.6.1-dev.1) (2026-12-04)
+
+### 🐛 Bug Fixes
+
+* **SmartLauncher:** unlock features gated on LicenseStatus ([db44231](https://github.com/MrCool-888/mrcool-patches/commit/db4423199023f8de1bc73e8c17894cf027c65489))
+
 ## [1.6.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.5.0...v1.6.0) (2026-12-01)
 
 ### ✨ New Features

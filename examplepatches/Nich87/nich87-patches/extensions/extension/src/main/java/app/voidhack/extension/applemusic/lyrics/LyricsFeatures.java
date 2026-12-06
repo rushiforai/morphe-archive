@@ -1,8 +1,7 @@
 package app.voidhack.extension.applemusic.lyrics;
 
 /**
- * Compile-time feature gates flipped to {@code true} by the corresponding Morphe bytecode patches:
- * {@code LRCLIB lyrics}, {@code On-device pronunciation guides}, and {@code Lyrics editor}.
+ * Feature gates flipped to {@code true} by the corresponding Morphe bytecode patches.
  */
 public final class LyricsFeatures {
     private LyricsFeatures() {}
@@ -16,6 +15,14 @@ public final class LyricsFeatures {
     }
 
     public static boolean editor() {
+        return false;
+    }
+
+    public static boolean blur() {
+        return false;
+    }
+
+    public static boolean landscapeLyricSize() {
         return false;
     }
 }

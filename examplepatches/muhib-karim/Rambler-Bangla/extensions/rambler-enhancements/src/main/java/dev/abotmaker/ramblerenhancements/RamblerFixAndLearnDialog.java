@@ -6,16 +6,18 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -79,11 +81,17 @@ final class RamblerFixAndLearnDialog {
     }
 
     /**
-     * Creates or updates a plain-text case-insensitive Find &amp; Replace rule for the given
-     * misheard phrase and optional app package scope without creating duplicates.
+     * Creates or updates a plain-text case-insensitive Find &amp; Replace rule (defaulting to
+     * {@code wholeWord = true}) for the given misheard phrase and optional app package scope
+     * without creating duplicates.
      */
     static RamblerTextPipeline.ReplaceRule upsertLearnedReplaceRule(
             Context context, String find, String replace, String scopePackage) {
+        return upsertLearnedReplaceRule(context, find, replace, scopePackage, true);
+    }
+
+    static RamblerTextPipeline.ReplaceRule upsertLearnedReplaceRule(
+            Context context, String find, String replace, String scopePackage, boolean wholeWord) {
         String cleanFind = find == null ? "" : find.trim();
         String cleanReplace = replace == null ? "" : replace.trim();
         List<String> packages = (scopePackage == null || scopePackage.trim().isEmpty())
@@ -102,7 +110,7 @@ final class RamblerFixAndLearnDialog {
         }
 
         RamblerTextPipeline.ReplaceRule rule = new RamblerTextPipeline.ReplaceRule(
-                id, cleanFind, cleanReplace, false, false, packages, true);
+                id, cleanFind, cleanReplace, false, false, wholeWord, packages, true);
         RamblerTextPipeline.upsertReplaceRule(context, rule);
         return rule;
     }
@@ -119,6 +127,31 @@ final class RamblerFixAndLearnDialog {
         return true;
     }
 
+    /** Finds a contiguous slice of {@code tokens} matching {@code phrase} (case-insensitively). */
+    static int[] findTokenSliceRange(List<String> tokens, String phrase) {
+        if (tokens == null || tokens.isEmpty() || phrase == null || phrase.trim().isEmpty()) {
+            return new int[]{-1, -1};
+        }
+        List<String> target = tokenizeForChips(phrase);
+        if (target.isEmpty() || target.size() > tokens.size()) {
+            return new int[]{-1, -1};
+        }
+        int limit = tokens.size() - target.size();
+        for (int start = 0; start <= limit; start++) {
+            boolean match = true;
+            for (int k = 0; k < target.size(); k++) {
+                if (!tokens.get(start + k).equalsIgnoreCase(target.get(k))) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                return new int[]{start, start + target.size() - 1};
+            }
+        }
+        return new int[]{-1, -1};
+    }
+
     static void show(
             Activity activity,
             RamblerTextPipeline.HistoryEntry entry,
@@ -128,11 +161,51 @@ final class RamblerFixAndLearnDialog {
         if (activity == null || entry == null) {
             return;
         }
+        showForText(
+                activity,
+                entry.text,
+                entry.packageName,
+                appLabel,
+                null,
+                dictionaryAvailable,
+                onSaved);
+    }
+
+    static void showForText(
+            Activity activity,
+            String text,
+            String pkg,
+            String appLabel,
+            String prefillFind,
+            Runnable onSaved) {
+        showForText(
+                activity,
+                text,
+                pkg,
+                appLabel,
+                prefillFind,
+                RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY,
+                onSaved);
+    }
+
+    static void showForText(
+            Activity activity,
+            String text,
+            String pkg,
+            String appLabel,
+            String prefillFind,
+            boolean dictionaryAvailable,
+            Runnable onSaved) {
+        if (activity == null) {
+            return;
+        }
+        final String sourceText = text == null ? "" : text;
+        final String packageName = pkg == null ? "" : pkg.trim();
         RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
-        List<String> tokens = tokenizeForChips(entry.text);
-        boolean hasAppScope = entry.packageName != null && !entry.packageName.trim().isEmpty();
+        List<String> tokens = tokenizeForChips(sourceText);
+        boolean hasAppScope = !packageName.isEmpty();
         String displayApp = (appLabel == null || appLabel.trim().isEmpty())
-                ? entry.packageName
+                ? packageName
                 : appLabel.trim();
 
         ScrollView scroll = new ScrollView(activity);
@@ -144,7 +217,7 @@ final class RamblerFixAndLearnDialog {
         TextView subtitle = new TextView(activity);
         subtitle.setText(tokens.isEmpty()
                 ? "Enter the misheard text and its correction."
-                : "Tap a misheard word (tap adjacent words to select a phrase):");
+                : "Tap a word to select; tap adjacent words to expand or an edge word to shrink:");
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTextColor(pal.secondary);
         root.addView(subtitle, matchWrap());
@@ -152,9 +225,18 @@ final class RamblerFixAndLearnDialog {
         // Selection state: contiguous index range [selStart..selEnd]
         final int[] selRange = {-1, -1};
         final List<TextView> chipViews = new ArrayList<TextView>();
+        final boolean[] syncingFromChips = {false};
 
         EditText findInput = new EditText(activity);
         EditText replaceInput = new EditText(activity);
+        CheckBox wholeWordBox = new CheckBox(activity);
+
+        Runnable styleChipsOnly = () -> {
+            for (int i = 0; i < chipViews.size(); i++) {
+                boolean selected = selRange[0] >= 0 && i >= selRange[0] && i <= selRange[1];
+                styleChip(activity, chipViews.get(i), pal, selected);
+            }
+        };
 
         if (!tokens.isEmpty()) {
             ScrollView chipScroll = new ScrollView(activity);
@@ -170,22 +252,26 @@ final class RamblerFixAndLearnDialog {
             int currentRowWidth = 0;
             int chipGap = dp(activity, 6);
 
-            Runnable syncChips = () -> {
-                for (int i = 0; i < chipViews.size(); i++) {
-                    boolean selected = selRange[0] >= 0 && i >= selRange[0] && i <= selRange[1];
-                    styleChip(activity, chipViews.get(i), pal, selected);
-                }
-                if (selRange[0] >= 0 && selRange[1] >= selRange[0]) {
-                    StringBuilder sb = new StringBuilder();
-                    for (int i = selRange[0]; i <= selRange[1]; i++) {
-                        if (i > selRange[0]) {
-                            sb.append(' ');
+            Runnable syncChipsToInput = () -> {
+                styleChipsOnly.run();
+                syncingFromChips[0] = true;
+                try {
+                    if (selRange[0] >= 0 && selRange[1] >= selRange[0]) {
+                        StringBuilder sb = new StringBuilder();
+                        for (int i = selRange[0]; i <= selRange[1]; i++) {
+                            if (i > selRange[0]) {
+                                sb.append(' ');
+                            }
+                            sb.append(tokens.get(i));
                         }
-                        sb.append(tokens.get(i));
+                        String phrase = sb.toString();
+                        findInput.setText(phrase);
+                        findInput.setSelection(phrase.length());
+                    } else {
+                        findInput.setText("");
                     }
-                    String phrase = sb.toString();
-                    findInput.setText(phrase);
-                    findInput.setSelection(phrase.length());
+                } finally {
+                    syncingFromChips[0] = false;
                 }
             };
 
@@ -203,19 +289,22 @@ final class RamblerFixAndLearnDialog {
                     if (selRange[0] < 0) {
                         selRange[0] = idx;
                         selRange[1] = idx;
+                    } else if (selRange[0] == idx && selRange[1] == idx) {
+                        selRange[0] = -1;
+                        selRange[1] = -1;
                     } else if (idx == selRange[1] + 1) {
                         selRange[1] = idx;
                     } else if (idx == selRange[0] - 1) {
                         selRange[0] = idx;
-                    } else if (selRange[0] == idx && selRange[1] == idx) {
-                        selRange[0] = -1;
-                        selRange[1] = -1;
-                        findInput.setText("");
+                    } else if (idx == selRange[1] && selRange[1] > selRange[0]) {
+                        selRange[1] = idx - 1;
+                    } else if (idx == selRange[0] && selRange[1] > selRange[0]) {
+                        selRange[0] = idx + 1;
                     } else {
                         selRange[0] = idx;
                         selRange[1] = idx;
                     }
-                    syncChips.run();
+                    syncChipsToInput.run();
                 });
                 chipViews.add(chip);
 
@@ -268,6 +357,135 @@ final class RamblerFixAndLearnDialog {
         replaceInput.setHintTextColor(pal.secondary);
         replaceInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         root.addView(replaceInput, matchWrap());
+
+        wholeWordBox.setText("Whole word only (recommended)");
+        wholeWordBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        wholeWordBox.setTextColor(pal.primary);
+        wholeWordBox.setChecked(true);
+        LinearLayout.LayoutParams wwParams = matchWrap();
+        wwParams.topMargin = dp(activity, 6);
+        root.addView(wholeWordBox, wwParams);
+
+        // Live before -> after preview box
+        LinearLayout previewBox = new LinearLayout(activity);
+        previewBox.setOrientation(LinearLayout.VERTICAL);
+        previewBox.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
+        GradientDrawable prevBg = new GradientDrawable();
+        prevBg.setColor(pal.surfaceAlt);
+        prevBg.setCornerRadius(dp(activity, 12));
+        prevBg.setStroke(dp(activity, 1), pal.stroke);
+        previewBox.setBackground(prevBg);
+
+        TextView previewHeader = new TextView(activity);
+        previewHeader.setText("Live before → after preview");
+        previewHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        previewHeader.setTypeface(Typeface.DEFAULT_BOLD);
+        previewHeader.setTextColor(pal.accent);
+        previewBox.addView(previewHeader);
+
+        TextView previewBefore = new TextView(activity);
+        previewBefore.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        previewBefore.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams pbLp = matchWrap();
+        pbLp.topMargin = dp(activity, 4);
+        previewBox.addView(previewBefore, pbLp);
+
+        TextView previewAfter = new TextView(activity);
+        previewAfter.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        previewAfter.setTypeface(Typeface.DEFAULT_BOLD);
+        previewAfter.setTextColor(pal.primary);
+        LinearLayout.LayoutParams paLp = matchWrap();
+        paLp.topMargin = dp(activity, 3);
+        previewBox.addView(previewAfter, paLp);
+
+        LinearLayout.LayoutParams prevBoxLp = matchWrap();
+        prevBoxLp.topMargin = dp(activity, 8);
+        root.addView(previewBox, prevBoxLp);
+
+        Runnable updatePreview = () -> {
+            String find = textOf(findInput);
+            String replace = textOf(replaceInput);
+            if (sourceText.isEmpty()) {
+                previewBefore.setText(find.isEmpty()
+                        ? "Enter a misheard word and its replacement."
+                        : ("Rule: \"" + find + "\" → "
+                                + (replace.isEmpty() ? "(delete)" : ("\"" + replace + "\""))));
+                previewAfter.setVisibility(View.GONE);
+                return;
+            }
+            if (find.isEmpty()) {
+                previewBefore.setText("Before: " + sourceText);
+                previewAfter.setVisibility(View.VISIBLE);
+                previewAfter.setTextColor(pal.secondary);
+                previewAfter.setText("Tap a chip or type above to preview replacement.");
+                return;
+            }
+            RamblerTextPipeline.ReplaceRule previewRule = new RamblerTextPipeline.ReplaceRule(
+                    "preview",
+                    find,
+                    replace,
+                    false,
+                    false,
+                    wholeWordBox.isChecked(),
+                    Collections.<String>emptyList(),
+                    true);
+            String after = RamblerTextPipeline.applyReplaceRules(
+                    sourceText, "", Collections.singletonList(previewRule));
+            previewBefore.setText("Before: " + sourceText);
+            previewAfter.setVisibility(View.VISIBLE);
+            if (after.equals(sourceText)) {
+                previewAfter.setTextColor(pal.secondary);
+                previewAfter.setText("No match in this sample (rule will still apply to future dictations).");
+            } else {
+                previewAfter.setTextColor(pal.accent);
+                previewAfter.setText("After:  " + after);
+            }
+        };
+
+        findInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!syncingFromChips[0] && !tokens.isEmpty()) {
+                    String typed = s == null ? "" : s.toString().trim();
+                    int[] matched = findTokenSliceRange(tokens, typed);
+                    selRange[0] = matched[0];
+                    selRange[1] = matched[1];
+                    styleChipsOnly.run();
+                }
+                updatePreview.run();
+            }
+        });
+        replaceInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                updatePreview.run();
+            }
+        });
+        wholeWordBox.setOnCheckedChangeListener((ignored, checked) -> updatePreview.run());
+
+        if (prefillFind != null && !prefillFind.trim().isEmpty()) {
+            String trimmedPrefill = prefillFind.trim();
+            findInput.setText(trimmedPrefill);
+            findInput.setSelection(trimmedPrefill.length());
+        } else {
+            updatePreview.run();
+        }
 
         final boolean[] scopeToThisApp = {false};
         if (hasAppScope) {
@@ -334,8 +552,8 @@ final class RamblerFixAndLearnDialog {
                         .show();
                 return;
             }
-            String scopePkg = scopeToThisApp[0] ? entry.packageName : "";
-            upsertLearnedReplaceRule(activity, find, replace, scopePkg);
+            String scopePkg = scopeToThisApp[0] ? packageName : "";
+            upsertLearnedReplaceRule(activity, find, replace, scopePkg, wholeWordBox.isChecked());
             addWordToDictionaryAsync(activity, mainHandler, replace, dictOk -> {
                 String msg = dictOk
                         ? String.format(Locale.US,
@@ -389,8 +607,8 @@ final class RamblerFixAndLearnDialog {
                         .show();
                 return;
             }
-            String scopePkg = scopeToThisApp[0] ? entry.packageName : "";
-            upsertLearnedReplaceRule(activity, find, replace, scopePkg);
+            String scopePkg = scopeToThisApp[0] ? packageName : "";
+            upsertLearnedReplaceRule(activity, find, replace, scopePkg, wholeWordBox.isChecked());
             String label = replace.isEmpty() ? "(delete)" : ("\"" + replace + "\"");
             Toast.makeText(
                     activity,

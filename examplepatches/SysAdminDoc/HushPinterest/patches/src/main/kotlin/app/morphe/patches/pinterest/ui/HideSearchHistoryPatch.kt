@@ -24,10 +24,13 @@ import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -140,12 +143,62 @@ private fun BytecodePatchContext.blankSearchPage() {
             pages += owner.type
         }
     }
-    val created = mutableClassDefBy(pages.distinct().one("The Search page")).methods.filter {
+    val page = mutableClassDefBy(pages.distinct().one("The Search page"))
+    val created = page.methods.filter {
         it.name == "onViewCreated" && it.returnType == "V" &&
             it.parameters() == listOf("Landroid/view/View;", "Landroid/os/Bundle;")
     }.one("The Search page's onViewCreated")
+    // Found before anything changes, so a page that decides some other way is left as it was. Blank
+    // keeps only the header, so it isn't offered without a search bar there (#43).
+    val answer = searchBarAnswer(page)
     created.addInstructions(0, "invoke-static/range { p1 .. p1 }, $SEARCH_LANDING_HOOK")
+    val register = answer.register
+    val call = if (register > 15) {
+        "invoke-static/range { v$register .. v$register }, $SEARCH_BAR_BELOW_HOOK"
+    } else {
+        "invoke-static { v$register }, $SEARCH_BAR_BELOW_HOOK"
+    }
+    (answer.method as MutableMethod).addInstructions(answer.index, """
+        $call
+        move-result v$register
+    """)
     enableCapability("searchLanding")
+}
+
+internal const val SEARCH_BAR_BELOW_HOOK = "$INTERFACE_CONTROLS->searchBarBelow(I)I"
+
+/** Where the Search page's header setup holds Pinterest's yes or no in [register]: the hook goes in at [index]. */
+internal class SearchBarAnswer(val method: Method, val index: Int, val register: Int)
+
+/**
+ * The Search page's header setup, its one `(GestaltHeaderBar)V` method. It asks a `()Z` question,
+ * whether the page's search bar sits in the bottom bar, and an `if-nez` on that answer jumps past
+ * the static call that puts Pinterest's own search bar in the header, the one taking the header and
+ * a Context. [SearchBarAnswer.index] is right after the answer's move-result.
+ */
+internal fun searchBarAnswer(page: ClassDef): SearchBarAnswer {
+    val setup = page.methods.filter { it.returnType == "V" && it.parameters() == listOf(HEADER_BAR) }
+        .one("The Search page's header setup")
+    val body = setup.instructions()
+    val address = body.runningFold(0) { at, instruction -> at + instruction.codeUnits }
+    val bar = body.indexOfFirst { instruction ->
+        (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            ((instruction as ReferenceInstruction).reference as MethodReference).parameterTypes.take(2)
+                .map { it.toString() } == listOf(HEADER_BAR, "Landroid/content/Context;")
+    }
+    if (bar < 0) throw PatchException("$PATCH: the Search page's header setup no longer puts a search bar in the header")
+    val test = (0 until bar).lastOrNull { at ->
+        body[at].opcode == Opcode.IF_NEZ && address[at] + (body[at] as OffsetInstruction).codeOffset > address[bar]
+    } ?: throw PatchException("$PATCH: the Search page's header always gets its search bar")
+    val register = (body[test] as OneRegisterInstruction).registerA
+    val answer = (test - 1 downTo 0).firstOrNull { writesRegister(body[it], register) }
+    val question = answer?.let { body.getOrNull(it - 1) as? ReferenceInstruction }?.reference as? MethodReference
+    if (answer == null || body[answer].opcode != Opcode.MOVE_RESULT || question == null ||
+        question.returnType != "Z" || question.parameterTypes.isNotEmpty()
+    ) {
+        throw PatchException("$PATCH: the Search page's header setup decides on its search bar some other way")
+    }
+    return SearchBarAnswer(setup, answer + 1, register)
 }
 
 /** The JSON key Pinterest reads the row under the search bar from. */

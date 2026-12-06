@@ -27,7 +27,7 @@ import org.junit.Test
  * The Following feed's restore of last run's saved list (#226): every retained build has one
  * method that checks the saved cache's updateTime, and the hook hands it a null cache when the
  * extension says so. Up to 47.7.3 the restore was handed the cache first and the hook nulls that
- * parameter at entry; 48.0.3's list refresh reads it itself, and every read goes through the
+ * parameter at entry; 48.0.4's list refresh reads it itself, and every read goes through the
  * extension.
  */
 class FollowingSavedFirstVideoTest {
@@ -46,7 +46,7 @@ class FollowingSavedFirstVideoTest {
 
             val instructions = method.implementation!!.instructions.toList()
             if (!handed) {
-                // 48.0.3: the list refresh reads the cache itself, and each read passes through the extension.
+                // 48.0.4: the list refresh reads the cache itself, and each read passes through the extension.
                 val reads = instructions.indices.filter { index ->
                     instructions[index].opcode == Opcode.INVOKE_STATIC &&
                         ((instructions[index] as ReferenceInstruction).reference as MethodReference).let {

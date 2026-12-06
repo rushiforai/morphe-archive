@@ -60,6 +60,12 @@ public final class LiquidGlassNavBarPatch {
                     + "over them like on iOS, and the liquid glass has something to show through it. Off, "
                     + "pages stop above the bar as they do on stock Instagram. Takes effect after Instagram "
                     + "restarts.");
+    static final BooleanSetting SOLID_REELS = new BooleanSetting("liquid_glass_solid_reels",
+            "Reels behind solid bar", "With the solid bar, reels run on behind it too.", true, false)
+            .help("With the solid bar, each reel runs on behind the bar like the other pages, darkened a "
+                    + "little there, with its caption and buttons moved up above it. Off, Reels stops above "
+                    + "the bar as it does on stock Instagram. The liquid glass bar has its own switch for "
+                    + "this, Blur under Reels. Takes effect after Instagram restarts.");
     static final BooleanSetting SHRINK_ON_SCROLL = new BooleanSetting("liquid_glass_shrink_on_scroll",
             "Shrink while scrolling", "Scrolling down shrinks the bar, scrolling up restores it.", false, true)
             .help("Scrolling down a feed shrinks the bar out of the way, scrolling back up brings it back.");
@@ -162,8 +168,9 @@ public final class LiquidGlassNavBarPatch {
             "Navigation bar",
             "A floating tab bar: a solid pill, or iOS 26 style liquid glass.",
             LiquidGlassNavBarPatch::isIncluded,
-            new SettingsGroup("Behavior", EXTEND_CONTENT, SHRINK_ON_SCROLL,
-                    NavbarStyle.SHRUNK_SIZE.shownWhen(SHRINK_ON_SCROLL), SWITCH_AFTER_GLIDE, HAPTICS))
+            new SettingsGroup("Behavior", EXTEND_CONTENT, SOLID_REELS.shownWhen(EXTEND_CONTENT), SHRINK_ON_SCROLL,
+                    NavbarStyle.SHRUNK_SIZE.shownWhen(SHRINK_ON_SCROLL), SWITCH_AFTER_GLIDE, HAPTICS,
+                    BLUR_VIDEOS))
             .header(NavbarPreview::styleCards)
             .unlisted(SOLID)
             .customize("Customize solid bar", "Color, shape and selection, with a live preview.",
@@ -173,8 +180,9 @@ public final class LiquidGlassNavBarPatch {
                             NavbarStyle.BOTTOM_GAP, NavbarStyle.ROUNDNESS, NavbarStyle.TAB_INSET),
                     new SettingsGroup("Selection", NavbarStyle.SELECTION_SHADE, NavbarStyle.SELECTION_WIDTH,
                             NavbarStyle.SELECTION_INSET))
-            .customize("Customize liquid glass", "Glass, shape and selection, with a live preview.",
-                    NavbarPreview::customizer,
+            // The liquid glass is tuned in the garage, opened from its card in the header.
+            .studio("Glass garage",
+                    (activity, focus, onClose, from) -> GlassGarage.open(activity, null, onClose, focus),
                     new SettingsGroup("Style", "The southstar21 style moves differently: the bar shrinks back "
                             + "and leans under your finger and the selection becomes a drop of glass.",
                             SOUTHSTAR21_STYLE),
@@ -187,9 +195,9 @@ public final class LiquidGlassNavBarPatch {
                     new SettingsGroup("Selection", "Edge colors need Android 13+.",
                             NavbarStyle.SELECTION_SHADE, NavbarStyle.SELECTION_WIDTH,
                             NavbarStyle.SELECTION_INSET, GLASSY_PILL, GLASS_WHILE_DRAGGING, EDGE_COLORS,
-                            NavbarStyle.DROP_SIZE.shownWhen(SOUTHSTAR21_STYLE)),
-                    new SettingsGroup("Videos", BLUR_VIDEOS))
-            .chooseCustomize(() -> SOLID.get() ? 0 : 1)
+                            NavbarStyle.DROP_SIZE.shownWhen(SOUTHSTAR21_STYLE)))
+            // The solid bar's page when it's chosen; the glass has the garage.
+            .chooseCustomize(() -> SOLID.get() ? 0 : -1)
             .demos(NavbarPreview::demo)
             .icon(Icons.Glyph.GLASS, 0xFF5E5CE6)
             .about("Turns the bottom tab bar into a pill floating over the page, in one of two styles. Solid "
@@ -215,6 +223,14 @@ public final class LiquidGlassNavBarPatch {
             new SettingsGroup("Reels", REELS_BLUR, REELS_FULL_SCREEN.shownWhen(REELS_BLUR),
                     REELS_CLEAR_GLASS.shownWhen(REELS_BLUR)),
             new SettingsGroup("Sheets", GLASS_SHARE_MENU, GLASS_COMMENTS))
+            // Its page is the Glass studio, with the look of every part.
+            .studio("Glass studio", GlassStudio::open,
+                    new SettingsGroup("Glass", GlassLook.SAME_EVERYWHERE, GlassLook.FROST, GlassLook.MILK, GlassLook.RIM),
+                    new SettingsGroup("Header", GlassLook.HEADER_REACH),
+                    new SettingsGroup("Reels", GlassLook.REELS_STRIP),
+                    new SettingsGroup("Sheets", GlassLook.SHARE_ROUND, GlassLook.SHARE_BUTTONS,
+                            GlassLook.COMMENTS_ROUND, GlassLook.COMMENTS_FIELD))
+            .opensStudio()
             .demos(NavbarPreview::demo)
             .icon(Icons.Glyph.DROP, 0xFF32ADE6)
             .about("Brings iOS 26's glass to more of Instagram. On Home and Explore the feed runs on under the "
@@ -359,5 +375,34 @@ public final class LiquidGlassNavBarPatch {
         int id = res.getIdentifier(name, "id", "com.instagram.android");
         if (id == 0) id = res.getIdentifier(name, "id", activity.getPackageName());
         return id;
+    }
+
+    /**
+     * The settings menu covers Instagram completely ({@code true}) or is about to show it again
+     * ({@code false}): Instagram's bar stops redrawing its glass meanwhile. {@code cover} is a view
+     * of the menu's: the pause lasts only while it is attached and shown, and only for the bar of
+     * its own activity, so a menu torn down without closing (its activity recreated) can't leave
+     * the bar stopped.
+     */
+    public static void pauseBar(View cover, boolean pause) {
+        LiquidGlassController.pauseReal(cover, pause);
+    }
+
+    /**
+     * A sheet ({@code card}) has landed over the windows below it: the live bar previews it hides
+     * completely stop until {@link #uncoverStages}, which takes what this returns.
+     */
+    public static Object coverStagesUnder(View card) {
+        return NavbarPreview.coverUnder(card);
+    }
+
+    /** What {@link #coverStagesUnder} covered can be seen again (or is about to be). */
+    public static void uncoverStages(Object covered) {
+        NavbarPreview.uncover(covered);
+    }
+
+    /** Whether Instagram drew a frame while its bar was paused: a picture of it is stale until it draws again. */
+    public static boolean barDrewWhilePaused() {
+        return LiquidGlassController.drewWhilePaused();
     }
 }

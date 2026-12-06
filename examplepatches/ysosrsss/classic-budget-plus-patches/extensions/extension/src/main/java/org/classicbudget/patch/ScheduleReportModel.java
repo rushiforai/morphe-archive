@@ -35,13 +35,17 @@ public final class ScheduleReportModel {
                 Calendar date = ReportData.day(raw);
                 int initialDay = date.get(Calendar.DAY_OF_MONTH);
                 int twiceDay = cursor.isNull(12) ? 0 : cursor.getInt(12);
+                // Plus end date in the memo (ScheduleEnd): no occurrence after it is forecast.
+                String end = ScheduleEnd.parse(cursor.getString(13));
+                Calendar stop = last;
+                if (end != null && ReportData.day(end).before(last)) stop = ReportData.day(end);
                 // Same supported iteration bound as the original preview; no historical rows are invented.
-                for (int step = 0; date != null && !date.after(last) && step < 100000; step++) {
+                for (int step = 0; date != null && !date.after(stop) && step < 100000; step++) {
                     if (!date.before(first)) {
                         Entry entry = base(cursor);
                         entry.date = ReportData.iso(date);
                         entry.frequency = cursor.getString(2);
-                        entry.memo = cursor.getString(13);
+                        entry.memo = ScheduleEnd.strip(cursor.getString(13));
                         entry.forecastKnown = cursor.getInt(15) == 0;
                         entry.key = pairKey(cursor.getString(0), cursor.getString(14)) + "@" + entry.date;
                         if (scope(entry, excluded)) keep(found, entry);

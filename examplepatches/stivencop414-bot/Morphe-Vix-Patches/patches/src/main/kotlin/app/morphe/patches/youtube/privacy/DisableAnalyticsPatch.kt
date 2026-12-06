@@ -15,6 +15,7 @@ import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
 import app.morphe.util.returnEarly
+import app.morphe.util.requireLocalRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -175,6 +176,7 @@ val disableAnalyticsPatch = patch(
         ShareImageIntentFingerprint.method.sanitizeExtraTextPutExtra()
         ShareSubjectTextIntentFingerprint.method.sanitizeExtraTextPutExtra()
 
+        ExternalUriRedirectStaticFingerprint.methodOrNull?.requireLocalRegisters(1)
         ExternalUriRedirectStaticFingerprint.methodOrNull?.addInstructions(
             0,
             """
@@ -183,6 +185,7 @@ val disableAnalyticsPatch = patch(
                 move-object/from16 p1, v0
             """.trimIndent(),
         )
+        ExternalUriRedirectInstanceFingerprint.methodOrNull?.requireLocalRegisters(1)
         ExternalUriRedirectInstanceFingerprint.methodOrNull?.addInstructions(
             0,
             """

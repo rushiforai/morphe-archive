@@ -21,6 +21,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import io.github.forsigh.waze.WazeConstants.COMPATIBILITY_WAZE
+import app.morphe.patcher.patch.BytecodePatchContext
 import org.w3c.dom.Element
 
 /**
@@ -215,10 +216,33 @@ val customAudioAppPatch = bytecodePatch(
 
     audioAppPackageOption()
     audioAppNameOption()
+    execute { registerCustomAudioApp(require529 = false) }
+}
 
-    execute {
+/**
+ * Shared body of the two audio-partner rows. The 5.28 and 5.29 builds register partners through
+ * completely different models, and a row pinned to one build must not carry the other's code:
+ * `require529 = true` makes the 5.29 row fail loudly when the partner model is absent, instead of
+ * silently falling back to the SdkConfiguration appends that no longer exist.
+ */
+private fun BytecodePatchContext.registerCustomAudioApp(require529: Boolean) {
         val packageName = audioAppPackageOption.value!!
         val appName = audioAppNameOption.value!!
+
+        // 5.29 replaced SdkConfiguration with the obfuscated com.waze.sdk.aw model; register there
+        // and skip the array appends below, which no longer have a class to attach to.
+        if (require529) {
+            if (!registerPartners529(listOf(packageName to appName), SCOPE_AUDIO)) {
+                throw PatchException(
+                    "customAudioAppPatch: this row is pinned to 5.29, but the build has no 5.29 partner model (aw.h) - refusing to write 5.28 appends into it",
+                )
+            }
+            println("customAudioAppPatch: $packageName registered on the 5.29 partner model")
+            return
+        } else if (registerPartners529(listOf(packageName to appName), SCOPE_AUDIO)) {
+            println("customAudioAppPatch: 5.29 partner model found, registering $packageName there")
+            return
+        }
 
         // region 1: append the package to the arrays Waze turns into partner entries.
 
@@ -576,5 +600,4 @@ val customAudioAppPatch = bytecodePatch(
         println("customAudioAppPatch: $packageName registers without the Waze SDK callback")
 
         // endregion
-    }
 }

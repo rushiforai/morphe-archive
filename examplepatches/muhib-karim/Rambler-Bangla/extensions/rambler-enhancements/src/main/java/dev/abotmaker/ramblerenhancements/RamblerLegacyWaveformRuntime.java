@@ -8,6 +8,7 @@ import android.util.Log;
 import android.view.View;
 
 import java.lang.reflect.Field;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,7 +32,6 @@ public final class RamblerLegacyWaveformRuntime {
     private static final Map<Class<?>, Field> VIEW_FIELDS = new ConcurrentHashMap<Class<?>, Field>();
 
     private static volatile int sdkOverrideForTesting = 0;
-    private static volatile boolean sessionStopped = false;
     private static volatile boolean loggedInstall = false;
 
     private RamblerLegacyWaveformRuntime() {
@@ -43,7 +43,6 @@ public final class RamblerLegacyWaveformRuntime {
 
     static void clearForTesting() {
         sdkOverrideForTesting = 0;
-        sessionStopped = false;
         loggedInstall = false;
         synchronized (LOCK) {
             INSTALLED.clear();
@@ -61,7 +60,21 @@ public final class RamblerLegacyWaveformRuntime {
         if (!usesLegacyPath()) {
             return;
         }
-        sessionStopped = false;
+        synchronized (LOCK) {
+            Iterator<Map.Entry<View, Installed>> it = INSTALLED.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<View, Installed> entry = it.next();
+                Installed inst = entry.getValue();
+                if (inst == null) {
+                    it.remove();
+                    continue;
+                }
+                inst.drawable.resetSessionStopped();
+                if (!inst.attached) {
+                    it.remove();
+                }
+            }
+        }
     }
 
     /** Patch entry: controller speech-level method. */
@@ -124,7 +137,7 @@ public final class RamblerLegacyWaveformRuntime {
     /** Speech level 0..100 while listening; installs the light bar on first use. */
     public static void onListeningLevel(View view, int level) {
         try {
-            if (!usesLegacyPath() || view == null || sessionStopped) {
+            if (!usesLegacyPath() || view == null || isViewSessionStopped(view)) {
                 return;
             }
             RamblerLegacyWaveformDrawable drawable = ensureInstalled(view);
@@ -133,6 +146,7 @@ public final class RamblerLegacyWaveformRuntime {
             }
             drawable.setProcessing(false);
             RamblerWaveformRuntime.onSpeechLevel(level, drawable, view);
+            drawable.notifySpeechLevel();
         } catch (Throwable throwable) {
             logWarningSafely("Failed in legacy waveform onListeningLevel", throwable);
         }
@@ -141,7 +155,7 @@ public final class RamblerLegacyWaveformRuntime {
     /** Speech ended and Rambler is transcribing. */
     public static void onProcessing(View view) {
         try {
-            if (!usesLegacyPath() || view == null || sessionStopped) {
+            if (!usesLegacyPath() || view == null || isViewSessionStopped(view)) {
                 return;
             }
             RamblerLegacyWaveformDrawable drawable = ensureInstalled(view);
@@ -159,36 +173,65 @@ public final class RamblerLegacyWaveformRuntime {
             if (!usesLegacyPath()) {
                 return;
             }
-            sessionStopped = true;
             if (view != null) {
-                uninstall(view);
+                uninstall(view, true);
+            } else {
+                stopAllTracked();
             }
         } catch (Throwable throwable) {
             logWarningSafely("Failed in legacy waveform onStop", throwable);
         }
     }
 
+    private static boolean isViewSessionStopped(View view) {
+        synchronized (LOCK) {
+            Installed current = INSTALLED.get(view);
+            return current != null && current.drawable.isSessionStopped();
+        }
+    }
+
+    private static void stopAllTracked() {
+        synchronized (LOCK) {
+            for (Map.Entry<View, Installed> entry : INSTALLED.entrySet()) {
+                View trackedView = entry.getKey();
+                Installed current = entry.getValue();
+                if (current == null) {
+                    continue;
+                }
+                current.drawable.markSessionStopped();
+                if (current.attached && trackedView != null
+                        && trackedView.getBackground() == current.background) {
+                    trackedView.setBackground(current.previous);
+                }
+                current.detach();
+            }
+        }
+    }
+
     private static RamblerLegacyWaveformDrawable ensureInstalled(View view) {
         Context context = view.getContext();
-        if (context != null) {
-            RamblerWaveformRuntime.seedApplicationContext(context);
-        }
         RamblerWaveformSettings.SettingsSnapshot settings =
                 RamblerWaveformRuntime.resolveSettingsForLegacy(context);
         if (settings == null) {
-            uninstall(view);
+            uninstall(view, false);
             return null;
         }
         // "Gboard Default" included: stock Gboard has no light bar below API 33, so the runtime
         // draws a stand-in rather than leaving the strip empty.
         synchronized (LOCK) {
             Installed current = INSTALLED.get(view);
+            if (current != null && current.drawable.isSessionStopped()) {
+                return null;
+            }
             Drawable background = view.getBackground();
-            if (current != null && background == current.background) {
+            if (current != null && current.attached && background == current.background) {
                 if (!current.drawable.isActive()) {
                     current.drawable.start();
                 }
                 return current.drawable;
+            }
+            if (context != null) {
+                RamblerWaveformRuntime.seedApplicationContext(context);
             }
             RamblerLegacyWaveformDrawable drawable = current != null
                     ? current.drawable
@@ -201,7 +244,7 @@ public final class RamblerLegacyWaveformRuntime {
                 installed = layers;
             }
             view.setBackground(installed);
-            INSTALLED.put(view, new Installed(drawable, installed, background));
+            INSTALLED.put(view, new Installed(drawable, installed, background, true));
             RamblerWaveformRuntime.onAttach(view, drawable);
             drawable.start();
             if (!loggedInstall) {
@@ -214,15 +257,30 @@ public final class RamblerLegacyWaveformRuntime {
         }
     }
 
-    private static void uninstall(View view) {
+    private static void uninstall(View view, boolean markStopped) {
         synchronized (LOCK) {
-            Installed current = INSTALLED.remove(view);
+            Installed current = INSTALLED.get(view);
             if (current == null) {
+                if (markStopped) {
+                    RamblerLegacyWaveformDrawable stoppedPlaceholder =
+                            new RamblerLegacyWaveformDrawable();
+                    stoppedPlaceholder.markSessionStopped();
+                    INSTALLED.put(view, new Installed(stoppedPlaceholder, null, null, false));
+                }
                 return;
             }
-            current.drawable.stop();
-            if (view.getBackground() == current.background) {
+            if (markStopped) {
+                current.drawable.markSessionStopped();
+            } else {
+                current.drawable.stop();
+            }
+            if (current.attached && view.getBackground() == current.background) {
                 view.setBackground(current.previous);
+            }
+            if (markStopped) {
+                current.detach();
+            } else {
+                INSTALLED.remove(view);
             }
         }
     }
@@ -230,7 +288,7 @@ public final class RamblerLegacyWaveformRuntime {
     static Drawable installedDrawableForTesting(View view) {
         synchronized (LOCK) {
             Installed current = INSTALLED.get(view);
-            return current == null ? null : current.drawable;
+            return (current == null || !current.attached) ? null : current.drawable;
         }
     }
 
@@ -244,13 +302,25 @@ public final class RamblerLegacyWaveformRuntime {
 
     private static final class Installed {
         final RamblerLegacyWaveformDrawable drawable;
-        final Drawable background;
-        final Drawable previous;
+        Drawable background;
+        Drawable previous;
+        boolean attached;
 
-        Installed(RamblerLegacyWaveformDrawable drawable, Drawable background, Drawable previous) {
+        Installed(
+                RamblerLegacyWaveformDrawable drawable,
+                Drawable background,
+                Drawable previous,
+                boolean attached) {
             this.drawable = drawable;
             this.background = background;
             this.previous = previous;
+            this.attached = attached;
+        }
+
+        void detach() {
+            this.background = null;
+            this.previous = null;
+            this.attached = false;
         }
     }
 }

@@ -135,7 +135,9 @@ public final class NavigationBar {
         if (slider == null || pillBar == null || icon == null || !glass()) return;
         int index = tabIcons.indexOf(icon);
         if (index < 0) {
-            if (tabIcons.size() >= 8) {
+            // A new icon once every tab is known means the bar was composed again with new icons, as on a start from
+            // a link: the old ones are gone, so the tabs are counted again from this one.
+            if (tabIcons.size() >= (tabCount > 0 ? tabCount : 8)) {
                 tabIcons.clear();
                 tabClicks.clear();
             }

@@ -19,22 +19,49 @@ final class HomeBoardFoldLabels {
     private static final int TAG=0x48690141;
     static final String TITLE_CONTROL="homeBoardFoldToggleInTitle";
     private HomeBoardFoldLabels(){}
-    static void menu(Object fragment,android.view.Menu menu){
-        if(menu==null||HomeThreadOrder.mode(fragment)!=102)return;
-        android.content.Context context=Haiagaru.applicationContextForExtension();if(context==null)return;
-        android.view.MenuItem item=menu.findItem(TAG);
-        if(item==null)item=menu.add(0,TAG,0,"板名タップで開閉");
-        boolean top=SettingsProfiles.prefs(context).getBoolean(TITLE_CONTROL,true);
-        item.setVisible(!top).setCheckable(true)
-                .setChecked(SettingsProfiles.prefs(context).getBoolean(HomeThreadOrder.FOLD_ON_TAP,true))
-                .setOnMenuItemClickListener(v->{toggle(fragment,context);return true;});
+    static void menu(Object fragment, android.view.Menu menu) {
+        if (menu == null) return;
+        android.view.MenuItem item = menu.findItem(TAG);
+        android.content.Context context = Haiagaru.applicationContextForExtension();
+        boolean visible = context != null && HomeThreadOrder.mode(fragment) == 102
+                && !SettingsProfiles.prefs(context).getBoolean(TITLE_CONTROL, true);
+        if (!visible) {
+            if (item != null) item.setVisible(false);
+            return;
+        }
+        if (item == null) {
+            item = menu.add(0, TAG, 0, "板名をタップで開閉");
+            item.setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER);
+        }
+        item.setVisible(true).setCheckable(true)
+                .setChecked(SettingsProfiles.prefs(context).getBoolean(HomeThreadOrder.FOLD_ON_TAP, true))
+                .setOnMenuItemClickListener(clicked -> click(fragment, clicked.getItemId()));
     }
-    private static void toggle(Object fragment,android.content.Context context){
-        boolean enabled=SettingsProfiles.prefs(context).getBoolean(HomeThreadOrder.FOLD_ON_TAP,true);
-        SettingsProfiles.prefs(context).edit().putBoolean(HomeThreadOrder.FOLD_ON_TAP,!enabled).apply();
+
+    static boolean click(Object fragment, int id) {
+        if (id != TAG) return false;
+        // ChMate's popup can dispatch an item ID directly, bypassing the MenuItem listener.
+        android.app.Activity activity = Haiagaru.toolbarActivity(fragment);
+        if (activity != null && HomeThreadOrder.mode(fragment) == 102
+                && !SettingsProfiles.prefs(activity).getBoolean(TITLE_CONTROL, true)) {
+            boolean enabled = toggle(fragment, activity);
+            android.widget.Toast.makeText(activity, enabled ? "板名をタップで開閉：オン" : "板名をタップで開閉：オフ",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+        return true;
+    }
+
+    private static boolean toggle(Object fragment, android.content.Context context) {
+        android.content.SharedPreferences prefs = SettingsProfiles.prefs(context);
+        boolean enabled = !prefs.getBoolean(HomeThreadOrder.FOLD_ON_TAP, true);
+        prefs.edit().putBoolean(HomeThreadOrder.FOLD_ON_TAP, enabled).apply();
+        android.app.Activity activity = Haiagaru.toolbarActivity(fragment);
+        if (activity != null) {
+            BrowsingHistory.refreshVisible(activity);
+            activity.invalidateOptionsMenu();
+        }
         refresh(fragment);
-        android.app.Activity activity=Haiagaru.toolbarActivity(fragment);
-        if(activity!=null){BrowsingHistory.refreshVisible(activity);activity.invalidateOptionsMenu();}
+        return enabled;
     }
 
     private static final Map<Object,HomeViewWatch> homeViews=new java.util.WeakHashMap<>();

@@ -506,7 +506,7 @@ public class ExternalVideoTest {
     @Test public void theToastsFitTwoLinesInEveryLanguage() {
         for (String toast : new String[] {NO_APP, NO_STREAM}) {
             assertFitsATwoLineToast("en", toast);
-            for (String language : new String[] {"bg", "de", "es", "in", "pt-rbr", "tr", "zh-hans"}) {
+            for (String language : new String[] {"bg", "de", "es", "in", "it", "pt-rbr", "ru", "tr", "zh-hans"}) {
                 String row = L10nTablesForTests.of(language).get(toast);
                 assertNotNull(language + ": " + toast, row);
                 assertFitsATwoLineToast(language, row);

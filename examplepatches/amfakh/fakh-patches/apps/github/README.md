@@ -57,6 +57,7 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Home header text | The Home header shows your username instead of **Home**. You can pick your username (default), your name or **Home**. |
 | Feature | Hide + and - diff signs | The **+** and **-** at the start of diff lines are hidden, and the code stays aligned. |
 | Feature | Disable line wrapping in the editor | Lines stay on one row while you edit a file, and long ones scroll sideways with a swipe, which then no longer moves the cursor. The editor then uses the app's native text field. |
+| Feature | Add Find on page menu | Adds **Find on page** to the **⋮** menu of a repository, issue, pull request and file, and as a search button on a release. It opens the README, description, comments or the text of the file on a page of its own, in the app's colors, with a search field, the number of matches, and buttons for the previous and next match. |
 | Feature | Collapse bot and agent comments | Comments by bots and agents such as Copilot start collapsed behind **Show bot comment**; tap it to read one. Descriptions of issues and pull requests stay open. |
 | Feature | Preview hidden comments | A hidden comment of an issue, pull request or review shows its first line under the reason it is hidden. Discussions stay as they are. |
 | Feature | Add collapsible section | The markdown toolbars get a button that puts a collapsible `<details>` section around the selected text. Android 10 and later. |

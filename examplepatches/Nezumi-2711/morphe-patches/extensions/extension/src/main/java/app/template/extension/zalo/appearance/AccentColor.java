@@ -854,6 +854,73 @@ public final class AccentColor {
         }
     }
 
+    // ==================== chat info icons ====================
+
+    /** Tint per downloaded icon bitmap; {@link #NO_TINT} when the icon is not a plain brand blue. */
+    private static final java.util.Map<android.graphics.Bitmap, android.graphics.ColorFilter> infoIconTints =
+        java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static final android.graphics.ColorFilter NO_TINT = new android.graphics.ColorMatrixColorFilter(new float[20]);
+
+    /**
+     * Centered chat info rows (ChatRowMsgInfo, e.g. "Group call ended") draw an icon downloaded from
+     * Zalo's server, so its brand blue is baked into the bitmap. A single-color blue icon is tinted
+     * with that blue moved onto the accent (SRC_IN keeps its antialiased alpha); icons with any other
+     * color, white or gray stay as they are. Called on every draw, so the verdict is cached.
+     */
+    public static void infoIcon(Drawable icon) {
+        try {
+            if (icon == null || state() == null) return;
+            if (icon instanceof android.graphics.drawable.LayerDrawable) { // fade-in TransitionDrawable
+                android.graphics.drawable.LayerDrawable layers = (android.graphics.drawable.LayerDrawable) icon;
+                for (int i = 0; i < layers.getNumberOfLayers(); i++) tintInfoBitmap(layers.getDrawable(i));
+            } else {
+                tintInfoBitmap(icon);
+            }
+        } catch (Throwable failure) {
+            swallow("info icon tint failed", failure);
+        }
+    }
+
+    private static void tintInfoBitmap(Drawable drawable) {
+        if (!(drawable instanceof android.graphics.drawable.BitmapDrawable)) return;
+        android.graphics.Bitmap bitmap = ((android.graphics.drawable.BitmapDrawable) drawable).getBitmap();
+        if (bitmap == null || bitmap.isRecycled()) return;
+        android.graphics.ColorFilter filter = infoIconTints.get(bitmap);
+        if (filter == null) {
+            int blue = singleBrandColor(bitmap);
+            State current = state();
+            filter = blue == 0 || current == null ? NO_TINT
+                : new android.graphics.PorterDuffColorFilter(current.remap(blue), android.graphics.PorterDuff.Mode.SRC_IN);
+            infoIconTints.put(bitmap, filter);
+        }
+        if (filter != NO_TINT && drawable.getColorFilter() != filter) drawable.setColorFilter(filter);
+    }
+
+    /** The icon's color when every visible pixel is one brand blue (small ARGB icons only), else 0. */
+    private static int singleBrandColor(android.graphics.Bitmap bitmap) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        if (width > 256 || height > 256) return 0;
+        int[] pixels = new int[width * height];
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        int strongest = 0;
+        for (int pixel : pixels) {
+            if ((pixel >>> 24) > (strongest >>> 24)) strongest = pixel;
+        }
+        if ((strongest >>> 24) < 0x80) return 0;
+        int color = strongest | 0xFF000000;
+        if (zinstantTint(color) == color) return 0; // not a brand blue (or no accent)
+        for (int pixel : pixels) {
+            if ((pixel >>> 24) < 0x80) continue; // antialiased edges are premultiplied blends
+            if (Math.abs(Color.red(pixel) - Color.red(color)) > 24 || Math.abs(Color.green(pixel) - Color.green(color)) > 24
+                    || Math.abs(Color.blue(pixel) - Color.blue(color)) > 24) {
+                return 0;
+            }
+        }
+        return color;
+    }
+
     // ==================== Nezumi UI ====================
 
     /** The colors in effect for Nezumi's own screens: only while the accent resources are live. */

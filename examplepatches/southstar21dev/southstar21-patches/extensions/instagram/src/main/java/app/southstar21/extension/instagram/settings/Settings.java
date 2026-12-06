@@ -9,6 +9,7 @@ import java.util.List;
 
 import app.southstar21.extension.instagram.ads.HideAdsPatch;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch;
+import app.southstar21.extension.instagram.mascot.MascotPatch;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.navbuttons.HideNavigationButtonsPatch;
 import app.southstar21.extension.instagram.profilepicture.ViewProfilePicturePatch;
@@ -35,6 +36,7 @@ public final class Settings {
                 DisableReelsPatch.SETTINGS,
                 HideAdsPatch.SETTINGS,
                 ConsciousGatePatch.SETTINGS,
+                MascotPatch.SETTINGS,
                 ViewProfilePicturePatch.SETTINGS
         );
     }
@@ -118,7 +120,7 @@ public final class Settings {
         return contextOrNull();
     }
 
-    static SharedPreferences preferencesOrNull() {
+    public static SharedPreferences preferencesOrNull() {
         if (preferences == null) {
             try {
                 Context app = (Context) Class.forName("android.app.ActivityThread")

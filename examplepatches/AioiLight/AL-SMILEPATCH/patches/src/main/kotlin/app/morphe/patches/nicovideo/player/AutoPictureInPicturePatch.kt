@@ -10,12 +10,11 @@ import app.morphe.patches.nicovideo.shared.Constants.COMPATIBILITY_NICOVIDEO
  * gesture) on Android 12 and below.
  *
  * The app already implements auto-PiP: MainProcessActivity.onUserLeaveHint
- * calls PictureInPictureDelegate.b() when a gate callback returns true.
- * That gate is b96.c(), which the app defines as "SDK_INT >= 33", so on
- * older Android the flow never runs. Forcing it to true lets the existing
- * flow run everywhere. On Android 13+ the gate is already true, so this
- * patch changes nothing there (auto-PiP also needs the PiP permission /
- * app-op for the app, which the same b96.a() check verifies).
+ * calls PictureInPictureDelegate when a gate callback returns true.
+ * That gate is a settings-datastore-backed Boolean flag (see
+ * AutoPipGateFingerprint). Forcing it to true lets the existing flow run
+ * everywhere. (Auto-PiP also needs the PiP permission / app-op for the
+ * app, which a sibling check in the same helper class verifies.)
  */
 @Suppress("unused")
 val autoPictureInPicturePatch = patch(

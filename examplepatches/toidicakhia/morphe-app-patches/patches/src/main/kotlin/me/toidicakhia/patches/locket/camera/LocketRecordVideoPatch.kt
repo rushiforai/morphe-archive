@@ -156,16 +156,18 @@ internal val locketRecordVideoCodePatch = resourcePatch(
 
 /**
  * Adds a "Record video" switch to Locket Extra. While it is on, Locket shows
- * the video camera mode, records up to 60 seconds with audio and fits the
- * result under Locket's upload limit even when the account is not a Gold
- * subscriber. The choice is published as a native constant, so a change
- * applies after an app restart.
+ * the video camera mode, records up to 60 seconds with audio and applies the
+ * bitrate chosen in Locket Extra (600-1,200 kbps, default 1,000 kbps). The
+ * switch is published as a native constant, so toggling it applies after an
+ * app restart. The bitrate is read for each recording, so its slider applies
+ * immediately.
  */
 @Suppress("unused")
 val locketRecordVideoPatch = bytecodePatch(
     name = "Record video",
     description = "Shows Locket's video camera mode and records up to 60-second clips with audio " +
-        "without Locket Gold. A Locket Extra switch can turn it off.",
+        "without Locket Gold. A Locket Extra switch can turn it off and a slider sets the " +
+        "video bitrate.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -199,8 +201,8 @@ val locketRecordVideoPatch = bytecodePatch(
             )
         }
 
-        // Keep the crop output under Locket's upload ceiling. The hook only
-        // changes the encoder settings while the switch is on.
+        // Apply Locket Extra's video bitrate to the crop encoder. The hook
+        // only changes the encoder settings while the switch is on.
         LocketVideoEncoderFactoryInitFingerprint.matchSingle().method.apply {
             addInstruction(
                 1,

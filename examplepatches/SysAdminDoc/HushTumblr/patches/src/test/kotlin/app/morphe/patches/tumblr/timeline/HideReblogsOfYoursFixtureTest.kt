@@ -48,7 +48,7 @@ class HideReblogsOfYoursFixtureTest {
 
             val post = context.mutableClassDefBy(POST)
             assertTrue("${build.name}: Post is a HushReblogSource", HUSH_REBLOG_SOURCE in post.interfaces)
-            for ((name, getter) in mapOf("hushRebloggedFromName" to "I0", "hushRebloggedRootName" to "M0")) {
+            for ((name, getter) in mapOf("hushRebloggedFromName" to "K0", "hushRebloggedRootName" to "O0")) {
                 val body = post.methods.single { it.name == name }.instructionList()
                 assertEquals("${build.name}: $name", listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
                     body.map { it.opcode })
@@ -66,7 +66,7 @@ class HideReblogsOfYoursFixtureTest {
             assertTrue(AccessFlags.PUBLIC.isSet(blogs.accessFlags))
             val body = blogs.instructionList()
             assertEquals(listOf(Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode })
-            assertEquals("$ACCOUNT_USER_INFO_MODEL->k:Ljava/util/List;", body[0].fieldRef().toString())
+            assertEquals("$ACCOUNT_USER_INFO_MODEL->l:Ljava/util/List;", body[0].fieldRef().toString())
             assertEquals("${build.name}: reads its own field", listOf(0, blogs.implementation!!.registerCount - 1), body[0].namedRegisters())
 
             for ((flag, on) in mapOf("hideReblogsOfYours" to 1, "reblogsOfYours" to 1, "hideOwnReblogs" to 0, "ownReblogPosts" to 0)) {

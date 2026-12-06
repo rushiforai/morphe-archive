@@ -37,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -323,21 +324,44 @@ private fun BytecodePatchContext.homeRefresh(resume: Method): MutableMethod {
  * Throws unless the refresh's 0x2 mask bit is the one that drops the map: an `and-int` of the mask
  * with 2, its `if-eqz`, and the map register overwritten on the bit-set side. The hold reads the
  * mask that way, so a Pinterest that swapped the bits would hold the new pins prompt instead.
+ * Through 14.45.0 the `and` took the 2 as a literal; 14.46.0 (`x4m.J4`) loads it first,
+ * `const/4 v3, 2` then `and-int/2addr v12, v3`.
  */
 internal fun requireMaskShape(refresh: Method) {
     val body = refresh.instructions()
     val map = refresh.parameterRegisterNumber(1)
     val mask = refresh.parameterRegisterNumber(2)
     val dropsMap = body.indices.any { at ->
-        val masked = body[at]
-        if ((masked.opcode != Opcode.AND_INT_LIT8 && masked.opcode != Opcode.AND_INT_LIT16) ||
-            (masked as TwoRegisterInstruction).registerB != mask || (masked as NarrowLiteralInstruction).narrowLiteral != 2
-        ) return@any false
-        val bit = (masked as TwoRegisterInstruction).registerA
+        val bit = maskBitAt(body, at, mask) ?: return@any false
         (at + 1..minOf(at + 3, body.size - 2)).any { branch ->
             body[branch].opcode == Opcode.IF_EQZ && (body[branch] as OneRegisterInstruction).registerA == bit &&
                 body[branch + 1].opcode == Opcode.MOVE_OBJECT && (body[branch + 1] as OneRegisterInstruction).registerA == map
         }
     }
     if (!dropsMap) throw PatchException("$PATCH: ${refresh.definingClass}->${refresh.name} no longer drops its map on mask bit 0x2")
+}
+
+/** The register holding `mask & 2` when [at] ands [mask] with 2, by literal or by a register just loaded with it. */
+private fun maskBitAt(body: List<Instruction>, at: Int, mask: Int): Int? {
+    val masked = body[at]
+    fun loadedWithTwo(register: Int): Boolean {
+        val load = body.getOrNull(at - 1) ?: return false
+        return load.opcode in listOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) &&
+            (load as OneRegisterInstruction).registerA == register && (load as NarrowLiteralInstruction).narrowLiteral == 2
+    }
+    return when (masked.opcode) {
+        Opcode.AND_INT_LIT8, Opcode.AND_INT_LIT16 -> (masked as TwoRegisterInstruction).registerA
+            .takeIf { masked.registerB == mask && (masked as NarrowLiteralInstruction).narrowLiteral == 2 }
+        Opcode.AND_INT_2ADDR -> {
+            val and = masked as TwoRegisterInstruction
+            val other = when (mask) { and.registerA -> and.registerB; and.registerB -> and.registerA; else -> return null }
+            and.registerA.takeIf { loadedWithTwo(other) }
+        }
+        Opcode.AND_INT -> {
+            val and = masked as ThreeRegisterInstruction
+            val other = when (mask) { and.registerB -> and.registerC; and.registerC -> and.registerB; else -> return null }
+            and.registerA.takeIf { loadedWithTwo(other) }
+        }
+        else -> null
+    }
 }

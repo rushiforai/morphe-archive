@@ -54,6 +54,8 @@ import com.google.gson.JsonObject
 import java.io.File
 import java.net.URLClassLoader
 import java.util.jar.Manifest
+import kotlin.reflect.KClass
+import kotlin.reflect.KType
 
 typealias PackageName = String
 typealias VersionName = String
@@ -123,7 +125,7 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
                     option.title,
                     option.description,
                     option.required,
-                    option.type.toString(),
+                    optionTypeName(option.type),
                     option.default,
                     option.values,
                 )
@@ -151,6 +153,20 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
 // mapping again: Manager 1.x still reads the field, and dropping it would empty every patch's
 // supported versions there. Stable targets only, unless a package declares nothing but
 // experimental ones; a null version anywhere means any version.
+// An option's type as the catalog has always written it, "kotlin.String" or "kotlin.Boolean".
+// Patcher 2.7.0 stopped bringing kotlin-reflect along, and without it a KType prints its Java class
+// with "(Kotlin reflection is not available)" after it. The plain KClass still knows the Kotlin names
+// of the types options use, so the name is put together from it, arguments and nullability included.
+// Ported from HushTumblr 364e55a.
+internal fun optionTypeName(type: KType): String {
+    val classifier = type.classifier as? KClass<*> ?: return type.toString()
+    val name = classifier.qualifiedName ?: classifier.java.name
+    val arguments = if (type.arguments.isEmpty()) "" else {
+        type.arguments.joinToString(prefix = "<", postfix = ">") { argument -> argument.type?.let(::optionTypeName) ?: "*" }
+    }
+    return name + arguments + if (type.isMarkedNullable) "?" else ""
+}
+
 private fun Compatibility.legacyPackage(): Pair<PackageName, Set<VersionName>?>? {
     val pkg = packageName ?: return null
     val onlyExperimental = targets.none { !it.isExperimental }

@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-05.
  */
 
 package app.morphe.extension.music.patches.discordrpc;
@@ -14,6 +15,7 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 import android.net.Uri;
 import android.util.Base64;
 
+import androidx.annotation.GuardedBy;
 import androidx.annotation.Nullable;
 
 import org.json.JSONException;
@@ -60,6 +62,17 @@ public final class DiscordAuth {
 
     private static final SecureRandom random = new SecureRandom();
 
+    /**
+     * State and verifier of the authorization that the login page is completing. They are only in memory, since
+     * the login page is closed with the app.
+     */
+    @Nullable
+    @GuardedBy("DiscordAuth.class")
+    private static String pendingState;
+    @Nullable
+    @GuardedBy("DiscordAuth.class")
+    private static String pendingVerifier;
+
     private DiscordAuth() {
     }
 
@@ -69,15 +82,16 @@ public final class DiscordAuth {
 
     /**
      * Starts an authorization, which the redirect of the login page completes.
-     * The state and verifier are saved, since this app may be stopped while the browser is open.
      *
      * @return The URL of the Discord login page.
      */
     static String startAuthorization() {
         String verifier = randomBase64(VERIFIER_BYTES);
         String state = randomBase64(STATE_BYTES);
-        Settings.DISCORD_RPC_LOGIN_STATE.save(state);
-        Settings.DISCORD_RPC_LOGIN_VERIFIER.save(verifier);
+        synchronized (DiscordAuth.class) {
+            pendingState = state;
+            pendingVerifier = verifier;
+        }
         return authorizeUrl(state, codeChallenge(verifier));
     }
 
@@ -104,15 +118,14 @@ public final class DiscordAuth {
         Utils.verifyOffMainThread();
         final String verifier;
         synchronized (DiscordAuth.class) {
-            String state = Settings.DISCORD_RPC_LOGIN_STATE.get();
             // Another login page, or a redirect that did not come from Discord.
-            if (state.isEmpty() || !state.equals(redirect.getQueryParameter("state"))) {
+            if (pendingState == null || !pendingState.equals(redirect.getQueryParameter("state"))) {
                 throw new IOException("State mismatch");
             }
-            verifier = Settings.DISCORD_RPC_LOGIN_VERIFIER.get();
+            verifier = pendingVerifier;
             // The authorization can be completed only once.
-            Settings.DISCORD_RPC_LOGIN_STATE.resetToDefault();
-            Settings.DISCORD_RPC_LOGIN_VERIFIER.resetToDefault();
+            pendingState = null;
+            pendingVerifier = null;
         }
         String error = redirect.getQueryParameter("error");
         if (error != null) {

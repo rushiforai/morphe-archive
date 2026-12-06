@@ -1,6 +1,7 @@
 package app.classicbudget.patches.sync
 
 import app.classicbudget.patches.shared.Constants.COMPATIBILITY_YNAB_CLASSIC
+import app.classicbudget.patches.shared.scheduleEndPatch
 import app.classicbudget.patches.plus.captureSyncConflicts
 import app.classicbudget.patches.shared.PlusResources.addActivity
 import app.classicbudget.patches.shared.PlusResources.addString
@@ -159,7 +160,7 @@ val syncPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_YNAB_CLASSIC)
-    dependsOn(syncProfilePatch, syncResourcesPatch, captureSyncConflicts)
+    dependsOn(syncProfilePatch, syncResourcesPatch, captureSyncConflicts, scheduleEndPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

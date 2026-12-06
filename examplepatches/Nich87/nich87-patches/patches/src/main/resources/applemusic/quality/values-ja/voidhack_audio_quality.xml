@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="voidhack_aq_binaural_playback">バイノーラル再生</string>
+    <string name="voidhack_aq_binaural_speakers">スピーカーでも使う</string>
+    <string name="voidhack_aq_binaural_auto_quality">音質を自動に戻す</string>
+    <string name="voidhack_aq_binaural_allow_bluetooth">Bluetooth機器の判別を許可</string>
     <string name="voidhack_aq_header">オーディオ品質</string>
     <string name="voidhack_aq_playback_mode_atmos">ドルビーアトモス</string>
+    <string name="voidhack_aq_playback_mode_binaural">バイノーラル</string>
+    <string name="voidhack_aq_playback_mode_check_binaural">バイノーラル版を確認</string>
     <string name="voidhack_aq_playback_mode_best">最高音質</string>
     <string name="voidhack_aq_close">閉じる</string>
     <string name="voidhack_aq_info">音質の詳細</string>

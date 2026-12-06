@@ -29,9 +29,15 @@ import java.util.Map;
  * download file as an audio track, built the way the server sends a dub, and the player switches
  * to it the way it switches to any dub. The picture and its subtitles stay.
  *
- * <p>In Vietnamese many of those copies also list an AI dub, or come as split tracks. Clearing the
- * dub's language left the player on the copy's own sound, which has the same dub mixed in, so they
- * get the track as well, beside any dub they list.
+ * <p>In Vietnamese many of those copies also list an AI dub, and clearing the dub's language left
+ * the player on the copy's own sound, which has the same dub mixed in, so a copy that lists one
+ * gets the track beside it.
+ *
+ * <p>It takes its own switch beside Force original dub, off by default. The track is the whole
+ * video file, streamed beside the picture: on a phone in Vietnamese that stuttered on 0.3.0, and
+ * once 0.4.0 gave it to split-track (DASH) copies too, many of those showed the muted icon and
+ * never played. So Force original dub alone plays what the server sends, as it did on 0.2.0, and
+ * a split-track copy never gets the track.
  */
 public final class OriginalSound {
     /** The language code of that track. No dub the server sends uses it. */
@@ -54,13 +60,13 @@ public final class OriginalSound {
     private OriginalSound() {}
 
     /**
-     * Aweme.getAudio(): the video's own audio, or with Force original dub on and a copy made for
-     * the app's language, that audio with the original sound added as one more track. A copy that
-     * lists an AI dub keeps it beside the new track, in a copy of its audio, so the server's own
-     * stays as it came.
+     * Aweme.getAudio(): the video's own audio, or with Force original dub and Original voices on
+     * dubbed copies on and a copy made for the app's language, that audio with the original sound
+     * added as one more track. A copy that lists an AI dub keeps it beside the new track, in a copy
+     * of its audio, so the server's own stays as it came.
      */
     public static Object audio(Object aweme, Object stock) {
-        if (aweme == null || !Settings.FORCE_ORIGINAL_DUB.get()) return stock;
+        if (aweme == null || !Settings.FORCE_ORIGINAL_DUB.get() || !Settings.ORIGINAL_SOUND_TRACK.get()) return stock;
         HookStatus.bound(TrackPreference.FAMILY, "original sound");
         Object video = Reflect.invoke(aweme, "getVideo");
         if (video == null) return stock;
@@ -165,10 +171,12 @@ public final class OriginalSound {
     }
 
     /**
-     * The download file as a track, or null when the video plays that file. Split tracks get one
-     * too: their renditions can be the dubbed copy, sound and all, which the player falls back to.
+     * The download file as a track, or null when the video plays that file or comes as split
+     * tracks. The player streams a split-track copy's picture and sound in pieces, and a whole
+     * file beside them left many such copies stalled behind the muted icon (#8 on 0.4.0).
      */
     static Object track(Class<?> audioType, Object video) {
+        if (Boolean.TRUE.equals(Reflect.invoke(video, "hasDashBitrate"))) return null;
         Object original = VideoDownloads.originalAddress(video, played(video));
         if (original == null) return null;
         String uri = Reflect.string(original, "getUri", "uri");

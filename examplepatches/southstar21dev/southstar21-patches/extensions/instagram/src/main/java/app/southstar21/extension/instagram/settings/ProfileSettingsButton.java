@@ -31,7 +31,7 @@ public final class ProfileSettingsButton extends View {
         knob.setStrokeWidth(2f * density);
         setContentDescription("southstar21 Patches");
         setClickable(true);
-        setOnClickListener(v -> SettingsMenu.show(activity));
+        setOnClickListener(v -> SettingsMenu.show(activity, this));
     }
 
     /**
@@ -74,6 +74,24 @@ public final class ProfileSettingsButton extends View {
         line.setColor(color);
         knob.setColor(color);
         invalidate();
+    }
+
+    /** Dims while pressed and fades back on release, like a bar button on iOS. */
+    @Override
+    public boolean onTouchEvent(android.view.MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                animate().cancel();
+                setAlpha(0.3f);
+                break;
+            case android.view.MotionEvent.ACTION_UP:
+            case android.view.MotionEvent.ACTION_CANCEL:
+                animate().alpha(1f).setDuration(250).start();
+                break;
+            default:
+                break;
+        }
+        return super.onTouchEvent(event);
     }
 
     /** A "sliders" icon: three lines with a knob on each, in a 24dp box like Instagram's icons. */

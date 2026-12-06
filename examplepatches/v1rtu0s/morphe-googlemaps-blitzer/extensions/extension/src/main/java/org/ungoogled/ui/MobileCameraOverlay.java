@@ -546,12 +546,11 @@ final class MobileCameraOverlay {
             return;
         }
 
-        // Hide on Directions screen, Search omnibox focus, or Offline Picker screen
-        boolean suppress = Steer.sessionOpen()
-                || (decor.findFocus() instanceof EditText)
+        // Hide all overlays only when typing into an input field (Search / Origin / Destination) or during Offline Area Picker
+        boolean suppressAll = (decor.findFocus() instanceof EditText)
                 || decor.findViewWithTag(PickerOverlay.TAG) != null
                 || decor.findViewWithTag("ua_picker_overlay") != null;
-        if (suppress) {
+        if (suppressAll) {
             stopSheetCoverWatch();
             if (fabView != null) fabView.setVisibility(View.GONE);
             if (spotlightView != null) spotlightView.setVisibility(View.GONE);
@@ -562,22 +561,30 @@ final class MobileCameraOverlay {
             return;
         }
 
-        // Refresh live pull-up bottom sheet candidates once per tick so FAB, pins, and spotlight
-        // clip smoothly behind any Explore / Search / Saved / Place list at full display refresh rate.
+        boolean inRoutePreview = Steer.sessionOpen();
+        if (inRoutePreview) {
+            SavedOnMap.refreshIfEmptyInNav();
+        }
+
+        // Refresh live pull-up bottom sheet & top Directions header candidates once per tick so FAB, pins,
+        // and spotlight clip smoothly behind any Explore / Search / Saved / Place / Directions sheet at full FPS.
         refreshSheetCoverCandidates(decor);
         int sheetTopScreenY = computeLiveSheetTopScreenY(decor);
         liveSheetTopScreenY = sheetTopScreenY;
+        int topChromeBotScreenY = computeLiveTopChromeBottomScreenY(decor);
+        liveTopChromeBottomScreenY = topChromeBotScreenY;
         int sheetTopY = sheetTopScreenY >= 0 ? Math.max(0, sheetTopScreenY - SHEET_WIN_LOC[1]) : -1;
+        int topChromeBotY = topChromeBotScreenY >= 0 ? Math.max(0, topChromeBotScreenY - SHEET_WIN_LOC[1]) : -1;
 
-        // Only scan Place Sheet TextViews when a bottom sheet is actually raised above the peek zone
+        // Only scan Place Sheet TextViews when a bottom sheet is actually raised above the peek zone (not in Directions)
         float dMain = a.getResources().getDisplayMetrics().density;
-        if (sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain)) {
+        if (!inRoutePreview && sheetTopY >= 0 && sheetTopY < decor.getHeight() - Math.round(120f * dMain)) {
             patchPlaceSheetCoordinateViews(decor);
         }
 
         boolean dark = isMainMapDark(a);
         boolean covered = false;
-        if (MobileSpeedCameras.MAP_BUTTON) {
+        if (MobileSpeedCameras.MAP_BUTTON && !inRoutePreview) {
             if (fabView != null && (fabView.getParent() != decor || fabView.builtDark != dark || fabView.builtRect != Shapes.RECT)) {
                 detachView(fabView);
                 fabView = null;
@@ -593,9 +600,14 @@ final class MobileCameraOverlay {
             covered = isCoveredBySheet(decor, fabView);
             fabView.setVisibility(covered ? View.GONE : View.VISIBLE);
         } else if (fabView != null) {
-            fabView.stopFrames();
-            detachView(fabView);
-            fabView = null;
+            if (inRoutePreview) {
+                fabView.stopFrames();
+                fabView.setVisibility(View.GONE);
+            } else {
+                fabView.stopFrames();
+                detachView(fabView);
+                fabView = null;
+            }
         }
 
         // Expire temporary highlight once pulseEndElapsed has passed and network scan is finished
@@ -608,12 +620,14 @@ final class MobileCameraOverlay {
 
         MobileSpeedCameras.MobileCamera wakeCam = MobileSpeedCameras.activeWatcherWakeCam();
 
-        // Always-on exact-location road markers overlay in Watcher Mode & Main Map:
-        // keep attached and smoothly clipped at the exact live top edge of any pull-up sheet/list
+        // Always-on exact-location road markers overlay in Main Map, Watcher Mode & Directions Route Preview:
+        // keep attached and smoothly clipped between any top Directions header and any pull-up bottom sheet/list
         // so dragging a list open hides icons behind it and dragging it closed reveals them with 0 lag.
-        boolean fullSheetCovered = sheetTopY >= 0 && sheetTopY <= Math.round(decor.getHeight() * 0.14f);
+        boolean fullSheetCovered = (sheetTopY >= 0 && sheetTopY <= Math.round(decor.getHeight() * 0.14f))
+                || (sheetTopY >= 0 && topChromeBotY > 0 && sheetTopY <= topChromeBotY + Math.round(8f * dMain));
         boolean wantMainMarkers = MobileSpeedCameras.WATCHER
                 || MobileSpeedCameras.MAP
+                || (inRoutePreview && MobileSpeedCameras.NAV)
                 || wakeCam != null
                 || !MobileSpeedCameras.activeMapCameras().isEmpty();
         if (wantMainMarkers) {
@@ -625,15 +639,18 @@ final class MobileCameraOverlay {
                 detachView(navRoadMarkersView);
                 navRoadMarkersView = null;
                 lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
             }
             if (navRoadMarkersView == null) {
                 navRoadMarkersView = new NavRoadMarkersView(decor.getContext());
                 lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
                 FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                 decor.addView(navRoadMarkersView, rmp);
             }
             navRoadMarkersView.setBottomSheetTopY(sheetTopY);
+            navRoadMarkersView.setTopChromeBottomY(topChromeBotY);
             navRoadMarkersView.setVisibility(View.VISIBLE);
             try { decor.bringChildToFront(navRoadMarkersView); } catch (Throwable ignored) {}
             navRoadMarkersView.syncFrames();
@@ -642,14 +659,16 @@ final class MobileCameraOverlay {
             detachView(navRoadMarkersView);
             navRoadMarkersView = null;
             lastAppliedMarkerClipH = Integer.MIN_VALUE;
+            lastAppliedMarkerClipTop = Integer.MIN_VALUE;
         }
 
         boolean watcherGlow = wakeCam != null
+                && !inRoutePreview
                 && !covered
                 && (now - MobileSpeedCameras.watcherWakeElapsed()) < WATCHER_GLOW_DURATION_MS;
 
         // Refined sonar wavefront + exact-on-icon glowing pulse overlay
-        boolean needSpotlight = !covered && !fullSheetCovered && ((spotlightOpen && now < pulseEndElapsed) || watcherGlow);
+        boolean needSpotlight = !inRoutePreview && !covered && !fullSheetCovered && ((spotlightOpen && now < pulseEndElapsed) || watcherGlow);
         if (needSpotlight) {
             if (spotlightView != null && spotlightView.getParent() != decor) {
                 spotlightView.stopFrames();
@@ -673,7 +692,7 @@ final class MobileCameraOverlay {
             detachView(spotlightView);
             spotlightView = null;
             lastAppliedSpotlightClipH = Integer.MIN_VALUE;
-        } else if (fabView != null) {
+        } else if (fabView != null && !inRoutePreview) {
             decor.bringChildToFront(fabView);
         }
 
@@ -868,10 +887,12 @@ final class MobileCameraOverlay {
                 detachView(navRoadMarkersView);
                 navRoadMarkersView = null;
                 lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
             }
             if (navRoadMarkersView == null) {
                 navRoadMarkersView = new NavRoadMarkersView(decor.getContext());
                 lastAppliedMarkerClipH = Integer.MIN_VALUE;
+                lastAppliedMarkerClipTop = Integer.MIN_VALUE;
                 FrameLayout.LayoutParams rmp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                 decor.addView(navRoadMarkersView, rmp);
@@ -1197,6 +1218,7 @@ final class MobileCameraOverlay {
             detachView(navRoadMarkersView);
             navRoadMarkersView = null;
             lastAppliedMarkerClipH = Integer.MIN_VALUE;
+            lastAppliedMarkerClipTop = Integer.MIN_VALUE;
         }
         if (spotlightView == null) {
             stopSheetCoverWatch();
@@ -1413,8 +1435,10 @@ final class MobileCameraOverlay {
     private static SheetCoverPreDrawListener sheetPreDrawListener;
     private static long lastSheetCoverScanMs = 0L;
     private static int liveSheetTopScreenY = -1;
+    private static int liveTopChromeBottomScreenY = -1;
     private static int sheetTopInsetPx = 0;
     private static int lastAppliedMarkerClipH = Integer.MIN_VALUE;
+    private static int lastAppliedMarkerClipTop = Integer.MIN_VALUE;
     private static int lastAppliedSpotlightClipH = Integer.MIN_VALUE;
     private static final int[] CAND_TOP = new int[28];
     private static final int[] CAND_BOT = new int[28];
@@ -1469,7 +1493,9 @@ final class MobileCameraOverlay {
         sheetWatchDecor = new WeakReference<>(null);
         SHEET_COVER_VIEWS.clear();
         liveSheetTopScreenY = -1;
+        liveTopChromeBottomScreenY = -1;
         lastAppliedMarkerClipH = Integer.MIN_VALUE;
+        lastAppliedMarkerClipTop = Integer.MIN_VALUE;
         lastAppliedSpotlightClipH = Integer.MIN_VALUE;
     }
 
@@ -1669,13 +1695,89 @@ final class MobileCameraOverlay {
         return sheetTop;
     }
 
+    /**
+     * During Directions / Route Preview, returns the live screen Y coordinate of the bottom edge of
+     * Google Maps' opaque top Directions header card (Origin / Destination / travel-mode tabs) so
+     * speed-trap symbols clip cleanly underneath it without overlapping the header controls.
+     * Zero allocations — safe to call inside OnPreDrawListener at 60/120 Hz.
+     */
+    private static int computeLiveTopChromeBottomScreenY(ViewGroup decor) {
+        if (decor == null || MobileSpeedCameras.isNavigating() || !Steer.sessionOpen()) return -1;
+        int w = decor.getWidth(), h = decor.getHeight();
+        if (w <= 0 || h <= 0) return -1;
+        float d = decor.getResources().getDisplayMetrics().density;
+        decor.getLocationOnScreen(SHEET_WIN_LOC);
+        int winLeft = SHEET_WIN_LOC[0];
+        int winTop = SHEET_WIN_LOC[1];
+
+        int minTopW = Math.round(w * 0.65f);
+        int minBarH = Math.round(22f * d);
+        int maxTopStart = winTop + sheetTopInsetPx + Math.round(24f * d);
+        int maxHeaderBot = winTop + Math.round(h * 0.44f);
+        int maxHeaderH = Math.round(h * 0.44f);
+
+        int nCand = 0;
+        int headerBot = -1;
+        for (int i = 0; i < SHEET_COVER_VIEWS.size(); i++) {
+            View v = SHEET_COVER_VIEWS.get(i).get();
+            if (v == null || !isEffectivelyVisible(v, decor)) continue;
+            int vw = v.getWidth();
+            int vh = v.getHeight();
+            if (vw < minTopW || vh < minBarH || vh > maxHeaderH) continue;
+
+            v.getLocationOnScreen(SHEET_VIEW_LOC);
+            int left = SHEET_VIEW_LOC[0];
+            int top = SHEET_VIEW_LOC[1];
+            int right = left + vw;
+            int bot = top + vh;
+
+            int visW = Math.min(winLeft + w, right) - Math.max(winLeft, left);
+            if (visW < minTopW) continue;
+            if (bot > maxHeaderBot || bot <= winTop + sheetTopInsetPx + Math.round(12f * d)) continue;
+
+            if (top <= maxTopStart) {
+                if (bot > headerBot) {
+                    headerBot = bot;
+                }
+            }
+            if (nCand < CAND_TOP.length) {
+                CAND_TOP[nCand] = top;
+                CAND_BOT[nCand] = bot;
+                CAND_VIS_W[nCand] = visW;
+                CAND_H[nCand] = vh;
+                nCand++;
+            }
+        }
+        if (headerBot < 0) return -1;
+
+        // Climb downward across contiguous wide opaque stacked bars (e.g. transport mode tab strip)
+        int touchTol = Math.round(8f * d);
+        for (int pass = 0; pass < 3; pass++) {
+            int nextBot = headerBot;
+            for (int i = 0; i < nCand; i++) {
+                if (CAND_VIS_W[i] >= minTopW && CAND_H[i] >= minBarH
+                        && CAND_TOP[i] <= headerBot + touchTol
+                        && CAND_BOT[i] > nextBot
+                        && CAND_BOT[i] <= maxHeaderBot) {
+                    nextBot = CAND_BOT[i];
+                }
+            }
+            if (nextBot == headerBot) break;
+            headerBot = nextBot;
+        }
+        return headerBot;
+    }
+
     private static void applyLiveSheetClip(ViewGroup decor) {
         if (decor == null || PowerSaving.isMinModeActive()) return;
         int sheetTopScreenY = computeLiveSheetTopScreenY(decor);
         liveSheetTopScreenY = sheetTopScreenY;
+        int topChromeBotScreenY = computeLiveTopChromeBottomScreenY(decor);
+        liveTopChromeBottomScreenY = topChromeBotScreenY;
 
         int winTop = SHEET_WIN_LOC[1];
         int sheetTopDecorY = sheetTopScreenY >= 0 ? Math.max(0, sheetTopScreenY - winTop) : -1;
+        int topChromeBotDecorY = topChromeBotScreenY >= 0 ? Math.max(0, topChromeBotScreenY - winTop) : -1;
         float d = decor.getResources().getDisplayMetrics().density;
         boolean fullyExpanded = sheetTopDecorY >= 0 && sheetTopDecorY <= sheetTopInsetPx + Math.round(20f * d);
         if (fullyExpanded) {
@@ -1684,32 +1786,52 @@ final class MobileCameraOverlay {
 
         if (navRoadMarkersView != null && navRoadMarkersView.getParent() == decor) {
             navRoadMarkersView.setBottomSheetTopY(sheetTopDecorY);
+            navRoadMarkersView.setTopChromeBottomY(topChromeBotDecorY);
             int vw = navRoadMarkersView.getWidth();
             int vh = navRoadMarkersView.getHeight();
             if (vw > 0 && vh > 0) {
+                int clipTop;
                 int clipH;
                 if (fullyExpanded) {
+                    clipTop = 0;
                     clipH = 0;
-                } else if (sheetTopScreenY >= 0) {
+                } else if (sheetTopScreenY >= 0 || topChromeBotScreenY >= 0) {
                     navRoadMarkersView.getLocationOnScreen(SHEET_TARGET_LOC);
-                    clipH = Math.max(0, Math.min(vh, sheetTopScreenY - SHEET_TARGET_LOC[1]));
+                    int targetTop = SHEET_TARGET_LOC[1];
+                    int rawTop = topChromeBotScreenY >= 0
+                            ? Math.max(0, Math.min(vh, topChromeBotScreenY - targetTop))
+                            : 0;
+                    int rawBot = sheetTopScreenY >= 0
+                            ? Math.max(0, Math.min(vh, sheetTopScreenY - targetTop))
+                            : vh;
+                    if (rawBot <= rawTop + Math.round(8f * d)) {
+                        clipTop = 0;
+                        clipH = 0;
+                    } else {
+                        clipTop = rawTop;
+                        clipH = rawBot;
+                    }
                 } else {
+                    clipTop = 0;
                     clipH = -1;
                 }
                 int prevClipH = lastAppliedMarkerClipH;
-                if (clipH != prevClipH) {
+                int prevClipTop = lastAppliedMarkerClipTop;
+                if (clipH != prevClipH || clipTop != prevClipTop) {
                     lastAppliedMarkerClipH = clipH;
+                    lastAppliedMarkerClipTop = clipTop;
                     if (clipH < 0) {
                         navRoadMarkersView.setClipBounds(null);
                     } else {
-                        SHEET_CLIP_RECT.set(0, 0, vw, clipH);
+                        SHEET_CLIP_RECT.set(0, clipTop, vw, clipH);
                         navRoadMarkersView.setClipBounds(SHEET_CLIP_RECT);
                     }
-                    // If revealing from completely hidden (0px) or primary alert badge needs repositioning
+                    // If revealing from completely hidden (0px), top Directions header moved, or primary alert needs repositioning
                     if (prevClipH == 0 && clipH != 0) {
                         navRoadMarkersView.invalidate();
                         navRoadMarkersView.syncFrames();
-                    } else if (navRoadMarkersView.hasPrimaryAlert && Math.abs(clipH - prevClipH) >= 4) {
+                    } else if (Math.abs(clipTop - prevClipTop) >= 4
+                            || (navRoadMarkersView.hasPrimaryAlert && Math.abs(clipH - prevClipH) >= 4)) {
                         navRoadMarkersView.invalidate();
                     }
                 }
@@ -1884,6 +2006,7 @@ final class MobileCameraOverlay {
             detachView(navRoadMarkersView);
             navRoadMarkersView = null;
             lastAppliedMarkerClipH = Integer.MIN_VALUE;
+            lastAppliedMarkerClipTop = Integer.MIN_VALUE;
         }
         if (navRoadMarkersView == null && spotlightView == null) {
             stopSheetCoverWatch();
@@ -3243,15 +3366,18 @@ final class MobileCameraOverlay {
             if (MobileSpeedCameras.isNavigating()) return MobileSpeedCameras.NAV;
             return MobileSpeedCameras.WATCHER
                     || MobileSpeedCameras.MAP
+                    || (Steer.sessionOpen() && MobileSpeedCameras.NAV)
                     || MobileSpeedCameras.activeWatcherWakeCam() != null
                     || !MobileSpeedCameras.activeMapCameras().isEmpty();
         }
 
         private static final long IDLE_PAUSE_MS = 420L;
         private int bottomSheetTopY = -1;
+        private int topChromeBottomY = -1;
         private double lastDrawLat = Double.NaN, lastDrawLng = Double.NaN;
         private float lastDrawZoom = Float.NaN, lastDrawBearing = Float.NaN, lastDrawTilt = Float.NaN;
         private int lastDrawSheetY = -1;
+        private int lastDrawTopChromeY = -1;
         private int lastDrawCount = -1;
         private String lastDrawPrimaryId = "";
         private long lastVisualDirtyElapsed = 0L;
@@ -3304,15 +3430,34 @@ final class MobileCameraOverlay {
             }
         }
 
+        void setTopChromeBottomY(int botY) {
+            if (this.topChromeBottomY != botY) {
+                this.topChromeBottomY = botY;
+            }
+        }
+
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
             lastAppliedMarkerClipH = Integer.MIN_VALUE;
-            if (!PowerSaving.isMinModeActive() && w > 0 && h > 0 && liveSheetTopScreenY >= 0) {
+            lastAppliedMarkerClipTop = Integer.MIN_VALUE;
+            if (!PowerSaving.isMinModeActive() && w > 0 && h > 0
+                    && (liveSheetTopScreenY >= 0 || liveTopChromeBottomScreenY >= 0)) {
                 getLocationOnScreen(SHEET_TARGET_LOC);
-                int clipH = Math.max(0, Math.min(h, liveSheetTopScreenY - SHEET_TARGET_LOC[1]));
+                int targetTop = SHEET_TARGET_LOC[1];
+                int clipTop = liveTopChromeBottomScreenY >= 0
+                        ? Math.max(0, Math.min(h, liveTopChromeBottomScreenY - targetTop))
+                        : 0;
+                int clipH = liveSheetTopScreenY >= 0
+                        ? Math.max(0, Math.min(h, liveSheetTopScreenY - targetTop))
+                        : h;
+                if (clipH <= clipTop) {
+                    clipTop = 0;
+                    clipH = 0;
+                }
+                lastAppliedMarkerClipTop = clipTop;
                 lastAppliedMarkerClipH = clipH;
-                SHEET_CLIP_RECT.set(0, 0, w, clipH);
+                SHEET_CLIP_RECT.set(0, clipTop, w, clipH);
                 setClipBounds(SHEET_CLIP_RECT);
             }
         }
@@ -3650,6 +3795,7 @@ final class MobileCameraOverlay {
             if (mapRect.width() <= 0 || mapRect.height() <= 0) return;
 
             boolean isNav = MobileSpeedCameras.isNavigating();
+            boolean isRoutePreview = !isNav && Steer.sessionOpen();
             boolean inMinMode = PowerSaving.isMinModeActive();
             // When a pull-up list covers the entire map, skip drawing completely
             if (!inMinMode && lastAppliedMarkerClipH == 0) return;
@@ -3661,6 +3807,9 @@ final class MobileCameraOverlay {
             // Keep full map bounds in the recorded display list so View.setClipBounds can reveal
             // and hide pins pixel-by-pixel at 60/120 FPS as any pull-up list slides up or down.
             float topClip = mapRect.top + 8f * d;
+            if (!inMinMode && topChromeBottomY > 0 && topChromeBottomY < mapRect.bottom - 36f * d) {
+                topClip = Math.max(topClip, topChromeBottomY + 2f * d);
+            }
             float drawBot = mapRect.bottom - 12f * d;
             if (drawBot <= topClip + 32f * d) {
                 topClip = mapRect.top;
@@ -3674,12 +3823,15 @@ final class MobileCameraOverlay {
             long now = SystemClock.elapsedRealtime();
             String primaryIdNow = "";
             boolean primaryNow = false;
+            boolean hasPreviewRouteHits = false;
             for (int i = 0; i < cachedMarkers.size(); i++) {
                 MobileSpeedCameras.NavRoadMarker m = cachedMarkers.get(i);
-                if (m.isPrimaryAlert) {
+                if (isRoutePreview && m.onRoute) {
+                    hasPreviewRouteHits = true;
+                }
+                if (!primaryNow && m.isPrimaryAlert) {
                     primaryNow = true;
                     primaryIdNow = m.cam != null ? m.cam.id : "";
-                    break;
                 }
             }
             hasPrimaryAlert = primaryNow;
@@ -3690,6 +3842,7 @@ final class MobileCameraOverlay {
                     || Math.abs(vp.bearing - lastDrawBearing) > 0.15f
                     || Math.abs(vp.tilt - lastDrawTilt) > 0.15f
                     || bottomSheetTopY != lastDrawSheetY
+                    || topChromeBottomY != lastDrawTopChromeY
                     || cachedMarkers.size() != lastDrawCount
                     || !primaryIdNow.equals(lastDrawPrimaryId);
             if (visualChanged) {
@@ -3699,6 +3852,7 @@ final class MobileCameraOverlay {
                 lastDrawBearing = vp.bearing;
                 lastDrawTilt = vp.tilt;
                 lastDrawSheetY = bottomSheetTopY;
+                lastDrawTopChromeY = topChromeBottomY;
                 lastDrawCount = cachedMarkers.size();
                 lastDrawPrimaryId = primaryIdNow;
                 lastVisualDirtyElapsed = now;
@@ -3733,6 +3887,7 @@ final class MobileCameraOverlay {
             float offscreenPrimarySx = Float.NaN, offscreenPrimarySy = Float.NaN;
 
             int markerCount = cachedMarkers.size();
+            boolean emphasizeOnRoute = isNav || (isRoutePreview && hasPreviewRouteHits);
             for (int i = 0; i < markerCount; i++) {
                 MobileSpeedCameras.NavRoadMarker mkr = cachedMarkers.get(i);
                 MobileSpeedCameras.MobileCamera cam = mkr.cam;
@@ -3756,8 +3911,8 @@ final class MobileCameraOverlay {
                     continue;
                 }
 
-                boolean isSurroundingNav = isNav && !mkr.onRoute && !isPrimary;
-                float scaleMul = isSurroundingNav ? 0.86f : 1.0f;
+                boolean isSurrounding = emphasizeOnRoute && !mkr.onRoute && !isPrimary;
+                float scaleMul = isSurrounding ? (isNav ? 0.86f : 0.84f) : 1.0f;
                 float r = roadPinBaseRadiusDp(isPrimary, isNav) * d * persp * scaleMul;
                 float bx = sx;
                 float by = sy - roadPinHeadOffsetDp(isPrimary, isNav) * d * persp * scaleMul;
@@ -3799,15 +3954,15 @@ final class MobileCameraOverlay {
                 MobileSpeedCameras.NavRoadMarker mkr = cachedMarkers.get(slotIdx[s]);
                 MobileSpeedCameras.MobileCamera cam = mkr.cam;
                 boolean isPrimary = mkr.isPrimaryAlert;
-                boolean isSurroundingNav = isNav && !mkr.onRoute && !isPrimary;
+                boolean isSurroundingNav = emphasizeOnRoute && !mkr.onRoute && !isPrimary;
                 float sx = slotSx[s];
                 float sy = slotSy[s];
                 float bx = slotBx[s];
                 float by = slotBy[s];
                 float r = slotR[s];
                 float persp = slotPersp[s];
-                float scaleMul = isSurroundingNav ? 0.86f : 1.0f;
-                int pinAlpha = isSurroundingNav ? 214 : 255;
+                float scaleMul = isSurroundingNav ? (isNav ? 0.86f : 0.84f) : 1.0f;
+                int pinAlpha = isSurroundingNav ? (isNav ? 214 : 206) : 255;
 
                 boolean isPolice = cam.kind == MobileSpeedCameras.KIND_POLICE;
                 int ringColor = mono

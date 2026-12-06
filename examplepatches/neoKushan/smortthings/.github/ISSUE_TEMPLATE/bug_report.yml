@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        # Patches template bug report
+        # Bug report
 
         Before creating a new bug report, please keep the following in mind:
 
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/TEMPLATE/template-patches-template/issues?q=label%3A%22Bug+report%22).
-        - **Review the contribution guidelines**: Make sure your bug report adheres to it. You can find the guidelines [here](https://github.com/TEMPLATE/template-patches-template/blob/main/CONTRIBUTING.md).
+        - **Do not submit a duplicate bug report**: Search existing reports [here](https://github.com/neoKushan/smortthings/issues?q=label%3A%22Bug+report%22).
+        - **A log is almost always what's needed to diagnose a bug.** Please read "How to capture a log" below and include one — reports without a log usually can't be actioned.
   - type: textarea
     attributes:
       label: Bug description
@@ -21,10 +21,56 @@ body:
         - Add images and videos if possible
     validations:
       required: true
+  - type: input
+    id: st-version
+    attributes:
+      label: SmartThings (OneConnect) version
+      description: The version you patched. Confirmed-working builds are 1.8.54.23 and 1.8.52.23.
+      placeholder: "1.8.54.23"
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model and Android version
+      placeholder: "e.g. Pixel 8 (Android 15), or Galaxy S23 One UI 7 (Android 15)"
+    validations:
+      required: true
+  - type: input
+    id: affected-device
+    attributes:
+      label: Affected Samsung device (with model number)
+      description: The appliance / TV / soundbar this is about. The exact model number helps a lot.
+      placeholder: "e.g. Soundbar HW-Q990D, or Cooktop NZ64B5067YY/U2"
+    validations:
+      required: false
+  - type: markdown
+    attributes:
+      value: |
+        ## How to capture a log
+
+        Pick whichever matches your problem.
+
+        **No Owner PSK is showing on a device's Edit screen**
+        1. On a PC with [`adb`](https://developer.android.com/tools/releases/platform-tools), enable **USB debugging** (phone Settings → Developer options) and plug the phone in.
+        2. Run: `adb logcat -s LtKey`
+        3. In the patched app, open the device → ⋮ / Settings → **Edit**.
+        4. Copy everything that printed. The lines that matter look like `harvest done; creds stored this pass = N` and `edit row: haveKey=...`.
+
+        **A crash, a login failure, or anything else**
+        1. `adb logcat -c`  (clears the buffer)
+        2. Reproduce the problem, then wait ~10 seconds.
+        3. `adb logcat -d > smortthings.txt` and attach that file in the "Logs" box below.
+
+        **No PC?** Install a no-root logcat app such as **Logcat Reader** (F-Droid / Play Store), reproduce the problem, then export the log and attach or paste it.
+
+        > ⚠️ **Before you post:** a log can contain your account email or device IDs — skim it and redact anything you'd rather not share. **Never** post an **Owner PSK** or **Identity** value; those are secrets.
   - type: textarea
     attributes:
-      label: Error logs
-      description: Exceptions can be captured by running `logcat | grep AndroidRuntime` in a shell.
+      label: Logs
+      description: |
+        Paste your log here, or attach the file. See "How to capture a log" above.
+        For a "no key" issue the `LtKey` lines are enough; for a crash, the full logcat is best.
       render: shell
   - type: textarea
     attributes:
@@ -43,6 +89,8 @@ body:
         - label: I have checked all open and closed bug reports and this is not a duplicate.
           required: true
         - label: I have chosen an appropriate title.
+          required: true
+        - label: I have read "How to capture a log" and included a log, or explained why I can't.
           required: true
         - label: All requested information has been provided properly.
           required: true

@@ -1,0 +1,20 @@
+.mise:
+  image: ubuntu:26.04
+  variables:
+    # renovate: datasource=github-releases depName=jdx/mise
+    MISE_VERSION: v2026.12.3
+    MISE_DATA_DIR: "$CI_PROJECT_DIR/.mise"
+  cache:
+    key:
+      files:
+        - mise.toml
+    paths:
+      - .mise/
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends ca-certificates curl git
+    - curl https://mise.run | MISE_VERSION="$MISE_VERSION" sh
+    - export PATH="$HOME/.local/bin:$PATH"
+    - mise install
+    - eval "$(mise activate bash)"
+    - mise run android-sdk

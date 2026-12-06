@@ -77,6 +77,17 @@ public final class ResourceTableCheck {
      */
     private static final Pattern SIGNATURE = Pattern.compile("META-INF/(MANIFEST\\.MF|[A-Za-z0-9._-]+\\.(SF|RSA|DSA|EC))",
             Pattern.CASE_INSENSITIVE);
+    /**
+     * The baseline profiles patching writes, each with the headers it may start with. The patcher
+     * (app.morphe.patcher.profile) writes the stock ART profile and its metadata again for the dex
+     * it changed and adds an ART profile beside them, so these are held to a profile's magic and
+     * version rather than the stock bytes. The added one has to come with a stock profile.
+     */
+    private static final Map<String, List<String>> PROFILE_HEADERS = Map.of(
+            "assets/dexopt/baseline.prof", List.of("pro\0" + "010\0", "pro\0" + "015\0"),
+            "assets/dexopt/baseline.profm", List.of("prm\0" + "001\0", "prm\0" + "002\0"),
+            "assets/art-profile/baseline.prof", List.of("pro\0" + "010\0", "pro\0" + "015\0"));
+    private static final String STOCK_PROFILE = "assets/dexopt/baseline.prof";
     /** What an allowlist line can name, each the way the report lists it. */
     private static final Set<String> KINDS = Set.of("rewritten", "renamed", "dropped", "added", "moved", "file");
     private static final String SELECTION = "HUSHTUMBLR_PATCH_SELECTION";
@@ -127,6 +138,7 @@ public final class ResourceTableCheck {
     private final Set<String> movedFrom = new HashSet<>();
     private int entriesCompared;
     private int signatureEntries;
+    private final List<String> profiles = new ArrayList<>();
     private int stockResources;
     private int stockValues;
     private int patchedResources;
@@ -255,7 +267,8 @@ public final class ResourceTableCheck {
      * its own and rebuilds that copy, so an entry no patch touches comes from a file nothing held
      * while it was copied; held to the stock merge here, a swap there is refused. Patching writes
      * the dex (changed or added), the resource table and the manifest, each checked on its own,
-     * and the files the patched table names that the stock one doesn't. Signature files are the
+     * the baseline profiles (held to a profile's header), and the files the patched table names
+     * that the stock one doesn't. Signature files are the
      * signer's: an unsigned output leaves the bundle's out and a signed one has its own. A name
      * that appears twice in either archive is refused, since a reader would see only one of them.
      */
@@ -274,6 +287,10 @@ public final class ResourceTableCheck {
                 if (!movedFrom.contains(name)) failures.add("archive entry " + name + ": not in the patched archive");
                 continue;
             }
+            if (PROFILE_HEADERS.containsKey(name)) {
+                checkProfile(patchedZip, patchedEntry, name);
+                continue;
+            }
             entriesCompared++;
             if (!MessageDigest.isEqual(digest(stockZip, pair.getValue()), digest(patchedZip, patchedEntry))) {
                 failures.add("archive entry " + name + ": not the bytes the stock archive holds");
@@ -281,8 +298,24 @@ public final class ResourceTableCheck {
         }
         for (String name : patchedEntries.keySet()) {
             if (stockEntries.containsKey(name) || isWrittenByPatching(name) || isSignature(name) || namedByPatches.contains(name)) continue;
+            if (PROFILE_HEADERS.containsKey(name) && stockEntries.containsKey(STOCK_PROFILE)) {
+                checkProfile(patchedZip, patchedEntries.get(name), name);
+                continue;
+            }
             failures.add("archive entry " + name + ": added, and patching writes no such file");
         }
+    }
+
+    /** A baseline profile the patcher wrote starts with the magic and a version its kind can have. */
+    private void checkProfile(ZipFile zip, ZipEntry entry, String name) throws IOException {
+        byte[] head = new byte[8];
+        int read;
+        try (InputStream in = zip.getInputStream(entry)) {
+            read = in.readNBytes(head, 0, head.length);
+        }
+        String header = new String(head, 0, read, StandardCharsets.ISO_8859_1);
+        if (PROFILE_HEADERS.get(name).contains(header)) profiles.add(name);
+        else failures.add("archive entry " + name + ": patching writes a baseline profile here, and this isn't one");
     }
 
     private Map<String, ZipEntry> entries(ZipFile zip, String side) {
@@ -774,6 +807,7 @@ public final class ResourceTableCheck {
         section(lines, "files only the patched table names", addedFiles);
         lines.add(String.format(Locale.ROOT, "[resources] archive: %d entries patching doesn't write hold the stock bytes, %d stock signature files left to the signer",
                 entriesCompared, signatureEntries));
+        section(lines, "baseline profiles patching writes, each read as a profile", profiles);
         if (allowlistName != null) {
             lines.add(String.format(Locale.ROOT, "[resources] resource delta: %d changes held to %s, sections %s",
                     deltaChecked, allowlistName, String.join(", ", sectionsUsed)));

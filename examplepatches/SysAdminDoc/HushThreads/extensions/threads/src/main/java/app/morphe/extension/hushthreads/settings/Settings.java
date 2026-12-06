@@ -56,6 +56,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_SUGGESTED_THREADS =
             new BooleanSetting("hushthreads_hide_suggested_threads", TRUE);
 
+    /**
+     * The "Interested in this post?" card under posts, and "Is this relevant to your search?" in
+     * search, aren't drawn ({@link app.morphe.extension.hushthreads.feed.InterestPrompts}). Read
+     * each time Threads draws a post, so no restart is needed. Starts on, like the other feed filters.
+     */
+    public static final BooleanSetting HIDE_INTEREST_PROMPTS =
+            new BooleanSetting("hushthreads_hide_interest_prompts", TRUE);
+
     /** Keep the current feed when returning to Threads within ten minutes. */
     public static final BooleanSetting BLOCK_RETURN_REFRESH =
             new BooleanSetting("hushthreads_block_return_refresh", FALSE);
@@ -154,6 +162,31 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_INSTAGRAM_BUTTON =
             new BooleanSetting("hushthreads_hide_instagram_button", FALSE, true);
+
+    /**
+     * The share sheet's Create group button isn't drawn when two people or more are picked, so
+     * only Send separately is left ({@link app.morphe.extension.hushthreads.share.CreateGroupButton}).
+     * Threads draws the bar again each time the sheet changes, so no restart is needed.
+     */
+    public static final BooleanSetting HIDE_CREATE_GROUP_BUTTON =
+            new BooleanSetting("hushthreads_hide_create_group_button", FALSE);
+
+    /**
+     * The red dot or count on the bottom bar's Activity tab isn't drawn, while Messages and the
+     * other tabs keep theirs ({@link app.morphe.extension.hushthreads.tabs.ActivityBadge}). The
+     * bar keeps what it drew until something on it changes, so a change waits for a restart.
+     */
+    public static final BooleanSetting HIDE_ACTIVITY_BADGE =
+            new BooleanSetting("hushthreads_hide_activity_badge", FALSE, true);
+
+    /**
+     * The bottom tab bar floats over the feed as a rounded, see-through pill, with the tab you're
+     * on highlighted, and slides away while you scroll down
+     * ({@link app.morphe.extension.hushthreads.tabs.FloatingTabBar}). The tabs screen keeps the
+     * layout it started with, so a change waits for a restart.
+     */
+    public static final BooleanSetting FLOATING_TAB_BAR =
+            new BooleanSetting("hushthreads_floating_tab_bar", FALSE, true);
 
     /**
      * The ghost post bubbles on profile pictures aren't drawn, the one on a profile's header and

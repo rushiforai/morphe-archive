@@ -1,21 +1,20 @@
 package app.rimixyz.patches.xrecorder
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.rimixyz.patches.shared.Constants.COMPATIBILITY_XRECORDER
+import app.rimixyz.patches.shared.noOpVoid
+import app.rimixyz.patches.shared.verifyTarget
 
 /**
- * EXPERIMENTAL — nao testado em aparelho real.
- *
  * Congela o Firebase Remote Config do XRecorder 2.5.6.1:
- *  - `n12.k`: nao agenda fetch (rcgap=3600) nem dispara o listener;
- *  - `n12.p`: nao aplica o `ServerDomain` remoto em `yc`.
+ *  - `n12.k`: não agenda fetch (rcgap=3600) nem dispara o listener;
+ *  - `n12.p`: não aplica o `ServerDomain` remoto em `yc`.
  *
- * Sem o fetch, `n12.o()` cai no ramo `!c` e mantem `AdCfg25` como JSONObject vazio.
+ * Sem o fetch, `n12.o()` cai no ramo `!c` e mantém `AdCfg25` como JSONObject vazio.
  * `n12.e()` passa a devolver false para todas as flags remotas, incluindo
  * `ShowLimitedOfferAction` e `EnableShowLimitedTimeDialog`.
  *
- * Risco: experimentos A/B de paywall e a configuracao de ads deixam de variar.
+ * Risco: experimentos A/B de paywall e a configuração de ads deixam de variar.
  */
 @Suppress("unused")
 val disableRemoteConfigInXRecorderPatch = patch(
@@ -26,9 +25,9 @@ val disableRemoteConfigInXRecorderPatch = patch(
     compatibleWith(COMPATIBILITY_XRECORDER)
 
     execute {
-        verifyXRecorderTarget()
+        verifyTarget(COMPATIBILITY_XRECORDER)
 
-        RemoteConfigFetchFingerprint.method.addInstructions(0, "return-void")
-        RemoteConfigDomainFingerprint.method.addInstructions(0, "return-void")
+        RemoteConfigFetchFingerprint.noOpVoid()
+        RemoteConfigDomainFingerprint.noOpVoid()
     }
 }

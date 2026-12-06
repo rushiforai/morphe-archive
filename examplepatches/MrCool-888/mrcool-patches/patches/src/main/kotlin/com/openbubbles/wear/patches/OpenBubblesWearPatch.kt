@@ -116,7 +116,7 @@ private val sendRetryManifestPatch = resourcePatch {
 @Suppress("unused")
 val openBubblesSendRetryPatch = bytecodePatch(
     name = "Retry iMessage send timeouts",
-    description = "Retries a pending iMessage once after a native send timeout and adds a switch in OpenBubbles Settings → Morphe patches.",
+    description = "Automatically resends a timed-out iMessage as a new message once and replaces the failed bubble. Adds a switch in OpenBubbles Settings → Morphe patches.",
 ) {
     compatibleWith(openBubblesCompatibility)
     dependsOn(sharedSettingsPatch, sendRetryManifestPatch)
