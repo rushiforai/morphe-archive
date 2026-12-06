@@ -1,3 +1,8 @@
-# Repos reported by the last notification (2)
-AtomicDonuts/mydsu-morphe-patches
-gomelbelarus/plusmessenger-morphe-patches
+# Repos reported by the last notification (7)
+deernet/Patched_APKs_by_Claude
+inotia00/proguard-patches
+inotia00/x-shim
+kmru/nai64extrapatches
+muhib-karim/Rambler-Bangla
+oomblues-ai/Gboard-by-Dutch
+prophet1218/iris-patches
